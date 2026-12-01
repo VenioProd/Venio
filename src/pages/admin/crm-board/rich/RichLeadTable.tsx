@@ -78,6 +78,8 @@ interface Props {
   renderBoard?: (leads: Lead[]) => ReactNode
   /** Actions de l'en-tête de page (bascule Tableau / Kanban, « Nouveau lead »). Sans elles, pas d'en-tête. */
   headActions?: ReactNode
+  /** Titre de l'en-tête de page ; « Pipeline » par défaut. */
+  headTitle?: string
   /** Fond des lignes selon le dernier résultat d'appel (`callColor.ts`). */
   callColors?: boolean
 }
@@ -165,6 +167,7 @@ export default function RichLeadTable({
   onUpdateLead,
   renderBoard,
   headActions,
+  headTitle,
   callColors = false,
 }: Props) {
   const { t } = useI18n()
@@ -628,6 +631,7 @@ export default function RichLeadTable({
     <div className="rich-wrap" ref={wrapRef}>
       {headActions !== undefined && (
         <PipelineHead
+          title={headTitle}
           totals={{ count: open.length, open: totals.open, weighted: totals.weighted }}
           actions={headActions}
         />

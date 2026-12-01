@@ -265,6 +265,7 @@ const en: Record<keyof typeof fr, string> = {
   'shell.crm.tab.poste': 'Call desk',
   'shell.crm.tab.scripts': 'Scripts and report',
   'shell.crm.tab.pipeline': 'Pipeline',
+  'shell.crm.tab.signes': 'Signed clients',
   'shell.crm.tab.previsions': 'Forecasts and goals',
   'shell.crm.plan': 'Where is what?',
   'shell.crm.backToCrm': 'Back to the CRM',

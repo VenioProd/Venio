@@ -46,10 +46,13 @@ import {
 
 const CrmBoard = ({
   queue = false,
+  signed = false,
   worklistGroups,
   onWorklistCounts,
 }: {
   queue?: boolean
+  /** Onglet « Clients signés » : les fiches gagnées seules, en tableau. Le pipeline, lui, ne les montre plus. */
+  signed?: boolean
   /** File seulement : groupes montrés (sous-onglets d'« Aujourd'hui »). Tous par défaut. */
   worklistGroups?: readonly WorklistGroupKey[]
   /** Compteurs de la file, remontés à la coque après chaque chargement. */
@@ -286,7 +289,10 @@ const CrmBoard = ({
     })
     return leads
   }, [columns])
-  const entityLeads = useMemo(() => allLeads.filter(matchesEntity), [allLeads, matchesEntity])
+  const entityLeads = useMemo(
+    () => allLeads.filter((lead) => matchesEntity(lead) && (queue || (lead.status === 'WON') === signed)),
+    [allLeads, matchesEntity, queue, signed],
+  )
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -313,7 +319,7 @@ const CrmBoard = ({
     if (queue || requestedMode === 'file') {
       const current = resolveCrmTab(location.pathname)
       params.set('from', (current && crmQueueOrigin(current.id)) || 'queue')
-    }
+    } else if (signed) params.set('from', 'signes')
     setSearchParams(new URLSearchParams(params), { replace: true })
     setExpandedLead(lead)
     // `appel=1` ne vaut que pour la fiche : il n'entre pas dans l'adresse de la liste.
@@ -545,28 +551,30 @@ const CrmBoard = ({
 
   const headActions = (
     <>
-      <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.pipeline.viewAria')}>
-        <button
-          type="button"
-          onClick={() => changeViewMode('liste')}
-          title={t('crmRich.view.enrichedTable')}
-          aria-pressed={viewMode === 'liste'}
-          aria-label={t('crmRich.view.enrichedTable')}
-        >
-          <Table2 aria-hidden="true" />
-          <span>{t('crmSuivre.pipeline.viewTable')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => changeViewMode('kanban')}
-          title={t('crm.page.viewKanban')}
-          aria-pressed={viewMode === 'kanban'}
-          aria-label={t('crm.page.viewKanban')}
-        >
-          <Columns3 aria-hidden="true" />
-          <span>{t('crmSuivre.pipeline.viewKanban')}</span>
-        </button>
-      </div>
+      {!signed && (
+        <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.pipeline.viewAria')}>
+          <button
+            type="button"
+            onClick={() => changeViewMode('liste')}
+            title={t('crmRich.view.enrichedTable')}
+            aria-pressed={viewMode === 'liste'}
+            aria-label={t('crmRich.view.enrichedTable')}
+          >
+            <Table2 aria-hidden="true" />
+            <span>{t('crmSuivre.pipeline.viewTable')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => changeViewMode('kanban')}
+            title={t('crm.page.viewKanban')}
+            aria-pressed={viewMode === 'kanban'}
+            aria-label={t('crm.page.viewKanban')}
+          >
+            <Columns3 aria-hidden="true" />
+            <span>{t('crmSuivre.pipeline.viewKanban')}</span>
+          </button>
+        </div>
+      )}
       <button
         type="button"
         className="crm-ui-btn"
@@ -576,7 +584,7 @@ const CrmBoard = ({
       >
         <Palette aria-hidden="true" /> {t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}
       </button>
-      {canManageCrm && (
+      {canManageCrm && !signed && (
         <button
           type="button"
           className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
@@ -689,31 +697,35 @@ const CrmBoard = ({
                   project={filterProject}
                   onProjectChange={setFilterProject}
                   headActions={headActions}
+                  headTitle={signed ? t('shell.crm.tab.signes') : undefined}
                   callColors={callColors}
                   renderBoard={
-                    viewMode === 'kanban'
+                    viewMode === 'kanban' && !signed
                       ? (leads) => (
                           <>
                             {canManageCrm && <p className="crm-suivre-hint">{t('crmSuivre.kanban.hint')}</p>}
                             <div className="crm-board" role="group" aria-label={t('crmSuivre.kanban.columnsAria')}>
-                              {columns.map((column) => (
-                                <PipelineColumnComponent
-                                  key={column.status}
-                                  column={{ ...column, leads: leads.filter((lead) => lead.status === column.status) }}
-                                  admins={admins}
-                                  adminsById={adminsById}
-                                  canManageCrm={canManageCrm}
-                                  callColors={callColors}
-                                  converting={converting}
-                                  onUpdateLead={handleUpdateLead}
-                                  onConvertToClient={handleConvertToClient}
-                                  onDrop={handleDrop}
-                                  onDragStart={handleDragStart}
-                                  onOpenDetail={openDetail}
-                                  expanded={openColumns.includes(column.status)}
-                                  onToggleExpanded={() => toggleColumn(column.status)}
-                                />
-                              ))}
+                              {/* Les fiches signées ont leur onglet : pas de colonne « Gagné » dans le pipeline. */}
+                              {columns
+                                .filter((column) => column.status !== 'WON')
+                                .map((column) => (
+                                  <PipelineColumnComponent
+                                    key={column.status}
+                                    column={{ ...column, leads: leads.filter((lead) => lead.status === column.status) }}
+                                    admins={admins}
+                                    adminsById={adminsById}
+                                    canManageCrm={canManageCrm}
+                                    callColors={callColors}
+                                    converting={converting}
+                                    onUpdateLead={handleUpdateLead}
+                                    onConvertToClient={handleConvertToClient}
+                                    onDrop={handleDrop}
+                                    onDragStart={handleDragStart}
+                                    onOpenDetail={openDetail}
+                                    expanded={openColumns.includes(column.status)}
+                                    onToggleExpanded={() => toggleColumn(column.status)}
+                                  />
+                                ))}
                             </div>
                           </>
                         )

@@ -265,6 +265,7 @@ const fr = {
   'shell.crm.tab.poste': 'Poste d’appel',
   'shell.crm.tab.scripts': 'Scripts et rapport',
   'shell.crm.tab.pipeline': 'Pipeline',
+  'shell.crm.tab.signes': 'Clients signés',
   'shell.crm.tab.previsions': 'Prévisions et objectifs',
   'shell.crm.plan': 'Où est quoi ?',
   'shell.crm.backToCrm': 'Retour au CRM',

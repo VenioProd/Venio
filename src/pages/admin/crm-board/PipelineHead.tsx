@@ -8,16 +8,18 @@ import { formatEuro } from './rich/columns'
  * pondéré) et actions. Sans totaux (chargement), le chapô est omis plutôt qu'inventé.
  */
 export default function PipelineHead({
+  title,
   totals,
   actions,
 }: {
+  title?: string
   totals?: { count: number; open: number; weighted: number }
   actions?: ReactNode
 }) {
   const { t } = useI18n()
   return (
     <CrmPageHead
-      title={t('shell.crm.tab.pipeline')}
+      title={title ?? t('shell.crm.tab.pipeline')}
       lede={
         totals
           ? t('crmSuivre.pipeline.lede', {

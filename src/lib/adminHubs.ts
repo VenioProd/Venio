@@ -142,6 +142,13 @@ export const ADMIN_HUBS = {
         modules: ['crm'],
       },
       {
+        id: 'signes',
+        moment: 'suivre',
+        labelKey: 'shell.crm.tab.signes',
+        to: '/admin/crm/suivre/clients-signes',
+        modules: ['crm'],
+      },
+      {
         id: 'comptes',
         moment: 'suivre',
         labelKey: 'shell.hub.crm.comptes',

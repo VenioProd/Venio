@@ -74,6 +74,8 @@ export const CRM_QUEUE_ORIGINS: Readonly<Record<string, CrmTabId>> = {
   queue: 'jour',
   semaine: 'semaine',
   filer: 'filer',
+  // Fiche ouverte depuis les clients signés : le retour y ramène.
+  signes: 'signes',
 }
 
 export function crmQueueOrigin(tabId: CrmTabId): string | null {
