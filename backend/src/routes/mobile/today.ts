@@ -130,16 +130,19 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         linkedLeads.map((lead) => [String(lead._id), { id: String(lead._id), company: lead.company }]),
       )
       return {
-        items: items.map((item) => ({
-          id: String(item._id),
-          source: 'interaction',
-          title: item.subject || 'Rendez-vous',
-          startsAt: item.occurredAt.toISOString(),
-          endsAt: item.endsAt?.toISOString() ?? null,
-          lead: item.subjectType === 'LEAD' ? (leadById.get(String(item.subjectId)) ?? null) : null,
-          projectId: null,
-          projectName: null,
-        })),
+        // Rendez-vous sur une fiche réservée à un externe : écarté, son titre peut nommer la personne.
+        items: items
+          .filter((item) => item.subjectType !== 'LEAD' || leadById.has(String(item.subjectId)))
+          .map((item) => ({
+            id: String(item._id),
+            source: 'interaction',
+            title: item.subject || 'Rendez-vous',
+            startsAt: item.occurredAt.toISOString(),
+            endsAt: item.endsAt?.toISOString() ?? null,
+            lead: item.subjectType === 'LEAD' ? (leadById.get(String(item.subjectId)) ?? null) : null,
+            projectId: null,
+            projectName: null,
+          })),
         total,
       }
     })().catch((err: unknown) => {

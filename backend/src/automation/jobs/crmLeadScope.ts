@@ -16,7 +16,14 @@ export const ACTIVE_LEAD_FILTER = Object.freeze({
 export function withActiveLeads<T extends Record<string, unknown>>(
   filter: T,
 ): Omit<T, 'archivedAt' | 'automationPausedAt'> & { archivedAt: null; automationPausedAt: null } {
-  return { ...teamOnlyCondition(), ...filter, archivedAt: null, automationPausedAt: null }
+  // La réserve des externes s'ajoute à un éventuel `$nor` du filtre, sans l'écraser ni être écrasée.
+  const own = Array.isArray(filter.$nor) ? (filter.$nor as unknown[]) : []
+  return {
+    ...filter,
+    $nor: [...own, ...(teamOnlyCondition().$nor as unknown[])],
+    archivedAt: null,
+    automationPausedAt: null,
+  } as never
 }
 
 /** Vrai si le lead (document ou objet) est archivé ou en pause d'automatisation. */

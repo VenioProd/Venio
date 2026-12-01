@@ -241,7 +241,7 @@ async function renameVignoProject(dryRun: boolean) {
 async function purgeAnonymizedLeadAudits(dryRun: boolean) {
   const { purgeLeadAudit } = await import('./crmPrivacy.js')
   const leads = await Lead.find({ anonymizedAt: { $ne: null } })
-    .select('_id')
+    .select('_id company')
     .lean()
   if (dryRun)
     return {

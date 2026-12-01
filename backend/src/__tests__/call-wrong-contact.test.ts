@@ -331,6 +331,7 @@ it('anonymisation : les copies de la fiche dans le journal d’audit disparaisse
 it('export : les destinataires autres que la personne concernée sont retirés', async () => {
   const { buildPersonalDataExport } = await import('../lib/crmPrivacy.js')
   const item = await galerie()
+  await Lead.updateOne({ _id: item._id }, { contacts: [{ name: 'Bob', email: 'bob@x.test' }] })
   await Interaction.create({
     subjectType: 'LEAD',
     subjectId: item._id,
@@ -425,4 +426,25 @@ it('anonymisation : l’audit d’une fiche fusionnée dans celle-ci est purgé 
   await anonymizeLead((await Lead.findById(item._id))!, { actor: null, source: 'admin', reason: 'REQUEST' })
   const entry = await AuditLog.findOne({ 'metadata.entityId': sourceId }).lean()
   expect(JSON.stringify(entry)).not.toContain('Jean Dupont')
+})
+
+it('export : adresse partagée ou changée, l’e-mail reste au contact principal', async () => {
+  const { buildContactDataExport, buildPersonalDataExport } = await import('../lib/crmPrivacy.js')
+  const item = await galerie()
+  await Lead.updateOne({ _id: item._id }, { contacts: [{ name: 'Bob', email: 'accueil@nord.test' }] })
+  await Interaction.create({
+    subjectType: 'LEAD',
+    subjectId: item._id,
+    kind: 'EMAIL',
+    direction: 'OUT',
+    occurredAt: new Date(),
+    body: 'Pour l’accueil',
+    recipients: [{ email: 'accueil@nord.test', status: 'SENT' }],
+  })
+  const bobId = String((await Lead.findById(item._id).lean())!.contacts[0]!._id)
+  expect((await buildContactDataExport(item._id, bobId))!.emails).toHaveLength(0)
+  expect(JSON.stringify(await buildPersonalDataExport(item._id))).toContain('Pour l’accueil')
+  // Adresse du contact principal changée depuis : l'ancien envoi reste dans son export.
+  await Lead.updateOne({ _id: item._id }, { contactEmail: 'nouvelle@nord.test', contacts: [] })
+  expect(JSON.stringify(await buildPersonalDataExport(item._id))).toContain('Pour l’accueil')
 })

@@ -25,6 +25,7 @@ import { register as regInactive } from '../automation/jobs/crmInactiveLeadFollo
 import { register as regDemo } from '../automation/jobs/crmPostDemoFollowup.js'
 import { register as regProposal } from '../automation/jobs/crmProposalFollowup.js'
 import { register as regDrop } from '../automation/jobs/crmConversionDropAlert.js'
+import { teamOnlyCondition } from '../lib/crmScope.js'
 
 const queries: Array<Record<string, unknown>> = []
 const chain = (result: unknown[]) => {
@@ -55,9 +56,14 @@ describe('crmLeadScope', () => {
   it('withActiveLeads ajoute les deux exclusions sans muter le filtre', () => {
     const base = { status: 'LOST' }
     const out = withActiveLeads(base)
-    expect(out).toEqual({ status: 'LOST', archivedAt: null, automationPausedAt: null })
+    // La réserve des commerciaux externes accompagne toujours les deux exclusions.
+    expect(out).toEqual({ status: 'LOST', archivedAt: null, automationPausedAt: null, ...teamOnlyCondition() })
     expect(base).toEqual({ status: 'LOST' })
-    expect(ACTIVE_LEAD_FILTER).toEqual({ archivedAt: null, automationPausedAt: null })
+    expect(ACTIVE_LEAD_FILTER).toEqual({ archivedAt: null, automationPausedAt: null, ...teamOnlyCondition() })
+    expect(withActiveLeads({ $nor: [{ status: 'WON' }] }).$nor).toEqual([
+      { status: 'WON' },
+      ...(teamOnlyCondition().$nor as unknown[]),
+    ])
   })
   it('withActiveLeads écrase une tentative de réinclusion', () => {
     expect(withActiveLeads({ archivedAt: { $ne: null } }).archivedAt).toBeNull()

@@ -470,25 +470,28 @@ export async function anonymizeLead(
  * l'historique du contact principal ni les autres interlocuteurs. `null` si la fiche ou le contact manque.
  */
 export async function buildContactDataExport(leadId: Types.ObjectId | string, contactId: string) {
-  const lead = await Lead.findById(leadId).select('company contacts').lean()
+  const lead = await Lead.findById(leadId).select('company contacts contactEmail').lean()
   const wanted = contactId.toLowerCase()
   const contact = lead?.contacts?.find((item) => String(item._id) === wanted)
   if (!lead || !contact) return null
   // Les e-mails qui lui ont été adressés : ses seules lignes de destinataire, avec l'objet et le corps.
+  // Adresse partagée avec le contact principal : on ne peut pas dire à qui un e-mail était destiné, il reste au
+  // principal.
   const email = normalizeEmail(contact.email)
-  const emails = email
-    ? (
-        await Interaction.find({ subjectType: 'LEAD', subjectId: lead._id, 'recipients.0': { $exists: true } })
-          .select('kind direction occurredAt subject body recipients')
-          .sort({ occurredAt: 1, _id: 1 })
-          .lean()
-      )
-        .map((row) => ({
-          ...row,
-          recipients: (row.recipients ?? []).filter((item) => normalizeEmail(item.email ?? '') === email),
-        }))
-        .filter((row) => row.recipients.length > 0)
-    : []
+  const emails =
+    email && email !== normalizeEmail(lead.contactEmail)
+      ? (
+          await Interaction.find({ subjectType: 'LEAD', subjectId: lead._id, 'recipients.0': { $exists: true } })
+            .select('kind direction occurredAt subject body recipients')
+            .sort({ occurredAt: 1, _id: 1 })
+            .lean()
+        )
+          .map((row) => ({
+            ...row,
+            recipients: (row.recipients ?? []).filter((item) => normalizeEmail(item.email ?? '') === email),
+          }))
+          .filter((row) => row.recipients.length > 0)
+      : []
   return {
     format: 'venio-crm-personal-data/v1',
     exportedAt: new Date().toISOString(),
@@ -559,6 +562,25 @@ export async function buildPersonalDataExport(
     for (const rep of reps) withheldAuthors.add(String(rep._id))
   }
   const withheld = { callTranscripts: 0, callAnalyses: 0, analysisActivities: 0, recipients: 0, interactions: 0 }
+  // Retenue d'opposition sur l'appel d'un externe : sa citation est retenue même si l'analyse a été effacée depuis.
+  const holdCalls = activities
+    .filter((activity) => activity.type === 'CALL_OPT_OUT_HOLD')
+    .map((activity) => (activity.payload as Record<string, unknown> | undefined)?.callId)
+    .filter((id): id is string => typeof id === 'string')
+  const withheldCalls = new Set<string>()
+  if (opts.withholdExternalCalls && !lead.closingHandoff && holdCalls.length) {
+    const holdAuthors = await Call.find({ _id: { $in: holdCalls } })
+      .select('author')
+      .lean()
+    const reps = new Set(
+      (
+        await User.find({ _id: { $in: holdAuthors.map((call) => call.author) }, role: EXTERNAL_SALES_ROLE })
+          .select('_id')
+          .lean()
+      ).map((user) => String(user._id)),
+    )
+    for (const call of holdAuthors) if (reps.has(String(call.author))) withheldCalls.add(String(call._id))
+  }
   const withheldAnalyses = new Set(
     callAnalyses.filter((row) => withheldAuthors.has(String(row.author))).map((row) => String(row._id)),
   )
@@ -571,7 +593,7 @@ export async function buildPersonalDataExport(
       return { ...activity, payload: { ...payload, fields: [], ignored: [] } }
     }
     // Citation d'opposition tirée d'une analyse retenue : retenue comme la sortie de l'analyse.
-    if (retained && activity.type === 'CALL_OPT_OUT_HOLD') {
+    if (activity.type === 'CALL_OPT_OUT_HOLD' && (retained || withheldCalls.has(String(payload?.callId)))) {
       withheld.analysisActivities += 1
       return { ...activity, payload: { ...payload, quote: '' } }
     }
@@ -579,17 +601,21 @@ export async function buildPersonalDataExport(
   })
   // Destinataires d'un e-mail autres que la personne concernée (un interlocuteur secondaire, un prédécesseur) :
   // ce sont d'autres personnes, retirées de l'export.
-  // Un e-mail qui ne lui était pas adressé du tout (seulement à un autre interlocuteur) sort entier de l'export :
-  // il figure dans celui de son destinataire.
+  // Un e-mail adressé seulement à d'autres interlocuteurs de la fiche (adresse distincte de la sienne) sort de
+  // l'export : il figure dans celui de son destinataire. Une adresse inconnue (ancien contact, adresse changée)
+  // reste ici, faute de pouvoir l'attribuer à quelqu'un d'autre.
+  const others = new Set(
+    (lead.contacts ?? []).map((contact) => normalizeEmail(contact.email)).filter((item) => item && item !== email),
+  )
   const exportedInteractions = interactions.flatMap((interaction) => {
     const recipients = (interaction.recipients ?? []) as { email?: string }[]
-    const own = recipients.filter((recipient) => email && normalizeEmail(recipient.email ?? '') === email)
-    withheld.recipients += recipients.length - own.length
-    if (recipients.length > 0 && own.length === 0) {
+    const kept = recipients.filter((recipient) => !others.has(normalizeEmail(recipient.email ?? '')))
+    withheld.recipients += recipients.length - kept.length
+    if (recipients.length > 0 && kept.length === 0) {
       withheld.interactions += 1
       return []
     }
-    return [recipients.length === own.length ? interaction : { ...interaction, recipients: own }]
+    return [recipients.length === kept.length ? interaction : { ...interaction, recipients: kept }]
   })
   const transcripts = callTranscripts.map(({ author, ...row }) => {
     if (!withheldAuthors.has(String(author))) return row
