@@ -243,3 +243,19 @@ it("protège les comptes clients et l'assignation des leads d'un collègue", asy
     .send({ notes: 'Toujours modifiable' })
     .expect(200)
 })
+
+it('la synchro mobile n’envoie pas une fiche réservée à un commercial externe avant le passage', async () => {
+  const rep = await User.create({
+    name: 'Rita',
+    email: 'rita@test.invalid',
+    passwordHash: 'x',
+    role: 'COMMERCIAL_EXTERNE',
+  })
+  await Lead.create([
+    { company: 'Équipe', assignedTo: me },
+    { company: 'Réservée', externalRep: rep._id, callList: 'Salon' },
+  ])
+  await Lead.updateMany({}, { updatedAt: new Date(Date.now() - 60_000) }, { timestamps: false })
+  const res = await request(app).get('/api/mobile/sync/leads').set('Authorization', bearer).expect(200)
+  expect(res.body.items.map((item: { company: string }) => item.company)).toEqual(['Équipe'])
+})

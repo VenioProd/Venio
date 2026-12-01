@@ -45,7 +45,12 @@ import {
   resolveWriteEntity,
 } from '../../lib/crmScope.js'
 import { GROUP_ENTITIES, isGroupEntity, leadEntityOf } from '../../lib/groupEntities.js'
-import { anonymizeLead, buildPersonalDataExport, isEmailSuppressed } from '../../lib/crmPrivacy.js'
+import {
+  anonymizeLead,
+  buildContactDataExport,
+  buildPersonalDataExport,
+  isEmailSuppressed,
+} from '../../lib/crmPrivacy.js'
 import { clampRetentionMonths } from '../../lib/crmRetention.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import {
@@ -463,10 +468,14 @@ router.get(
       const lead = await loadLeadForDataRights(req, res)
       if (!lead) return undefined
       // Seul le super-admin reçoit le contenu des appels d'un externe sur une fiche non transmise.
-      const data = await buildPersonalDataExport(lead._id, {
-        withholdExternalCalls: req.user!.role !== 'SUPER_ADMIN',
-      })
-      if (!data) return res.status(404).json({ error: 'Lead not found' })
+      // ?contact=<id> : la demande vient d'un interlocuteur secondaire de la fiche.
+      const contactId = typeof req.query.contact === 'string' ? req.query.contact : undefined
+      if (contactId && !mongoose.isObjectIdOrHexString(contactId))
+        return res.status(400).json({ error: 'Interlocuteur invalide' })
+      const data = contactId
+        ? await buildContactDataExport(lead._id, contactId)
+        : await buildPersonalDataExport(lead._id, { withholdExternalCalls: req.user!.role !== 'SUPER_ADMIN' })
+      if (!data) return res.status(404).json({ error: contactId ? 'Interlocuteur introuvable' : 'Lead not found' })
       await recordAudit({
         action: 'CRM_LEAD_PERSONAL_DATA_EXPORT',
         actor: buildActorFromReq(req),
@@ -474,9 +483,16 @@ router.get(
         entityId: String(lead._id),
         entityRef: lead.company,
         summary: 'Export des données personnelles d’un lead',
-        extra: { activities: data.activities.length, interactions: data.interactions.length },
+        extra:
+          'contact' in data
+            ? { contact: contactId }
+            : { activities: data.activities.length, interactions: data.interactions.length },
       })
-      res.setHeader('Content-Disposition', `attachment; filename="lead-${String(lead._id)}-donnees-personnelles.json"`)
+      const suffix = contactId ? `-interlocuteur-${contactId}` : ''
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="lead-${String(lead._id)}${suffix}-donnees-personnelles.json"`,
+      )
       return res.json(data)
     } catch (err) {
       return next(err)

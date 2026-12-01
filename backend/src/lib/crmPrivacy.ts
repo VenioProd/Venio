@@ -18,6 +18,7 @@ import CallAnalysis from '../models/CallAnalysis.js'
 import User from '../models/User.js'
 import { EXTERNAL_SALES_ROLE } from './externalSales.js'
 import { logLeadActivity } from './crmAutomations.js'
+import AuditLog from '../models/AuditLog.js'
 
 /**
  * Minimum RGPD du CRM (chantier 3D) : opposition (« ne pas contacter »), liste
@@ -409,6 +410,15 @@ export async function anonymizeLead(
     if (interaction.audio?.filename)
       await fs.rm(path.resolve('uploads', 'interactions', path.basename(interaction.audio.filename)), { force: true })
   }
+  // Journal d'audit (équipe et API agent) : les copies de la fiche avant et après une modification disparaissent ;
+  // l'entrée reste (qui, quand, quoi), sans les données de la personne.
+  await AuditLog.updateMany(
+    { 'metadata.entityType': 'Lead', 'metadata.entityId': String(lead._id) },
+    {
+      $unset: { 'metadata.before': '', 'metadata.after': '', 'metadata.diff': '' },
+      ...(patch.company ? { $set: { 'metadata.entityRef': label } } : {}),
+    },
+  )
   // `callUndo` garde l'état de la fiche avant un résultat d'appel (interlocuteurs compris) : il disparaît aussi.
   await Interaction.updateMany(filter, { $set: { subject: '', body: label, audio: null }, $unset: { callUndo: '' } })
   await PersonalTask.updateMany({ leadId: lead._id }, { $set: { title: label } })
@@ -444,7 +454,25 @@ export async function anonymizeLead(
 // ───────────────────────── Export (droit d'accès) ─────────────────────────
 
 /**
- * Tout ce que le CRM détient sur la personne d'un lead, en JSON.
+ * Droit d'accès d'un interlocuteur secondaire : ses coordonnées et l'identification de la structure, sans
+ * l'historique du contact principal ni les autres interlocuteurs. `null` si la fiche ou le contact manque.
+ */
+export async function buildContactDataExport(leadId: Types.ObjectId | string, contactId: string) {
+  const lead = await Lead.findById(leadId).select('company contacts').lean()
+  const contact = lead?.contacts?.find((item) => String(item._id) === contactId)
+  if (!lead || !contact) return null
+  return {
+    format: 'venio-crm-personal-data/v1',
+    exportedAt: new Date().toISOString(),
+    subject: 'CONTACT' as const,
+    organization: { _id: lead._id, company: lead.company },
+    contact: { name: contact.name, role: contact.role, email: contact.email, phone: contact.phone },
+  }
+}
+
+/**
+ * Tout ce que le CRM détient sur le contact principal d'un lead, en JSON. La fiche sort sans ses autres
+ * interlocuteurs, qui sont d'autres personnes (voir `buildContactDataExport`).
  * `withholdExternalCalls` : le contenu des appels d'un commercial externe sur une
  * fiche non transmise au closer (segments, sortie d'analyse, décisions de
  * relecture) lui reste réservé ; il est retiré et compté dans `withheld`.
@@ -455,6 +483,7 @@ export async function buildPersonalDataExport(
 ) {
   const lead = await Lead.findById(leadId).lean()
   if (!lead) return null
+  const { contacts: _others, ...leadOfSubject } = lead
   const email = normalizeEmail(lead.contactEmail)
   const [
     activities,
@@ -514,7 +543,8 @@ export async function buildPersonalDataExport(
   return {
     format: 'venio-crm-personal-data/v1',
     exportedAt: new Date().toISOString(),
-    lead,
+    subject: 'PRIMARY' as const,
+    lead: leadOfSubject,
     activities,
     interactions,
     tasks,

@@ -286,3 +286,19 @@ it('importe en JSON via le scope agent avec Idempotency-Key et rattachement expl
       .status,
   ).toBe(400)
 })
+
+it('API agent : une fiche réservée à un externe n’est ni listée ni lisible avant le passage', async () => {
+  const token = await generateAgentToken()
+  await AgentToken.create({ name: 'Lecture', prefix: token.prefix, tokenHash: token.hash, scopes: ['read:crm'] })
+  const reserved = await lead('Réservée', { callList: 'Salon' })
+  const open = await Lead.create({ company: 'Équipe' })
+  const agent = (path: string) => request(app).get(`/api/v1/agent${path}`).set('Authorization', `Bearer ${token.plain}`)
+  expect((await agent(`/leads/${reserved._id}`)).status).toBe(404)
+  const listed = (await agent('/leads')).body
+  const companies = listed.items.map((item: { company: string }) => item.company)
+  expect(companies).toContain('Équipe')
+  expect(companies).not.toContain('Réservée')
+  await Lead.updateOne({ _id: reserved._id }, { closingHandoff: { at: new Date(), by: repA } })
+  expect((await agent(`/leads/${reserved._id}`)).status).toBe(200)
+  expect(open).toBeTruthy()
+})

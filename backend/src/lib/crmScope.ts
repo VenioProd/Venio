@@ -32,10 +32,42 @@ import {
  * si sa liste est posée ; une liste vide laisse le comportement inchangé.
  */
 type ScopedRequest = Pick<Request, 'user'>
-type ScopedLead = { assignedTo?: unknown; createdBy?: unknown; entity?: unknown }
+type ScopedLead = {
+  assignedTo?: unknown
+  createdBy?: unknown
+  entity?: unknown
+  callList?: unknown
+  enteredByRep?: unknown
+  externalRep?: unknown
+  closingHandoff?: unknown
+}
 
-/** Champs à sélectionner pour pouvoir appliquer `canReadLead` / `isLeadOutOfScope`. */
-export const LEAD_SCOPE_FIELDS = 'assignedTo createdBy entity'
+/** Champs à sélectionner pour pouvoir appliquer `canReadLead` / `isLeadOutOfScope` (réserve des externes comprise). */
+export const LEAD_SCOPE_FIELDS = 'assignedTo createdBy entity callList enteredByRep externalRep closingHandoff'
+
+/**
+ * Fiche réservée à son commercial externe (tirée de ses listes d'appel ou saisie par lui) tant qu'elle n'est pas
+ * transmise au closer : l'équipe ne la lit ni ne l'écrit, même par son identifiant. Pendant de `teamLeadFilter`.
+ */
+export function isRepReservedLead(lead: ScopedLead): boolean {
+  return Boolean(lead.externalRep) && !lead.closingHandoff && (Boolean(lead.callList) || lead.enteredByRep === true)
+}
+
+/**
+ * Même réserve sous une forme qui se fusionne à un filtre existant sans écraser son `$or` ni son `$and`
+ * (portée de l'API agent, synchro mobile).
+ */
+export function teamOnlyCondition(): Record<string, unknown> {
+  return {
+    $nor: [
+      {
+        externalRep: { $ne: null },
+        closingHandoff: null,
+        $or: [{ callList: { $nin: ['', null] } }, { enteredByRep: true }],
+      },
+    ],
+  }
+}
 
 /** Lit tout le CRM selon son rôle (les entités peuvent encore le restreindre). */
 export function readsWholeCrm(req: ScopedRequest): boolean {
@@ -150,11 +182,13 @@ export async function isAssignableCrmUser(id: unknown): Promise<boolean> {
 }
 
 export function canReadLead(req: ScopedRequest, lead: ScopedLead): boolean {
+  if (isRepReservedLead(lead)) return false
   return (readsWholeCrm(req) && entityAllowed(req, lead)) || !isLeadOutOfScope(req, lead)
 }
 
 /** Contrôle d'écriture. */
 export function isLeadOutOfScope(req: ScopedRequest, lead: ScopedLead): boolean {
+  if (isRepReservedLead(lead)) return true
   if (req.user!.role === 'SUPER_ADMIN') return false
   if (!entityAllowed(req, lead)) return true
   if (writesWholeCrm(req)) return false

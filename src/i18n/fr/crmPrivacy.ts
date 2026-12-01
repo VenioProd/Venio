@@ -19,6 +19,7 @@ const fr = {
   'crmPrivacy.suppressed': 'Adresse inscrite dans la liste « ne pas contacter » : aucun e-mail ne lui sera envoyé.',
   'crmPrivacy.anonymized': 'Lead anonymisé le {date}.',
   'crmPrivacy.export': 'Exporter les données',
+  'crmPrivacy.exportContact': 'Exporter les données de {name}',
   'crmPrivacy.exporting': 'Export…',
   'crmPrivacy.exportError': 'L’export a échoué.',
   'crmPrivacy.anonymize': 'Anonymiser',

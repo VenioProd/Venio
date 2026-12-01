@@ -14,7 +14,7 @@ import QuoteProposal from '../../models/QuoteProposal.js'
 import User from '../../models/User.js'
 import { accessibleProjectIds, readableProjectIds } from '../../lib/adminProjectAccess.js'
 import SyncTombstone, { SYNC_ENTITY_TYPES, SYNC_RETENTION_MS, type SyncEntityType } from '../../models/SyncTombstone.js'
-import { leadScopeFilter, readableProposalFilter } from '../../lib/crmScope.js'
+import { leadScopeFilter, readableProposalFilter, teamLeadFilter } from '../../lib/crmScope.js'
 import { toTimelineEntry } from '../../lib/interactions.js'
 import { loadQuotePortfolio } from '../../lib/quotePortfolio.js'
 import { withClientNames } from '../../lib/mobileClientNames.js'
@@ -94,9 +94,9 @@ router.get('/:type', async (req: Request, res: Response, next: NextFunction) => 
         { [stamp]: cursor.u, _id: { $gt: new mongoose.Types.ObjectId(cursor.id) } },
       ]
     if (type === 'deletions') filter.entityType = { $in: allowed }
-    if (type === 'leads') filter.$and = [leadScopeFilter(req)]
+    if (type === 'leads') filter.$and = [leadScopeFilter(req), teamLeadFilter()]
     if (type === 'interactions') {
-      const leadIds = await Lead.distinct('_id', leadScopeFilter(req))
+      const leadIds = await Lead.distinct('_id', { $and: [leadScopeFilter(req), teamLeadFilter()] })
       const clientFilter =
         req.user!.role === 'SUPER_ADMIN' ? { role: 'CLIENT' } : { role: 'CLIENT', ownerAdminId: req.user!.id }
       const clientIds = (await userHasPermission(req, PERMISSIONS.MANAGE_CLIENTS))

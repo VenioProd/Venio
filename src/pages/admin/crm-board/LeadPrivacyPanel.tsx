@@ -81,11 +81,13 @@ export default function LeadPrivacyPanel({ lead, canManageCrm, onUpdateLead, onL
     }
   }
 
-  const exportData = async () => {
+  // Sans `contactId` : le contact principal ; sinon un interlocuteur secondaire, qui n'obtient que ses données.
+  const exportData = async (contactId?: string) => {
     setBusy('export')
     setMessage(null)
     try {
-      const { blob, filename } = await apiDownload(`/api/admin/crm/leads/${lead._id}/personal-data`)
+      const query = contactId ? `?contact=${encodeURIComponent(contactId)}` : ''
+      const { blob, filename } = await apiDownload(`/api/admin/crm/leads/${lead._id}/personal-data${query}`)
       const href = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = href
@@ -204,6 +206,19 @@ export default function LeadPrivacyPanel({ lead, canManageCrm, onUpdateLead, onL
           >
             {busy === 'export' ? t('crmPrivacy.exporting') : t('crmPrivacy.export')}
           </button>
+          {(lead.contacts ?? []).map((contact) =>
+            contact._id ? (
+              <button
+                key={contact._id}
+                type="button"
+                className="portal-button secondary"
+                disabled={busy !== null}
+                onClick={() => void exportData(contact._id)}
+              >
+                {t('crmPrivacy.exportContact', { name: contact.name || contact.email || contact.phone })}
+              </button>
+            ) : null,
+          )}
           {!anonymizedAt && (
             <button
               type="button"

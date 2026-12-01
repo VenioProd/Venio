@@ -4,7 +4,7 @@ import { userHasPermission } from '../middleware/role.js'
 import { PERMISSIONS } from './permissions.js'
 import Lead from '../models/Lead.js'
 import User from '../models/User.js'
-import { canReadLead, isLeadOutOfScope } from './crmScope.js'
+import { canReadLead, isLeadOutOfScope, LEAD_SCOPE_FIELDS } from './crmScope.js'
 import type { InteractionSubjectType } from '../types/models/index.js'
 
 interface ResolvedSubject {
@@ -48,7 +48,7 @@ export async function resolveSubject(
       res.status(403).json({ error: 'Forbidden' })
       return null
     }
-    const lead = await Lead.findById(subjectId).select('company contactName contactEmail assignedTo createdBy entity')
+    const lead = await Lead.findById(subjectId).select(`company contactName contactEmail ${LEAD_SCOPE_FIELDS}`)
     if (!lead || (mode === 'write' ? isLeadOutOfScope(req, lead) : !canReadLead(req, lead))) {
       res.status(404).json({ error: 'Lead not found' })
       return null

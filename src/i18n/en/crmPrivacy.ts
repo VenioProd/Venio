@@ -19,6 +19,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmPrivacy.suppressed': 'This address is on the “do not contact” list: no email will be sent to it.',
   'crmPrivacy.anonymized': 'Lead anonymised on {date}.',
   'crmPrivacy.export': 'Export data',
+  'crmPrivacy.exportContact': 'Export {name}’s data',
   'crmPrivacy.exporting': 'Exporting…',
   'crmPrivacy.exportError': 'The export failed.',
   'crmPrivacy.anonymize': 'Anonymise',

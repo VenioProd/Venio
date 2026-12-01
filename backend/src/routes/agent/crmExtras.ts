@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express'
 import { entityCondition, normalizeEntityList, type GroupEntity } from '../../lib/groupEntities.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 import User from '../../models/User.js'
 import AgentToken from '../../models/AgentToken.js'
 import { requireScope } from './_middleware/auth.js'
@@ -35,7 +36,8 @@ export function agentCrmEntities(req: Request): GroupEntity[] | null {
 
 export function agentLeadScope(req: Request): Record<string, unknown> {
   const entities = agentCrmEntities(req)
-  return entities ? { entity: entityCondition(entities) } : {}
+  // Fiches réservées aux commerciaux externes : hors de portée de l'agent, comme de l'équipe.
+  return { ...teamOnlyCondition(), ...(entities ? { entity: entityCondition(entities) } : {}) }
 }
 
 /**

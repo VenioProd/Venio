@@ -18,6 +18,7 @@ import { emitLeadChanges, fireLeadEvent } from '../../lib/crmRules.js'
 import type { ILead } from '../../types/models/index.js'
 import Call from '../../models/Call.js'
 import SuppressionEntry from '../../models/SuppressionEntry.js'
+import CallUndoReceipt from '../../models/CallUndoReceipt.js'
 import { contactsFingerprint, normalizeContact, redirectToContact } from '../../lib/leadContacts.js'
 import {
   addPhoneSuppression,
@@ -286,6 +287,9 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
           // Vérifier le propriétaire courant même pour un retry après réattribution.
           if (!(await Lead.exists({ _id: leadId, ...scope.leadFilter(req) }))) throw callError(404, 'Lead not found')
           const existing = await findReplay()
+          // Saisie déjà enregistrée puis annulée : un renvoi tardif ne la refait pas.
+          if (!existing && (await CallUndoReceipt.exists({ author: repId, clientRequestId })))
+            throw callError(409, 'Résultat annulé')
           if (!existing) return false
           if (existing.clientRequestHash !== hash) throw callError(409, 'IDEMPOTENCY_CONFLICT')
           res.json({ interactionId: existing._id })
@@ -308,6 +312,8 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
               if (existing.clientRequestHash !== hash) throw callError(409, 'IDEMPOTENCY_CONFLICT')
               return { id: existing._id, fresh: null }
             }
+            if (await CallUndoReceipt.exists({ author: repId, clientRequestId }).session(session))
+              throw callError(409, 'Résultat annulé')
             // Transmise au closer : lecture seule pour l'externe, l'équipe la reprend.
             if ((scope.kind === 'rep' && lead.closingHandoff) || !OPEN_STATUSES.includes(lead.status))
               throw callError(409, 'Lead en lecture seule')
@@ -476,7 +482,7 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
           kind: 'CALL',
           author: req.user!.id,
         })
-          .select('+callUndo')
+          .select('+callUndo +clientRequestId')
           .session(session)
         if (!interaction) throw callError(404, 'Appel introuvable')
         if (!interaction.callUndo || Date.now() - interaction.createdAt.getTime() > 120000)
@@ -515,6 +521,12 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
         await lead.save({ session })
         if (interaction.callUndo.activityId)
           await LeadActivity.deleteOne({ _id: interaction.callUndo.activityId, leadId: id }).session(session)
+        if (interaction.clientRequestId)
+          await CallUndoReceipt.updateOne(
+            { author: req.user!.id, clientRequestId: interaction.clientRequestId },
+            { $setOnInsert: { createdAt: new Date() } },
+            { upsert: true, session },
+          )
         await Interaction.deleteOne({ _id: interaction._id }).session(session)
         return lead
       })

@@ -120,3 +120,30 @@ it('migration 015 : marque les fiches saisies par un externe avant le marqueur, 
   expect((await Lead.findById(returned._id))!.enteredByRep).toBe(false)
   expect(await migrations['015']!(false)).toBe(0)
 })
+
+it('fiche réservée : ni lecture, ni écriture, ni fusion, ni journal par son identifiant, jusqu’au passage', async () => {
+  const reserved = await Lead.create({
+    company: 'Réservée',
+    contactName: 'Paul',
+    contacts: [{ name: 'Claire', email: 'claire@x.test' }],
+    externalRep: rep.id,
+    enteredByRep: true,
+  })
+  const team = await Lead.create({ company: 'Équipe', createdBy: admin.id })
+  const id = String(reserved._id)
+  expect((await get(admin, `/api/admin/crm/leads/${id}`)).status).toBe(404)
+  expect(
+    (await request(app).patch(`/api/admin/crm/leads/${id}`).set('Cookie', admin.cookie).send({ notes: 'x' })).status,
+  ).toBe(404)
+  const merge = await request(app)
+    .post(`/api/admin/crm/leads/${team._id}/merge`)
+    .set('Cookie', admin.cookie)
+    .send({ sourceId: id })
+  expect(merge.status).toBe(404)
+  expect(await Lead.exists({ _id: id })).toBeTruthy()
+
+  await Lead.updateOne({ _id: id }, { closingHandoff: { at: new Date(), by: rep.id, to: admin.id } })
+  const opened = await get(admin, `/api/admin/crm/leads/${id}`)
+  expect(opened.status).toBe(200)
+  expect(opened.body.lead.contacts[0].name).toBe('Claire')
+})

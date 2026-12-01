@@ -10,6 +10,7 @@ import LeadActivity from '../models/LeadActivity.js'
 import CrmSettings from '../models/CrmSettings.js'
 import UserIdempotencyKey from '../models/UserIdempotencyKey.js'
 import SyncTombstone from '../models/SyncTombstone.js'
+import CallUndoReceipt from '../models/CallUndoReceipt.js'
 import User from '../models/User.js'
 import { createSession } from '../lib/session.js'
 import { migrations } from '../lib/migrations.js'
@@ -43,6 +44,7 @@ beforeAll(async () => {
     CrmSettings.init(),
     UserIdempotencyKey.init(),
     SyncTombstone.init(),
+    CallUndoReceipt.init(),
   ])
 })
 afterAll(teardownMongo)
@@ -270,4 +272,58 @@ it('migration 017 : règles et vues enregistrées passent aussi sur VENIO', asyn
   ])
   expect((await db.collection('crmviews').findOne({ name: 'v' }))!.filters.project).toBe('VENIO')
   expect(await migrations['017']!(false)).toMatchObject({ crmrules: 0, 'crmviews.filters.project': 0 })
+})
+
+it('un renvoi tardif d’une saisie annulée ne la refait pas', async () => {
+  const item = await galerie()
+  const input = wrongContact('Marc')
+  const done = await post(`/leads/${item._id}/quick-call`, input)
+  expect((await post(`/leads/${item._id}/quick-call/${done.body.interactionId}/undo`, {})).status).toBe(200)
+  const late = await post(`/leads/${item._id}/quick-call`, input)
+  expect(late.status).toBe(409)
+  expect(await Interaction.countDocuments({ subjectId: item._id })).toBe(0)
+  expect((await Lead.findById(item._id).lean())!.contactName).toBe('Accueil')
+  // Une nouvelle saisie (nouvelle clé) passe normalement.
+  expect((await post(`/leads/${item._id}/quick-call`, wrongContact('Marc'))).status).toBe(201)
+})
+
+it('export RGPD : le contact principal sans les autres interlocuteurs ; un interlocuteur, ses seules données', async () => {
+  const { buildContactDataExport, buildPersonalDataExport } = await import('../lib/crmPrivacy.js')
+  const item = await galerie()
+  await Lead.updateOne({ _id: item._id }, { contacts: [{ name: 'Bob', role: 'Assistant', email: 'bob@x.test' }] })
+  const primary = await buildPersonalDataExport(item._id)
+  expect(primary!.lead).not.toHaveProperty('contacts')
+  expect(JSON.stringify(primary)).not.toContain('bob@x.test')
+  const bobId = String((await Lead.findById(item._id).lean())!.contacts[0]!._id)
+  const bob = await buildContactDataExport(item._id, bobId)
+  expect(bob).toMatchObject({
+    subject: 'CONTACT',
+    organization: { company: 'Galerie Nord' },
+    contact: { name: 'Bob', email: 'bob@x.test' },
+  })
+  expect(JSON.stringify(bob)).not.toContain('accueil@nord.test')
+  expect(await buildContactDataExport(item._id, String(item._id))).toBeNull()
+})
+
+it('anonymisation : les copies de la fiche dans le journal d’audit disparaissent, l’entrée reste', async () => {
+  const { anonymizeLead } = await import('../lib/crmPrivacy.js')
+  const { default: AuditLog } = await import('../models/AuditLog.js')
+  const item = await galerie()
+  await AuditLog.create({
+    userId: null,
+    email: '',
+    action: 'AGENT_API_MUTATION',
+    metadata: {
+      entityType: 'Lead',
+      entityId: String(item._id),
+      before: { contactEmail: 'accueil@nord.test' },
+      after: { contacts: [{ email: 'x@y.test' }] },
+    },
+  })
+  await anonymizeLead((await Lead.findById(item._id))!, { actor: null, source: 'admin', reason: 'REQUEST' })
+  const entry = await AuditLog.findOne({ 'metadata.entityId': String(item._id) }).lean()
+  expect(entry).toBeTruthy()
+  expect(entry!.metadata).not.toHaveProperty('before')
+  expect(entry!.metadata).not.toHaveProperty('after')
+  expect(entry!.action).toBe('AGENT_API_MUTATION')
 })
