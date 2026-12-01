@@ -109,6 +109,15 @@ export function contactChain(lead: Lead): { name: string; role: string; email: s
   return [...replaced, ...(current.name || current.email || current.phone ? [current] : [])]
 }
 
+const EMAIL_RE = /^[^\s@?&#,;:/]+@[^\s@?&#,;:/]+\.[^\s@?&#,;:/]+$/
+
+/** Numéro composable : la partie avant un poste (« poste », « ext », « # »…), chiffres et + de tête seuls. */
+function telHref(phone: string): string | null {
+  const main = phone.split(/\s*(?:poste|post\.?|ext\.?|extension|x|#|p\.)\s*\d/i)[0]
+  const digits = main.replace(/(?!^\+)[^\d]/g, '')
+  return digits.replace(/\D/g, '').length >= 6 ? `tel:${digits}` : null
+}
+
 export const RICH_COLUMNS: RichColumn[] = [
   {
     key: 'company',
@@ -385,14 +394,18 @@ export const RICH_COLUMNS: RichColumn[] = [
     labelKey: 'crmRich.col.phone',
     group: 'identity',
     sortValue: (l) => l.contactPhone || '',
-    render: (l) =>
-      l.contactPhone ? (
-        <a className="rich-num" href={`tel:${l.contactPhone.replace(/[^\d+]/g, '')}`} onClick={stop}>
+    render: (l) => {
+      if (!l.contactPhone) return dash
+      // Pas de lien d'appel sur une fiche à ne pas appeler ; le poste ne se colle pas au numéro composé.
+      const dialable = telHref(l.contactPhone)
+      if (l.doNotContact || l.doNotCall || l.phoneInvalid || !dialable)
+        return <span className="rich-num">{l.contactPhone}</span>
+      return (
+        <a className="rich-num" href={dialable} onClick={stop}>
           {l.contactPhone}
         </a>
-      ) : (
-        dash
-      ),
+      )
+    },
     csv: (l) => l.contactPhone || '',
   },
   {
@@ -401,12 +414,12 @@ export const RICH_COLUMNS: RichColumn[] = [
     group: 'identity',
     sortValue: (l) => (l.contactEmail || '').toLowerCase(),
     render: (l) =>
-      l.contactEmail ? (
+      l.contactEmail && !l.doNotContact && EMAIL_RE.test(l.contactEmail) ? (
         <a className="rich-ellipsis" href={`mailto:${l.contactEmail}`} onClick={stop} title={l.contactEmail}>
           {l.contactEmail}
         </a>
       ) : (
-        dash
+        l.contactEmail || dash
       ),
     csv: (l) => l.contactEmail || '',
   },
@@ -468,7 +481,7 @@ export const RICH_COLUMNS: RichColumn[] = [
       if (!signals) return dash
       return <span className="rich-num">{signals.callCounts.get(l._id) ?? 0}</span>
     },
-    csv: (l, { signals }) => String(signals?.callCounts.get(l._id) ?? ''),
+    csv: (l, { signals }) => (signals ? String(signals.callCounts.get(l._id) ?? 0) : ''),
   },
   {
     key: 'callList',

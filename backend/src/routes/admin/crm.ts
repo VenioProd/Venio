@@ -83,6 +83,7 @@ import {
   type StatusTransition,
 } from '../../lib/crmPilotage.js'
 import { contactsValidators } from '../../lib/leadContacts.js'
+import { maskExternalLastCall } from '../../lib/externalCallMask.js'
 
 const router = express.Router()
 
@@ -141,7 +142,7 @@ router.get(
           filter.$or = searchOr
         }
       }
-      const leads = await Lead.find(filter).sort({ updatedAt: -1 })
+      const leads = await maskExternalLastCall(await Lead.find(filter).sort({ updatedAt: -1 }).lean())
       return res.json({ leads })
     } catch (err) {
       return next(err)
@@ -162,6 +163,7 @@ router.get(
         .select('-extraInfo -utm -closingHandoff.repNotes')
         .sort({ updatedAt: -1 })
         .lean()
+      await maskExternalLastCall(leads)
       const columns = CRM_STATUSES.map((status) => ({
         status,
         leads: leads.filter((lead) => lead.status === status),

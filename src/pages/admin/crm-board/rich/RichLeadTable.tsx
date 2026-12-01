@@ -82,6 +82,10 @@ interface Props {
   headTitle?: string
   /** Fond des lignes selon le dernier résultat d'appel (`callColor.ts`). */
   callColors?: boolean
+  /** Partage pipeline / Clients signés, réappliqué aux archives chargées à part. */
+  leadScope?: (lead: Lead) => boolean
+  /** Fiches gagnées hors de la liste, pour les signatures du mois du pipeline. */
+  wonLeads?: Lead[]
 }
 
 interface Sort {
@@ -169,6 +173,8 @@ export default function RichLeadTable({
   headActions,
   headTitle,
   callColors = false,
+  leadScope,
+  wonLeads,
 }: Props) {
   const { t } = useI18n()
   const now = useMemo(() => new Date(), [leads])
@@ -383,10 +389,11 @@ export default function RichLeadTable({
   const entity = parseEntityParam(searchParams.get('entity'))
   const visible = useMemo(
     () =>
-      (archived ? archivedLeads : leads).filter(
+      // Les archives viennent du serveur sans tri par onglet : le même partage pipeline / signés s'y applique.
+      (archived ? archivedLeads.filter((l) => !leadScope || leadScope(l)) : leads).filter(
         (l) => (!entity || leadEntity(l) === entity) && matches(l, effective, now),
       ),
-    [leads, archived, archivedLeads, entity, effective, now],
+    [leads, archived, archivedLeads, leadScope, entity, effective, now],
   )
   const rows = useMemo(() => {
     const col = COLUMN_MAP[sort.key] ?? COLUMN_MAP.lastInteractionAt
@@ -448,20 +455,34 @@ export default function RichLeadTable({
     return () => observer.disconnect()
   }, [hasMore, rowLimit])
   // Signaux d'appel des seules lignes affichées du tableau, relus quand elles changent.
-  const pageRows = renderBoard ? [] : rows.length > 200 ? rows.slice(0, rowLimit) : rows
+  // Trier sur le nombre d'appels exige les compteurs de toutes les lignes, pas seulement des premières.
+  const pageRows = renderBoard ? [] : rows.length > 200 && sort.key !== 'callCount' ? rows.slice(0, rowLimit) : rows
   const pageIds = pageRows.map((lead) => lead._id).join(',')
+  // Les signaux déjà lus sont gardés : le défilement ne demande que les lignes nouvelles. Ils sont relus quand
+  // les fiches changent (rechargement), pas à chaque palier de 100.
+  const signalsRef = useRef<{ leads: Lead[]; ids: Set<string>; value?: LeadSignals }>({ leads, ids: new Set() })
   useEffect(() => {
     if (!pageIds) return
-    let active = true
-    fetchLeadSignals(pageIds.split(','))
+    if (signalsRef.current.leads !== leads) signalsRef.current = { leads, ids: new Set() }
+    const cache = signalsRef.current
+    const missing = pageIds.split(',').filter((id) => !cache.ids.has(id))
+    if (!missing.length) return
+    missing.forEach((id) => cache.ids.add(id))
+    fetchLeadSignals(missing)
       .then((next) => {
-        if (active) setSignals(next)
+        if (signalsRef.current !== cache) return
+        const prev = cache.value
+        cache.value = prev
+          ? {
+              analysisReady: new Set([...prev.analysisReady, ...next.analysisReady]),
+              voicemail: new Set([...prev.voicemail, ...next.voicemail]),
+              callCounts: new Map([...prev.callCounts, ...next.callCounts]),
+            }
+          : next
+        setSignals(cache.value)
       })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [pageIds])
+      .catch(() => missing.forEach((id) => cache.ids.delete(id)))
+  }, [pageIds, leads])
 
   const mobileKeys = ['company', 'status', 'nextAction', 'assignedTo']
   const shown = columns.map((k) => COLUMN_MAP[k]).filter(Boolean)
@@ -473,7 +494,12 @@ export default function RichLeadTable({
     idle: open.filter((l) => (daysSince(lastActivityOf(l), now) ?? 0) >= 7).length,
     late: open.filter((l) => isLate(l, now)).length,
   }
-  const wonThisMonth = visible.filter((l) => closedThisMonth(l, 'WON', now))
+  // Le pipeline n'affiche plus les fiches gagnées : ses signatures du mois se comptent sur l'onglet Clients signés.
+  const wonPool =
+    archived || !wonLeads
+      ? visible
+      : wonLeads.filter((l) => (!entity || leadEntity(l) === entity) && matches(l, effective, now))
+  const wonThisMonth = wonPool.filter((l) => closedThisMonth(l, 'WON', now))
   const lostThisMonth = visible.filter((l) => closedThisMonth(l, 'LOST', now)).length
   // Nombre de fiches d'une vue : le même filtre sur la même liste (le pipeline charge tout son périmètre).
   const countOf = (viewFilters: RichFilters) =>
@@ -561,7 +587,12 @@ export default function RichLeadTable({
     async (action: BulkAction, payload: Record<string, unknown> = {}) => {
       setBusy(true)
       try {
-        const res = await bulkLeads([...selected], action, payload)
+        // Seules les lignes encore visibles partent : une sélection d'un autre onglet ou filtre ne compte pas.
+        const res = await bulkLeads(
+          rows.filter((l) => selected.has(l._id)).map((l) => l._id),
+          action,
+          payload,
+        )
         setNotice(
           res.failed
             ? t('crmRich.bulk.resultPartial', { ok: res.ok, failed: res.failed })
@@ -581,31 +612,43 @@ export default function RichLeadTable({
         setPending(null)
       }
     },
-    [selected, onReload, onError, t, archived],
+    [selected, rows, onReload, onError, t, archived],
   )
 
-  const exportSelected = () => {
+  // Le CSV couvre des lignes dont les compteurs d'appels n'ont pas encore été lus : il les demande d'abord.
+  const exportContext = useCallback(
+    async (list: Lead[]): Promise<ColumnContext> => {
+      if (!columns.includes('callCount') || !list.length) return ctx
+      try {
+        return { ...ctx, signals: await fetchLeadSignals(list.map((l) => l._id)) }
+      } catch {
+        return { ...ctx, signals: undefined }
+      }
+    },
+    [columns, ctx],
+  )
+  const exportSelected = async () => {
     const chosen = rows.filter((l) => selected.has(l._id))
+    const exportCtx = await exportContext(chosen)
     exportToCsv(
       'crm-leads.csv',
       shown.map((c) => t(c.labelKey)),
-      chosen.map((l) => shown.map((c) => c.csv(l, ctx))),
+      chosen.map((l) => shown.map((c) => c.csv(l, exportCtx))),
     )
     setNotice(t('crmRich.export.done', { leads: chosen.length, columns: shown.length }))
   }
 
-  const exportAll = useCallback(
-    () =>
-      exportToCsv(
-        'crm-leads.csv',
-        shown.map((column) => t(column.labelKey)),
-        rows.map((lead) => shown.map((column) => column.csv(lead, ctx))),
-      ),
-    [rows, columns, ctx, t],
-  )
+  const exportAll = useCallback(async () => {
+    const exportCtx = await exportContext(rows)
+    exportToCsv(
+      'crm-leads.csv',
+      shown.map((column) => t(column.labelKey)),
+      rows.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
+    )
+  }, [rows, columns, exportContext, t])
   useEffect(() => {
     if (!exportRef) return
-    exportRef.current = exportAll
+    exportRef.current = () => void exportAll()
     return () => {
       exportRef.current = null
     }
@@ -802,7 +845,7 @@ export default function RichLeadTable({
             type="button"
             className="crm-ui-btn"
             title={t('crm.page.exportCsv')}
-            onClick={exportAll}
+            onClick={() => void exportAll()}
             disabled={Boolean(renderBoard)}
           >
             <Download aria-hidden="true" />
@@ -1257,7 +1300,7 @@ export default function RichLeadTable({
             >
               {t('crmSeq.bulk.add')}
             </button>
-            <button type="button" className="crm-ui-btn crm-ui-btn--sm" onClick={exportSelected}>
+            <button type="button" className="crm-ui-btn crm-ui-btn--sm" onClick={() => void exportSelected()}>
               {t('crmRich.bulk.export')}
             </button>
             <button

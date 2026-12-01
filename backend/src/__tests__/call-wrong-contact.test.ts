@@ -472,3 +472,31 @@ it('site web : http(s) seulement, préfixe ajouté', () => {
   expect(normalizeWebsite('javascript:alert(1)')).toBe('')
   expect(normalizeWebsite('')).toBe('')
 })
+
+it('deux homonymes : la personne promue est celle dont l’e-mail correspond, sans mélange de coordonnées', () => {
+  const next = redirectToContact(
+    {
+      contactName: 'Accueil',
+      contactPhone: '0100000000',
+      contacts: [
+        { name: 'Camille', role: '', email: 'camille.a@x.fr', phone: '0611111111' },
+        { name: 'Camille', role: '', email: 'camille.b@x.fr', phone: '0622222222' },
+      ],
+    },
+    { name: 'Camille', role: '', email: 'camille.b@x.fr', phone: '' },
+  )
+  expect(next).toMatchObject({ contactEmail: 'camille.b@x.fr', contactPhone: '0622222222' })
+  expect(next.contacts.map((c) => c.email)).toContain('camille.a@x.fr')
+})
+
+it('keepReplacedAt reconnaît la personne malgré un numéro retouché, une date par personne', () => {
+  const at = new Date('2026-11-20T10:00:00Z')
+  const kept = keepReplacedAt(
+    [
+      { name: 'Jean Martin', role: '', email: '', phone: '0123456789' },
+      { name: 'Jean Martin', role: '', email: '', phone: '' },
+    ],
+    [{ name: 'jean martin', role: '', email: '', phone: '01 23 45 67 89', replacedAt: at }],
+  )
+  expect(kept.map((c) => c.replacedAt ?? null)).toEqual([at, null])
+})

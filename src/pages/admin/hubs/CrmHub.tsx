@@ -202,9 +202,9 @@ function CrmHubScreen() {
       case 'scripts':
         return <ScriptReportsView base="/api/admin/crm/script-reports" team />
       case 'pipeline':
-        return <CrmBoard onWorklistCounts={onWorklistCounts} />
+        return <CrmBoard key="pipeline" onWorklistCounts={onWorklistCounts} />
       case 'signes':
-        return <CrmBoard signed />
+        return <CrmBoard key="signes" signed />
       case 'comptes':
         return <ClientAccountList />
       case 'partenaires':

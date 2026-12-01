@@ -74,6 +74,7 @@ export interface Lead {
   consent?: LeadConsent
   doNotContact?: boolean
   doNotCall?: boolean
+  phoneInvalid?: boolean
   doNotContactAt?: string | null
   doNotContactReason?: string
   anonymizedAt?: string | null

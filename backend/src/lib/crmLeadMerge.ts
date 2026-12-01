@@ -120,11 +120,13 @@ export async function mergeLeads(target: LeadDoc, source: LeadDoc, actor: string
   }
   // Interlocuteurs : le contact principal passe en bloc (jamais un nom d'une fiche avec l'e-mail de l'autre).
   // Cible sans contact principal : celui de la source le devient ; sinon il rejoint les autres interlocuteurs.
-  const plain = (c: { name?: string; role?: string; email?: string; phone?: string }) => ({
+  // La date de remplacement suit le contact : la chaîne des interlocuteurs de la source survit à la fusion.
+  const plain = (c: { name?: string; role?: string; email?: string; phone?: string; replacedAt?: Date | null }) => ({
     name: c.name ?? '',
     role: c.role ?? '',
     email: c.email ?? '',
     phone: c.phone ?? '',
+    ...(c.replacedAt ? { replacedAt: c.replacedAt } : {}),
   })
   const filled = (c: { name: string; email: string; phone: string }) => Boolean(c.name || c.email || c.phone)
   const contactKey = (c: { name: string; email: string; phone: string }) =>

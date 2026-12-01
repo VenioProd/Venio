@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { maskExternalLastCall } from '../lib/externalCallMask.js'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import request from 'supertest'
 import { setupMongo, teardownMongo, clearDb } from './helpers/mongoTestEnv.js'
@@ -178,6 +179,23 @@ it('répondeur : dernier résultat d’appel lisible ; l’appel d’un externe 
   )
   // Le stagiaire ne lit que ses fiches.
   expect((await signals(stagiaire, all)).voicemail).toEqual([])
+})
+
+it('pipeline : le dernier appel d’un externe sur une fiche non transmise reste caché à l’équipe', async () => {
+  const credited = await teamLead(admin, 'Cabinet Moreau', { externalRep: rep.id })
+  await outcome(admin, credited, 'NO_ANSWER', '2026-11-12T10:00:00+01:00')
+  await outcome(rep, credited, 'VOICEMAIL', '2026-11-13T10:00:00+01:00')
+  // Ce que le résultat rapide de l'externe écrit sur la fiche.
+  await Lead.updateOne(
+    { _id: credited._id },
+    { $set: { lastCallOutcome: 'VOICEMAIL', lastCallAt: new Date('2026-11-13T10:00:00+01:00'), lostComment: 'note' } },
+  )
+  const lead = (await Lead.findById(credited._id).lean())!
+  const [masked] = await maskExternalLastCall([lead])
+  expect(masked).toMatchObject({ lastCallOutcome: 'NO_ANSWER', lostComment: '' })
+  await handOff(credited)
+  const [shown] = await maskExternalLastCall([(await Lead.findById(credited._id).lean())!])
+  expect(shown.lastCallOutcome).toBe('VOICEMAIL')
 })
 
 it('forme et gardes : identifiants seuls, 100 au plus, l’externe n’entre pas', async () => {

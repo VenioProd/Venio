@@ -3,7 +3,9 @@
  * Fields containing commas, double quotes, or newlines are wrapped in double quotes.
  * Any existing double quotes within the field are escaped by doubling them.
  */
-function escapeField(value: string): string {
+function escapeField(raw: string): string {
+  // Un tableur exécute une cellule qui commence par = + - @ : préfixe neutre, comme l'export serveur.
+  const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
   if (value.includes('"') || value.includes(',') || value.includes('\n') || value.includes('\r')) {
     return `"${value.replace(/"/g, '""')}"`
   }

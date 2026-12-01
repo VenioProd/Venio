@@ -243,6 +243,7 @@ it('exporte les lignes filtrées et les colonnes affichées depuis le bouton de 
   fireEvent.click(screen.getByRole('button', { name: /Colonnes/ }))
   fireEvent.click(screen.getByLabelText(/Secteur/))
   exportRef.current?.()
+  await waitFor(() => expect(exportToCsv).toHaveBeenCalled())
   expect(exportToCsv).toHaveBeenLastCalledWith('crm-leads.csv', expect.arrayContaining(['Lead', 'Secteur']), [
     expect.arrayContaining(['Atelier Pivoine']),
   ])

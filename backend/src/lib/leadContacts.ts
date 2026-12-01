@@ -84,13 +84,18 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
     a.name.toLocaleLowerCase('fr') === b.name.toLocaleLowerCase('fr') && a.email === b.email && a.phone === b.phone
   // La personne indiquée était peut-être déjà connue : elle quitte la liste en devenant principale, et ce qu'on
   // savait d'elle (fonction, e-mail, ligne directe) complète ce qui vient d'être saisi.
+  // Même nom, sans e-mail ni téléphone qui le contredise : deux homonymes ne mélangent jamais leurs coordonnées.
   const isNext = (contact: LeadContactInput) =>
-    Boolean(next.name) && contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr')
+    Boolean(next.name) &&
+    contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr') &&
+    !conflicts(contact.email.toLowerCase(), next.email.toLowerCase()) &&
+    !conflicts(phoneDigits(contact.phone), phoneDigits(next.phone))
   const knownIndex = others.findIndex(isNext)
   const known = knownIndex >= 0 ? others[knownIndex] : undefined
   // Un seul homonyme quitte la liste : celui qui devient principal.
   const kept = others.filter((_, index) => index !== knownIndex)
-  const keepPrevious = (previous.name || previous.email) && !kept.some((contact) => same(contact, previous))
+  const keepPrevious =
+    (previous.name || previous.email || previous.phone) && !kept.some((contact) => same(contact, previous))
   return {
     contactName: next.name,
     contactRole: next.role || known?.role || '',
@@ -119,9 +124,26 @@ export function contactsFingerprint(lead: LeadContactFields): string {
  * fiche (même nom, e-mail et téléphone) garde sa date de remplacement, pour que la chaîne survive à une retouche.
  */
 export function keepReplacedAt(next: LeadContactInput[], existing: LeadContactInput[] | null | undefined) {
-  const key = (c: LeadContactInput) => [c.name.toLocaleLowerCase('fr'), c.email, c.phone].join('|')
-  const known = new Map((existing ?? []).filter((c) => c.replacedAt).map((c) => [key(c), c.replacedAt]))
-  return next.map((contact) =>
-    known.has(key(contact)) ? { ...contact, replacedAt: known.get(key(contact)) } : contact,
-  )
+  // Retoucher un numéro ou une casse ne doit pas effacer la date : on reconnaît la personne à son nom, à défaut à
+  // son e-mail ou à son numéro. Chaque ancienne date ne sert qu'une fois.
+  const pool = (existing ?? []).filter((c) => c.replacedAt)
+  const name = (c: LeadContactInput) => c.name.trim().toLocaleLowerCase('fr')
+  const email = (c: LeadContactInput) => c.email.trim().toLowerCase()
+  const samePerson = (a: LeadContactInput, b: LeadContactInput) =>
+    name(a)
+      ? name(a) === name(b)
+      : Boolean(
+          (email(a) && email(a) === email(b)) ||
+          (phoneDigits(a.phone) && phoneDigits(a.phone) === phoneDigits(b.phone)),
+        )
+  return next.map((contact) => {
+    if (contact.replacedAt) return contact
+    const index = pool.findIndex((old) => samePerson(contact, old))
+    if (index < 0) return contact
+    const [old] = pool.splice(index, 1)
+    return { ...contact, replacedAt: old.replacedAt }
+  })
 }
+
+const phoneDigits = (phone: string) => phone.replace(/\D/g, '')
+const conflicts = (a: string, b: string) => Boolean(a && b && a !== b)

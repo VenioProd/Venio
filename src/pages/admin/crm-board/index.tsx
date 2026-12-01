@@ -289,8 +289,13 @@ const CrmBoard = ({
     })
     return leads
   }, [columns])
+  const leadScope = useCallback((lead: Lead) => queue || (lead.status === 'WON') === signed, [queue, signed])
   const entityLeads = useMemo(
-    () => allLeads.filter((lead) => matchesEntity(lead) && (queue || (lead.status === 'WON') === signed)),
+    () => allLeads.filter((lead) => matchesEntity(lead) && leadScope(lead)),
+    [allLeads, matchesEntity, leadScope],
+  )
+  const wonLeads = useMemo(
+    () => (queue || signed ? undefined : allLeads.filter((lead) => matchesEntity(lead) && lead.status === 'WON')),
     [allLeads, matchesEntity, queue, signed],
   )
 
@@ -699,6 +704,8 @@ const CrmBoard = ({
                   headActions={headActions}
                   headTitle={signed ? t('shell.crm.tab.signes') : undefined}
                   callColors={callColors}
+                  leadScope={leadScope}
+                  wonLeads={wonLeads}
                   renderBoard={
                     viewMode === 'kanban' && !signed
                       ? (leads) => (
