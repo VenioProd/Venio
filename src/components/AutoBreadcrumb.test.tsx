@@ -19,7 +19,7 @@ describe('AutoBreadcrumb', () => {
         <AutoBreadcrumb />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: 'CRM' })).toHaveAttribute('href', '/admin/crm/aujourdhui')
+    expect(screen.getByRole('link', { name: 'CRM' })).toHaveAttribute('href', '/admin/crm/suivre/pipeline')
     expect(screen.getByRole('link', { name: 'Piloter' })).toHaveAttribute('href', '/admin/crm/piloter')
     expect(screen.getByText('Prévisions et objectifs')).toBeInTheDocument()
   })

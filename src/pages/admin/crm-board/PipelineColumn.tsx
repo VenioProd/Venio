@@ -11,6 +11,7 @@ interface PipelineColumnProps {
   admins: AdminUser[]
   adminsById: Record<string, AdminUser>
   canManageCrm: boolean
+  callColors?: boolean
   converting: string | null
   onUpdateLead: (leadId: string, patch: Record<string, unknown>) => Promise<void>
   onConvertToClient: (lead: Lead) => void
@@ -30,6 +31,7 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
   admins,
   adminsById,
   canManageCrm,
+  callColors = false,
   converting,
   onUpdateLead,
   onConvertToClient,
@@ -127,6 +129,7 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
               admins={admins}
               adminsById={adminsById}
               canManageCrm={canManageCrm}
+              callColors={callColors}
               converting={converting}
               onUpdateLead={onUpdateLead}
               onConvertToClient={onConvertToClient}

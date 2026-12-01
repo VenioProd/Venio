@@ -1349,44 +1349,44 @@ html.theme-portail .pipeline-page .crm-column-over {
   white-space: nowrap;
 }
 
-/* ── Chaleur du prospect : fond teinté de la ligne et de la carte ─────
-   Mêmes tons que la puce de température (rich/chips.tsx) ; une fiche froide reste neutre. */
-[data-heat='TIEDE'] {
-  --crm-heat: var(--primary-light);
+/* ── Code couleur des fiches selon le dernier appel (callColor.ts), sur la ligne et la carte ───
+   Jetons de la charte ; l'orange est un mélange ambre-rose, pour rester distinct du jaune (--serious vaut l'ambre). */
+[data-call='green'] {
+  --crm-call: var(--good);
 }
-[data-heat='CHAUD'] {
-  --crm-heat: var(--serious);
+[data-call='orange'] {
+  --crm-call: color-mix(in srgb, var(--warning) 50%, var(--critical));
 }
-[data-heat='TRES_CHAUD'] {
-  --crm-heat: var(--critical);
+[data-call='yellow'] {
+  --crm-call: var(--warning);
+}
+[data-call='red'] {
+  --crm-call: color-mix(in srgb, var(--critical) 80%, var(--warning));
+}
+[data-call='grey'] {
+  --crm-call: var(--text-muted);
 }
 /* Les cellules portent le fond : la colonne figée doit rester opaque au défilement. */
-.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']) > td {
-  background: color-mix(in srgb, var(--crm-heat) 9%, var(--bg-secondary));
+.rich-table tbody tr[data-call] > td {
+  background: color-mix(in srgb, var(--crm-call) 16%, var(--bg-secondary));
 }
-.rich-table tbody tr[data-heat='TRES_CHAUD'] > td {
-  background: color-mix(in srgb, var(--crm-heat) 14%, var(--bg-secondary));
+.rich-table tbody tr[data-call]:hover > td {
+  background: color-mix(in srgb, var(--crm-call) 24%, var(--bg-secondary));
 }
-.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']):hover > td {
-  background: color-mix(in srgb, var(--crm-heat) 18%, var(--bg-secondary));
+.rich-table tbody tr[data-call] > td:first-child {
+  box-shadow: inset 4px 0 0 var(--crm-call);
 }
-.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--crm-heat);
-}
-.rich-table tbody tr.is-sel[data-heat] > td {
-  background: color-mix(in srgb, var(--primary, #38bdf8) 12%, var(--bg-secondary));
+.rich-table tbody tr.is-sel[data-call] > td {
+  background: color-mix(in srgb, var(--primary, #38bdf8) 14%, var(--bg-secondary));
 }
 /* Préfixé pour passer devant le fond du thème portail du pipeline (html.theme-portail .pipeline-page .crm-card). */
-html .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']),
-html .pipeline-page .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']),
-html .pipeline-page .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']):hover {
-  --crm-heat-wash: color-mix(in srgb, var(--crm-heat) 10%, transparent);
+html .crm-card[data-call],
+html .pipeline-page .crm-card[data-call],
+html .pipeline-page .crm-card[data-call]:hover {
+  --crm-call-wash: color-mix(in srgb, var(--crm-call) 16%, transparent);
   /* --surface-glass est un dégradé : la teinte se pose par-dessus, pas dans un color-mix. */
-  background: linear-gradient(var(--crm-heat-wash), var(--crm-heat-wash)), var(--surface-glass);
+  background: linear-gradient(var(--crm-call-wash), var(--crm-call-wash)), var(--surface-glass);
   box-shadow:
-    inset 3px 0 0 var(--crm-heat),
+    inset 4px 0 0 var(--crm-call),
     var(--surface-shadow);
-}
-html .crm-card[data-heat='TRES_CHAUD'] {
-  --crm-heat-wash: color-mix(in srgb, var(--crm-heat) 16%, transparent);
 }

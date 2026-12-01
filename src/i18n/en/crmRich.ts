@@ -81,6 +81,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmRich.filter.temperature': 'Temperature',
   'crmRich.filter.hotAndAbove': 'Hot and above',
   'crmRich.filter.tag': 'Tag',
+  'crmRich.filter.toggle': 'Filters',
   'crmRich.filter.reset': 'Reset',
   'crmRich.cols.button': 'Columns',
   'crmRich.cols.dialogAria': 'Table columns',

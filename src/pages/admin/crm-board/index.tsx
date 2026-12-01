@@ -1,4 +1,4 @@
-import { Columns3, Table2 } from 'lucide-react'
+import { Columns3, Table2, Palette } from 'lucide-react'
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../../lib/api'
@@ -28,6 +28,7 @@ import RichLeadTable from './rich/RichLeadTable'
 import LeadFormPanel from './LeadFormPanel'
 import LeadDetailPage from './LeadDetailPage'
 import ReservedLeadView from './ReservedLeadView'
+import { useCallColors } from './callColor'
 import WorklistView from './worklist/WorklistView'
 import LostReasonDialog from './LostReasonDialog'
 import Dialog from './automations/Dialog'
@@ -159,6 +160,7 @@ const CrmBoard = ({
   const [expandedLead, setExpandedLead] = useState<Lead | null>(null)
   // Fiche réservée à un externe, ouverte par le super-admin en lecture seule (demande sur les données personnelles).
   const [reservedLeadId, setReservedLeadId] = useState<string | null>(null)
+  const [callColors, setCallColors] = useCallColors()
 
   const adminsById = useMemo(() => {
     const map: Record<string, AdminUser> = {}
@@ -565,6 +567,15 @@ const CrmBoard = ({
           <span>{t('crmSuivre.pipeline.viewKanban')}</span>
         </button>
       </div>
+      <button
+        type="button"
+        className="crm-ui-btn"
+        aria-pressed={callColors}
+        title={t('crmSuivre.pipeline.colorsHint')}
+        onClick={() => setCallColors(!callColors)}
+      >
+        <Palette aria-hidden="true" /> {t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}
+      </button>
       {canManageCrm && (
         <button
           type="button"
@@ -678,6 +689,7 @@ const CrmBoard = ({
                   project={filterProject}
                   onProjectChange={setFilterProject}
                   headActions={headActions}
+                  callColors={callColors}
                   renderBoard={
                     viewMode === 'kanban'
                       ? (leads) => (
@@ -691,6 +703,7 @@ const CrmBoard = ({
                                   admins={admins}
                                   adminsById={adminsById}
                                   canManageCrm={canManageCrm}
+                                  callColors={callColors}
                                   converting={converting}
                                   onUpdateLead={handleUpdateLead}
                                   onConvertToClient={handleConvertToClient}

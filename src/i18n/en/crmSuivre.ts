@@ -6,6 +6,10 @@ const en: Record<keyof typeof fr, string> = {
   'crmSuivre.pipeline.viewAria': 'Pipeline display',
   'crmSuivre.pipeline.viewTable': 'Table',
   'crmSuivre.pipeline.viewKanban': 'Kanban',
+  'crmSuivre.pipeline.colorsOn': 'Colours: on',
+  'crmSuivre.pipeline.colorsOff': 'Colours: off',
+  'crmSuivre.pipeline.colorsHint':
+    'Colour leads by last call: green won, orange call back, yellow no answer, red said no, grey do not contact',
   'crmSuivre.pipeline.filtersAria': 'Pipeline filters',
   'crmSuivre.pipeline.quickViewsAria': 'Quick views',
   'crmSuivre.stat.count': 'open leads',

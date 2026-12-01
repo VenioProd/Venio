@@ -66,6 +66,8 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
     fireEvent.click(screen.getByTitle('Vue Kanban'))
     expect(screen.getByText('École migrée')).toBeInTheDocument()
     expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
+    // Filtres repliés par défaut : le projet actif a sa place dans l'en-tête du CRM.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtres' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: '' } })
     expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.getByText('Lead historique')).toBeInTheDocument()

@@ -79,6 +79,7 @@ const fr = {
   'crmRich.filter.temperature': 'Température',
   'crmRich.filter.hotAndAbove': 'Chaud et plus',
   'crmRich.filter.tag': 'Tag',
+  'crmRich.filter.toggle': 'Filtres',
   'crmRich.filter.reset': 'Réinitialiser',
   'crmRich.cols.button': 'Colonnes',
   'crmRich.cols.dialogAria': 'Colonnes du tableau',

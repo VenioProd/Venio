@@ -67,6 +67,7 @@ export interface Lead {
   // ── RGPD (chantier 3D) ──
   consent?: LeadConsent
   doNotContact?: boolean
+  doNotCall?: boolean
   doNotContactAt?: string | null
   doNotContactReason?: string
   anonymizedAt?: string | null

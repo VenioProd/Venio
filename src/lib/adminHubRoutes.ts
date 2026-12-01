@@ -36,7 +36,7 @@ export const ADMIN_MODULE_PATHS: Readonly<Record<string, string>> = {
   dashboard: '/admin/analytics/business',
   analytics: '/admin/analytics/projets',
   reports: '/admin/analytics/rapports',
-  crm: '/admin/crm/aujourdhui',
+  crm: '/admin/crm/suivre/pipeline',
   clients: '/admin/crm/suivre/comptes',
   'external-sales': '/admin/crm/suivre/partenaires',
   projects: '/admin/projets/clients',

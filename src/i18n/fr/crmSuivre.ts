@@ -5,6 +5,10 @@ const crmSuivre = {
   'crmSuivre.pipeline.viewAria': 'Affichage du pipeline',
   'crmSuivre.pipeline.viewTable': 'Tableau',
   'crmSuivre.pipeline.viewKanban': 'Kanban',
+  'crmSuivre.pipeline.colorsOn': 'Couleurs : oui',
+  'crmSuivre.pipeline.colorsOff': 'Couleurs : non',
+  'crmSuivre.pipeline.colorsHint':
+    'Colorer les fiches selon le dernier appel : vert signé, orange à rappeler, jaune sans réponse, rouge a dit non, gris ne pas contacter',
   'crmSuivre.pipeline.filtersAria': 'Filtres du pipeline',
   'crmSuivre.pipeline.quickViewsAria': 'Vues rapides',
   'crmSuivre.stat.count': 'leads ouverts',

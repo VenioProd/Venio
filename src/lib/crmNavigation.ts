@@ -20,8 +20,8 @@ export type CrmTabId = CrmTab['id']
 
 /** Page « Où est quoi ? » (plan du CRM). */
 export const CRM_PLAN_PATH = '/admin/crm/plan'
-/** Entrée du CRM : le moment « Aujourd'hui ». */
-export const CRM_HOME_PATH = '/admin/crm/aujourdhui'
+/** Entrée du CRM : le pipeline du moment « Suivre » (décision du 1er déc. 2026). */
+export const CRM_HOME_PATH = '/admin/crm/suivre/pipeline'
 
 /** Adresses des écrans, à utiliser pour tout lien interne du front. */
 export const CRM_PATHS = {
@@ -63,7 +63,7 @@ export function crmRootTarget(search: string, hash: string): string {
   const mode = query.get('mode')
   if (mode === 'file') {
     query.delete('mode')
-    return `${CRM_HOME_PATH}${query.size ? `?${query}` : ''}${hash}`
+    return `/admin/crm/aujourdhui${query.size ? `?${query}` : ''}${hash}`
   }
   if (mode === 'table') query.set('mode', 'liste')
   return `${CRM_PATHS.pipeline}${query.size ? `?${query}` : ''}${hash}`

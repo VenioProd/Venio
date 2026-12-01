@@ -17,6 +17,7 @@ import {
 import { useCrmThresholds } from './thresholdsContext'
 import { CrmChip, type CrmTone } from '../../../components/admin/crm-ui'
 import { Avatar, HandoffChip, HeatChip, HoldChip } from './rich/chips'
+import { callColorOf } from './callColor'
 import { useCallOutcomes } from './useCallOutcomes'
 import { OUTCOME_TONE } from './rich/columns'
 import { formatDateTime } from '../../../i18n/format'
@@ -28,6 +29,7 @@ interface LeadCardProps {
   admins: AdminUser[]
   adminsById: Record<string, AdminUser>
   canManageCrm: boolean
+  callColors?: boolean
   converting: string | null
   onUpdateLead: (leadId: string, patch: Record<string, unknown>) => Promise<void>
   onConvertToClient: (lead: Lead) => void
@@ -40,6 +42,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
   admins,
   adminsById,
   canManageCrm,
+  callColors = false,
   converting,
   onUpdateLead,
   onConvertToClient,
@@ -105,7 +108,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
     <div
       className={`crm-card ${isOverdue ? 'crm-overdue' : ''} ${isCold ? 'crm-card-cold' : ''} ${isStale ? 'crm-card-stale' : ''}`}
       data-lead-id={lead._id}
-      data-heat={lead.leadTemperature || undefined}
+      data-call={(callColors && callColorOf(lead, outcomes)) || undefined}
       onClick={(event) => {
         if (!(event.target as HTMLElement).closest('button, a, input, select, [role="combobox"], .crm-card-menu'))
           onOpenDetail(lead)

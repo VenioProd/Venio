@@ -196,7 +196,7 @@ describe('Navigation du CRM en quatre moments', () => {
     mount('/admin/crm/plan')
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan du CRM' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { current: 'page' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Retour au CRM' })).toHaveAttribute('href', '/admin/crm/aujourdhui')
+    expect(screen.getByRole('link', { name: 'Retour au CRM' })).toHaveAttribute('href', '/admin/crm/suivre/pipeline')
     const table = screen.getByRole('table')
     // Une ligne par fonction d'avant (onglets et leurs fonctions), plus l'en-tête.
     expect(within(table).getAllByRole('row')).toHaveLength(13)

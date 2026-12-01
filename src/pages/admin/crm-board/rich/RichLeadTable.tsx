@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { Columns3, Download, Search, SearchX } from 'lucide-react'
+import { Columns3, Download, Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import { apiFetch } from '../../../../lib/api'
 import Dialog from '../automations/Dialog'
 import ConfirmModal from '../../../../components/ConfirmModal'
@@ -57,6 +57,7 @@ import {
 } from './api'
 import './rich.css'
 import { useCallOutcomes } from '../useCallOutcomes'
+import { callColorOf } from '../callColor'
 
 interface Props {
   leads: Lead[]
@@ -77,6 +78,8 @@ interface Props {
   renderBoard?: (leads: Lead[]) => ReactNode
   /** Actions de l'en-tête de page (bascule Tableau / Kanban, « Nouveau lead »). Sans elles, pas d'en-tête. */
   headActions?: ReactNode
+  /** Fond des lignes selon le dernier résultat d'appel (`callColor.ts`). */
+  callColors?: boolean
 }
 
 interface Sort {
@@ -161,6 +164,7 @@ export default function RichLeadTable({
   onUpdateLead,
   renderBoard,
   headActions,
+  callColors = false,
 }: Props) {
   const { t } = useI18n()
   const now = useMemo(() => new Date(), [leads])
@@ -281,6 +285,8 @@ export default function RichLeadTable({
   }
   useEffect(() => setSelected(new Set()), [archived])
   const [colsOpen, setColsOpen] = useState(false)
+  // Filtres repliés par défaut : le tableau garde la hauteur de l'écran. Ouverts d'office si l'un est actif.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [viewName, setViewName] = useState('')
   const [viewScope, setViewScope] = useState<'PRIVATE' | 'TEAM'>('PRIVATE')
@@ -450,6 +456,8 @@ export default function RichLeadTable({
   const sources = useMemo(() => [...new Set(leads.map((l) => l.source).filter(Boolean) as string[])].sort(), [leads])
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id))
   const filterCount = Object.entries(effective).filter(([, v]) => v).length
+  // Filtres du volet seulement : la recherche et le projet actif du CRM ont leur propre place.
+  const panelFilterCount = Object.entries(effective).filter(([key, v]) => v && key !== 'q' && key !== 'project').length
   const currentView = archived ? 'archived' : (activeView ?? (builtin === 'archived' ? 'all' : builtin))
 
   const patchFilters = (patch: RichFilters) => {
@@ -684,6 +692,17 @@ export default function RichLeadTable({
                 ))}
           </div>
           <span className="rich-grow" />
+          <button
+            type="button"
+            className="crm-ui-btn"
+            aria-expanded={filtersOpen || panelFilterCount > 0}
+            aria-controls="rich-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            {t('crmRich.filter.toggle')}
+            {panelFilterCount > 0 && <span className="crm-suivre-pill__n">{panelFilterCount}</span>}
+          </button>
           <div className="rich-cols" ref={colsRef}>
             <button
               type="button"
@@ -758,7 +777,13 @@ export default function RichLeadTable({
           </button>
         </div>
 
-        <div className="rich-filters" role="group" aria-label={t('crmSuivre.pipeline.filtersAria')}>
+        <div
+          id="rich-filters"
+          className="rich-filters"
+          role="group"
+          aria-label={t('crmSuivre.pipeline.filtersAria')}
+          hidden={!filtersOpen && panelFilterCount === 0}
+        >
           {entityFilter}
           <select
             aria-label={t('crmRich.filter.project')}
@@ -931,7 +956,7 @@ export default function RichLeadTable({
               {(rows.length > 200 ? rows.slice(0, rowLimit) : rows).map((lead) => (
                 <tr
                   key={lead._id}
-                  data-heat={lead.leadTemperature || undefined}
+                  data-call={(callColors && callColorOf(lead, outcomes)) || undefined}
                   className={`${selected.has(lead._id) ? 'is-sel' : ''} ${expandedRows.has(lead._id) ? 'is-expanded' : ''}`}
                   onClick={() => onOpenLead(lead)}
                 >
