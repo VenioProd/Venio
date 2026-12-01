@@ -81,7 +81,7 @@ beforeEach(() => {
   vi.mocked(apiFetch).mockReset()
   vi.mocked(apiFetch).mockImplementation(async (path: string, options?: RequestInit) => {
     if (path === '/api/admin/admins') return { users: [] }
-    if (path === '/api/admin/crm/worklist')
+    if (path.startsWith('/api/admin/crm/worklist'))
       return {
         groups,
         counts: {

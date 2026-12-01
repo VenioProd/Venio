@@ -27,6 +27,7 @@ import CrmSettings from '../../models/CrmSettings.js'
 import { checkDuplicateLead } from '../../lib/crmAutomations.js'
 import { agentCrmEntities, agentLeadScope, loadAgentCrmScope } from './crmExtras.js'
 import { entityCondition, entityFromProject, GROUP_ENTITIES, isGroupEntity } from '../../lib/groupEntities.js'
+import { contactsValidators } from '../../lib/leadContacts.js'
 
 /**
  * Routes agent pour le CRM : clients, leads, contacts, notes, activities.
@@ -378,6 +379,7 @@ router.post(
   '/leads',
   requireScope('write:crm'),
   body('company').isString().trim().isLength({ min: 1 }).withMessage('Le nom de société est requis'),
+  ...contactsValidators,
   body('contactEmail').optional({ checkFalsy: true }).isEmail().withMessage('Email invalide'),
   body('status')
     .optional()
@@ -456,6 +458,7 @@ router.patch(
   '/leads/:id',
   requireScope('write:crm'),
   param('id').isMongoId(),
+  ...contactsValidators,
   body('project')
     .optional({ values: 'falsy' })
     .isIn([...LEAD_PROJECTS])

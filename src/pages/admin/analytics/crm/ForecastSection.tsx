@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../../context/AuthContext'
 import { useI18n } from '../../../../context/I18nContext'
 import { apiFetch } from '../../../../lib/api'
@@ -53,15 +53,20 @@ const ForecastSection: React.FC<{ head?: boolean; project?: string }> = ({ head 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Seule la dernière demande écrit : une réponse plus lente d'un autre projet ou d'une autre période est ignorée.
+  const latest = useRef(0)
   const load = useCallback(async () => {
+    const request = ++latest.current
     setLoading(true)
     try {
-      setData(await fetchForecast({ months, ...(entity ? { entity } : {}), ...(project ? { project } : {}) }))
+      const result = await fetchForecast({ months, ...(entity ? { entity } : {}), ...(project ? { project } : {}) })
+      if (request !== latest.current) return
+      setData(result)
       setError('')
     } catch (err) {
-      setError((err as Error).message || t('adminTech.forecast.loadError'))
+      if (request === latest.current) setError((err as Error).message || t('adminTech.forecast.loadError'))
     } finally {
-      setLoading(false)
+      if (request === latest.current) setLoading(false)
     }
   }, [months, entity, project, t])
 

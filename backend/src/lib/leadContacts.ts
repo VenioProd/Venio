@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { body } from 'express-validator'
 
 /**
  * Interlocuteurs d'une fiche. Le contact principal reste dans les champs
@@ -14,6 +15,12 @@ export interface LeadContactInput {
 }
 
 export const MAX_LEAD_CONTACTS = 20
+
+/** Validateurs des interlocuteurs saisis (routes admin, agent et commercial externe). */
+export const contactsValidators = [
+  body('contacts').optional().isArray({ max: MAX_LEAD_CONTACTS }).withMessage('Interlocuteurs invalides'),
+  body('contacts.*.email').optional({ values: 'falsy' }).isEmail().withMessage('E-mail d’interlocuteur invalide'),
+]
 const LIMITS = { name: 120, role: 120, email: 200, phone: 40 } as const
 
 function field(value: unknown, max: number): string {
@@ -77,8 +84,10 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
   // savait d'elle (fonction, e-mail, ligne directe) complète ce qui vient d'être saisi.
   const isNext = (contact: LeadContactInput) =>
     Boolean(next.name) && contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr')
-  const known = others.find(isNext)
-  const kept = others.filter((contact) => !isNext(contact))
+  const knownIndex = others.findIndex(isNext)
+  const known = knownIndex >= 0 ? others[knownIndex] : undefined
+  // Un seul homonyme quitte la liste : celui qui devient principal.
+  const kept = others.filter((_, index) => index !== knownIndex)
   const keepPrevious = (previous.name || previous.email) && !kept.some((contact) => same(contact, previous))
   return {
     contactName: next.name,
@@ -87,4 +96,18 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
     contactPhone: next.phone || known?.phone || previous.phone,
     contacts: (keepPrevious ? [previous, ...kept] : kept).slice(0, MAX_LEAD_CONTACTS),
   }
+}
+
+/** Empreinte des interlocuteurs d'une fiche (principal compris), pour détecter une modification. */
+export function contactsFingerprint(lead: LeadContactFields): string {
+  const plain = (c: Partial<LeadContactInput>) => [c.name ?? '', c.role ?? '', c.email ?? '', c.phone ?? '']
+  return JSON.stringify([
+    plain({
+      name: lead.contactName ?? '',
+      role: lead.contactRole ?? '',
+      email: lead.contactEmail ?? '',
+      phone: lead.contactPhone ?? '',
+    }),
+    ...(lead.contacts ?? []).map(plain),
+  ])
 }

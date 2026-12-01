@@ -4,6 +4,7 @@ import { logInteraction } from '../../../services/interactions'
 import { translate } from '../../../i18n'
 import type { AdminUser, Lead, LeadFormData, WorklistResponse } from '../../../types/crm.types'
 import { TEAM_CALL_DESK_PREFIX } from '../crm-board/teamDeskApi'
+import { worklistUrl } from '../../../lib/crmProject'
 
 /** Analyse d'appel prête à valider : `GET /api/admin/call-desk/pending` (aucun contenu d'appel). */
 export interface PendingAnalysis {
@@ -40,8 +41,11 @@ export interface PendingResponse {
 export function useTodayData({
   canManageCrm,
   onWorklistCounts,
+  project = '',
 }: {
   canManageCrm: boolean
+  /** Projet actif du CRM : les compteurs envoyés à la coque portent sur lui seul. */
+  project?: string
   /** Compteurs de la file, et le nombre d'analyses à valider dès qu'il est connu (moment « Aujourd'hui » de la coque). */
   onWorklistCounts?: (counts: WorklistResponse['counts'], analyses?: number) => void
 }) {
@@ -61,7 +65,7 @@ export function useTodayData({
 
   const loadWorklist = useCallback(async () => {
     try {
-      const data = await apiFetch<WorklistResponse>('/api/admin/crm/worklist')
+      const data = await apiFetch<WorklistResponse>(worklistUrl(project))
       setWorklist(data)
       if (data.counts) {
         lastCounts.current = data.counts
@@ -71,7 +75,7 @@ export function useTodayData({
     } catch (err: unknown) {
       setError((err as Error).message || translate('crm.error.loadWorklist'))
     }
-  }, [])
+  }, [project])
 
   const loadPending = useCallback(async () => {
     if (!canManageCrm) return

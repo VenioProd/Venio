@@ -190,7 +190,7 @@ export async function backfillLeadPhoneCountry(dryRun = false) {
 }
 
 /**
- * « Vigno » n'a jamais été un projet : c'est Venio. Les fiches, fiches projet et filiales
+ * « Vigno » n'a jamais été un projet : c'est Venio. Les fiches, fiches projet, filiales, règles et vues
  * qui le portaient passent sur VENIO, sans toucher à `updatedAt`. Rejouable : 0 la seconde fois.
  */
 async function renameVignoProject(dryRun: boolean) {
@@ -206,6 +206,34 @@ async function renameVignoProject(dryRun: boolean) {
       ? await model.countDocuments(filter)
       : (await model.updateMany(filter, { $set: { [field]: 'VENIO' } })).modifiedCount
   }
+  // Règles (conditions et actions) et vues enregistrées qui citent encore VIGNO.
+  const swap = (value: unknown): unknown =>
+    value === 'VIGNO'
+      ? 'VENIO'
+      : Array.isArray(value)
+        ? value.map(swap)
+        : value && typeof value === 'object'
+          ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, swap(item)]))
+          : value
+  const cites = (value: unknown) => JSON.stringify(value ?? null).includes('"VIGNO"')
+  let rules = 0
+  for (const rule of await mongoose.connection
+    .collection('crmrules')
+    .find({}, { projection: { conditions: 1, actions: 1 } })
+    .toArray()) {
+    if (!cites(rule.conditions) && !cites(rule.actions)) continue
+    rules++
+    if (!dryRun)
+      await mongoose.connection
+        .collection('crmrules')
+        .updateOne({ _id: rule._id }, { $set: { conditions: swap(rule.conditions), actions: swap(rule.actions) } })
+  }
+  const views = { 'filters.project': 'VIGNO' }
+  result['crmrules'] = rules
+  result['crmviews.filters.project'] = dryRun
+    ? await mongoose.connection.collection('crmviews').countDocuments(views)
+    : (await mongoose.connection.collection('crmviews').updateMany(views, { $set: { 'filters.project': 'VENIO' } }))
+        .modifiedCount
   return { dryRun, ...result }
 }
 

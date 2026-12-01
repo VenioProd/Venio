@@ -273,6 +273,12 @@ export default function RichLeadTable({
       { replace: true },
     )
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // Changer de projet vide la sélection : une action groupée ne touche jamais des lignes qu'on ne voit plus.
+  const [selectedFor, setSelectedFor] = useState(project)
+  if (selectedFor !== project) {
+    setSelectedFor(project)
+    setSelected(new Set())
+  }
   useEffect(() => setSelected(new Set()), [archived])
   const [colsOpen, setColsOpen] = useState(false)
   const [saving, setSaving] = useState(false)

@@ -409,7 +409,8 @@ export async function anonymizeLead(
     if (interaction.audio?.filename)
       await fs.rm(path.resolve('uploads', 'interactions', path.basename(interaction.audio.filename)), { force: true })
   }
-  await Interaction.updateMany(filter, { $set: { subject: '', body: label, audio: null } })
+  // `callUndo` garde l'état de la fiche avant un résultat d'appel (interlocuteurs compris) : il disparaît aussi.
+  await Interaction.updateMany(filter, { $set: { subject: '', body: label, audio: null }, $unset: { callUndo: '' } })
   await PersonalTask.updateMany({ leadId: lead._id }, { $set: { title: label } })
   await Interaction.updateMany(
     { ...filter, 'recipients.0': { $exists: true } },

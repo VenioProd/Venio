@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.mocked(apiFetch).mockImplementation(async (path) => {
     if (path === '/api/admin/crm/pipeline') return { columns: [{ status: 'LEAD', leads }] }
     if (path === '/api/admin/admins') return { users: [] }
-    if (path === '/api/admin/crm/worklist')
+    if (path.startsWith('/api/admin/crm/worklist'))
       return {
         groups: { overdue: leads, today: [], upcoming: [], drifting: [] },
         counts: { overdue: 3, today: 0, upcoming: 0, drifting: 0 },

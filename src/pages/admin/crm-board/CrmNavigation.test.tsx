@@ -129,7 +129,7 @@ describe('Navigation du CRM en quatre moments', () => {
 
   it('affiche les compteurs réels de la file, et aucun quand la donnée manque', async () => {
     vi.mocked(apiFetch).mockImplementation(async (path: string) =>
-      path === '/api/admin/crm/worklist'
+      path.startsWith('/api/admin/crm/worklist')
         ? { groups: {}, counts: { overdue: 2, today: 3, upcoming: 4, drifting: 0 } }
         : {},
     )

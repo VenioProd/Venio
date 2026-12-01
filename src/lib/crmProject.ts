@@ -60,3 +60,8 @@ export function useCrmProject(): [string, (project: string) => void] {
   )
   return [project, setProject]
 }
+
+/** File de travail du CRM, restreinte au projet actif : ses compteurs alimentent la coque. */
+export function worklistUrl(project: string): string {
+  return isCrmProject(project) ? `/api/admin/crm/worklist?project=${project}` : '/api/admin/crm/worklist'
+}

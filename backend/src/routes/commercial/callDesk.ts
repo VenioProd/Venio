@@ -18,7 +18,7 @@ import { emitLeadChanges, fireLeadEvent } from '../../lib/crmRules.js'
 import type { ILead } from '../../types/models/index.js'
 import Call from '../../models/Call.js'
 import SuppressionEntry from '../../models/SuppressionEntry.js'
-import { normalizeContact, redirectToContact } from '../../lib/leadContacts.js'
+import { contactsFingerprint, normalizeContact, redirectToContact } from '../../lib/leadContacts.js'
 import {
   addPhoneSuppression,
   attemptWindowOf,
@@ -260,6 +260,8 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
     body('callId').optional().isMongoId(),
     // « Mauvais interlocuteur » : la bonne personne à joindre (nom requis, numéro ou e-mail facultatifs).
     body('redirectContact').optional({ values: 'null' }).isObject(),
+    body('redirectContact.name').optional().isString().isLength({ max: 120 }),
+    body('redirectContact.email').optional({ values: 'falsy' }).isEmail(),
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         if (!validationResult(req).isEmpty() || !mongoose.isObjectIdOrHexString(req.params.id))
@@ -407,7 +409,11 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
                   author: repId,
                   clientRequestId,
                   clientRequestHash: hash,
-                  callUndo: { leadBefore, activityId },
+                  callUndo: {
+                    leadBefore,
+                    activityId,
+                    contactsAfter: outcome.effect === 'WRONG_CONTACT' ? contactsFingerprint(lead) : null,
+                  },
                 },
               ],
               { session },
@@ -475,6 +481,11 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
         if (!interaction) throw callError(404, 'Appel introuvable')
         if (!interaction.callUndo || Date.now() - interaction.createdAt.getTime() > 120000)
           throw callError(409, 'Délai d’annulation dépassé')
+        // Fiche anonymisée entre-temps : rien ne doit revenir de l'instantané.
+        if (lead.anonymizedAt) throw callError(409, 'Fiche anonymisée')
+        // Interlocuteurs modifiés depuis l'appel : l'annulation écraserait ces changements.
+        if (interaction.callUndo.contactsAfter && interaction.callUndo.contactsAfter !== contactsFingerprint(lead))
+          throw callError(409, 'Interlocuteurs modifiés depuis l’appel')
         const newer = await Interaction.exists({
           subjectType: 'LEAD',
           subjectId: id,

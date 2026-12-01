@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../../../../context/I18nContext'
 import { translate } from '../../../../i18n'
 import { fetchPilotage } from '../../../../services/pilotage'
@@ -39,21 +39,24 @@ const PilotageSection: React.FC<{ crmEntities?: string[]; head?: boolean; projec
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Seule la dernière demande écrit : une réponse plus lente d'un autre projet ou d'une autre période est ignorée.
+  const latest = useRef(0)
   const load = useCallback(async () => {
+    const request = ++latest.current
     setLoading(true)
     try {
-      setData(
-        await (project
-          ? fetchPilotage(period, entity || undefined, project)
-          : entity
-            ? fetchPilotage(period, entity)
-            : fetchPilotage(period)),
-      )
+      const result = await (project
+        ? fetchPilotage(period, entity || undefined, project)
+        : entity
+          ? fetchPilotage(period, entity)
+          : fetchPilotage(period))
+      if (request !== latest.current) return
+      setData(result)
       setError('')
     } catch (err) {
-      setError((err as Error).message || translate('adminTech.pilotage.loadError'))
+      if (request === latest.current) setError((err as Error).message || translate('adminTech.pilotage.loadError'))
     } finally {
-      setLoading(false)
+      if (request === latest.current) setLoading(false)
     }
   }, [period, entity, project])
 

@@ -47,7 +47,7 @@ export interface IInteraction extends Document {
   lang?: 'fr' | 'en' | null
   clientRequestId?: string
   clientRequestHash?: string
-  callUndo?: { leadBefore: Record<string, unknown>; activityId: Types.ObjectId | null }
+  callUndo?: { leadBefore: Record<string, unknown>; activityId: Types.ObjectId | null; contactsAfter?: string | null }
   audio?: { filename: string; originalName: string; mimeType: string; size: number } | null
   createdAt: Date
   updatedAt: Date

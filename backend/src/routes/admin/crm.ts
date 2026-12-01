@@ -77,6 +77,7 @@ import {
   type PilotageLead,
   type StatusTransition,
 } from '../../lib/crmPilotage.js'
+import { contactsValidators } from '../../lib/leadContacts.js'
 
 const router = express.Router()
 
@@ -173,6 +174,7 @@ router.post(
   requirePermission(PERMISSIONS.MANAGE_CRM),
   idempotentRequest,
   body('company').trim().notEmpty().withMessage("Le nom de l'entreprise est requis"),
+  ...contactsValidators,
   body('contactEmail').optional({ values: 'falsy' }).isEmail().withMessage('Email de contact invalide'),
   body('project')
     .optional({ values: 'falsy' })
@@ -285,6 +287,7 @@ router.patch(
   '/leads/:id',
   requirePermission(PERMISSIONS.MANAGE_CRM),
   idempotentRequest,
+  ...contactsValidators,
   body('project')
     .optional({ values: 'falsy' })
     .isIn([...LEAD_PROJECTS])

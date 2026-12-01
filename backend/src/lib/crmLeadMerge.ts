@@ -10,16 +10,11 @@ import SalesCommission from '../models/SalesCommission.js'
 import User from '../models/User.js'
 import { logLeadActivity } from './crmAutomations.js'
 import { applyLeadChange, deleteLeadCascade, LeadChangeError } from './crmLeadService.js'
-import { MAX_LEAD_CONTACTS } from './leadContacts.js'
 
 type LeadDoc = InstanceType<typeof Lead>
 
 /** Champs texte ou numériques : la cible garde sa valeur, la source ne complète que les vides. */
 const FILL_IF_EMPTY = [
-  'contactName',
-  'contactRole',
-  'contactEmail',
-  'contactPhone',
   'source',
   'sourceDetail',
   'project',
@@ -122,33 +117,46 @@ export async function mergeLeads(target: LeadDoc, source: LeadDoc, actor: string
     patch.tags = tags
     filledFields.push('tags')
   }
-  // Interlocuteurs : ceux de la source s'ajoutent, son contact principal compris s'il diffère.
-  const contactKey = (c: { name?: string; email?: string; phone?: string }) =>
-    `${(c.name ?? '').trim().toLocaleLowerCase('fr')}|${(c.email ?? '').trim().toLowerCase()}|${(c.phone ?? '').trim()}`
+  // Interlocuteurs : le contact principal passe en bloc (jamais un nom d'une fiche avec l'e-mail de l'autre).
+  // Cible sans contact principal : celui de la source le devient ; sinon il rejoint les autres interlocuteurs.
   const plain = (c: { name?: string; role?: string; email?: string; phone?: string }) => ({
     name: c.name ?? '',
     role: c.role ?? '',
     email: c.email ?? '',
     phone: c.phone ?? '',
   })
-  const known = new Set(
-    [
-      {
-        name: patch.contactName ?? target.contactName,
-        email: patch.contactEmail ?? target.contactEmail,
-        phone: patch.contactPhone ?? target.contactPhone,
-      },
-      ...(target.contacts ?? []),
-    ].map(contactKey),
-  )
-  const incoming = [
-    { name: source.contactName, role: source.contactRole, email: source.contactEmail, phone: source.contactPhone },
-    ...(source.contacts ?? []),
-  ]
-    .map(plain)
-    .filter((c) => (c.name || c.email || c.phone) && !known.has(contactKey(c)) && known.add(contactKey(c)))
-  if (incoming.length) {
-    patch.contacts = [...(target.contacts ?? []).map(plain), ...incoming].slice(0, MAX_LEAD_CONTACTS)
+  const filled = (c: { name: string; email: string; phone: string }) => Boolean(c.name || c.email || c.phone)
+  const contactKey = (c: { name: string; email: string; phone: string }) =>
+    `${c.name.trim().toLocaleLowerCase('fr')}|${c.email.trim().toLowerCase()}|${c.phone.trim()}`
+  const targetPrimary = plain({
+    name: target.contactName,
+    role: target.contactRole,
+    email: target.contactEmail,
+    phone: target.contactPhone,
+  })
+  const sourcePrimary = plain({
+    name: source.contactName,
+    role: source.contactRole,
+    email: source.contactEmail,
+    phone: source.contactPhone,
+  })
+  const incoming = [sourcePrimary, ...(source.contacts ?? []).map(plain)].filter(filled)
+  let primary = targetPrimary
+  if (!filled(targetPrimary) && incoming.length) {
+    primary = incoming.shift()!
+    Object.assign(patch, {
+      contactName: primary.name,
+      contactRole: primary.role,
+      contactEmail: primary.email,
+      contactPhone: primary.phone,
+    })
+    filledFields.push('contactName', 'contactRole', 'contactEmail', 'contactPhone')
+  }
+  const known = new Set([primary, ...(target.contacts ?? []).map(plain)].map(contactKey))
+  const added = incoming.filter((c) => !known.has(contactKey(c)) && known.add(contactKey(c)))
+  if (added.length) {
+    // Pas de plafond ici : la source est supprimée ensuite, rien ne doit se perdre.
+    patch.contacts = [...(target.contacts ?? []).map(plain), ...added]
     filledFields.push('contacts')
   }
   const sourceNotes = (source.notes ?? '').trim()

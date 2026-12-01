@@ -51,11 +51,17 @@ export default function LeadContactsCard({ lead, canManageCrm, onUpdateLead }: P
   // Ce qui a été envoyé : le message de succès ne s'affiche qu'une fois la fiche relue avec ces valeurs.
   const [sent, setSent] = useState<string | null>(null)
   const [message, setMessage] = useState('')
-  if (shownFor !== signature) {
+  // Pendant l'envoi, la fiche peut porter des valeurs optimistes : on attend la réponse avant de conclure.
+  if (shownFor !== signature && !busy) {
     setShownFor(signature)
-    setState(initial())
-    setMessage(sent === signature ? t('crmContacts.saved') : '')
-    setSent(null)
+    if (sent && sent !== signature) {
+      // Enregistrement refusé (la fiche est revenue à son état) : le brouillon reste à l'écran.
+      setSent(null)
+    } else {
+      setState(initial())
+      setMessage(sent === signature ? t('crmContacts.saved') : '')
+      setSent(null)
+    }
   }
   const dirty = JSON.stringify(state) !== JSON.stringify(initial())
 

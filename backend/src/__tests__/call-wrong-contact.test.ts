@@ -188,3 +188,86 @@ it('un document de réglages sans résultats d’appel (cas de la prod) reçoit 
   expect(callOutcomes).toHaveLength(9)
   expect(callOutcomes.map((o) => o.value)).toEqual(expect.arrayContaining(['GATEKEEPER', 'WRONG_CONTACT']))
 })
+
+const wrongContact = (name = 'Claire Martin') => quick('WRONG_CONTACT', { redirectContact: { name } })
+
+it('refuse l’annulation sur une fiche anonymisée et efface l’instantané', async () => {
+  const { anonymizeLead } = await import('../lib/crmPrivacy.js')
+  const item = await galerie()
+  const done = await post(`/leads/${item._id}/quick-call`, wrongContact())
+  await anonymizeLead((await Lead.findById(item._id))!, { actor: null, source: 'admin', reason: 'REQUEST' })
+  const stored = await Interaction.findById(done.body.interactionId).select('+callUndo').lean()
+  expect(stored?.callUndo).toBeUndefined()
+  expect((await post(`/leads/${item._id}/quick-call/${done.body.interactionId}/undo`, {})).status).toBe(409)
+  expect((await Lead.findById(item._id).lean())!.contacts).toHaveLength(0)
+})
+
+it('refuse l’annulation si les interlocuteurs ont changé depuis l’appel', async () => {
+  const item = await galerie()
+  const done = await post(`/leads/${item._id}/quick-call`, wrongContact())
+  await Lead.updateOne({ _id: item._id }, { contactPhone: '+33611112222' })
+  const undo = await post(`/leads/${item._id}/quick-call/${done.body.interactionId}/undo`, {})
+  expect(undo.status).toBe(409)
+  expect((await Lead.findById(item._id).lean())!.contactPhone).toBe('+33611112222')
+})
+
+it('refuse un e-mail invalide pour la bonne personne', async () => {
+  const item = await galerie()
+  const bad = await post(
+    `/leads/${item._id}/quick-call`,
+    quick('WRONG_CONTACT', { redirectContact: { name: 'X', email: 'pas-un-mail' } }),
+  )
+  expect(bad.status).toBe(400)
+})
+
+it('un seul homonyme est promu, les autres restent', () => {
+  const next = redirectToContact(
+    {
+      contactName: 'Accueil',
+      contacts: [
+        { name: 'Camille Martin', role: 'Gérante', email: 'a@x.test', phone: '' },
+        { name: 'Camille Martin', role: 'Stagiaire', email: 'b@x.test', phone: '' },
+      ],
+    },
+    { name: 'Camille Martin', role: '', email: '', phone: '' },
+  )
+  expect(next.contactEmail).toBe('a@x.test')
+  expect(next.contacts.map((c) => c.email)).toEqual(['', 'b@x.test'])
+})
+
+it('fusion : le contact principal passe en bloc et aucun interlocuteur ne se perd', async () => {
+  const { mergeLeads } = await import('../lib/crmLeadMerge.js')
+  const target = await Lead.create({
+    company: 'Cible',
+    contactName: 'Alice',
+    contacts: Array.from({ length: 20 }, (_, i) => ({ name: `T${i}` })),
+  })
+  const source = await Lead.create({
+    company: 'Source',
+    contactName: 'Bob',
+    contactRole: 'Directeur',
+    contactEmail: 'bob@x.test',
+  })
+  await mergeLeads(target, source, null)
+  const merged = await Lead.findById(target._id).lean()
+  expect(merged).toMatchObject({ contactName: 'Alice', contactEmail: '', contactRole: '' })
+  expect(merged!.contacts).toHaveLength(21)
+  expect(merged!.contacts.at(-1)).toMatchObject({ name: 'Bob', role: 'Directeur', email: 'bob@x.test' })
+})
+
+it('migration 017 : règles et vues enregistrées passent aussi sur VENIO', async () => {
+  const db = Lead.db
+  await db.collection('crmrules').insertOne({
+    name: 'r',
+    conditions: { op: 'AND', items: [{ field: 'project', operator: 'in', value: ['VIGNO', 'ARROW'] }] },
+    actions: [],
+  })
+  await db.collection('crmviews').insertOne({ name: 'v', filters: { project: 'VIGNO' } })
+  expect(await migrations['017']!(false)).toMatchObject({ crmrules: 1, 'crmviews.filters.project': 1 })
+  expect((await db.collection('crmrules').findOne({ name: 'r' }))!.conditions.items[0].value).toEqual([
+    'VENIO',
+    'ARROW',
+  ])
+  expect((await db.collection('crmviews').findOne({ name: 'v' }))!.filters.project).toBe('VENIO')
+  expect(await migrations['017']!(false)).toMatchObject({ crmrules: 0, 'crmviews.filters.project': 0 })
+})

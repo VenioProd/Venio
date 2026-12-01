@@ -53,7 +53,8 @@ beforeEach(() => {
       }
     if (path === '/api/admin/crm/leads/a') return { lead }
     if (path === '/api/admin/admins') return { users: [{ _id: 'admin', name: 'Admin', role: 'ADMIN' }] }
-    if (path === '/api/admin/crm/worklist') return { groups: { overdue: [], today: [], upcoming: [], drifting: [] } }
+    if (path.startsWith('/api/admin/crm/worklist'))
+      return { groups: { overdue: [], today: [], upcoming: [], drifting: [] } }
     return { items: [], tasks: [], quotes: [], projects: [] }
   })
 })

@@ -26,7 +26,8 @@ vi.mock('../CrmBoard', () => ({
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset()
   vi.mocked(apiFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/admin/crm/worklist') return { counts: { overdue: 2, today: 3, upcoming: 4, drifting: 0 } }
+    if (path.startsWith('/api/admin/crm/worklist'))
+      return { counts: { overdue: 2, today: 3, upcoming: 4, drifting: 0 } }
     if (path === '/api/admin/call-desk/pending') return { analysesTotal: 2 }
     return {}
   })

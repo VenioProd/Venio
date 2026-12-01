@@ -414,9 +414,16 @@ describe('fusion POST /leads/:id/merge', () => {
     expect(merged.contactEmail).toBe('a@acme.fr')
     expect(merged.budget).toBe(5000)
     // ... et se complète.
-    expect(merged.contactName).toBe('Jean')
-    expect(merged.contactPhone).toBe('06 12 34 56 78')
-    expect(merged.contactPhoneNormalized).toBe('0612345678')
+    // Le contact principal de la cible reste entier ; celui de la source rejoint les interlocuteurs.
+    expect(merged.contactName).toBe('')
+    expect(merged.contactEmail).toBe('a@acme.fr')
+    expect(
+      merged.contacts.map(({ name, email, phone }: { name: string; email: string; phone: string }) => ({
+        name,
+        email,
+        phone,
+      })),
+    ).toEqual([{ name: 'Jean', email: 'autre@acme.fr', phone: '06 12 34 56 78' }])
     expect(merged.sourceDetail).toBe('salon')
     expect([...merged.tags].sort()).toEqual(['lyon', 'paris', 'vip'])
     expect(merged.notes).toContain('note cible')

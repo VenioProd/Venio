@@ -29,6 +29,7 @@ import '../AdminPortal.css'
 import '../crm-board/crm.css'
 import '../crm-board/automations/automations.css'
 import './crm-today.css'
+import { storeCrmProject } from '../../../lib/crmProject'
 
 type TodayTab = Extract<CrmTabId, 'jour' | 'semaine' | 'filer'>
 
@@ -63,7 +64,10 @@ export default function CrmToday({
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = tabOf(worklistGroups)
   const canManageCrm = hasPermission(user, PERMISSIONS.MANAGE_CRM)
-  const data = useTodayData({ canManageCrm, onWorklistCounts })
+  // Projet actif du CRM, porté par l'URL (?project=) comme l'entité.
+  const requestedProject = searchParams.get('project') || ''
+  const filterProject = CRM_PROJECTS.some((project) => project.key === requestedProject) ? requestedProject : ''
+  const data = useTodayData({ canManageCrm, onWorklistCounts, project: filterProject })
   const [lostTarget, setLostTarget] = useState<{ lead: Lead; patch: Record<string, unknown> } | null>(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState<LeadFormData>({ ...EMPTY_FORM })
@@ -76,12 +80,12 @@ export default function CrmToday({
     return () => clearInterval(timer)
   }, [])
 
-  // Filtres Entité et Projet, portés par l'URL comme dans l'ancienne file.
-  const requestedProject = searchParams.get('project') || ''
-  const filterProject = CRM_PROJECTS.some((project) => project.key === requestedProject) ? requestedProject : ''
+  // Filtre Entité, porté par l'URL comme dans l'ancienne file.
   const filterEntity = parseEntityParam(searchParams.get('entity'))
   const setParam = useCallback(
-    (key: string, value: string) =>
+    (key: string, value: string) => {
+      // Le projet vaut pour tout le CRM et se retient (voir lib/crmProject).
+      if (key === 'project') storeCrmProject(value)
       setSearchParams(
         (params) => {
           if (value) params.set(key, value)
@@ -89,7 +93,8 @@ export default function CrmToday({
           return params
         },
         { replace: true },
-      ),
+      )
+    },
     [setSearchParams],
   )
   const keep = useCallback(
@@ -176,6 +181,7 @@ export default function CrmToday({
       onClick={() =>
         setSearchParams(
           (params) => {
+            storeCrmProject('')
             params.delete('project')
             params.delete('entity')
             return params

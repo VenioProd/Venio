@@ -46,7 +46,8 @@ it('affiche le PATCH avant sa réponse et revient en arrière sur erreur dans la
       return { columns: [{ status: 'LEAD', leads: [{ _id: 'a', company: 'Avant', status: 'LEAD' }] }] }
     if (path === '/api/admin/crm/leads/a') return { lead: { _id: 'a', company: 'Avant', status: 'LEAD' } }
     if (path === '/api/admin/admins') return { users: [] }
-    if (path === '/api/admin/crm/worklist') return { groups: { overdue: [], today: [], upcoming: [], drifting: [] } }
+    if (path.startsWith('/api/admin/crm/worklist'))
+      return { groups: { overdue: [], today: [], upcoming: [], drifting: [] } }
     return { items: [] }
   })
   render(

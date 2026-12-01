@@ -96,7 +96,10 @@ const LeadCard: React.FC<LeadCardProps> = ({
   const alerts = getLeadAlerts(lead, useCrmThresholds())
   const isCold = alerts.some((a) => a.type === 'cold')
   const isStale = alerts.some((a) => a.type === 'stale')
-  const lastOutcome = useCallOutcomes(canManageCrm).find((item) => item.value === lead.lastCallOutcome)
+  const outcomes = useCallOutcomes(canManageCrm)
+  const lastOutcome = outcomes.find((item) => item.value === lead.lastCallOutcome)
+  // Résultat retiré des réglages depuis : son code reste affiché plutôt que rien.
+  const lastOutcomeLabel = lastOutcome ? lastOutcome[locale === 'en' ? 'en' : 'fr'] : (lead.lastCallOutcome ?? '')
 
   return (
     <div
@@ -146,16 +149,16 @@ const LeadCard: React.FC<LeadCardProps> = ({
         {lead.contactName || t('crm.card.contactMissing')}
         {lead.contactRole && <span className="crm-card-role"> · {lead.contactRole}</span>}
       </p>
-      {lastOutcome && lead.lastCallAt && (
+      {outcomes.length > 0 && lastOutcomeLabel && lead.lastCallAt && (
         <p
           className="crm-card-last-call"
           title={t('crmContacts.lastCall', {
-            outcome: lastOutcome[locale === 'en' ? 'en' : 'fr'],
+            outcome: lastOutcomeLabel,
             when: formatDateTime(lead.lastCallAt),
           })}
         >
-          <CrmChip tone={OUTCOME_TONE[lastOutcome.effect] ?? 'grey'}>
-            {lastOutcome[locale === 'en' ? 'en' : 'fr']} ·{' '}
+          <CrmChip tone={OUTCOME_TONE[lastOutcome?.effect ?? ''] ?? 'grey'}>
+            {lastOutcomeLabel} ·{' '}
             {formatDateTime(lead.lastCallAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
           </CrmChip>
         </p>

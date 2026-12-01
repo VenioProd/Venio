@@ -168,7 +168,7 @@ const CrmBoard = ({
   const loadWorklist = useCallback(async () => {
     setWorklistLoading(true)
     try {
-      const data = await apiFetch<WorklistResponse>('/api/admin/crm/worklist')
+      const data = await apiFetch<WorklistResponse>(worklistUrl(filterProject))
       setWorklist(data)
       if (data.counts) onWorklistCounts?.(data.counts)
     } catch (err: unknown) {
@@ -176,7 +176,7 @@ const CrmBoard = ({
     } finally {
       setWorklistLoading(false)
     }
-  }, [onWorklistCounts])
+  }, [onWorklistCounts, filterProject])
 
   const load = async () => {
     if (!columns.length) setLoading(true)
@@ -185,7 +185,7 @@ const CrmBoard = ({
       const [pipelineRes, adminRes, worklistRes] = await Promise.all([
         apiFetch<{ columns?: PipelineColumn[] }>('/api/admin/crm/pipeline'),
         apiFetch<{ users?: AdminUser[] }>('/api/admin/admins'),
-        apiFetch<WorklistResponse>('/api/admin/crm/worklist'),
+        apiFetch<WorklistResponse>(worklistUrl(filterProject)),
       ])
       setColumns(pipelineRes.columns || [])
       setAdmins(adminRes.users || [])
@@ -772,7 +772,7 @@ const CrmBoard = ({
 // Composant distinct plutôt qu'un retour anticipé : passer d'« Aujourd'hui » au pipeline remonte l'écran
 // au lieu de réutiliser ses hooks. Le mode `?mode=file` du pipeline reste celui de CrmBoard.
 import CrmToday from '../crm-today'
-import { storeCrmProject } from '../../../lib/crmProject'
+import { storeCrmProject, worklistUrl } from '../../../lib/crmProject'
 
 const CrmBoardEntry = (props: React.ComponentProps<typeof CrmBoard>) =>
   props.queue ? (

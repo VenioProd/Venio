@@ -38,7 +38,7 @@ import {
   resolveCloser,
 } from '../../lib/closingHandoff.js'
 import type { ILead } from '../../types/models/index.js'
-import { normalizeContacts } from '../../lib/leadContacts.js'
+import { contactsValidators, normalizeContacts } from '../../lib/leadContacts.js'
 
 /**
  * Espace du commercial externe. Chaque lecture part de `repLeadFilter` ou de
@@ -123,6 +123,7 @@ function repLeadPayload(input: Record<string, unknown> = {}) {
 }
 
 const leadValidators = [
+  ...contactsValidators,
   body('company').optional().isString().trim().notEmpty().withMessage("Le nom de l'entreprise est requis"),
   body('contactEmail').optional({ values: 'falsy' }).isEmail().withMessage('Email de contact invalide'),
   body('status').optional().isIn(REP_STATUSES).withMessage('Statut non autorisé'),

@@ -25,6 +25,7 @@ import {
   storeCrmProject,
   useCrmProject,
   withCrmProject,
+  worklistUrl,
 } from '../../../lib/crmProject'
 import { CRM_PROJECTS } from '../crm-board/constants'
 import { CrmTitleSlot } from '../../../components/admin/crm-ui/crmTitleSlot'
@@ -111,7 +112,7 @@ function CrmHubScreen() {
   useEffect(() => {
     if (!canView) return
     let active = true
-    apiFetch<WorklistResponse>(`/api/admin/crm/worklist${project ? `?project=${project}` : ''}`)
+    apiFetch<WorklistResponse>(worklistUrl(project))
       .then((data) => {
         if (active && data.counts) setCounts(data.counts)
       })

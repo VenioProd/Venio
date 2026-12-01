@@ -59,6 +59,8 @@ const interactionSchema = new mongoose.Schema<IInteraction>(
         {
           leadBefore: { type: mongoose.Schema.Types.Mixed, required: true },
           activityId: { type: mongoose.Schema.Types.ObjectId, default: null },
+          // « Mauvais interlocuteur » : les interlocuteurs posés par l'appel ; l'annulation est refusée s'ils ont changé.
+          contactsAfter: { type: String, default: null },
         },
         { _id: false },
       ),
