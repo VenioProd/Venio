@@ -357,7 +357,27 @@ router.get(
       if (!lead) {
         return res.status(404).json({ error: 'Lead not found' })
       }
-      if (readsReservedLeadForDataRights(req, lead)) return res.json({ lead, reservedForRep: true })
+      // Fiche réservée lue par le super-admin : les seuls champs de la vue RGPD, ni notes ni informations commerciales.
+      if (readsReservedLeadForDataRights(req, lead)) {
+        const { _id, company, status, contactName, contactRole, contactEmail, contactPhone, contacts } = lead
+        const { consent, doNotContact, anonymizedAt } = lead
+        return res.json({
+          lead: {
+            _id,
+            company,
+            status,
+            contactName,
+            contactRole,
+            contactEmail,
+            contactPhone,
+            contacts,
+            consent,
+            doNotContact,
+            anonymizedAt,
+          },
+          reservedForRep: true,
+        })
+      }
       if (!canReadLead(req, lead)) {
         return res.status(404).json({ error: 'Lead not found' })
       }

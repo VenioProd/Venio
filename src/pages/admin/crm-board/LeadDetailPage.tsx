@@ -115,7 +115,7 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
 
   const reloadLead = () => {
     apiFetch<{ lead: Lead }>(`/api/admin/crm/leads/${lead._id}`)
-      .then((data) => onLeadChange(() => data.lead))
+      .then((data) => onLeadChange((prev) => (prev?._id === lead._id ? data.lead : prev)))
       .catch(() => undefined)
   }
   // Les appels sont surveillés ici, quel que soit l'onglet : l'analyse arrive après la fin de l'appel et peut poser

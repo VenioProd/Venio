@@ -48,11 +48,12 @@ export default function ReservedLeadView({ lead, onClose, onLeadChange }: Props)
           ))}
         </ul>
       </section>
+      {/* Une réponse arrivée après le passage à une autre fiche ne doit pas s'y fondre. */}
       <LeadPrivacyPanel
         lead={lead}
         canManageCrm={false}
         onUpdateLead={() => Promise.resolve()}
-        onLocalChange={(patch) => onLeadChange((prev) => (prev ? { ...prev, ...patch } : prev))}
+        onLocalChange={(patch) => onLeadChange((prev) => (prev?._id === lead._id ? { ...prev, ...patch } : prev))}
       />
     </section>
   )

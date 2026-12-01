@@ -164,6 +164,7 @@ it('fiche réservée : le super-admin la lit pour les données personnelles, san
   const reserved = await Lead.create({
     company: 'Réservée',
     contactName: 'Paul',
+    notes: 'Notes de l’externe',
     externalRep: rep.id,
     enteredByRep: true,
   })
@@ -173,6 +174,7 @@ it('fiche réservée : le super-admin la lit pour les données personnelles, san
   const opened = await get(sam, `/api/admin/crm/leads/${id}`)
   expect(opened.status).toBe(200)
   expect(opened.body).toMatchObject({ reservedForRep: true, lead: { contactName: 'Paul' } })
+  expect(opened.body.lead.notes).toBeUndefined()
   expect((await get(sam, `/api/admin/crm/leads/${team._id}`)).body.reservedForRep).toBeUndefined()
   expect((await get(sam, `/api/admin/crm/leads/${id}/privacy`)).body.canAdminister).toBe(true)
   expect((await get(sam, `/api/admin/crm/leads/${id}/personal-data`)).status).toBe(200)
