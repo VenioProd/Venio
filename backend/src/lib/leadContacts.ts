@@ -73,16 +73,18 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
   }))
   const same = (a: LeadContactInput, b: LeadContactInput) =>
     a.name.toLocaleLowerCase('fr') === b.name.toLocaleLowerCase('fr') && a.email === b.email && a.phone === b.phone
-  // La personne indiquée était peut-être déjà connue : elle quitte la liste en devenant principale.
-  const kept = others.filter(
-    (contact) => !(next.name && contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr')),
-  )
+  // La personne indiquée était peut-être déjà connue : elle quitte la liste en devenant principale, et ce qu'on
+  // savait d'elle (fonction, e-mail, ligne directe) complète ce qui vient d'être saisi.
+  const isNext = (contact: LeadContactInput) =>
+    Boolean(next.name) && contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr')
+  const known = others.find(isNext)
+  const kept = others.filter((contact) => !isNext(contact))
   const keepPrevious = (previous.name || previous.email) && !kept.some((contact) => same(contact, previous))
   return {
     contactName: next.name,
-    contactRole: next.role,
-    contactEmail: next.email,
-    contactPhone: next.phone || previous.phone,
+    contactRole: next.role || known?.role || '',
+    contactEmail: next.email || known?.email || '',
+    contactPhone: next.phone || known?.phone || previous.phone,
     contacts: (keepPrevious ? [previous, ...kept] : kept).slice(0, MAX_LEAD_CONTACTS),
   }
 }

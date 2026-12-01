@@ -19,6 +19,7 @@ const fr = {
   'crmRich.col.weighted': 'Pondéré',
   'crmRich.col.expectedCloseAt': 'Clôture prévue',
   'crmRich.col.lastInteractionAt': 'Dernière interaction',
+  'crmRich.col.lastCall': 'Dernier appel',
   'crmRich.col.nextAction': 'Prochaine action',
   'crmRich.col.leadTemperature': 'Température',
   'crmRich.col.score': 'Score',

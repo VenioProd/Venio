@@ -19,15 +19,17 @@ export function loadCallOutcomes(): Promise<CallOutcome[]> {
   return cached
 }
 
-export function useCallOutcomes(): CallOutcome[] {
+/** `enabled` faux (compte sans droit d'appel) : aucune requête, liste vide. */
+export function useCallOutcomes(enabled = true): CallOutcome[] {
   const [outcomes, setOutcomes] = useState<CallOutcome[]>([])
   useEffect(() => {
+    if (!enabled) return
     let live = true
     void loadCallOutcomes().then((list) => live && setOutcomes(list))
     return () => {
       live = false
     }
-  }, [])
+  }, [enabled])
   return outcomes
 }
 

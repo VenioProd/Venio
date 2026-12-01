@@ -56,6 +56,7 @@ import {
   type RichFilters,
 } from './api'
 import './rich.css'
+import { useCallOutcomes } from '../useCallOutcomes'
 
 interface Props {
   leads: Lead[]
@@ -165,9 +166,10 @@ export default function RichLeadTable({
   const now = useMemo(() => new Date(), [leads])
   const builtinViews = useMemo(() => builtinViewsFor(currentUserId), [currentUserId])
   const [signals, setSignals] = useState<LeadSignals | undefined>()
+  const outcomes = useCallOutcomes(canManageCrm)
   const ctx: ColumnContext = useMemo(
-    () => ({ t: t as ColumnContext['t'], adminsById, now, signals }),
-    [t, adminsById, now, signals],
+    () => ({ t: t as ColumnContext['t'], adminsById, now, signals, outcomes }),
+    [t, adminsById, now, signals, outcomes],
   )
 
   const [searchParams, setSearchParams] = useSearchParams()

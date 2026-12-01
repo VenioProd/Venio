@@ -74,7 +74,7 @@ it('propose « Barrage du standard » et « Mauvais interlocuteur » par défaut
   expect(callOutcomes.map((o) => o.value)).toEqual(expect.arrayContaining(['GATEKEEPER', 'WRONG_CONTACT']))
   expect(callOutcomes.find((o) => o.value === 'WRONG_CONTACT')).toMatchObject({
     effect: 'WRONG_CONTACT',
-    reached: true,
+    reached: false,
   })
 })
 
@@ -167,4 +167,24 @@ it('l’anonymisation efface aussi la fonction et les autres interlocuteurs', as
   const after = await Lead.findById(item._id).lean()
   expect(after).toMatchObject({ contactRole: '', contactEmail: '', contactPhone: '' })
   expect(after!.contacts).toHaveLength(0)
+})
+
+it('promouvoir un interlocuteur connu par son seul nom garde sa fonction, son e-mail et sa ligne', () => {
+  const next = redirectToContact(
+    {
+      contactName: 'Accueil',
+      contactPhone: '+331',
+      contacts: [{ name: 'Paul Leroy', role: 'Assistant', email: 'paul@x.test', phone: '+336' }],
+    },
+    { name: 'paul leroy', role: '', email: '', phone: '' },
+  )
+  expect(next).toMatchObject({ contactRole: 'Assistant', contactEmail: 'paul@x.test', contactPhone: '+336' })
+  expect(next.contacts).toEqual([{ name: 'Accueil', role: '', email: '', phone: '+331' }])
+})
+
+it('un document de réglages sans résultats d’appel (cas de la prod) reçoit les neuf résultats par défaut', async () => {
+  await CrmSettings.collection.insertOne({ weeklyReportEnabled: false })
+  const { callOutcomes } = await CrmSettings.getSettings()
+  expect(callOutcomes).toHaveLength(9)
+  expect(callOutcomes.map((o) => o.value)).toEqual(expect.arrayContaining(['GATEKEEPER', 'WRONG_CONTACT']))
 })

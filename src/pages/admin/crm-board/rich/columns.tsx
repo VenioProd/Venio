@@ -3,6 +3,8 @@ import type { AdminUser, Lead } from '../../../../types/crm.types'
 import { CRM_PRIORITIES, PRIORITY_MAP, PROJECT_MAP, STATUS_MAP, TEMPERATURE_MAP } from '../constants'
 import { AnalysisChip, HandoffChip, HeatChip, HoldChip, LateChip, OwnerCell, StatusChip, VoicemailChip } from './chips'
 import type { LeadSignals } from './api'
+import type { CallOutcome } from '../../../../services/externalSales'
+import type { CrmTone } from '../../../../components/admin/crm-ui'
 import { CrmChip } from '../../../../components/admin/crm-ui'
 import { translate, type MessageKey, type MessageParams } from '../../../../i18n'
 import { formatDate, formatMoney } from '../../../../i18n/format'
@@ -15,7 +17,22 @@ export interface ColumnContext {
   now: Date
   /** Signaux d'appel des fiches affichées, lus après la liste. */
   signals?: LeadSignals
+  /** Résultats d'appel configurés (libellés et effets) ; vide si le poste n'est pas ouvert à l'utilisateur. */
+  outcomes?: CallOutcome[]
 }
+
+/** Couleur d'un résultat d'appel, d'après son effet. */
+export const OUTCOME_TONE: Record<string, CrmTone> = {
+  NONE: 'grey',
+  VOICEMAIL: 'amber',
+  CALLBACK: 'blue',
+  MEETING: 'green',
+  WRONG_CONTACT: 'orange',
+  WRONG_NUMBER: 'red',
+  LOST: 'red',
+  DO_NOT_CALL: 'red',
+}
+const outcomeOf = (lead: Lead, ctx: ColumnContext) => ctx.outcomes?.find((item) => item.value === lead.lastCallOutcome)
 
 export interface RichColumn {
   key: string
@@ -202,6 +219,26 @@ export const RICH_COLUMNS: RichColumn[] = [
     csv: (l) => l.lastInteractionAt?.slice(0, 10) ?? '',
   },
   {
+    key: 'lastCall',
+    labelKey: 'crmRich.col.lastCall',
+    group: 'activity',
+    sortValue: (l) => (l.lastCallAt ? new Date(l.lastCallAt).getTime() : 0),
+    render: (l, ctx) => {
+      const outcome = outcomeOf(l, ctx)
+      if (!l.lastCallOutcome || !l.lastCallAt) return dash
+      return (
+        <span className="rich-last-call">
+          <CrmChip tone={OUTCOME_TONE[outcome?.effect ?? ''] ?? 'grey'}>{outcome?.fr ?? l.lastCallOutcome}</CrmChip>{' '}
+          <span className="rich-dim">{shortDate(l.lastCallAt)}</span>
+        </span>
+      )
+    },
+    csv: (l, ctx) =>
+      l.lastCallOutcome
+        ? `${outcomeOf(l, ctx)?.fr ?? l.lastCallOutcome} ${l.lastCallAt?.slice(0, 10) ?? ''}`.trim()
+        : '',
+  },
+  {
     key: 'nextAction',
     labelKey: 'crmRich.col.nextAction',
     group: 'activity',
@@ -299,6 +336,7 @@ export const DEFAULT_COLUMNS = [
   'assignedTo',
   'weighted',
   'nextAction',
+  'lastCall',
   'lastInteractionAt',
   'leadTemperature',
 ]

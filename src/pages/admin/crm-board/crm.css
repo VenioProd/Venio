@@ -1345,3 +1345,6 @@ html.theme-portail .pipeline-page .crm-column-over {
 .crm-card-role {
   color: var(--text-muted);
 }
+.rich-last-call {
+  white-space: nowrap;
+}

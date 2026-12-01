@@ -91,7 +91,7 @@ const crmSettingsSchema = new mongoose.Schema<ICrmSettings, CrmSettingsModel>(
           fr: 'Mauvais interlocuteur',
           en: 'Wrong person',
           effect: 'WRONG_CONTACT',
-          reached: true,
+          reached: false,
           retryAfterMinutes: null,
         },
         {

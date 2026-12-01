@@ -21,6 +21,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmRich.col.weighted': 'Weighted',
   'crmRich.col.expectedCloseAt': 'Expected close',
   'crmRich.col.lastInteractionAt': 'Last interaction',
+  'crmRich.col.lastCall': 'Last call',
   'crmRich.col.nextAction': 'Next action',
   'crmRich.col.leadTemperature': 'Temperature',
   'crmRich.col.score': 'Score',

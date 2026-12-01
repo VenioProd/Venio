@@ -18,20 +18,10 @@ import { useCrmThresholds } from './thresholdsContext'
 import { CrmChip, type CrmTone } from '../../../components/admin/crm-ui'
 import { Avatar, HandoffChip, HeatChip, HoldChip } from './rich/chips'
 import { useCallOutcomes } from './useCallOutcomes'
+import { OUTCOME_TONE } from './rich/columns'
 import { formatDateTime } from '../../../i18n/format'
 
 const ALERT_TONE: Record<string, CrmTone> = { cold: 'blue', overdue: 'red', stale: 'amber' }
-/** Couleur du dernier résultat d'appel, d'après son effet. */
-const OUTCOME_TONE: Record<string, CrmTone> = {
-  NONE: 'grey',
-  VOICEMAIL: 'amber',
-  CALLBACK: 'blue',
-  MEETING: 'green',
-  WRONG_CONTACT: 'orange',
-  WRONG_NUMBER: 'red',
-  LOST: 'red',
-  DO_NOT_CALL: 'red',
-}
 
 interface LeadCardProps {
   lead: Lead
@@ -106,7 +96,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
   const alerts = getLeadAlerts(lead, useCrmThresholds())
   const isCold = alerts.some((a) => a.type === 'cold')
   const isStale = alerts.some((a) => a.type === 'stale')
-  const lastOutcome = useCallOutcomes().find((item) => item.value === lead.lastCallOutcome)
+  const lastOutcome = useCallOutcomes(canManageCrm).find((item) => item.value === lead.lastCallOutcome)
 
   return (
     <div

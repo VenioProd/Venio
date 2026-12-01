@@ -71,3 +71,35 @@ describe('champ project des leads CRM', () => {
     await request(app).patch(`/api/admin/crm/leads/${ok.body.lead._id}`).send({ project: 'INCONNU' }).expect(400)
   })
 })
+
+describe('projet actif du CRM sur la file, le pipeline et le pilotage', () => {
+  it('?project= restreint chaque vue ; une valeur inconnue est ignorée', async () => {
+    const { default: Lead } = await import('../models/Lead.js')
+    const past = new Date(Date.now() - 86_400_000)
+    await Lead.create([
+      { company: 'Galerie A', project: 'ARTOSERA', budget: 1000, nextActionAt: past },
+      { company: 'Galerie B', project: 'ARTOSERA', budget: 2000 },
+      { company: 'Lycée C', project: 'ARROW', budget: 5000, nextActionAt: past },
+      { company: 'Sans projet', budget: 300 },
+    ])
+    const pipeline = async (query: string) =>
+      (await request(app).get(`/api/admin/crm/pipeline${query}`).expect(200)).body.columns
+        .flatMap((column: { leads: { company: string }[] }) => column.leads.map((lead) => lead.company))
+        .sort()
+    expect(await pipeline('?project=ARTOSERA')).toEqual(['Galerie A', 'Galerie B'])
+    expect(await pipeline('?project=NONE')).toEqual(['Sans projet'])
+    expect(await pipeline('?project=VIGNO')).toHaveLength(4)
+
+    const worklist = (await request(app).get('/api/admin/crm/worklist?project=ARTOSERA').expect(200)).body
+    expect(worklist.counts.overdue).toBe(1)
+    const everyWorklist = (await request(app).get('/api/admin/crm/worklist').expect(200)).body
+    expect(everyWorklist.counts.overdue).toBe(2)
+
+    const budget = async (query: string) =>
+      (await request(app).get(`/api/admin/crm/pilotage${query}`).expect(200)).body.revenue.declaredBudget
+    expect(await budget('?project=ARTOSERA')).toBe(3000)
+    expect(await budget('?project=ARROW')).toBe(5000)
+    expect(await budget('')).toBe(8300)
+    await request(app).get('/api/admin/crm/forecast?project=ARTOSERA').expect(200)
+  })
+})

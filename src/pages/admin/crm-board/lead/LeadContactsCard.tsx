@@ -42,15 +42,20 @@ export default function LeadContactsCard({ lead, canManageCrm, onUpdateLead }: P
     }),
     others: (lead.contacts ?? []).map(plain),
   })
+  // Signature de ce que la fiche porte : le formulaire ne repart de la fiche que si elle change vraiment
+  // (autre fiche, enregistrement, résultat d'appel), pas à chaque nouvel objet `lead`.
+  const signature = `${lead._id}|${JSON.stringify(initial())}`
   const [state, setState] = useState(initial)
-  const [shownFor, setShownFor] = useState(lead)
+  const [shownFor, setShownFor] = useState(signature)
   const [busy, setBusy] = useState(false)
+  // Ce qui a été envoyé : le message de succès ne s'affiche qu'une fois la fiche relue avec ces valeurs.
+  const [sent, setSent] = useState<string | null>(null)
   const [message, setMessage] = useState('')
-  // La fiche a été rechargée (autre fiche, résultat d'appel) : le formulaire repart de ses valeurs.
-  if (shownFor !== lead) {
-    setShownFor(lead)
+  if (shownFor !== signature) {
+    setShownFor(signature)
     setState(initial())
-    setMessage('')
+    setMessage(sent === signature ? t('crmContacts.saved') : '')
+    setSent(null)
   }
   const dirty = JSON.stringify(state) !== JSON.stringify(initial())
 
@@ -68,14 +73,15 @@ export default function LeadContactsCard({ lead, canManageCrm, onUpdateLead }: P
     setMessage('')
     try {
       const primary = trimmed(state.primary)
+      const others = state.others.filter(filled).map(trimmed)
+      setSent(`${lead._id}|${JSON.stringify({ primary, others })}`)
       await onUpdateLead(lead._id, {
         contactName: primary.name,
         contactRole: primary.role,
         contactPhone: primary.phone,
         contactEmail: primary.email,
-        contacts: state.others.filter(filled).map(trimmed),
+        contacts: others,
       })
-      setMessage(t('crmContacts.saved'))
     } finally {
       setBusy(false)
     }

@@ -19,7 +19,7 @@ const lead: Lead = {
 
 it('rend un interlocuteur principal et enregistre l’échange en une fois', async () => {
   const onUpdateLead = vi.fn().mockResolvedValue(undefined)
-  render(<LeadContactsCard lead={lead} canManageCrm onUpdateLead={onUpdateLead} />)
+  const view = render(<LeadContactsCard lead={lead} canManageCrm onUpdateLead={onUpdateLead} />)
   const save = screen.getByRole('button', { name: 'Enregistrer les interlocuteurs' })
   expect(save).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Rendre principal' }))
@@ -33,7 +33,28 @@ it('rend un interlocuteur principal et enregistre l’échange en une fois', asy
     contactEmail: 'claire@nord.test',
     contacts: [{ name: 'Accueil', role: 'Standard', phone: '+33612345678', email: '' }],
   })
-  expect(await screen.findByRole('status')).toHaveTextContent('Interlocuteurs enregistrés.')
+  // Pas de succès annoncé tant que la fiche relue ne porte pas les valeurs (une erreur serveur est avalée plus haut).
+  await Promise.resolve()
+  expect(screen.queryByRole('status')).toBeNull()
+  // Un nouvel objet `lead` identique ne réinitialise pas une saisie en cours.
+  fireEvent.change(within(primary).getByLabelText('Fonction'), { target: { value: 'Directrice générale' } })
+  view.rerender(<LeadContactsCard lead={{ ...lead }} canManageCrm onUpdateLead={onUpdateLead} />)
+  expect(within(primary).getByLabelText('Fonction')).toHaveValue('Directrice générale')
+  view.rerender(
+    <LeadContactsCard
+      lead={{
+        ...lead,
+        contactName: 'Claire Martin',
+        contactRole: 'Directrice',
+        contactPhone: '',
+        contactEmail: 'claire@nord.test',
+        contacts: [{ _id: 'c2', name: 'Accueil', role: 'Standard', phone: '+33612345678', email: '' }],
+      }}
+      canManageCrm
+      onUpdateLead={onUpdateLead}
+    />,
+  )
+  expect(screen.getByRole('status')).toHaveTextContent('Interlocuteurs enregistrés.')
 })
 
 it('ajoute un interlocuteur et ignore les lignes vides', () => {
