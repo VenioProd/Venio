@@ -2,7 +2,7 @@
  * Entités du Groupe Venio : la société qui porte une affaire.
  *
  * À ne pas confondre avec `Lead.project` (produit ou chantier concerné :
- * Artosera, Vigno…) ni avec les filiales du dossier SUPER_ADMIN
+ * Artosera, Arrow…) ni avec les filiales du dossier SUPER_ADMIN
  * (`Subsidiary`, documents libres identifiés par un slug et reliés au CRM
  * par `leadProject`). Ici, une liste fermée : le périmètre CRM des
  * utilisateurs s'exprime dans ces valeurs.
@@ -23,7 +23,7 @@ export function isGroupEntity(value: unknown): value is GroupEntity {
 
 /**
  * Entité déduite du projet d'un lead. Seul Arrow est une entité à part
- * entière ; Artosera, Vigno, « autre » et le projet vide sont portés par Venio.
+ * entière ; Artosera, « autre » et le projet vide sont portés par Venio.
  */
 export function entityFromProject(project: unknown): GroupEntity {
   return project === 'ARROW' ? 'ARROW' : DEFAULT_GROUP_ENTITY

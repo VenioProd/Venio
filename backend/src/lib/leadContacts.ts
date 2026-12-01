@@ -1,0 +1,88 @@
+import mongoose from 'mongoose'
+
+/**
+ * Interlocuteurs d'une fiche. Le contact principal reste dans les champs
+ * `contactName`, `contactRole`, `contactEmail`, `contactPhone` : c'est lui que
+ * la file d'appels compose et que les e-mails visent. `contacts` porte les
+ * autres personnes de la structure (standard, assistant, décideur…).
+ */
+export interface LeadContactInput {
+  name: string
+  role: string
+  email: string
+  phone: string
+}
+
+export const MAX_LEAD_CONTACTS = 20
+const LIMITS = { name: 120, role: 120, email: 200, phone: 40 } as const
+
+function field(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+/** Un contact saisi, nettoyé ; `null` s'il ne porte ni nom, ni e-mail, ni téléphone. */
+export function normalizeContact(value: unknown): (LeadContactInput & { _id?: string }) | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const raw = value as Record<string, unknown>
+  const contact = {
+    name: field(raw.name, LIMITS.name),
+    role: field(raw.role, LIMITS.role),
+    email: field(raw.email, LIMITS.email),
+    phone: field(raw.phone, LIMITS.phone),
+  }
+  if (!contact.name && !contact.email && !contact.phone) return null
+  const id = typeof raw._id === 'string' && mongoose.isObjectIdOrHexString(raw._id) ? raw._id : undefined
+  return id ? { ...contact, _id: id } : contact
+}
+
+/** Liste de contacts saisie ; `undefined` si la valeur n'est pas une liste (champ ignoré). */
+export function normalizeContacts(value: unknown): (LeadContactInput & { _id?: string })[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  return value
+    .map(normalizeContact)
+    .filter((contact): contact is LeadContactInput => contact !== null)
+    .slice(0, MAX_LEAD_CONTACTS)
+}
+
+type LeadContactFields = {
+  contactName?: string | null
+  contactRole?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+  contacts?: LeadContactInput[] | null
+}
+
+/**
+ * « Mauvais interlocuteur » : la personne indiquée devient le contact
+ * principal, l'ancien rejoint les autres contacts. Le numéro reste celui de la
+ * fiche si aucun n'est donné (on rappelle le standard en demandant la
+ * personne) ; l'e-mail de l'ancien interlocuteur ne lui est jamais attribué.
+ */
+export function redirectToContact(lead: LeadContactFields, next: LeadContactInput) {
+  const previous = {
+    name: lead.contactName ?? '',
+    role: lead.contactRole ?? '',
+    email: lead.contactEmail ?? '',
+    phone: lead.contactPhone ?? '',
+  }
+  const others = (lead.contacts ?? []).map((contact) => ({
+    name: contact.name ?? '',
+    role: contact.role ?? '',
+    email: contact.email ?? '',
+    phone: contact.phone ?? '',
+  }))
+  const same = (a: LeadContactInput, b: LeadContactInput) =>
+    a.name.toLocaleLowerCase('fr') === b.name.toLocaleLowerCase('fr') && a.email === b.email && a.phone === b.phone
+  // La personne indiquée était peut-être déjà connue : elle quitte la liste en devenant principale.
+  const kept = others.filter(
+    (contact) => !(next.name && contact.name.toLocaleLowerCase('fr') === next.name.toLocaleLowerCase('fr')),
+  )
+  const keepPrevious = (previous.name || previous.email) && !kept.some((contact) => same(contact, previous))
+  return {
+    contactName: next.name,
+    contactRole: next.role,
+    contactEmail: next.email,
+    contactPhone: next.phone || previous.phone,
+    contacts: (keepPrevious ? [previous, ...kept] : kept).slice(0, MAX_LEAD_CONTACTS),
+  }
+}

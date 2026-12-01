@@ -371,3 +371,50 @@
     flex: 1 1 200px;
   }
 }
+
+/* ── Interlocuteurs (LeadContactsCard) ───────────────────────────── */
+.crm-lead-contacts h4 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.crm-lead-contacts h4:first-child {
+  margin-top: 0;
+}
+.crm-lead-contacts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.crm-lead-contact {
+  padding: 10px 0;
+  border-top: 1px solid var(--border-color);
+}
+.crm-lead-contact-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.crm-lead-contact-fields label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.crm-lead-contact-fields input {
+  min-width: 0;
+  width: 100%;
+}
+.crm-lead-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+@media (max-width: 480px) {
+  .crm-lead-contact-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

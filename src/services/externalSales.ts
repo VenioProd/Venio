@@ -4,10 +4,17 @@ import { formatDate, formatMoney } from '../i18n/format'
 
 export type RepLeadStatus = 'LEAD' | 'QUALIFIED' | 'CONTACTED' | 'DEMO' | 'PROPOSAL' | 'WON' | 'LOST'
 
+import type { LeadContact } from '../types/crm.types'
+export type { LeadContact }
+
 export interface RepLead {
   _id: string
   company: string
   contactName: string
+  /** Fonction du contact principal ; absente des réponses antérieures. */
+  contactRole?: string
+  /** Autres interlocuteurs de la structure. */
+  contacts?: LeadContact[]
   contactEmail: string
   contactPhone: string
   source: string
@@ -108,6 +115,8 @@ export type RepLeadInput = Partial<
     RepLead,
     | 'company'
     | 'contactName'
+    | 'contactRole'
+    | 'contacts'
     | 'contactEmail'
     | 'contactPhone'
     | 'source'
@@ -147,7 +156,8 @@ export function formatDay(value: string | null | undefined): string {
 
 const json = (body: unknown) => ({ body: JSON.stringify(body) })
 
-export type CallEffect = 'NONE' | 'VOICEMAIL' | 'CALLBACK' | 'MEETING' | 'LOST' | 'WRONG_NUMBER' | 'DO_NOT_CALL'
+export type CallEffect =
+  'NONE' | 'VOICEMAIL' | 'CALLBACK' | 'MEETING' | 'LOST' | 'WRONG_NUMBER' | 'WRONG_CONTACT' | 'DO_NOT_CALL'
 export interface CallOutcome {
   value: string
   fr: string
@@ -171,6 +181,8 @@ export interface CallDraft {
   outcome: string
   scriptTag: string
   nextActionAt: string | null
+  /** « Mauvais interlocuteur » : la bonne personne, qui devient le contact principal. */
+  redirectContact?: Omit<LeadContact, '_id'> | null
 }
 export interface CallImportReport {
   created: number

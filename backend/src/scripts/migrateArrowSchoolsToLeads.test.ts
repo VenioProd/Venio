@@ -182,7 +182,7 @@ describe('migration des écoles Arrow dans le CRM principal (MongoDB)', () => {
   })
 
   it('reste idempotente si deux migrations tournent en même temps et laisse les autres leads intacts', async () => {
-    const other = await Lead.create({ company: 'Autre lead', project: 'VIGNO' })
+    const other = await Lead.create({ company: 'Autre lead', project: 'AUTRE' })
     await Lead.create({ company: 'Lead sans provenance' }) // index sparse : plusieurs leads ordinaires autorisés
     await ArrowSchool.create({ name: 'École simultanée', createdBy: actor })
     const results = await Promise.all([migrateArrowSchoolsToLeads({ log }), migrateArrowSchoolsToLeads({ log })])

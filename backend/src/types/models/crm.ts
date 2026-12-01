@@ -116,7 +116,7 @@ export interface ICrmSettings extends Document {
     value: string
     fr: string
     en: string
-    effect: 'NONE' | 'VOICEMAIL' | 'CALLBACK' | 'MEETING' | 'LOST' | 'WRONG_NUMBER' | 'DO_NOT_CALL'
+    effect: 'NONE' | 'VOICEMAIL' | 'CALLBACK' | 'MEETING' | 'LOST' | 'WRONG_NUMBER' | 'WRONG_CONTACT' | 'DO_NOT_CALL'
     reached: boolean
     retryAfterMinutes: number | null
   }[]

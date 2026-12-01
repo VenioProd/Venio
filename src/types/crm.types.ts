@@ -1,3 +1,12 @@
+/** Autre interlocuteur d'une fiche (le principal reste dans contact*). */
+export interface LeadContact {
+  _id?: string
+  name: string
+  role: string
+  email: string
+  phone: string
+}
+
 export type CrmStatus = 'LEAD' | 'QUALIFIED' | 'CONTACTED' | 'DEMO' | 'PROPOSAL' | 'WON' | 'LOST'
 export type CrmPriority = 'BASSE' | 'NORMALE' | 'HAUTE' | 'URGENTE'
 export type CrmTemperature = 'FROID' | 'TIEDE' | 'CHAUD' | 'TRES_CHAUD'
@@ -12,10 +21,17 @@ export interface Lead {
   _id: string
   company: string
   contactName?: string
+  /** Fonction du contact principal. */
+  contactRole?: string
+  /** Autres interlocuteurs de la structure ; le principal reste dans contact*. */
+  contacts?: LeadContact[]
   contactEmail?: string
   contactPhone?: string
   source?: string
   project?: string
+  /** Dernier résultat d'appel consigné (valeur des résultats configurés) et son heure. */
+  lastCallOutcome?: string | null
+  lastCallAt?: string | null
   /** Entité du groupe : VENIO, CREATIO, DECISIO, FORMATIO, ARROW (absente = VENIO). */
   entity?: string
   budget?: number | null

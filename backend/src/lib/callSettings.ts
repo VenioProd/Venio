@@ -4,8 +4,8 @@ import { callError } from './callImports.js'
 export function validateCallSettings(updates: Record<string, unknown>) {
   const outcomes = updates.callOutcomes
   if (outcomes !== undefined) {
-    if (!Array.isArray(outcomes) || outcomes.length < 1 || outcomes.length > 9)
-      throw callError(400, '1 à 9 résultats requis')
+    if (!Array.isArray(outcomes) || outcomes.length < 1 || outcomes.length > 12)
+      throw callError(400, '1 à 12 résultats requis')
     const values = new Set<string>()
     for (const item of outcomes) {
       if (
@@ -13,7 +13,9 @@ export function validateCallSettings(updates: Record<string, unknown>) {
         typeof item.value !== 'string' ||
         !/^[A-Z][A-Z0-9_]{0,59}$/.test(item.value) ||
         values.has(item.value) ||
-        !['NONE', 'VOICEMAIL', 'CALLBACK', 'MEETING', 'LOST', 'WRONG_NUMBER', 'DO_NOT_CALL'].includes(item.effect) ||
+        !['NONE', 'VOICEMAIL', 'CALLBACK', 'MEETING', 'LOST', 'WRONG_NUMBER', 'WRONG_CONTACT', 'DO_NOT_CALL'].includes(
+          item.effect,
+        ) ||
         typeof item.reached !== 'boolean' ||
         (item.retryAfterMinutes !== null &&
           (typeof item.retryAfterMinutes !== 'number' ||

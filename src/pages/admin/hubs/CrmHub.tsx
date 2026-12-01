@@ -18,7 +18,15 @@ import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
 import { apiFetch } from '../../../lib/api'
 import type { WorklistGroupKey, WorklistResponse } from '../../../types/crm.types'
-import { CrmMomentNav, CrmPageHead, CrmSubtabs } from '../../../components/admin/crm-ui'
+import { CrmMomentNav, CrmPageHead, CrmProjectSwitch, CrmSubtabs } from '../../../components/admin/crm-ui'
+import {
+  CRM_PROJECT_PARAM,
+  storedCrmProject,
+  storeCrmProject,
+  useCrmProject,
+  withCrmProject,
+} from '../../../lib/crmProject'
+import { CRM_PROJECTS } from '../crm-board/constants'
 import { CrmTitleSlot } from '../../../components/admin/crm-ui/crmTitleSlot'
 import '../../../components/admin/ui/AdminHub.css'
 import '../crm-board/crm.css'
@@ -64,6 +72,7 @@ function CrmHubScreen() {
   const { user, loading } = useAuth()
   const { t } = useI18n()
   const location = useLocation()
+  const [project, setProject] = useCrmProject()
   const [counts, setCounts] = useState<WorklistResponse['counts']>()
   const [pending, setPending] = useState<number>()
   // Analyses d'appel à valider : « Aujourd'hui » les compte dans ce qui est à traiter.
@@ -102,7 +111,7 @@ function CrmHubScreen() {
   useEffect(() => {
     if (!canView) return
     let active = true
-    apiFetch<WorklistResponse>('/api/admin/crm/worklist')
+    apiFetch<WorklistResponse>(`/api/admin/crm/worklist${project ? `?project=${project}` : ''}`)
       .then((data) => {
         if (active && data.counts) setCounts(data.counts)
       })
@@ -115,9 +124,20 @@ function CrmHubScreen() {
     return () => {
       active = false
     }
-  }, [canView])
+  }, [canView, project])
+  // Un projet ouvert par lien (`?project=`) devient le projet retenu.
+  useEffect(() => {
+    if (project) storeCrmProject(project)
+  }, [project])
 
   if (loading) return null
+  // Projet retenu d'une visite précédente : l'adresse le reprend, pour que chaque écran filtre pareil.
+  const remembered = storedCrmProject()
+  if (remembered && !new URLSearchParams(location.search).has(CRM_PROJECT_PARAM)) {
+    const params = new URLSearchParams(location.search)
+    params.set(CRM_PROJECT_PARAM, remembered)
+    return <Navigate to={`${location.pathname}?${params}${location.hash}`} replace />
+  }
   const visible = visibleCrmTabs(user)
   if (visible.length === 0) return <Navigate to="/admin/mon-espace" replace />
 
@@ -131,7 +151,7 @@ function CrmHubScreen() {
     // Racine d'un moment, ou onglet interdit : premier onglet permis du moment, sinon du CRM.
     if (!tab || (!isLead && !visible.includes(tab))) {
       const target = (moment && crmTabsOf(moment as CrmMomentId, visible)[0]) || visible[0]
-      return <Navigate to={`${target.to}${suffix}`} replace />
+      return <Navigate to={withCrmProject(`${target.to}${suffix}`, project)} replace />
     }
   }
 
@@ -159,7 +179,7 @@ function CrmHubScreen() {
       {
         id: moment.id,
         label: t(moment.labelKey),
-        to: first.to,
+        to: withCrmProject(first.to, project),
         icon: MOMENT_ICONS[moment.id],
         hint:
           moment.id === 'aujourdhui' && todayCount !== undefined
@@ -189,8 +209,8 @@ function CrmHubScreen() {
       case 'previsions':
         return (
           <>
-            <ForecastSection head />
-            <PilotageSection crmEntities={user?.crmEntities} head={false} />
+            <ForecastSection head project={project} />
+            <PilotageSection crmEntities={user?.crmEntities} head={false} project={project} />
           </>
         )
       case 'automatisations':
@@ -203,6 +223,13 @@ function CrmHubScreen() {
   const loadingFallback = <p role="status">{t('shell.hub.loading')}</p>
   return (
     <div className="admin-hub crm-hub crm-ui-shell">
+      <CrmProjectSwitch
+        label={t('crmContacts.project.label')}
+        allLabel={t('crmContacts.project.all')}
+        options={CRM_PROJECTS.map((option) => ({ value: option.key, label: t(option.labelKey), color: option.color }))}
+        value={project}
+        onChange={setProject}
+      />
       <CrmMomentNav label={t('shell.crm.momentsAria')} moments={moments} />
       {tab && currentMoment ? (
         <CrmSubtabs
@@ -212,11 +239,11 @@ function CrmHubScreen() {
           tabs={crmTabsOf(currentMoment, visible).map((entry) => ({
             id: entry.id,
             label: t(entry.labelKey),
-            to: entry.to,
+            to: withCrmProject(entry.to, project),
             count: tabCount(entry.id),
             current: entry.id === tab.id,
           }))}
-          extra={{ label: t('shell.crm.plan'), to: CRM_PLAN_PATH }}
+          extra={{ label: t('shell.crm.plan'), to: withCrmProject(CRM_PLAN_PATH, project) }}
         />
       ) : (
         <CrmSubtabs

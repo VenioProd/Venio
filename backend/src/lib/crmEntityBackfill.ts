@@ -3,7 +3,7 @@ import { DEFAULT_GROUP_ENTITY } from './groupEntities.js'
 
 /**
  * Pose `Lead.entity` sur les leads qui n'en ont pas, en la déduisant du
- * projet : ARROW → ARROW ; VENIO, ARTOSERA (projet porté par Venio), VIGNO,
+ * projet : ARROW → ARROW ; VENIO, ARTOSERA (projet porté par Venio), VIGNO (ancien nom de Venio),
  * AUTRE et projet vide → VENIO.
  *
  * Idempotente : seuls les leads sans entité (champ absent, `null` ou vide)

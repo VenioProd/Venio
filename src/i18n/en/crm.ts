@@ -163,7 +163,6 @@ const en: Record<keyof typeof fr, string> = {
   'crm.service.maintenance': 'Maintenance',
   'crm.service.other': 'Other',
   'crm.project.artosera': 'Artosera',
-  'crm.project.vigno': 'Vigno',
   'crm.project.arrow': 'Arrow',
   'crm.project.venio': 'Venio',
   'crm.project.other': 'Other',

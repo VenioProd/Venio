@@ -5,6 +5,15 @@ export function toRepLead(lead: ILead) {
     _id: lead._id,
     company: lead.company,
     contactName: lead.contactName,
+    // Absents des leads antérieurs, et la file passe par un aggregate sans défauts.
+    contactRole: lead.contactRole ?? '',
+    contacts: (lead.contacts ?? []).map((contact) => ({
+      _id: contact._id,
+      name: contact.name ?? '',
+      role: contact.role ?? '',
+      email: contact.email ?? '',
+      phone: contact.phone ?? '',
+    })),
     contactEmail: lead.contactEmail,
     contactPhone: lead.contactPhone,
     source: lead.source,

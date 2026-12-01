@@ -431,7 +431,13 @@ export default function RichLeadTable({
   const lostThisMonth = visible.filter((l) => closedThisMonth(l, 'LOST', now)).length
   // Nombre de fiches d'une vue : le même filtre sur la même liste (le pipeline charge tout son périmètre).
   const countOf = (viewFilters: RichFilters) =>
-    leads.filter((l) => (!entity || leadEntity(l) === entity) && matches(l, viewFilters, now)).length
+    leads.filter(
+      (l) =>
+        (!entity || leadEntity(l) === entity) &&
+        // Le projet actif du CRM vaut pour chaque vue, sauf si la vue en fixe un.
+        (viewFilters.project || !project || l.project === project) &&
+        matches(l, viewFilters, now),
+    ).length
 
   const sources = useMemo(() => [...new Set(leads.map((l) => l.source).filter(Boolean) as string[])].sort(), [leads])
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id))
@@ -450,13 +456,13 @@ export default function RichLeadTable({
     const v = builtinViews.find((x) => x.id === id)
     setBuiltin(id)
     setActiveView(null)
-    setFilters({ ...(v?.filters ?? {}), project: v?.filters.project ?? '' }, undefined, id === 'archived')
+    setFilters({ ...(v?.filters ?? {}), project: v?.filters.project || project }, undefined, id === 'archived')
     setSelected(new Set())
   }
   const applySaved = (view: CrmView) => {
     setActiveView(view._id)
     setBuiltin('')
-    setFilters({ ...view.filters, project: view.filters.project ?? '' }, view.sort, false)
+    setFilters({ ...view.filters, project: view.filters.project || project }, view.sort, false)
     if (view.columns?.length) setColumns(view.columns.filter((k) => COLUMN_MAP[k]))
   }
   const toggleSort = (key: string) =>

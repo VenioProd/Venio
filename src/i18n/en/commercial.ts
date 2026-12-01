@@ -26,6 +26,7 @@ const en: Record<keyof typeof fr, string> = {
   'commercial.settings.effect.MEETING': 'Meeting',
   'commercial.settings.effect.LOST': 'Lost',
   'commercial.settings.effect.WRONG_NUMBER': 'Wrong number',
+  'commercial.settings.effect.WRONG_CONTACT': 'Wrong person',
   'commercial.settings.effect.DO_NOT_CALL': 'Do not call',
   'commercial.calls.title': 'Calls',
   'commercial.calls.shortcuts':

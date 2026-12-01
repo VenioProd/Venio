@@ -17,8 +17,21 @@ import {
 import { useCrmThresholds } from './thresholdsContext'
 import { CrmChip, type CrmTone } from '../../../components/admin/crm-ui'
 import { Avatar, HandoffChip, HeatChip, HoldChip } from './rich/chips'
+import { useCallOutcomes } from './useCallOutcomes'
+import { formatDateTime } from '../../../i18n/format'
 
 const ALERT_TONE: Record<string, CrmTone> = { cold: 'blue', overdue: 'red', stale: 'amber' }
+/** Couleur du dernier résultat d'appel, d'après son effet. */
+const OUTCOME_TONE: Record<string, CrmTone> = {
+  NONE: 'grey',
+  VOICEMAIL: 'amber',
+  CALLBACK: 'blue',
+  MEETING: 'green',
+  WRONG_CONTACT: 'orange',
+  WRONG_NUMBER: 'red',
+  LOST: 'red',
+  DO_NOT_CALL: 'red',
+}
 
 interface LeadCardProps {
   lead: Lead
@@ -43,7 +56,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
   onDragStart,
   onOpenDetail,
 }) => {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -93,6 +106,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
   const alerts = getLeadAlerts(lead, useCrmThresholds())
   const isCold = alerts.some((a) => a.type === 'cold')
   const isStale = alerts.some((a) => a.type === 'stale')
+  const lastOutcome = useCallOutcomes().find((item) => item.value === lead.lastCallOutcome)
 
   return (
     <div
@@ -138,7 +152,24 @@ const LeadCard: React.FC<LeadCardProps> = ({
           </div>,
           document.body,
         )}
-      <p className="crm-card-meta">{lead.contactName || t('crm.card.contactMissing')}</p>
+      <p className="crm-card-meta">
+        {lead.contactName || t('crm.card.contactMissing')}
+        {lead.contactRole && <span className="crm-card-role"> · {lead.contactRole}</span>}
+      </p>
+      {lastOutcome && lead.lastCallAt && (
+        <p
+          className="crm-card-last-call"
+          title={t('crmContacts.lastCall', {
+            outcome: lastOutcome[locale === 'en' ? 'en' : 'fr'],
+            when: formatDateTime(lead.lastCallAt),
+          })}
+        >
+          <CrmChip tone={OUTCOME_TONE[lastOutcome.effect] ?? 'grey'}>
+            {lastOutcome[locale === 'en' ? 'en' : 'fr']} ·{' '}
+            {formatDateTime(lead.lastCallAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+          </CrmChip>
+        </p>
+      )}
       <div className="crm-card-row crm-card-figures">
         {lead.budget != null ? (
           <span className="crm-card-amount">{formatMoney(lead.budget, 'EUR', { maximumFractionDigits: 0 })}</span>

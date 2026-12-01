@@ -47,6 +47,7 @@ import crmSuivre from './crmSuivre'
 import crmScripts from './crmScripts'
 import crmCallDock from './crmCallDock'
 import crmSession from './crmSession'
+import crmContacts from './crmContacts'
 import portfolio from './portfolio'
 import projectSheets from './projectSheets'
 import security from './security'
@@ -100,6 +101,7 @@ const messages = {
   ...crmScripts,
   ...crmCallDock,
   ...crmSession,
+  ...crmContacts,
   ...portfolio,
   ...projectSheets,
   ...security,

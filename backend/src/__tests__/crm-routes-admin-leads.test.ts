@@ -396,10 +396,10 @@ describe('admin CRM leads / PATCH', () => {
   })
 
   it("400 pour un projet hors liste, rien n'est modifié", async () => {
-    const lead = await makeLead({ project: 'VIGNO' })
+    const lead = await makeLead({ project: 'AUTRE' })
     const res = await request(app).patch(`/api/admin/crm/leads/${lead._id}`).send({ project: 'INCONNU' }).expect(400)
     expect(res.body.error).toBe('Projet invalide')
-    expect((await Lead.findById(lead._id).lean())?.project).toBe('VIGNO')
+    expect((await Lead.findById(lead._id).lean())?.project).toBe('AUTRE')
   })
 
   describe('changement de statut', () => {

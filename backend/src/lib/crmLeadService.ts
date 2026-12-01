@@ -19,6 +19,7 @@ import { isAssignableCrmUser } from './crmScope.js'
 import { entityFromProject, isGroupEntity } from './groupEntities.js'
 import { createNotification } from './notifications.js'
 import { notifySuperAdmins } from './notifyHelpers.js'
+import { normalizeContacts } from './leadContacts.js'
 
 /**
  * Point d'entrée unique des modifications de lead.
@@ -136,8 +137,14 @@ export function normalizeLeadPatch(
   const payload: Record<string, any> = {}
   if (body.company !== undefined) payload.company = String(body.company || '').trim()
   if (body.contactName !== undefined) payload.contactName = String(body.contactName || '')
+  if (body.contactRole !== undefined)
+    payload.contactRole = String(body.contactRole || '')
+      .trim()
+      .slice(0, 120)
   if (body.contactEmail !== undefined) payload.contactEmail = String(body.contactEmail || '')
   if (body.contactPhone !== undefined) payload.contactPhone = String(body.contactPhone || '')
+  const contacts = normalizeContacts(body.contacts)
+  if (contacts) payload.contacts = contacts
   if (body.source !== undefined) payload.source = String(body.source || '')
   if (typeof body.project === 'string' && (['', ...LEAD_PROJECTS] as string[]).includes(body.project))
     payload.project = body.project

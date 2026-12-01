@@ -13,7 +13,7 @@ vi.mock('../context/AuthContext', () => ({
 
 const leads = [
   { _id: 'arrow', company: 'École migrée', project: 'ARROW', status: 'LEAD' },
-  { _id: 'vigno', company: 'Domaine Vigno', project: 'VIGNO', status: 'LEAD' },
+  { _id: 'artosera', company: 'Galerie Artosera', project: 'ARTOSERA', status: 'LEAD' },
   { _id: 'legacy', company: 'Lead historique', project: '', status: 'LEAD' },
 ]
 
@@ -23,7 +23,7 @@ function Location() {
   return (
     <>
       <output data-testid="location">{location.search}</output>
-      <button onClick={() => navigate('/admin/crm?project=VIGNO')}>Ouvrir Vigno</button>
+      <button onClick={() => navigate('/admin/crm?project=ARTOSERA')}>Ouvrir Artosera</button>
     </>
   )
 }
@@ -58,16 +58,16 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
   it('lit ?project=ARROW, conserve le filtre en Kanban et permet de l’effacer', async () => {
     renderBoard('?project=ARROW')
     expect(await screen.findByText('École migrée')).toBeInTheDocument()
-    expect(screen.queryByText('Domaine Vigno')).not.toBeInTheDocument()
+    expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
     expect(screen.queryByText('Lead historique')).not.toBeInTheDocument()
     expect(screen.queryByText(/Transférer vers Arrow/)).not.toBeInTheDocument()
     expect(vi.mocked(apiFetch).mock.calls.every(([path]) => !path.includes('arrow-prospection'))).toBe(true)
 
     fireEvent.click(screen.getByTitle('Vue Kanban'))
     expect(screen.getByText('École migrée')).toBeInTheDocument()
-    expect(screen.queryByText('Domaine Vigno')).not.toBeInTheDocument()
+    expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: '' } })
-    expect(screen.getByText('Domaine Vigno')).toBeInTheDocument()
+    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.getByText('Lead historique')).toBeInTheDocument()
     // Le filtre Projet a quitté l'URL ; la vue active y reste.
     expect(screen.getByTestId('location')).toHaveTextContent('?mode=kanban')
@@ -76,21 +76,21 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
   it('filtre aussi la file, suit les changements d’URL et garde les autres paramètres', async () => {
     renderBoard('?project=ARROW&mode=file')
     expect(await screen.findByText('École migrée')).toBeInTheDocument()
-    expect(screen.queryByText('Domaine Vigno')).not.toBeInTheDocument()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: 'VIGNO' } })
-    expect(screen.getByText('Domaine Vigno')).toBeInTheDocument()
+    expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: 'ARTOSERA' } })
+    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.queryByText('École migrée')).not.toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('project=VIGNO&mode=file')
+    expect(screen.getByTestId('location')).toHaveTextContent('project=ARTOSERA&mode=file')
     fireEvent.click(screen.getByTitle('Tableau enrichi'))
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?project=VIGNO'))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?project=ARTOSERA'))
   })
 
   it('suit un changement de projet dans l’URL après montage et ignore une valeur inconnue', async () => {
     renderBoard('?project=INCONNU')
     expect(await screen.findByText('École migrée')).toBeInTheDocument()
-    expect(screen.getByText('Domaine Vigno')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Ouvrir Vigno'))
+    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Ouvrir Artosera'))
     await waitFor(() => expect(screen.queryByText('École migrée')).not.toBeInTheDocument())
-    expect(screen.getByText('Domaine Vigno')).toBeInTheDocument()
+    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
   })
 })

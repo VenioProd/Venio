@@ -31,6 +31,7 @@ import idempotentRequest from '../../middleware/idempotentRequest.js'
 import {
   administersCrm,
   applyEntityQuery,
+  applyProjectQuery,
   canReadLead,
   canReassignLead,
   teamLeadFilter,
@@ -119,6 +120,8 @@ router.get(
           { company: { $regex: q, $options: 'i' } },
           { contactName: { $regex: q, $options: 'i' } },
           { contactEmail: { $regex: q, $options: 'i' } },
+          { 'contacts.name': { $regex: q, $options: 'i' } },
+          { 'contacts.email': { $regex: q, $options: 'i' } },
         ]
         // Merge search $or with scope $or using $and
         if (filter.$or) {
@@ -148,6 +151,7 @@ router.get(
     try {
       const filter: Record<string, unknown> = { ...leadScopeFilter(req), $and: [teamLeadFilter()], archivedAt: null }
       applyEntityQuery(req, filter, req.query.entity)
+      applyProjectQuery(filter, req.query.project)
       const leads = await Lead.find(filter)
         .select('-extraInfo -utm -closingHandoff.repNotes')
         .sort({ updatedAt: -1 })
@@ -736,6 +740,7 @@ router.get(
       // Périmètre de lecture, restreint au besoin à une entité du groupe (?entity=).
       const scope: Record<string, unknown> = { ...leadScopeFilter(req), $and: [teamLeadFilter()] }
       applyEntityQuery(req, scope, req.query.entity)
+      applyProjectQuery(scope, req.query.project)
 
       // Cohorte : les leads CRÉÉS dans la fenêtre. Un taux de conversion mesuré
       // sur deux populations différentes ne veut rien dire — c'est l'erreur que
@@ -895,6 +900,7 @@ router.get(
         $and: [teamLeadFilter()],
       }
       applyEntityQuery(req, filter, req.query.entity)
+      applyProjectQuery(filter, req.query.project)
       const leads = await Lead.find(filter).select('-extraInfo -utm -closingHandoff.repNotes').lean()
 
       const thresholds = {
@@ -1216,6 +1222,7 @@ router.get(
       const entity = isGroupEntity(req.query.entity) ? req.query.entity : null
       const scope: Record<string, unknown> = { ...leadScopeFilter(req), $and: [teamLeadFilter()] }
       applyEntityQuery(req, scope, req.query.entity)
+      applyProjectQuery(scope, req.query.project)
       if (userId) scope.assignedTo = userId
 
       // Fenêtre d'interrogation élargie de deux jours de part et d'autre : le

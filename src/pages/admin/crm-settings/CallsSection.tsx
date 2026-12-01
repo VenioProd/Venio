@@ -3,7 +3,16 @@ import { useI18n } from '../../../context/I18nContext'
 import type { CallEffect, CallOutcome } from '../../../services/externalSales'
 import type { SectionProps } from './types'
 
-const EFFECTS: CallEffect[] = ['NONE', 'VOICEMAIL', 'CALLBACK', 'MEETING', 'LOST', 'WRONG_NUMBER', 'DO_NOT_CALL']
+const EFFECTS: CallEffect[] = [
+  'NONE',
+  'VOICEMAIL',
+  'CALLBACK',
+  'MEETING',
+  'LOST',
+  'WRONG_NUMBER',
+  'WRONG_CONTACT',
+  'DO_NOT_CALL',
+]
 
 export default function CallsSection({
   settings,
@@ -118,7 +127,7 @@ export default function CallsSection({
           <button
             className="portal-button secondary"
             type="button"
-            disabled={outcomes.length >= 9}
+            disabled={outcomes.length >= 12}
             onClick={() =>
               setOutcomes((current) => [
                 ...current,

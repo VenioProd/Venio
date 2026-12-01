@@ -4,6 +4,7 @@
  * le créer dans son propre dossier et le signaler.
  */
 export { default as CrmMomentNav, type CrmMomentLink } from './CrmMomentNav'
+export { default as CrmProjectSwitch, type CrmProjectOption } from './CrmProjectSwitch'
 export { default as CrmSubtabs, type CrmSubtabLink } from './CrmSubtabs'
 export { default as CrmPageHead } from './CrmPageHead'
 export { default as CrmSectionHead } from './CrmSectionHead'

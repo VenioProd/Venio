@@ -8,7 +8,7 @@ import { normalizeCompanyName, normalizeEmail, normalizePhone } from '../lib/crm
 import { phoneTarget } from '../lib/telephony/countries.js'
 
 // Projet / produit concerné par le lead. Vide pour les leads historiques.
-export const LEAD_PROJECTS = ['ARTOSERA', 'VIGNO', 'ARROW', 'VENIO', 'AUTRE'] as const
+export const LEAD_PROJECTS = ['ARTOSERA', 'ARROW', 'VENIO', 'AUTRE'] as const
 
 // ── RGPD (chantier 3D) ──
 export const CONSENT_STATUSES = ['UNKNOWN', 'GRANTED', 'WITHDRAWN'] as const
@@ -18,8 +18,22 @@ const leadSchema = new mongoose.Schema<ILead>(
   {
     company: { type: String, required: true, trim: true },
     contactName: { type: String, default: '' },
+    // Fonction du contact principal (gérant, assistante, standard…).
+    contactRole: { type: String, default: '', maxlength: 120 },
     contactEmail: { type: String, default: '' },
     contactPhone: { type: String, default: '' },
+    // Autres interlocuteurs de la structure (lib/leadContacts) ; le principal reste dans contact*.
+    contacts: {
+      type: [
+        {
+          name: { type: String, default: '', maxlength: 120 },
+          role: { type: String, default: '', maxlength: 120 },
+          email: { type: String, default: '', maxlength: 200 },
+          phone: { type: String, default: '', maxlength: 40 },
+        },
+      ],
+      default: [],
+    },
     callList: { type: String, default: '', trim: true, maxlength: 120 },
     lastCallOutcome: { type: String, default: null },
     lastCallAt: { type: Date, default: null },

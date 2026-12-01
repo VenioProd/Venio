@@ -1332,3 +1332,16 @@ html.theme-portail .pipeline-page .crm-column-over {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Dernier résultat d'appel et fonction du contact sur la carte du pipeline. */
+.crm-card-last-call {
+  margin: 4px 0 0;
+  min-width: 0;
+}
+.crm-card-last-call .crm-ui-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+.crm-card-role {
+  color: var(--text-muted);
+}

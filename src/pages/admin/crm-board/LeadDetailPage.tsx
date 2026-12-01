@@ -279,7 +279,12 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
           <div>
             <h1 id="crm-detail-title">{lead.company}</h1>
             <p className="crm-lead-sub">
-              {lead.contactName && <span>{lead.contactName}</span>}
+              {lead.contactName && (
+                <span>
+                  {lead.contactName}
+                  {lead.contactRole ? ` · ${lead.contactRole}` : ''}
+                </span>
+              )}
               {lead.contactPhone && <span className="crm-lead-mono">{lead.contactPhone}</span>}
               {!lead.contactName && !lead.contactPhone && <span>—</span>}
             </p>

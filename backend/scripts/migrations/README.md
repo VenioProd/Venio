@@ -35,3 +35,6 @@ Appliquer les migrations requises une par une, après examen de leur simulation.
 | 012 | Les fiches projets et leurs brouillons de départ manquent.                                                                      |
 | 013 | Les jetons de réinitialisation et défis 2FA manquent de leurs index uniques ou TTL.                                             |
 | 014 | La liste « ne pas contacter » n'accepte que des adresses : son index unique doit devenir partiel pour inscrire des numéros.     |
+| 015 | Les fiches saisies par un externe restent visibles de l'équipe avant le passage au closer.                                      |
+| 016 | Les anciennes fiches n'ont pas le pays de leur numéro : plage horaire et numéro présenté sont mal choisis.                      |
+| 017 | Des fiches, fiches projet ou filiales portent encore le projet « Vigno » (devenu Venio) et refusent toute modification.         |

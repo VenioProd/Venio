@@ -24,7 +24,12 @@ import './crmPilotScreen.css'
  * taux de passage.
  */
 /** `head={false}` : la section suit les prévisions, qui portent alors le titre de la page. */
-const PilotageSection: React.FC<{ crmEntities?: string[]; head?: boolean }> = ({ crmEntities, head = true }) => {
+/** `project` : projet actif du CRM, choisi dans la coque. */
+const PilotageSection: React.FC<{ crmEntities?: string[]; head?: boolean; project?: string }> = ({
+  crmEntities,
+  head = true,
+  project = '',
+}) => {
   const { t } = useI18n()
   const [period, setPeriod] = useState<PilotagePeriod>('90d')
   // Entité du groupe ('' : tout le périmètre de l'utilisateur).
@@ -37,14 +42,20 @@ const PilotageSection: React.FC<{ crmEntities?: string[]; head?: boolean }> = ({
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setData(await (entity ? fetchPilotage(period, entity) : fetchPilotage(period)))
+      setData(
+        await (project
+          ? fetchPilotage(period, entity || undefined, project)
+          : entity
+            ? fetchPilotage(period, entity)
+            : fetchPilotage(period)),
+      )
       setError('')
     } catch (err) {
       setError((err as Error).message || translate('adminTech.pilotage.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [period, entity])
+  }, [period, entity, project])
 
   useEffect(() => {
     void load()
@@ -132,7 +143,7 @@ const PilotageSection: React.FC<{ crmEntities?: string[]; head?: boolean }> = ({
             <PipelinePanel pipeline={data.pipeline} revenue={data.revenue} />
           </section>
 
-          <CallActivityPanel entity={entity} />
+          <CallActivityPanel entity={entity} project={project} />
 
           <section className="crm-ui-card pilotage-block pilotage-block-wide" aria-labelledby="crm-pilot-losses">
             <h3 id="crm-pilot-losses" className="pilotage-subtitle">

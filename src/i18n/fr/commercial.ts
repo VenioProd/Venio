@@ -24,6 +24,7 @@ const fr = {
   'commercial.settings.effect.MEETING': 'Rendez-vous',
   'commercial.settings.effect.LOST': 'Perdu',
   'commercial.settings.effect.WRONG_NUMBER': 'Mauvais numéro',
+  'commercial.settings.effect.WRONG_CONTACT': 'Mauvais interlocuteur',
   'commercial.settings.effect.DO_NOT_CALL': 'Ne plus appeler',
   'commercial.calls.title': 'Appels',
   'commercial.calls.shortcuts':

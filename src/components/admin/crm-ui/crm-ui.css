@@ -733,3 +733,50 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ── Projet actif du CRM (CrmProjectSwitch) ──────────────────────── */
+.crm-ui-projects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.crm-ui-projects__label {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.crm-ui-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.crm-ui-project:hover {
+  border-color: var(--crm-ui-project-color, var(--primary));
+}
+.crm-ui-project:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.crm-ui-project[aria-pressed='true'] {
+  border-color: var(--crm-ui-project-color, var(--primary));
+  background: color-mix(in srgb, var(--crm-ui-project-color, var(--primary)) 16%, var(--bg-secondary));
+  font-weight: 600;
+}
+.crm-ui-project__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--crm-ui-project-color);
+}

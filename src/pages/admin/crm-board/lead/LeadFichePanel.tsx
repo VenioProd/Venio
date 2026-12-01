@@ -19,6 +19,7 @@ import {
   labelOfValue,
 } from '../constants'
 import { formatEuro } from '../rich/columns'
+import LeadContactsCard from './LeadContactsCard'
 import './lead.css'
 
 const STATUS_TONE: Record<string, CrmTone> = {
@@ -174,6 +175,7 @@ export default function LeadFichePanel({ lead, admins, canManageCrm, onUpdateLea
       <CrmPanelCard title={t('crmLead.panel.title')} id="crm-lead-fiche-title">
         <CrmPropList items={items} />
       </CrmPanelCard>
+      <LeadContactsCard lead={lead} canManageCrm={canManageCrm} onUpdateLead={onUpdateLead} />
       <CrmPanelCard title={t('crm.detail.revenueChain')} id="crm-lead-chain-title">
         <RevenueChain leadId={lead._id} canManage={canManageCrm} />
       </CrmPanelCard>

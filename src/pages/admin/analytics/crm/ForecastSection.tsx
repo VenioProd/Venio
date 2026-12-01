@@ -22,7 +22,8 @@ const HORIZONS = [3, 6, 12]
  * et vit côté serveur (lib/crmRevenue.ts).
  */
 /** `head` : la section ouvre la page « Prévisions et objectifs » et en porte le titre. */
-const ForecastSection: React.FC<{ head?: boolean }> = ({ head = false }) => {
+/** `project` : projet actif du CRM, choisi dans la coque. */
+const ForecastSection: React.FC<{ head?: boolean; project?: string }> = ({ head = false, project = '' }) => {
   const { t } = useI18n()
   const { user } = useAuth()
   const administers = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN'
@@ -34,7 +35,9 @@ const ForecastSection: React.FC<{ head?: boolean }> = ({ head = false }) => {
     setReliability(null)
     const loadReliability = async () => {
       try {
-        const result = await fetchPilotage('90d', entity || undefined)
+        const result = project
+          ? await fetchPilotage('90d', entity || undefined, project)
+          : await fetchPilotage('90d', entity || undefined)
         if (active) setReliability(result.pipeline)
       } catch {
         if (active) setReliability(null)
@@ -44,7 +47,7 @@ const ForecastSection: React.FC<{ head?: boolean }> = ({ head = false }) => {
     return () => {
       active = false
     }
-  }, [entity, t])
+  }, [entity, project, t])
   const [data, setData] = useState<ForecastResponse | null>(null)
   const [admins, setAdmins] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,14 +56,14 @@ const ForecastSection: React.FC<{ head?: boolean }> = ({ head = false }) => {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setData(await fetchForecast(entity ? { months, entity } : { months }))
+      setData(await fetchForecast({ months, ...(entity ? { entity } : {}), ...(project ? { project } : {}) }))
       setError('')
     } catch (err) {
       setError((err as Error).message || t('adminTech.forecast.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [months, entity, t])
+  }, [months, entity, project, t])
 
   useEffect(() => {
     void load()

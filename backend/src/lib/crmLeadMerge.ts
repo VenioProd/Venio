@@ -10,12 +10,14 @@ import SalesCommission from '../models/SalesCommission.js'
 import User from '../models/User.js'
 import { logLeadActivity } from './crmAutomations.js'
 import { applyLeadChange, deleteLeadCascade, LeadChangeError } from './crmLeadService.js'
+import { MAX_LEAD_CONTACTS } from './leadContacts.js'
 
 type LeadDoc = InstanceType<typeof Lead>
 
 /** Champs texte ou numériques : la cible garde sa valeur, la source ne complète que les vides. */
 const FILL_IF_EMPTY = [
   'contactName',
+  'contactRole',
   'contactEmail',
   'contactPhone',
   'source',
@@ -119,6 +121,35 @@ export async function mergeLeads(target: LeadDoc, source: LeadDoc, actor: string
   if (tags.length !== (target.tags ?? []).length) {
     patch.tags = tags
     filledFields.push('tags')
+  }
+  // Interlocuteurs : ceux de la source s'ajoutent, son contact principal compris s'il diffère.
+  const contactKey = (c: { name?: string; email?: string; phone?: string }) =>
+    `${(c.name ?? '').trim().toLocaleLowerCase('fr')}|${(c.email ?? '').trim().toLowerCase()}|${(c.phone ?? '').trim()}`
+  const plain = (c: { name?: string; role?: string; email?: string; phone?: string }) => ({
+    name: c.name ?? '',
+    role: c.role ?? '',
+    email: c.email ?? '',
+    phone: c.phone ?? '',
+  })
+  const known = new Set(
+    [
+      {
+        name: patch.contactName ?? target.contactName,
+        email: patch.contactEmail ?? target.contactEmail,
+        phone: patch.contactPhone ?? target.contactPhone,
+      },
+      ...(target.contacts ?? []),
+    ].map(contactKey),
+  )
+  const incoming = [
+    { name: source.contactName, role: source.contactRole, email: source.contactEmail, phone: source.contactPhone },
+    ...(source.contacts ?? []),
+  ]
+    .map(plain)
+    .filter((c) => (c.name || c.email || c.phone) && !known.has(contactKey(c)) && known.add(contactKey(c)))
+  if (incoming.length) {
+    patch.contacts = [...(target.contacts ?? []).map(plain), ...incoming].slice(0, MAX_LEAD_CONTACTS)
+    filledFields.push('contacts')
   }
   const sourceNotes = (source.notes ?? '').trim()
   if (sourceNotes && !(target.notes ?? '').includes(sourceNotes)) {

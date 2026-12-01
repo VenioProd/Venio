@@ -38,6 +38,7 @@ import {
   resolveCloser,
 } from '../../lib/closingHandoff.js'
 import type { ILead } from '../../types/models/index.js'
+import { normalizeContacts } from '../../lib/leadContacts.js'
 
 /**
  * Espace du commercial externe. Chaque lecture part de `repLeadFilter` ou de
@@ -91,9 +92,20 @@ function rejectHandedOff(lead: ILead, res: Response): boolean {
 /** Champs qu'un externe peut saisir ; le reste (assignation, score, compte client) reste à l'équipe. */
 function repLeadPayload(input: Record<string, unknown> = {}) {
   const payload: Record<string, unknown> = {}
-  for (const field of ['company', 'contactName', 'contactEmail', 'contactPhone', 'source', 'notes', 'serviceType']) {
+  for (const field of [
+    'company',
+    'contactName',
+    'contactRole',
+    'contactEmail',
+    'contactPhone',
+    'source',
+    'notes',
+    'serviceType',
+  ]) {
     if (input[field] !== undefined) payload[field] = String(input[field] ?? '').trim()
   }
+  const contacts = normalizeContacts(input.contacts)
+  if (contacts) payload.contacts = contacts
   for (const field of ['lostReason', 'lostComment']) {
     if (input[field] !== undefined) payload[field] = String(input[field] ?? '').trim()
   }

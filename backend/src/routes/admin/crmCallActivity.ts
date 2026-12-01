@@ -1,7 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { requirePermission } from '../../middleware/role.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
-import { applyEntityQuery, leadScopeFilter, teamLeadFilter } from '../../lib/crmScope.js'
+import { applyEntityQuery, applyProjectQuery, leadScopeFilter, teamLeadFilter } from '../../lib/crmScope.js'
 import { EXTERNAL_SALES_ROLE } from '../../lib/externalSales.js'
 import { parisParts, parisWallTimeToDate } from '../../automation/jobs/crmParisTime.js'
 import CrmSettings from '../../models/CrmSettings.js'
@@ -50,6 +50,7 @@ router.get(
       const { days, start, end } = parisDays(new Date(), CALL_ACTIVITY_DAYS)
       const scope: Record<string, unknown> = { ...leadScopeFilter(req), $and: [teamLeadFilter()] }
       applyEntityQuery(req, scope, req.query.entity)
+      applyProjectQuery(scope, req.query.project)
 
       const logged = await Interaction.find({
         kind: 'CALL',

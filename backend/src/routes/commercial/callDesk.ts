@@ -18,6 +18,7 @@ import { emitLeadChanges, fireLeadEvent } from '../../lib/crmRules.js'
 import type { ILead } from '../../types/models/index.js'
 import Call from '../../models/Call.js'
 import SuppressionEntry from '../../models/SuppressionEntry.js'
+import { normalizeContact, redirectToContact } from '../../lib/leadContacts.js'
 import {
   addPhoneSuppression,
   attemptWindowOf,
@@ -257,6 +258,8 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
     body('durationSec').optional().isInt({ min: 0 }),
     body('nextActionAt').optional({ values: 'null' }).isISO8601(),
     body('callId').optional().isMongoId(),
+    // « Mauvais interlocuteur » : la bonne personne à joindre (nom requis, numéro ou e-mail facultatifs).
+    body('redirectContact').optional({ values: 'null' }).isObject(),
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         if (!validationResult(req).isEmpty() || !mongoose.isObjectIdOrHexString(req.params.id))
@@ -272,6 +275,7 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
           durationSec: req.body.durationSec ?? null,
           // Appel passé depuis le navigateur : heure et durée sont prises sur l'appel, pas sur la saisie.
           ...(req.body.callId ? { callId: String(req.body.callId) } : {}),
+          ...(req.body.redirectContact ? { redirectContact: normalizeContact(req.body.redirectContact) } : {}),
         }
         const clientRequestId = String(req.body.clientRequestId).toLowerCase()
         const hash = computeRequestHash(input)
@@ -318,6 +322,8 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
             const nextActionAt = input.nextActionAt ? new Date(input.nextActionAt) : null
             if (nextActionAt && nextActionAt <= now) throw callError(400, 'Relance future requise')
             if (outcome.effect === 'CALLBACK' && !nextActionAt) throw callError(400, 'Date de rappel requise')
+            if (outcome.effect === 'WRONG_CONTACT' && !input.redirectContact?.name)
+              throw callError(400, 'Nom du bon interlocuteur requis')
             const statusBefore = lead.status
             const fields = [
               'status',
@@ -333,6 +339,8 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
             ]
             if (outcome.effect === 'DO_NOT_CALL') fields.push('doNotCall')
             if (outcome.effect === 'WRONG_NUMBER') fields.push('phoneInvalid')
+            if (outcome.effect === 'WRONG_CONTACT')
+              fields.push('contactName', 'contactRole', 'contactEmail', 'contactPhone', 'contacts')
             if (['LOST', 'DO_NOT_CALL'].includes(outcome.effect)) fields.push('lostReason', 'lostComment')
             const leadBefore = Object.fromEntries(fields.map((field) => [field, lead.get(field)]))
             const patch: Record<string, any> = {
@@ -352,6 +360,10 @@ export function createCallDeskRoutes(scope: CallDeskScope) {
             if (outcome.reached) patch.lastContactAt = occurredAt
             if (outcome.effect === 'DO_NOT_CALL') patch.doNotCall = true
             if (outcome.effect === 'WRONG_NUMBER') patch.phoneInvalid = true
+            if (outcome.effect === 'WRONG_CONTACT' && input.redirectContact) {
+              const { _id: _ignored, ...next } = input.redirectContact
+              Object.assign(patch, redirectToContact(lead, next))
+            }
             if (['LOST', 'DO_NOT_CALL'].includes(outcome.effect)) {
               patch.lostReason =
                 settings.lostReasons.find(

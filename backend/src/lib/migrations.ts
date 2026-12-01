@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import User from '../models/User.js'
 import InternalConversation from '../models/InternalConversation.js'
 import ClientNote from '../models/ClientNote.js'
@@ -188,6 +189,26 @@ export async function backfillLeadPhoneCountry(dryRun = false) {
   return { dryRun, leads: updates.length }
 }
 
+/**
+ * « Vigno » n'a jamais été un projet : c'est Venio. Les fiches, fiches projet et filiales
+ * qui le portaient passent sur VENIO, sans toucher à `updatedAt`. Rejouable : 0 la seconde fois.
+ */
+async function renameVignoProject(dryRun: boolean) {
+  const targets = [
+    { model: Lead.collection, field: 'project' },
+    { model: mongoose.connection.collection('projectsheets'), field: 'leadProject' },
+    { model: mongoose.connection.collection('subsidiaries'), field: 'leadProject' },
+  ]
+  const result: Record<string, number> = {}
+  for (const { model, field } of targets) {
+    const filter = { [field]: 'VIGNO' }
+    result[`${model.collectionName}.${field}`] = dryRun
+      ? await model.countDocuments(filter)
+      : (await model.updateMany(filter, { $set: { [field]: 'VENIO' } })).modifiedCount
+  }
+  return { dryRun, ...result }
+}
+
 export const migrations: Record<string, (dryRun: boolean) => Promise<unknown>> = {
   '001': async (dryRun) => {
     const filter = { plainPassword: { $exists: true } }
@@ -222,4 +243,5 @@ export const migrations: Record<string, (dryRun: boolean) => Promise<unknown>> =
   '015': markRepEnteredLeads,
   // Lot P : pays du numéro sur les fiches antérieures (le hook du modèle le tient à jour ensuite).
   '016': backfillLeadPhoneCountry,
+  '017': renameVignoProject,
 }

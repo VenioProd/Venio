@@ -21,6 +21,7 @@ import { DIALER_MODES, useDialer, type DialerMode } from './softphone/dialer'
 import CallSessionCard from '../admin/crm-today/CallSessionCard'
 import { QUEUE_CATEGORIES, type QueueCategory, type QueueCounts } from '../admin/crm-today/callSession'
 import CallScriptPanel from '../../components/callScriptReport/CallScriptPanel'
+import { useCrmProject } from '../../lib/crmProject'
 
 const CATEGORY_KEYS = {
   '': 'crmSession.cat.all',
@@ -36,7 +37,17 @@ const KIND_KEYS = {
   NOTE: 'commercial.kind.note',
 } as const
 
-type Draft = { note: string; outcome: string; scriptTag: string; nextActionAt: string; callId?: string }
+type Redirect = { name: string; role: string; phone: string; email: string }
+type Draft = {
+  note: string
+  outcome: string
+  scriptTag: string
+  nextActionAt: string
+  callId?: string
+  /** « Mauvais interlocuteur » : la bonne personne à joindre. */
+  redirect?: Redirect
+}
+const EMPTY_REDIRECT: Redirect = { name: '', role: '', phone: '', email: '' }
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -62,7 +73,11 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
   const [settings, setSettings] = useState<CallSettings | null>(null)
   const [filters, setFilters] = useState<{ lists: string[]; projects: string[] }>({ lists: [], projects: [] })
   const [callList, setCallList] = useState('')
-  const [project, setProject] = useState('')
+  const [localProject, setLocalProject] = useState('')
+  // Équipe : le projet est celui de tout le CRM (adresse et sélecteur de la coque).
+  const [crmProject, setCrmProject] = useCrmProject()
+  const project = desk.team ? crmProject : localProject
+  const setProject = desk.team ? setCrmProject : setLocalProject
   const [mine, setMine] = useState(true)
   // Équipe : catégorie de la file et compteurs par catégorie (première page).
   const [category, setCategory] = useState<QueueCategory | ''>('')
@@ -314,13 +329,34 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
   const save = async (lead: RepLead, override: Partial<Draft> = {}) => {
     const draft = { ...draftFor(lead), ...override }
     const outcome = settings?.outcomes.find((item) => item.value === draft.outcome)
-    if (saving.current || softphone.active || !outcome || (outcome.effect === 'CALLBACK' && !draft.nextActionAt)) return
+    if (
+      saving.current ||
+      softphone.active ||
+      !outcome ||
+      (outcome.effect === 'CALLBACK' && !draft.nextActionAt) ||
+      (outcome.effect === 'WRONG_CONTACT' && !draft.redirect?.name.trim())
+    )
+      return
     saving.current = true
     setBusy(true)
     setError('')
     setSaved(null)
     try {
-      const input = { ...draft, nextActionAt: draft.nextActionAt ? new Date(draft.nextActionAt).toISOString() : null }
+      const { redirect, ...fields } = draft
+      const input = {
+        ...fields,
+        nextActionAt: draft.nextActionAt ? new Date(draft.nextActionAt).toISOString() : null,
+        ...(outcome.effect === 'WRONG_CONTACT' && redirect
+          ? {
+              redirectContact: {
+                name: redirect.name.trim(),
+                role: redirect.role.trim(),
+                phone: redirect.phone.trim(),
+                email: redirect.email.trim(),
+              },
+            }
+          : {}),
+      }
       const body = JSON.stringify({ leadId: lead._id, ...input })
       if (attempt.current?.body !== body) attempt.current = { body, key: crypto.randomUUID() }
       const receipt = await desk.quickCall(lead._id, { ...input, clientRequestId: attempt.current.key })
@@ -749,6 +785,10 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
               const expanded = selected === lead._id
               const draft = draftFor(lead)
               const callback = settings?.outcomes.find((item) => item.value === draft.outcome)?.effect === 'CALLBACK'
+              const wrongContact = outcomeEffect(draft.outcome) === 'WRONG_CONTACT'
+              const redirect = draft.redirect ?? EMPTY_REDIRECT
+              const changeRedirect = (change: Partial<Redirect>) =>
+                changeDraft(lead, { redirect: { ...redirect, ...change } })
               return (
                 <Fragment key={lead._id}>
                   <button
@@ -853,7 +893,10 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
                           </p>
                         )}
                         <div className="commercial-toolbar">
-                          <span>{lead.contactName}</span>
+                          <span>
+                            {lead.contactName}
+                            {lead.contactRole && <span className="commercial-muted"> · {lead.contactRole}</span>}
+                          </span>
                           {lead.contactEmail && (
                             <a className="commercial-link" href={`mailto:${lead.contactEmail}`}>
                               {lead.contactEmail}
@@ -863,6 +906,35 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
                             {lead.callList} {lead.project} {lead.source}
                           </span>
                         </div>
+                        {(lead.contacts?.length ?? 0) > 0 && (
+                          <section className="commercial-call-contacts" aria-label={t('crmContacts.others')}>
+                            <h3>{t('crmContacts.others')}</h3>
+                            <ul>
+                              {lead.contacts!.map((contact, index) => (
+                                <li key={contact._id ?? index}>
+                                  <strong>{contact.name || '—'}</strong>
+                                  {contact.role && <span className="commercial-muted"> · {contact.role}</span>}
+                                  {contact.phone && (
+                                    <>
+                                      {' · '}
+                                      <a className="commercial-link" href={`tel:${contact.phone}`}>
+                                        {contact.phone}
+                                      </a>
+                                    </>
+                                  )}
+                                  {contact.email && (
+                                    <>
+                                      {' · '}
+                                      <a className="commercial-link" href={`mailto:${contact.email}`}>
+                                        {contact.email}
+                                      </a>
+                                    </>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </section>
+                        )}
                         {Object.keys(lead.extraInfo).length > 0 && (
                           <ul className="commercial-call-extra">
                             {Object.entries(lead.extraInfo).map(([key, value]) => (
@@ -933,6 +1005,54 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
                             </button>
                           ))}
                         </div>
+                        {wrongContact && (
+                          <fieldset className="commercial-redirect">
+                            <legend>{t('crmContacts.redirect.title')}</legend>
+                            <p className="commercial-muted">{t('crmContacts.redirect.help')}</p>
+                            <div className="commercial-form-grid">
+                              <label>
+                                {t('crmContacts.field.name')} *
+                                <input
+                                  className="portal-input"
+                                  required
+                                  maxLength={120}
+                                  value={redirect.name}
+                                  onChange={(event) => changeRedirect({ name: event.target.value })}
+                                />
+                              </label>
+                              <label>
+                                {t('crmContacts.field.role')}
+                                <input
+                                  className="portal-input"
+                                  maxLength={120}
+                                  value={redirect.role}
+                                  onChange={(event) => changeRedirect({ role: event.target.value })}
+                                />
+                              </label>
+                              <label>
+                                {t('crmContacts.field.phone')}
+                                <input
+                                  className="portal-input"
+                                  type="tel"
+                                  maxLength={40}
+                                  placeholder={lead.contactPhone}
+                                  value={redirect.phone}
+                                  onChange={(event) => changeRedirect({ phone: event.target.value })}
+                                />
+                              </label>
+                              <label>
+                                {t('crmContacts.field.email')}
+                                <input
+                                  className="portal-input"
+                                  type="email"
+                                  maxLength={200}
+                                  value={redirect.email}
+                                  onChange={(event) => changeRedirect({ email: event.target.value })}
+                                />
+                              </label>
+                            </div>
+                          </fieldset>
+                        )}
                         <div className="commercial-form-grid">
                           <label>
                             {t('commercial.calls.script')}
@@ -1018,7 +1138,12 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
                         <button
                           type="submit"
                           className="portal-button"
-                          disabled={!draft.outcome || (callback && !draft.nextActionAt) || softphone.active}
+                          disabled={
+                            !draft.outcome ||
+                            (callback && !draft.nextActionAt) ||
+                            (wrongContact && !redirect.name.trim()) ||
+                            softphone.active
+                          }
                         >
                           {t('commercial.calls.saveNext')}
                         </button>

@@ -1,3 +1,4 @@
+import { LEAD_PROJECTS } from '../models/Lead.js'
 import type { Request } from 'express'
 import mongoose from 'mongoose'
 import Lead from '../models/Lead.js'
@@ -95,6 +96,15 @@ export function applyEntityQuery(req: ScopedRequest, filter: Record<string, unkn
   if (!isGroupEntity(raw)) return
   const entities = crmEntityRestriction(req)
   filter.entity = entities === null || entities.includes(raw) ? entityCondition([raw]) : { $in: [] }
+}
+
+/**
+ * Projet actif du CRM (`?project=ARTOSERA`) : restreint le filtre aux fiches du projet, `NONE` aux fiches sans
+ * projet. Une valeur inconnue est ignorée, comme pour l'entité.
+ */
+export function applyProjectQuery(filter: Record<string, unknown>, raw: unknown): void {
+  if (raw === 'NONE') filter.project = { $in: ['', null] }
+  else if (typeof raw === 'string' && (LEAD_PROJECTS as readonly string[]).includes(raw)) filter.project = raw
 }
 
 /**

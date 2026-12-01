@@ -20,13 +20,16 @@ const dayDate = (day: string) => `${day}T12:00:00Z`
  * 14 jours, dont décrochés, et part de décrochés, sur le périmètre du pilotage
  * (`entity` : celle choisie dans la barre du pilotage).
  */
-export default function CallActivityPanel({ entity }: { entity: string }) {
+export default function CallActivityPanel({ entity, project = '' }: { entity: string; project?: string }) {
   const { t } = useI18n()
   const [data, setData] = useState<{ entity: string; activity: CallActivity | null; failed: boolean } | null>(null)
 
   useEffect(() => {
     let active = true
-    const query = entity ? `?entity=${encodeURIComponent(entity)}` : ''
+    const params = new URLSearchParams()
+    if (entity) params.set('entity', entity)
+    if (project) params.set('project', project)
+    const query = params.size ? `?${params}` : ''
     apiFetch<CallActivity>(`/api/admin/crm/pilotage/call-activity${query}`)
       .then(
         (activity) =>
@@ -36,7 +39,7 @@ export default function CallActivityPanel({ entity }: { entity: string }) {
     return () => {
       active = false
     }
-  }, [entity])
+  }, [entity, project])
 
   const activity = data?.activity ?? null
   const max = activity ? Math.max(1, ...activity.days.map((row) => row.calls)) : 1

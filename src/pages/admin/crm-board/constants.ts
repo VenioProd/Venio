@@ -74,7 +74,6 @@ export function labelOfValue(
 // (project vide) : l'interface affiche alors « — ».
 export const CRM_PROJECTS: CrmOption[] = [
   { key: 'ARTOSERA', labelKey: 'crm.project.artosera', color: 'var(--critical)' },
-  { key: 'VIGNO', labelKey: 'crm.project.vigno', color: 'var(--good)' },
   { key: 'ARROW', labelKey: 'crm.project.arrow', color: 'var(--primary)' },
   { key: 'VENIO', labelKey: 'crm.project.venio', color: 'var(--cat-2)' },
   { key: 'AUTRE', labelKey: 'crm.project.other', color: 'var(--text-muted)' },

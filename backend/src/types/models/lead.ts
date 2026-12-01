@@ -10,6 +10,14 @@ export interface ILeadQualification {
   competitors: string[]
 }
 
+export interface ILeadContact {
+  _id?: Types.ObjectId
+  name: string
+  role: string
+  email: string
+  phone: string
+}
+
 export interface ILeadCallHold {
   at: Date
   reason: 'OPT_OUT_DETECTED'
@@ -20,8 +28,12 @@ export interface ILeadCallHold {
 export interface ILead extends Document {
   company: string
   contactName: string
+  /** Fonction du contact principal. */
+  contactRole: string
   contactEmail: string
   contactPhone: string
+  /** Autres interlocuteurs de la structure ; le principal reste dans contact*. */
+  contacts: ILeadContact[]
   callList: string
   lastCallOutcome: string | null
   lastCallAt: Date | null
@@ -35,8 +47,8 @@ export interface ILead extends Document {
   extraInfo: Record<string, string>
   doNotCall: boolean
   source: string
-  /** Projet concerné : ARTOSERA, VIGNO, ARROW, VENIO, AUTRE ou '' (non renseigné). */
-  project: '' | 'ARTOSERA' | 'VIGNO' | 'ARROW' | 'VENIO' | 'AUTRE'
+  /** Projet concerné : ARTOSERA, ARROW, VENIO, AUTRE ou '' (non renseigné). */
+  project: '' | 'ARTOSERA' | 'ARROW' | 'VENIO' | 'AUTRE'
   legacyArrowSchoolId?: Types.ObjectId
   /** Entité du groupe qui porte l'affaire (VENIO par défaut). */
   entity: 'VENIO' | 'CREATIO' | 'DECISIO' | 'FORMATIO' | 'ARROW'

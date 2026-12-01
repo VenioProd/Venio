@@ -124,6 +124,8 @@ const CrmBoard = ({
   const filterProject = CRM_PROJECTS.some((project) => project.key === requestedProject) ? requestedProject : ''
   const setFilterProject = useCallback(
     (project: string) => {
+      // Le choix vaut pour tout le CRM, et se retient (voir lib/crmProject).
+      storeCrmProject(project)
       setSearchParams(
         (params) => {
           if (project) params.set('project', project)
@@ -770,6 +772,7 @@ const CrmBoard = ({
 // Composant distinct plutôt qu'un retour anticipé : passer d'« Aujourd'hui » au pipeline remonte l'écran
 // au lieu de réutiliser ses hooks. Le mode `?mode=file` du pipeline reste celui de CrmBoard.
 import CrmToday from '../crm-today'
+import { storeCrmProject } from '../../../lib/crmProject'
 
 const CrmBoardEntry = (props: React.ComponentProps<typeof CrmBoard>) =>
   props.queue ? (

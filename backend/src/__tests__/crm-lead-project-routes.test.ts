@@ -45,13 +45,13 @@ describe('champ project des leads CRM', () => {
   it('crée, modifie, filtre et renvoie le projet', async () => {
     const created = await request(app)
       .post('/api/admin/crm/leads')
-      .send({ company: 'Domaine A', project: 'VIGNO' })
+      .send({ company: 'Domaine A', project: 'AUTRE' })
       .expect(201)
-    expect(created.body.lead.project).toBe('VIGNO')
+    expect(created.body.lead.project).toBe('AUTRE')
 
     await request(app).post('/api/admin/crm/leads').send({ company: 'Sans projet' }).expect(201)
 
-    const filtered = await request(app).get('/api/admin/crm/leads?project=VIGNO').expect(200)
+    const filtered = await request(app).get('/api/admin/crm/leads?project=AUTRE').expect(200)
     expect(filtered.body.leads.map((l: { company: string }) => l.company)).toEqual(['Domaine A'])
 
     const all = await request(app).get('/api/admin/crm/leads').expect(200)

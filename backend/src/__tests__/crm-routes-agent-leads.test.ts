@@ -87,7 +87,7 @@ describe('agent CRM leads / POST', () => {
       company: '  Agent Corp ',
       contactName: 'Alice',
       contactEmail: 'alice@example.com',
-      project: 'VIGNO',
+      project: 'AUTRE',
       budget: '1200',
     })
     expect(res.status).toBe(201)
@@ -95,7 +95,7 @@ describe('agent CRM leads / POST', () => {
     expect(res.body).toMatchObject({
       company: 'Agent Corp',
       status: 'LEAD',
-      project: 'VIGNO',
+      project: 'AUTRE',
       budget: 1200,
       createdBy: adminId,
     })
@@ -270,13 +270,13 @@ describe('agent CRM leads / PATCH', () => {
 
   it('400 pour un projet hors liste, lead intact', async () => {
     const { plainSecret } = await createAgentTokenInDb(['write:crm'])
-    const lead = await agentLead({ project: 'VIGNO' })
+    const lead = await agentLead({ project: 'AUTRE' })
     const res = await request(app)
       .patch(`/api/v1/agent/leads/${lead._id}`)
       .set(writeHeaders(plainSecret))
       .send({ project: 'INCONNU' })
     expect(res.status).toBe(400)
-    expect((await Lead.findById(lead._id).lean())?.project).toBe('VIGNO')
+    expect((await Lead.findById(lead._id).lean())?.project).toBe('AUTRE')
   })
 
   it("n'est pas soumis au périmètre utilisateur : modifie le lead de n'importe quel commercial", async () => {

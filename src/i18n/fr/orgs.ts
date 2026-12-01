@@ -137,7 +137,6 @@ const fr = {
   'orgs.subsidiary.dossier.enum.WARNING': 'Attention',
   'orgs.subsidiary.dossier.enum.CRITICAL': 'Critique',
   'orgs.subsidiary.dossier.enum.ARTOSERA': 'Artosera',
-  'orgs.subsidiary.dossier.enum.VIGNO': 'Vigno',
   'orgs.subsidiary.dossier.enum.ARROW': 'Arrow',
   'orgs.subsidiary.dossier.enum.VENIO': 'Venio',
   'orgs.subsidiary.dossier.enum.repo': 'Dépôt',

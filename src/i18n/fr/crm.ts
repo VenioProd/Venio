@@ -161,7 +161,6 @@ const fr = {
   'crm.service.maintenance': 'Maintenance',
   'crm.service.other': 'Autre',
   'crm.project.artosera': 'Artosera',
-  'crm.project.vigno': 'Vigno',
   'crm.project.arrow': 'Arrow',
   'crm.project.venio': 'Venio',
   'crm.project.other': 'Autre',

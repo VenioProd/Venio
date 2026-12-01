@@ -267,7 +267,7 @@ describe('création de lead / entité par défaut', () => {
     expect(moved.body.lead.entity).toBe('FORMATIO')
     const other = await request(app)
       .patch(`/api/admin/crm/leads/${lead._id}`)
-      .send({ notes: 'n', project: 'VIGNO' })
+      .send({ notes: 'n', project: 'AUTRE' })
       .expect(200)
     expect(other.body.lead.entity).toBe('FORMATIO')
     await request(app).patch(`/api/admin/crm/leads/${lead._id}`).send({ entity: 'NOPE' }).expect(400)

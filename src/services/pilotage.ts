@@ -9,9 +9,10 @@ import type {
   PilotageResponse,
 } from '../types/pilotage.types'
 
-export function fetchPilotage(period: PilotagePeriod, entity?: string): Promise<PilotageResponse> {
+export function fetchPilotage(period: PilotagePeriod, entity?: string, project?: string): Promise<PilotageResponse> {
   const query = new URLSearchParams({ period })
   if (entity) query.set('entity', entity)
+  if (project) query.set('project', project)
   return apiFetch(`/api/admin/crm/pilotage?${query}`)
 }
 
@@ -35,6 +36,8 @@ export interface ForecastQuery {
   months?: number
   from?: string
   entity?: string
+  /** Projet actif du CRM. */
+  project?: string
   userId?: string
 }
 
@@ -43,6 +46,7 @@ export function fetchForecast(query: ForecastQuery = {}): Promise<ForecastRespon
   if (query.months) params.set('months', String(query.months))
   if (query.from) params.set('from', query.from)
   if (query.entity) params.set('entity', query.entity)
+  if (query.project) params.set('project', query.project)
   if (query.userId) params.set('userId', query.userId)
   const suffix = params.toString()
   return apiFetch('/api/admin/crm/forecast' + (suffix ? '?' + suffix : ''))
