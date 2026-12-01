@@ -153,6 +153,42 @@ it('fiche réservée : ni lecture, ni écriture, ni fusion, ni journal par son i
   expect(opened.body.lead.contacts[0].name).toBe('Claire')
 })
 
+it('fiche réservée : le super-admin la lit pour les données personnelles, sans rien pouvoir y écrire', async () => {
+  const owner = await User.create({
+    name: 'Sam',
+    email: 'sam@saisie.test',
+    passwordHash: 'unused',
+    role: 'SUPER_ADMIN',
+  })
+  const sam = { id: String(owner._id), cookie: `venio_session=${(await createSession(String(owner._id))).token}` }
+  const reserved = await Lead.create({
+    company: 'Réservée',
+    contactName: 'Paul',
+    externalRep: rep.id,
+    enteredByRep: true,
+  })
+  const team = await Lead.create({ company: 'Équipe', createdBy: sam.id })
+  const id = String(reserved._id)
+
+  const opened = await get(sam, `/api/admin/crm/leads/${id}`)
+  expect(opened.status).toBe(200)
+  expect(opened.body).toMatchObject({ reservedForRep: true, lead: { contactName: 'Paul' } })
+  expect((await get(sam, `/api/admin/crm/leads/${team._id}`)).body.reservedForRep).toBeUndefined()
+  expect((await get(sam, `/api/admin/crm/leads/${id}/privacy`)).body.canAdminister).toBe(true)
+  expect((await get(sam, `/api/admin/crm/leads/${id}/personal-data`)).status).toBe(200)
+  expect((await get(admin, `/api/admin/crm/leads/${id}/privacy`)).status).toBe(404)
+
+  expect(
+    (await request(app).patch(`/api/admin/crm/leads/${id}`).set('Cookie', sam.cookie).send({ notes: 'x' })).status,
+  ).toBe(404)
+  const merge = await request(app)
+    .post(`/api/admin/crm/leads/${team._id}/merge`)
+    .set('Cookie', sam.cookie)
+    .send({ sourceId: id })
+  expect(merge.status).toBe(404)
+  expect(await Lead.exists({ _id: id })).toBeTruthy()
+})
+
 it('fiche réservée : hors des actions groupées, de la recherche, des doublons et de la frise de l’équipe', async () => {
   const reserved = await Lead.create({
     company: 'Galerie Secrète',

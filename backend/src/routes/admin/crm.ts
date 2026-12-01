@@ -33,6 +33,7 @@ import {
   applyEntityQuery,
   applyProjectQuery,
   canReadLead,
+  readsReservedLeadForDataRights,
   canReassignLead,
   teamLeadFilter,
   crmEntityRestriction,
@@ -356,6 +357,7 @@ router.get(
       if (!lead) {
         return res.status(404).json({ error: 'Lead not found' })
       }
+      if (readsReservedLeadForDataRights(req, lead)) return res.json({ lead, reservedForRep: true })
       if (!canReadLead(req, lead)) {
         return res.status(404).json({ error: 'Lead not found' })
       }
@@ -442,7 +444,8 @@ router.get(
       const lead = await Lead.findById(req.params.id).select(
         `consent doNotContact doNotContactAt doNotContactReason anonymizedAt contactEmail ${LEAD_SCOPE_FIELDS}`,
       )
-      if (!lead || !canReadLead(req, lead)) return res.status(404).json({ error: 'Lead not found' })
+      if (!lead || !(canReadLead(req, lead) || readsReservedLeadForDataRights(req, lead)))
+        return res.status(404).json({ error: 'Lead not found' })
       return res.json({
         consent: lead.consent,
         doNotContact: Boolean(lead.doNotContact),

@@ -193,6 +193,14 @@ export async function isAssignableCrmUser(id: unknown): Promise<boolean> {
   return Boolean(await User.exists({ _id: id, role: { $in: CRM_ASSIGNABLE_ROLES }, isActive: true }))
 }
 
+/**
+ * Le super-admin lit une fiche réservée à un externe, en lecture seule, pour traiter une demande sur les données
+ * personnelles depuis le CRM web (décision du 1er déc. 2026). Aucune écriture n'en découle.
+ */
+export function readsReservedLeadForDataRights(req: ScopedRequest, lead: ScopedLead): boolean {
+  return req.user!.role === 'SUPER_ADMIN' && isRepReservedLead(lead)
+}
+
 export function canReadLead(req: ScopedRequest, lead: ScopedLead): boolean {
   if (isRepReservedLead(lead)) return false
   return (readsWholeCrm(req) && entityAllowed(req, lead)) || !isLeadOutOfScope(req, lead)

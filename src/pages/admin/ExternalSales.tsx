@@ -14,6 +14,7 @@ import {
 } from '../../components/admin/crm-ui'
 import { Avatar } from './crm-board/rich/chips'
 import { useI18n } from '../../context/I18nContext'
+import { useAuth } from '../../context/AuthContext'
 import { formatDateTime, formatNumber, formatPercent } from '../../i18n/format'
 import {
   externalSalesAdminApi,
@@ -410,6 +411,9 @@ function LeadsTable({
   onToggle: (id: string) => void
 }) {
   const { t } = useI18n()
+  // Le super-admin ouvre une fiche réservée en lecture seule, pour une demande sur les données personnelles.
+  const { user } = useAuth()
+  const opensReserved = user?.role === 'SUPER_ADMIN'
   if (leads.length === 0) return <p className="crm-suivre-dim">{t('commercial.admin.noLeads')}</p>
   return (
     <div className="crm-suivre-tablewrap">
@@ -436,7 +440,7 @@ function LeadsTable({
               </td>
               <td>
                 {/* Fiche encore réservée à l'externe : l'équipe ne l'ouvre qu'après le passage au closer. */}
-                {!lead.closingHandoff && (lead.callList || lead.enteredByRep) ? (
+                {!opensReserved && !lead.closingHandoff && (lead.callList || lead.enteredByRep) ? (
                   <span className="crm-suivre-name" title={t('commercial.admin.reservedLead')}>
                     {lead.company}
                   </span>

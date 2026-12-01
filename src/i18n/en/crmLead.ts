@@ -43,6 +43,10 @@ const en: Record<keyof typeof fr, string> = {
   'crmLead.transcript.legend': 'Highlighted passages are the ones quoted by the analysis.',
   'crmLead.menu.aria': 'Lead actions',
   'crmLead.state.recording': 'Audio',
+  'crmLead.reserved.title': 'Lead reserved to the external sales rep',
+  'crmLead.reserved.body':
+    'Opened read-only to handle a personal data request. Nothing can be changed until it is handed to the closer.',
+  'crmLead.reserved.contacts': 'Contacts',
 }
 
 export default en

@@ -42,6 +42,10 @@ const fr = {
   'crmLead.transcript.legend': 'Les passages surlignés sont ceux cités par l’analyse.',
   'crmLead.menu.aria': 'Actions de la fiche',
   'crmLead.state.recording': 'Audio',
+  'crmLead.reserved.title': 'Fiche réservée au commercial externe',
+  'crmLead.reserved.body':
+    'Ouverte en lecture seule pour traiter une demande sur les données personnelles. Rien n’y est modifiable tant qu’elle n’est pas transmise au closer.',
+  'crmLead.reserved.contacts': 'Interlocuteurs',
 } as const
 
 export default fr

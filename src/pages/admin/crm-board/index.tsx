@@ -27,6 +27,7 @@ import PipelineHead from './PipelineHead'
 import RichLeadTable from './rich/RichLeadTable'
 import LeadFormPanel from './LeadFormPanel'
 import LeadDetailPage from './LeadDetailPage'
+import ReservedLeadView from './ReservedLeadView'
 import WorklistView from './worklist/WorklistView'
 import LostReasonDialog from './LostReasonDialog'
 import Dialog from './automations/Dialog'
@@ -156,6 +157,8 @@ const CrmBoard = ({
   const [form, setForm] = useState<LeadFormData>({ ...EMPTY_FORM })
 
   const [expandedLead, setExpandedLead] = useState<Lead | null>(null)
+  // Fiche réservée à un externe, ouverte par le super-admin en lecture seule (demande sur les données personnelles).
+  const [reservedLeadId, setReservedLeadId] = useState<string | null>(null)
 
   const adminsById = useMemo(() => {
     const map: Record<string, AdminUser> = {}
@@ -323,9 +326,11 @@ const CrmBoard = ({
     }
     let active = true
     setExpandedLead(null)
-    apiFetch<{ lead: Lead }>(`/api/admin/crm/leads/${linkedLeadId}`)
-      .then(({ lead }) => {
-        if (active) setExpandedLead(lead)
+    apiFetch<{ lead: Lead; reservedForRep?: boolean }>(`/api/admin/crm/leads/${linkedLeadId}`)
+      .then(({ lead, reservedForRep }) => {
+        if (!active) return
+        setReservedLeadId(reservedForRep ? lead._id : null)
+        setExpandedLead(lead)
       })
       .catch((err) => {
         if (active) setError((err as Error).message || t('crm.error.load'))
@@ -708,7 +713,9 @@ const CrmBoard = ({
         )}
 
         {linkedLeadId &&
-          (expandedLead ? (
+          (expandedLead && reservedLeadId === expandedLead._id ? (
+            <ReservedLeadView lead={expandedLead} onClose={closeDetail} onLeadChange={setExpandedLead} />
+          ) : expandedLead ? (
             <LeadDetailPage
               key={expandedLead._id}
               lead={expandedLead}
