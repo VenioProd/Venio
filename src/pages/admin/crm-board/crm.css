@@ -1348,3 +1348,45 @@ html.theme-portail .pipeline-page .crm-column-over {
 .rich-last-call {
   white-space: nowrap;
 }
+
+/* ── Chaleur du prospect : fond teinté de la ligne et de la carte ─────
+   Mêmes tons que la puce de température (rich/chips.tsx) ; une fiche froide reste neutre. */
+[data-heat='TIEDE'] {
+  --crm-heat: var(--primary-light);
+}
+[data-heat='CHAUD'] {
+  --crm-heat: var(--serious);
+}
+[data-heat='TRES_CHAUD'] {
+  --crm-heat: var(--critical);
+}
+/* Les cellules portent le fond : la colonne figée doit rester opaque au défilement. */
+.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']) > td {
+  background: color-mix(in srgb, var(--crm-heat) 9%, var(--bg-secondary));
+}
+.rich-table tbody tr[data-heat='TRES_CHAUD'] > td {
+  background: color-mix(in srgb, var(--crm-heat) 14%, var(--bg-secondary));
+}
+.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']):hover > td {
+  background: color-mix(in srgb, var(--crm-heat) 18%, var(--bg-secondary));
+}
+.rich-table tbody tr:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--crm-heat);
+}
+.rich-table tbody tr.is-sel[data-heat] > td {
+  background: color-mix(in srgb, var(--primary, #38bdf8) 12%, var(--bg-secondary));
+}
+/* Préfixé pour passer devant le fond du thème portail du pipeline (html.theme-portail .pipeline-page .crm-card). */
+html .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']),
+html .pipeline-page .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']),
+html .pipeline-page .crm-card:is([data-heat='TIEDE'], [data-heat='CHAUD'], [data-heat='TRES_CHAUD']):hover {
+  --crm-heat-wash: color-mix(in srgb, var(--crm-heat) 10%, transparent);
+  /* --surface-glass est un dégradé : la teinte se pose par-dessus, pas dans un color-mix. */
+  background: linear-gradient(var(--crm-heat-wash), var(--crm-heat-wash)), var(--surface-glass);
+  box-shadow:
+    inset 3px 0 0 var(--crm-heat),
+    var(--surface-shadow);
+}
+html .crm-card[data-heat='TRES_CHAUD'] {
+  --crm-heat-wash: color-mix(in srgb, var(--crm-heat) 16%, transparent);
+}

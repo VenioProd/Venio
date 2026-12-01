@@ -931,6 +931,7 @@ export default function RichLeadTable({
               {(rows.length > 200 ? rows.slice(0, rowLimit) : rows).map((lead) => (
                 <tr
                   key={lead._id}
+                  data-heat={lead.leadTemperature || undefined}
                   className={`${selected.has(lead._id) ? 'is-sel' : ''} ${expandedRows.has(lead._id) ? 'is-expanded' : ''}`}
                   onClick={() => onOpenLead(lead)}
                 >

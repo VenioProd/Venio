@@ -105,6 +105,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
     <div
       className={`crm-card ${isOverdue ? 'crm-overdue' : ''} ${isCold ? 'crm-card-cold' : ''} ${isStale ? 'crm-card-stale' : ''}`}
       data-lead-id={lead._id}
+      data-heat={lead.leadTemperature || undefined}
       onClick={(event) => {
         if (!(event.target as HTMLElement).closest('button, a, input, select, [role="combobox"], .crm-card-menu'))
           onOpenDetail(lead)
