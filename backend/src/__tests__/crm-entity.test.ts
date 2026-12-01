@@ -9,12 +9,20 @@ import {
   crmEntityRestriction,
   isLeadOutOfScope,
   leadScopeFilter,
+  teamOnlyCondition,
   leadWriteScopeFilter,
   readsUnrestrictedCrm,
   resolveWriteEntity,
 } from '../lib/crmScope.js'
 import { entityCondition, entityFromProject, leadEntityOf, normalizeEntityList } from '../lib/groupEntities.js'
 import { normalizeLeadPatch } from '../lib/crmLeadService.js'
+
+/** La réserve des commerciaux externes accompagne toujours les filtres de l'équipe ; le reste suit le rôle. */
+function withoutReserve(filter: Record<string, unknown>) {
+  const { $nor, ...rest } = filter
+  expect($nor).toEqual(teamOnlyCondition().$nor)
+  return rest
+}
 
 /**
  * Chantier 3A — entité du groupe sur les leads :
@@ -94,9 +102,11 @@ describe('groupEntities / fonctions pures', () => {
 
 describe('crmScope / périmètre par entité', () => {
   it('liste vide ou absente : comportement inchangé', () => {
-    expect(leadScopeFilter(fakeReq(ME, 'COMMERCIAL', []))).toEqual({})
-    expect(leadScopeFilter(fakeReq(ME, 'MANAGER'))).toEqual({ $or: [{ assignedTo: ME }, { createdBy: ME }] })
-    expect(leadScopeFilter(fakeReq(ME, 'ADMIN'))).toEqual({})
+    expect(withoutReserve(leadScopeFilter(fakeReq(ME, 'COMMERCIAL', [])))).toEqual({})
+    expect(withoutReserve(leadScopeFilter(fakeReq(ME, 'MANAGER')))).toEqual({
+      $or: [{ assignedTo: ME }, { createdBy: ME }],
+    })
+    expect(withoutReserve(leadScopeFilter(fakeReq(ME, 'ADMIN')))).toEqual({})
     expect(crmEntityRestriction(fakeReq(ME, 'COMMERCIAL', []))).toBeNull()
     expect(readsUnrestrictedCrm(fakeReq(ME, 'COMMERCIAL'))).toBe(true)
   })
@@ -104,21 +114,21 @@ describe('crmScope / périmètre par entité', () => {
   it('SUPER_ADMIN n’est jamais restreint', () => {
     const req = fakeReq(ME, 'SUPER_ADMIN', ['ARROW'])
     expect(crmEntityRestriction(req)).toBeNull()
-    expect(leadScopeFilter(req)).toEqual({})
-    expect(leadWriteScopeFilter(req)).toEqual({})
+    expect(withoutReserve(leadScopeFilter(req))).toEqual({})
+    expect(withoutReserve(leadWriteScopeFilter(req))).toEqual({})
     expect(isLeadOutOfScope(req, { entity: 'VENIO' })).toBe(false)
   })
 
   it('liste non vide : lecture et écriture restreintes, en plus des règles de rôle', () => {
     const commercial = fakeReq(ME, 'COMMERCIAL', ['ARROW'])
-    expect(leadScopeFilter(commercial)).toEqual({ entity: { $in: ['ARROW'] } })
+    expect(withoutReserve(leadScopeFilter(commercial))).toEqual({ entity: { $in: ['ARROW'] } })
     expect(readsUnrestrictedCrm(commercial)).toBe(false)
-    expect(leadWriteScopeFilter(commercial)).toEqual({
+    expect(withoutReserve(leadWriteScopeFilter(commercial))).toEqual({
       $or: [{ assignedTo: ME }, { createdBy: ME }],
       entity: { $in: ['ARROW'] },
     })
     const manager = fakeReq(ME, 'MANAGER', ['VENIO'])
-    expect(leadScopeFilter(manager)).toEqual({
+    expect(withoutReserve(leadScopeFilter(manager))).toEqual({
       $or: [{ assignedTo: ME }, { createdBy: ME }],
       entity: { $in: ['VENIO', null] },
     })

@@ -435,9 +435,16 @@ function LeadsTable({
                 />
               </td>
               <td>
-                <Link className="crm-suivre-name" to={`/admin/crm/leads/${lead._id}`}>
-                  {lead.company}
-                </Link>
+                {/* Fiche encore réservée à l'externe : l'équipe ne l'ouvre qu'après le passage au closer. */}
+                {!lead.closingHandoff && (lead.callList || lead.enteredByRep) ? (
+                  <span className="crm-suivre-name" title={t('commercial.admin.reservedLead')}>
+                    {lead.company}
+                  </span>
+                ) : (
+                  <Link className="crm-suivre-name" to={`/admin/crm/leads/${lead._id}`}>
+                    {lead.company}
+                  </Link>
+                )}
                 {lead.contactName && <div className="crm-suivre-sub">{lead.contactName}</div>}
               </td>
               <td>

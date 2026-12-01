@@ -1,6 +1,7 @@
 import Lead from '../../../models/Lead.js'
 import type { InboxItem, InboxTag } from '../types.js'
 import { scoreUrgency } from '../scoreUrgency.js'
+import { teamOnlyCondition } from '../../crmScope.js'
 
 const TAG: InboxTag = { label: 'CRM', color: '#0ea5e9' }
 const SEVEN_DAYS_MS = 7 * 86400 * 1000
@@ -8,6 +9,7 @@ const SEVEN_DAYS_MS = 7 * 86400 * 1000
 export async function getLeadItems(): Promise<InboxItem[]> {
   const cutoff = new Date(Date.now() - SEVEN_DAYS_MS)
   const leads = await Lead.find({
+    ...teamOnlyCondition(),
     leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
     status: { $nin: ['WON', 'LOST'] },
     $or: [{ nextActionAt: { $exists: false } }, { nextActionAt: null }, { nextActionAt: { $lt: cutoff } }],

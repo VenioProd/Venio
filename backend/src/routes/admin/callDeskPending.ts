@@ -1,7 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { requirePermission } from '../../middleware/role.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
-import { leadWriteScopeFilter } from '../../lib/crmScope.js'
+import { leadWriteScopeIncludingReserved } from '../../lib/crmScope.js'
 import { readableAuthors, teamCallScope } from '../../lib/callDeskScope.js'
 import Call from '../../models/Call.js'
 import CallAnalysis from '../../models/CallAnalysis.js'
@@ -77,7 +77,7 @@ async function pendingAnalyses(req: Request) {
 }
 
 async function pendingHolds(req: Request) {
-  const filter = { callHold: { $ne: null }, $and: [leadWriteScopeFilter(req)] }
+  const filter = { callHold: { $ne: null }, $and: [leadWriteScopeIncludingReserved(req)] }
   const [leads, total] = await Promise.all([
     Lead.find(filter).select('company callHold').sort({ 'callHold.at': -1, _id: -1 }).limit(LIST_LIMIT).lean(),
     Lead.countDocuments(filter),

@@ -191,7 +191,7 @@ describe('droits des personnes : export et anonymisation', () => {
 
     as(team.admin)
     const partial = await exported()
-    expect(partial.withheld).toEqual({ callTranscripts: 1, callAnalyses: 1 })
+    expect(partial.withheld).toEqual({ callTranscripts: 1, callAnalyses: 1, analysisActivities: 0, recipients: 0 })
     expect(partial.rep[0]).toMatchObject({ status: 'DONE', segments: [] })
     expect(partial.rep[1]).toMatchObject({ status: 'APPLIED', output: null, review: { decisions: [] } })
     expect(partial.team[0].segments).toHaveLength(1)
@@ -199,14 +199,19 @@ describe('droits des personnes : export et anonymisation', () => {
 
     as(team.superAdmin)
     const full = await exported()
-    expect(full.withheld).toEqual({ callTranscripts: 0, callAnalyses: 0 })
+    expect(full.withheld).toEqual({ callTranscripts: 0, callAnalyses: 0, analysisActivities: 0, recipients: 0 })
     expect(full.rep[0].segments).toHaveLength(1)
     expect(full.rep[1].review.decisions).toHaveLength(1)
 
     // Transmise au closer : l'équipe lit ces appels, l'export aussi.
     await Lead.updateOne({ _id: lead._id }, { closingHandoff: { at: new Date(), by: team.externe.id } })
     as(team.admin)
-    expect((await exported()).withheld).toEqual({ callTranscripts: 0, callAnalyses: 0 })
+    expect((await exported()).withheld).toEqual({
+      callTranscripts: 0,
+      callAnalyses: 0,
+      analysisActivities: 0,
+      recipients: 0,
+    })
   })
 
   it('un ADMIN anonymise (une fois), l’acte est journalisé ; un lead inconnu rend 404', async () => {

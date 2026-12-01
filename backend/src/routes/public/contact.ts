@@ -12,6 +12,7 @@ import logger from '../../lib/logger.js'
 import { validateContactSubmission } from '../../lib/publicContact.js'
 import { qualificationHeadline, qualificationLines } from '../../lib/contactQualification.js'
 import { isEmailSuppressed } from '../../lib/crmPrivacy.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 const router = express.Router()
 
@@ -60,7 +61,9 @@ router.post('/', contactLimiter, async (req: Request, res: Response) => {
     // Le champ `contactEmailNormalized` est indexé (migration 008) ; les fiches pas encore migrées
     // (champ absent) restent trouvées par l'ancienne comparaison tolérante.
     const normalizedEmail = normalizeEmail(submission.email)
+    // Une fiche réservée à un commercial externe n'accueille pas la demande : l'équipe en ouvre une à elle.
     let lead = await Lead.findOne({
+      ...teamOnlyCondition(),
       $or: [
         { contactEmailNormalized: normalizedEmail },
         {

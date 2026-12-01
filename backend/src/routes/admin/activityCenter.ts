@@ -20,6 +20,7 @@ import {
 import BillingDocument from '../../models/BillingDocument.js'
 import Project from '../../models/Project.js'
 import Task from '../../models/Task.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 const router = express.Router()
 const DEFAULT_LIMIT = 5
@@ -149,6 +150,7 @@ async function getCrmWorklist(
   const href = '/admin/crm?mode=file'
   const settings = await CrmSettings.getSettings()
   const leads = await Lead.find({
+    ...teamOnlyCondition(),
     status: { $nin: ['WON', 'LOST'] },
     ...(isSuperAdmin ? {} : { $or: [{ assignedTo: userId }, { createdBy: userId }] }),
   })

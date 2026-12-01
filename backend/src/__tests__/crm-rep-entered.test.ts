@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import request from 'supertest'
@@ -6,6 +7,8 @@ import { createSession } from '../lib/session.js'
 import commercialRoutes from '../routes/commercial/index.js'
 import adminCallDeskRoutes from '../routes/admin/callDesk.js'
 import adminCrmRoutes from '../routes/admin/crm.js'
+import adminCrmExtrasRoutes from '../routes/admin/crmExtras.js'
+import adminSearchRoutes from '../routes/admin/search.js'
 import { candidatesFor } from '../lib/crmRules.js'
 import { migrations } from '../lib/migrations.js'
 import CrmSettings from '../models/CrmSettings.js'
@@ -30,6 +33,8 @@ app.use(express.json())
 app.use('/api/commercial', commercialRoutes)
 app.use('/api/admin/call-desk', adminCallDeskRoutes)
 app.use('/api/admin/crm', adminCrmRoutes)
+app.use('/api/admin/crm', adminCrmExtrasRoutes)
+app.use('/api/admin/search', adminSearchRoutes)
 app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
   res.status(err.status || 500).json({ error: err.message })
 })
@@ -146,4 +151,33 @@ it('fiche réservée : ni lecture, ni écriture, ni fusion, ni journal par son i
   const opened = await get(admin, `/api/admin/crm/leads/${id}`)
   expect(opened.status).toBe(200)
   expect(opened.body.lead.contacts[0].name).toBe('Claire')
+})
+
+it('fiche réservée : hors des actions groupées, de la recherche, des doublons et de la frise de l’équipe', async () => {
+  const reserved = await Lead.create({
+    company: 'Galerie Secrète',
+    contactName: 'Paul',
+    contactEmail: 'paul@secrete.test',
+    externalRep: rep.id,
+    callList: 'Salon',
+  })
+  const id = String(reserved._id)
+  const bulk = await request(app)
+    .post('/api/admin/crm/leads/bulk')
+    .set('Cookie', admin.cookie)
+    .set('Idempotency-Key', crypto.randomUUID())
+    .send({ ids: [id], action: 'delete', confirm: true })
+  expect(bulk.status).toBeLessThan(500)
+  expect(await Lead.exists({ _id: id })).toBeTruthy()
+
+  const search = await get(admin, '/api/admin/search?q=Secrète')
+  expect(JSON.stringify(search.body)).not.toContain('Galerie Secrète')
+
+  const duplicate = await request(app)
+    .post('/api/admin/crm/check-duplicate')
+    .set('Cookie', admin.cookie)
+    .send({ company: 'Autre', contactEmail: 'paul@secrete.test' })
+  expect(JSON.stringify(duplicate.body)).not.toContain('paul@secrete.test')
+
+  expect((await get(admin, `/api/admin/crm/leads/${id}/timeline`)).status).toBe(404)
 })

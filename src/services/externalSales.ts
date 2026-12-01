@@ -271,6 +271,8 @@ export interface ExternalRepLead {
   status: RepLeadStatus
   /** Liste d'appel d'où vient la fiche ; vide pour une fiche saisie à la main. */
   callList?: string
+  /** Saisie par l’externe hors de ses listes : réservée comme elles jusqu’au passage. */
+  enteredByRep?: boolean
   closingHandoff: { at: string } | null
   assignedTo: { _id: string; name: string } | null
   updatedAt: string

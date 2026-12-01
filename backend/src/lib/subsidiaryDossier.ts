@@ -2,6 +2,7 @@ import Lead from '../models/Lead.js'
 import DevProject from '../models/DevProject.js'
 import DevIssue from '../models/DevIssue.js'
 import { createFolder, isNextcloudEnabled } from './nextcloud.js'
+import { teamOnlyCondition } from './crmScope.js'
 
 export const HOT_TEMPERATURES = ['TRES_CHAUD', 'CHAUD'] as const
 const closedIssues = ['DONE', 'CANCELLED', 'DUPLICATE']
@@ -21,11 +22,16 @@ export async function subsidiaryCrm(leadProject: string, details = true) {
     return { indicators: { ...indicators, signedClients, hotProspects }, hotProspects: [], signedClients: [] }
   }
   const [hot, won] = await Promise.all([
-    Lead.find({ project: leadProject, status: { $nin: ['WON', 'LOST'] }, leadTemperature: { $in: HOT_TEMPERATURES } })
+    Lead.find({
+      ...teamOnlyCondition(),
+      project: leadProject,
+      status: { $nin: ['WON', 'LOST'] },
+      leadTemperature: { $in: HOT_TEMPERATURES },
+    })
       .select('company contactName status budget nextActionAt assignedTo leadTemperature score serviceType')
       .populate('assignedTo', 'name email')
       .lean(),
-    Lead.find({ project: leadProject, status: 'WON' })
+    Lead.find({ ...teamOnlyCondition(), project: leadProject, status: 'WON' })
       .select('company contactName budget serviceType statusChangedAt clientAccountId')
       .populate('clientAccountId', 'name email company')
       .sort({ statusChangedAt: -1, _id: 1 })

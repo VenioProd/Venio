@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 interface DigestItem {
   category: string
@@ -115,6 +116,7 @@ const definition: AutomationDefinition = {
 
         // 4. Leads chauds non traites
         const hotLeads = await Lead.find({
+          ...teamOnlyCondition(),
           leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
           status: { $nin: ['WON', 'LOST'] },
           isArchived: { $ne: true },

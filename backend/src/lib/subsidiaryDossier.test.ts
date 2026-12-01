@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mongoose from 'mongoose'
 import Subsidiary from '../models/Subsidiary.js'
 import Lead from '../models/Lead.js'
+import { teamOnlyCondition } from './crmScope.js'
 import DevProject from '../models/DevProject.js'
 import DevIssue from '../models/DevIssue.js'
 import ArrowPilotage from '../models/ArrowPilotage.js'
@@ -98,12 +99,14 @@ describe('CRM summaries', () => {
         ]),
       )
     const result = await subsidiaryCrm('ARROW')
+    // Les fiches réservées aux commerciaux externes restent hors du dossier.
     expect(find).toHaveBeenNthCalledWith(1, {
+      ...teamOnlyCondition(),
       project: 'ARROW',
       status: { $nin: ['WON', 'LOST'] },
       leadTemperature: { $in: ['TRES_CHAUD', 'CHAUD'] },
     })
-    expect(find).toHaveBeenNthCalledWith(2, { project: 'ARROW', status: 'WON' })
+    expect(find).toHaveBeenNthCalledWith(2, { ...teamOnlyCondition(), project: 'ARROW', status: 'WON' })
     expect(result.hotProspects.map((l) => l.company)).toEqual(['Very hot higher', 'Very hot', 'Hot'])
     expect(result.signedClients[0]).toMatchObject({
       href: '/admin/crm/leads/signed',

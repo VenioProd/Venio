@@ -6,6 +6,7 @@ import BillingDocument from '../../models/BillingDocument.js'
 import Task from '../../models/Task.js'
 import InternalTicket from '../../models/InternalTicket.js'
 import { requireScope } from './_middleware/auth.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 /**
  * Routes agent pour les Analytics — endpoints de lecture agrégés.
@@ -28,7 +29,7 @@ router.get(
     try {
       const [clientsCount, leadsCount, projectsCount, openTickets, pendingTasks, openInvoices] = await Promise.all([
         User.countDocuments({ role: 'CLIENT' }),
-        Lead.countDocuments({}),
+        Lead.countDocuments(teamOnlyCondition()),
         Project.countDocuments({ $or: [{ isArchived: false }, { isArchived: { $exists: false } }] }),
         InternalTicket.countDocuments({ status: { $in: ['OUVERT', 'EN_COURS'] } }),
         Task.countDocuments({ status: { $in: ['A_FAIRE', 'EN_COURS'] } }),
@@ -52,10 +53,12 @@ router.get(
 router.get('/analytics/crm', requireScope('read:analytics'), async (_req, res, next) => {
   try {
     const pipeline = await Lead.aggregate([
+      { $match: teamOnlyCondition() },
       { $group: { _id: '$status', count: { $sum: 1 }, totalBudget: { $sum: '$budget' } } },
       { $sort: { _id: 1 } },
     ])
     const byPriority = await Lead.aggregate([
+      { $match: teamOnlyCondition() },
       { $group: { _id: '$priority', count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ])

@@ -327,3 +327,45 @@ it('anonymisation : les copies de la fiche dans le journal d’audit disparaisse
   expect(entry!.metadata).not.toHaveProperty('after')
   expect(entry!.action).toBe('AGENT_API_MUTATION')
 })
+
+it('export : les destinataires autres que la personne concernée sont retirés', async () => {
+  const { buildPersonalDataExport } = await import('../lib/crmPrivacy.js')
+  const item = await galerie()
+  await Interaction.create({
+    subjectType: 'LEAD',
+    subjectId: item._id,
+    kind: 'EMAIL',
+    direction: 'OUT',
+    occurredAt: new Date(),
+    body: 'Bonjour',
+    recipients: [
+      { email: 'accueil@nord.test', name: 'Accueil', status: 'SENT' },
+      { email: 'bob@x.test', name: 'Bob', status: 'SENT' },
+    ],
+  })
+  const data = await buildPersonalDataExport(item._id)
+  expect(JSON.stringify(data)).not.toContain('bob@x.test')
+  expect(data!.withheld.recipients).toBe(1)
+})
+
+it('migration 018 : purge l’audit des fiches déjà anonymisées, résumé compris', async () => {
+  const { default: AuditLog } = await import('../models/AuditLog.js')
+  const item = await galerie()
+  await Lead.updateOne({ _id: item._id }, { anonymizedAt: new Date() })
+  await AuditLog.create({
+    userId: null,
+    email: '',
+    action: 'AGENT_API_MUTATION',
+    metadata: {
+      entityType: 'Lead',
+      entityId: String(item._id),
+      summary: 'Modification du lead "Jean Dupont"',
+      before: { a: 1 },
+    },
+  })
+  expect(await migrations['018']!(true)).toMatchObject({ leads: 1, entries: 1 })
+  expect(await migrations['018']!(false)).toMatchObject({ entries: 1 })
+  const entry = await AuditLog.findOne({ 'metadata.entityId': String(item._id) }).lean()
+  expect(entry!.metadata).not.toHaveProperty('before')
+  expect(JSON.stringify(entry)).not.toContain('Jean Dupont')
+})

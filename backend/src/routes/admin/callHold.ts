@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import idempotentRequest from '../../middleware/idempotentRequest.js'
 import { requirePermission } from '../../middleware/role.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
-import { leadWriteScopeFilter } from '../../lib/crmScope.js'
+import { leadWriteScopeIncludingReserved } from '../../lib/crmScope.js'
 import { resolveCallHold } from '../../lib/callAnalysis/apply.js'
 import { isLeadChangeError } from '../../lib/crmLeadService.js'
 import Call from '../../models/Call.js'
@@ -23,7 +23,7 @@ const router = express.Router()
 
 async function heldLead(req: Request) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) return null
-  return Lead.findOne({ _id: req.params.id, callHold: { $ne: null }, $and: [leadWriteScopeFilter(req)] })
+  return Lead.findOne({ _id: req.params.id, callHold: { $ne: null }, $and: [leadWriteScopeIncludingReserved(req)] })
     .select('callHold')
     .lean()
 }
@@ -73,7 +73,7 @@ router.post(
       const resolved = await resolveCallHold(lead._id, action, {
         actor: req.user!.id,
         scope: 'team',
-        leadScope: leadWriteScopeFilter(req),
+        leadScope: leadWriteScopeIncludingReserved(req),
         ...(analysisErased ? { analysisErased } : {}),
       })
       return res.json({ lead: { _id: String(resolved._id), callHold: null, doNotCall: resolved.doNotCall } })

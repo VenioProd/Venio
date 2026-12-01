@@ -320,6 +320,24 @@ export function preparePrivacyChange(
 
 // ───────────────────────── Anonymisation ─────────────────────────
 
+/**
+ * Efface des entrées d'audit d'une fiche ce qui peut porter des données personnelles : copies avant, après et
+ * différences, résumé ; `entityRef` (le nom de la société) devient `label` s'il est donné.
+ */
+export async function purgeLeadAudit(leadId: Types.ObjectId | string, label?: string) {
+  const result = await AuditLog.updateMany(
+    { 'metadata.entityType': 'Lead', 'metadata.entityId': String(leadId) },
+    {
+      $unset: { 'metadata.before': '', 'metadata.after': '', 'metadata.diff': '' },
+      $set: {
+        'metadata.summary': 'Données effacées (anonymisation)',
+        ...(label ? { 'metadata.entityRef': label } : {}),
+      },
+    },
+  )
+  return result.modifiedCount
+}
+
 /** Clés de payload d'activité qui peuvent porter des données personnelles. */
 export const PERSONAL_PAYLOAD_KEYS = [
   'message',
@@ -410,15 +428,9 @@ export async function anonymizeLead(
     if (interaction.audio?.filename)
       await fs.rm(path.resolve('uploads', 'interactions', path.basename(interaction.audio.filename)), { force: true })
   }
-  // Journal d'audit (équipe et API agent) : les copies de la fiche avant et après une modification disparaissent ;
-  // l'entrée reste (qui, quand, quoi), sans les données de la personne.
-  await AuditLog.updateMany(
-    { 'metadata.entityType': 'Lead', 'metadata.entityId': String(lead._id) },
-    {
-      $unset: { 'metadata.before': '', 'metadata.after': '', 'metadata.diff': '' },
-      ...(patch.company ? { $set: { 'metadata.entityRef': label } } : {}),
-    },
-  )
+  // Journal d'audit (équipe et API agent) : les copies de la fiche et le résumé, qui peut citer la personne,
+  // disparaissent ; l'entrée reste (qui, quand, quelle action).
+  await purgeLeadAudit(lead._id, patch.company ? label : undefined)
   // `callUndo` garde l'état de la fiche avant un résultat d'appel (interlocuteurs compris) : il disparaît aussi.
   await Interaction.updateMany(filter, { $set: { subject: '', body: label, audio: null }, $unset: { callUndo: '' } })
   await PersonalTask.updateMany({ leadId: lead._id }, { $set: { title: label } })
@@ -529,7 +541,25 @@ export async function buildPersonalDataExport(
       .lean()
     for (const rep of reps) withheldAuthors.add(String(rep._id))
   }
-  const withheld = { callTranscripts: 0, callAnalyses: 0 }
+  const withheld = { callTranscripts: 0, callAnalyses: 0, analysisActivities: 0, recipients: 0 }
+  const withheldAnalyses = new Set(
+    callAnalyses.filter((row) => withheldAuthors.has(String(row.author))).map((row) => String(row._id)),
+  )
+  // Décisions d'une analyse retenue, recopiées dans le journal de la fiche : retenues de la même façon.
+  const exportedActivities = activities.map((activity) => {
+    const payload = activity.payload as Record<string, unknown> | undefined
+    if (activity.type !== 'CALL_ANALYSIS_APPLIED' || !withheldAnalyses.has(String(payload?.analysisId))) return activity
+    withheld.analysisActivities += 1
+    return { ...activity, payload: { ...payload, fields: [], ignored: [] } }
+  })
+  // Destinataires d'un e-mail autres que la personne concernée (un interlocuteur secondaire, un prédécesseur) :
+  // ce sont d'autres personnes, retirées de l'export.
+  const exportedInteractions = interactions.map((interaction) => {
+    const recipients = (interaction.recipients ?? []) as { email?: string }[]
+    const own = recipients.filter((recipient) => email && normalizeEmail(recipient.email ?? '') === email)
+    withheld.recipients += recipients.length - own.length
+    return recipients.length === own.length ? interaction : { ...interaction, recipients: own }
+  })
   const transcripts = callTranscripts.map(({ author, ...row }) => {
     if (!withheldAuthors.has(String(author))) return row
     withheld.callTranscripts += 1
@@ -545,8 +575,8 @@ export async function buildPersonalDataExport(
     exportedAt: new Date().toISOString(),
     subject: 'PRIMARY' as const,
     lead: leadOfSubject,
-    activities,
-    interactions,
+    activities: exportedActivities,
+    interactions: exportedInteractions,
     tasks,
     ruleRuns,
     suppression: suppression ?? null,

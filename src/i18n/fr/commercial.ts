@@ -179,6 +179,7 @@ const fr = {
   'commercial.admin.selectCommission': 'Sélectionner la commission',
   'commercial.admin.selection': 'Sélection',
   'commercial.admin.colCompany': 'Entreprise',
+  'commercial.admin.reservedLead': 'Réservée au commercial jusqu’au passage au closer',
   'commercial.admin.colStatus': 'Statut',
   'commercial.admin.colOwner': 'Suivi par',
   'commercial.admin.colUpdated': 'Mis à jour',

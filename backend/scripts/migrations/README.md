@@ -38,3 +38,4 @@ Appliquer les migrations requises une par une, après examen de leur simulation.
 | 015 | Les fiches saisies par un externe restent visibles de l'équipe avant le passage au closer.                                      |
 | 016 | Les anciennes fiches n'ont pas le pays de leur numéro : plage horaire et numéro présenté sont mal choisis.                      |
 | 017 | Des fiches, fiches projet ou filiales portent encore le projet « Vigno » (devenu Venio) et refusent toute modification.         |
+| 018 | Des fiches anonymisées avant le 1er déc. 2026 gardent dans le journal d'audit des copies de leurs données personnelles.         |

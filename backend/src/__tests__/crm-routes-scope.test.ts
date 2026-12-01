@@ -7,10 +7,18 @@ import {
   canReadLead,
   isLeadOutOfScope,
   leadScopeFilter,
+  teamOnlyCondition,
   leadWriteScopeFilter,
   readsWholeCrm,
   writesWholeCrm,
 } from '../lib/crmScope.js'
+
+/** La réserve des commerciaux externes accompagne toujours les filtres de l'équipe ; le reste suit le rôle. */
+function withoutReserve(filter: Record<string, unknown>) {
+  const { $nor, ...rest } = filter
+  expect($nor).toEqual(teamOnlyCondition().$nor)
+  return rest
+}
 
 /**
  * Non-régression du périmètre des leads CRM :
@@ -92,21 +100,25 @@ describe('crmScope / fonctions pures', () => {
 
   describe('leadScopeFilter', () => {
     it.each(['SUPER_ADMIN', 'ADMIN', 'COMMERCIAL'])('%s : filtre vide (tout le CRM)', (role) => {
-      expect(leadScopeFilter(fakeReq(ME, role))).toEqual({})
+      expect(withoutReserve(leadScopeFilter(fakeReq(ME, role)))).toEqual({})
     })
 
     it.each(['MANAGER', 'STAGIAIRE', 'VIEWER'])('%s : leads assignés ou créés par soi', (role) => {
-      expect(leadScopeFilter(fakeReq(ME, role))).toEqual({ $or: [{ assignedTo: ME }, { createdBy: ME }] })
+      expect(withoutReserve(leadScopeFilter(fakeReq(ME, role)))).toEqual({
+        $or: [{ assignedTo: ME }, { createdBy: ME }],
+      })
     })
   })
 
   describe('leadWriteScopeFilter', () => {
     it.each(['SUPER_ADMIN', 'ADMIN'])('%s : filtre vide (écrit sur tout le CRM)', (role) => {
-      expect(leadWriteScopeFilter(fakeReq(ME, role))).toEqual({})
+      expect(withoutReserve(leadWriteScopeFilter(fakeReq(ME, role)))).toEqual({})
     })
 
     it.each(['COMMERCIAL', 'MANAGER'])('%s : leads assignés ou créés par soi', (role) => {
-      expect(leadWriteScopeFilter(fakeReq(ME, role))).toEqual({ $or: [{ assignedTo: ME }, { createdBy: ME }] })
+      expect(withoutReserve(leadWriteScopeFilter(fakeReq(ME, role)))).toEqual({
+        $or: [{ assignedTo: ME }, { createdBy: ME }],
+      })
     })
   })
 

@@ -2,6 +2,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { ADMIN_WILDCARD_SCOPE, hasAllScopes } from '../../lib/agent/scopes.js'
 import { buildHomeQueue, clampQueueLimit, type QueueKind } from '../../lib/home/queue.js'
 import { respondError } from './_middleware/errors.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 /**
  * GET /home/queue — file d'actions de l'accueil admin, vue globale.
@@ -55,7 +56,8 @@ router.get('/home/queue', async (req: Request, res: Response, next: NextFunction
       userId: null,
       projectIds: null,
       ownTicketsOnly: false,
-      leadFilter: {},
+      // Fiches réservées aux commerciaux externes : hors de portée de l'agent.
+      leadFilter: teamOnlyCondition(),
       canDecide: false,
       canManageTasks: false,
       limit: clampQueueLimit(req.query.limit),

@@ -58,14 +58,15 @@ export function isRepReservedLead(lead: ScopedLead): boolean {
  * (portée de l'API agent, synchro mobile).
  */
 export function teamOnlyCondition(): Record<string, unknown> {
+  return { $nor: [repReservedCondition()] }
+}
+
+/** Condition Mongo d'une fiche réservée à son commercial externe (voir `isRepReservedLead`). */
+export function repReservedCondition(): Record<string, unknown> {
   return {
-    $nor: [
-      {
-        externalRep: { $ne: null },
-        closingHandoff: null,
-        $or: [{ callList: { $nin: ['', null] } }, { enteredByRep: true }],
-      },
-    ],
+    externalRep: { $ne: null },
+    closingHandoff: null,
+    $or: [{ callList: { $nin: ['', null] } }, { enteredByRep: true }],
   }
 }
 
@@ -107,14 +108,25 @@ function withEntityRestriction(req: ScopedRequest, filter: Record<string, unknow
   return entities === null ? filter : { ...filter, entity: entityCondition(entities) }
 }
 
-/** Filtre de lecture. */
+/** Filtre de lecture de l'équipe ; les fiches réservées aux commerciaux externes en sont exclues. */
 export function leadScopeFilter(req: ScopedRequest): Record<string, unknown> {
-  if (readsWholeCrm(req)) return withEntityRestriction(req, {})
-  return withEntityRestriction(req, { $or: [{ assignedTo: req.user!.id }, { createdBy: req.user!.id }] })
+  if (readsWholeCrm(req)) return withEntityRestriction(req, teamOnlyCondition())
+  return withEntityRestriction(req, {
+    $or: [{ assignedTo: req.user!.id }, { createdBy: req.user!.id }],
+    ...teamOnlyCondition(),
+  })
 }
 
-/** Filtre d'écriture (actions groupées) : plus étroit que la lecture. */
+/** Filtre d'écriture de l'équipe (actions groupées) : plus étroit que la lecture, réserve des externes comprise. */
 export function leadWriteScopeFilter(req: ScopedRequest): Record<string, unknown> {
+  return { ...leadWriteScopeIncludingReserved(req), ...teamOnlyCondition() }
+}
+
+/**
+ * Filtre d'écriture SANS la réserve des externes. Seul usage permis : la décision sur une retenue d'opposition
+ * détectée par l'analyse d'appel, que l'équipe lève ou confirme sur la seule citation (décision du 13 nov. 2026).
+ */
+export function leadWriteScopeIncludingReserved(req: ScopedRequest): Record<string, unknown> {
   if (req.user!.role === 'SUPER_ADMIN') return {}
   if (writesWholeCrm(req)) return withEntityRestriction(req, {})
   return withEntityRestriction(req, { $or: [{ assignedTo: req.user!.id }, { createdBy: req.user!.id }] })
@@ -206,8 +218,9 @@ export async function readableProposalFilter(
   readableProjectIds: string[] | null,
 ): Promise<Record<string, unknown>> {
   const onProject = readableProjectIds === null ? { project: { $ne: null } } : { project: { $in: readableProjectIds } }
+  // Sans restriction, tout devis sur un lead sauf ceux des fiches réservées aux externes.
   const onLead = readsUnrestrictedCrm(req)
-    ? { project: null }
+    ? { project: null, leadId: { $nin: await Lead.distinct('_id', repReservedCondition()) } }
     : { project: null, leadId: { $in: await Lead.distinct('_id', leadScopeFilter(req)) } }
   return { $or: [onProject, onLead] }
 }

@@ -180,6 +180,7 @@ const en: Record<keyof typeof fr, string> = {
   'commercial.admin.selectCommission': 'Select the commission',
   'commercial.admin.selection': 'Selection',
   'commercial.admin.colCompany': 'Company',
+  'commercial.admin.reservedLead': 'Reserved to the sales rep until handed to the closer',
   'commercial.admin.colStatus': 'Status',
   'commercial.admin.colOwner': 'Handled by',
   'commercial.admin.colUpdated': 'Updated',

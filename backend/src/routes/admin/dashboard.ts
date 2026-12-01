@@ -14,6 +14,7 @@ import BillingDocument from '../../models/BillingDocument.js'
 import InternalConversation from '../../models/InternalConversation.js'
 import InternalConversationMember from '../../models/InternalConversationMember.js'
 import { evaluatePulseRules, type PulseContext } from '../../lib/dashboard/pulseRules.js'
+import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 const router = express.Router()
 
@@ -76,6 +77,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     let hotLeads: any[] = []
     try {
       hotLeads = await Lead.find({
+        ...teamOnlyCondition(),
         leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
         status: { $nin: ['WON', 'LOST'] },
       })
@@ -88,7 +90,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 
     const [pipelineValue, pendingDecisionCount, staleProjectCount] = await Promise.all([
       Lead.aggregate([
-        { $match: { status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
+        { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
         { $group: { _id: null, total: { $sum: '$budget' } } },
       ]).catch(() => []),
       Decision.countDocuments({ status: 'PENDING' }).catch(() => 0),
@@ -287,7 +289,7 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
         { $group: { _id: null, total: { $sum: '$total' } } },
       ]).catch(() => []),
       Lead.aggregate([
-        { $match: { status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
+        { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
         { $group: { _id: null, total: { $sum: '$budget' } } },
       ]).catch(() => []),
       User.countDocuments({ role: 'CLIENT' }).catch(() => 0),

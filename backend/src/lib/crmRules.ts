@@ -509,6 +509,10 @@ export async function fireLeadEvent(leadId: Types.ObjectId | string, event: Lead
     if (rules.length === 0) return
     const lead = await Lead.findById(leadId)
     if (!lead || lead.automationPausedAt || lead.archivedAt) return
+    // Fiche réservée à son commercial externe : les règles de l'équipe n'y touchent pas avant le passage,
+    // comme les balayages périodiques (`teamLeadFilter`).
+    const { isRepReservedLead } = await import('./crmScope.js')
+    if (isRepReservedLead(lead)) return
     for (const rule of rules) {
       if (ctx.chain.includes(String(rule._id))) continue
       await runRule(rule, lead, event, ctx)

@@ -237,6 +237,26 @@ async function renameVignoProject(dryRun: boolean) {
   return { dryRun, ...result }
 }
 
+/** Fiches anonymisées avant la purge de l'audit (1er déc. 2026) : leurs entrées d'audit sont purgées. */
+async function purgeAnonymizedLeadAudits(dryRun: boolean) {
+  const { purgeLeadAudit } = await import('./crmPrivacy.js')
+  const leads = await Lead.find({ anonymizedAt: { $ne: null } })
+    .select('_id')
+    .lean()
+  if (dryRun)
+    return {
+      dryRun,
+      leads: leads.length,
+      entries: await mongoose.connection.collection('auditlogs').countDocuments({
+        'metadata.entityType': 'Lead',
+        'metadata.entityId': { $in: leads.map((lead) => String(lead._id)) },
+      }),
+    }
+  let entries = 0
+  for (const lead of leads) entries += await purgeLeadAudit(lead._id)
+  return { dryRun, leads: leads.length, entries }
+}
+
 export const migrations: Record<string, (dryRun: boolean) => Promise<unknown>> = {
   '001': async (dryRun) => {
     const filter = { plainPassword: { $exists: true } }
@@ -272,4 +292,5 @@ export const migrations: Record<string, (dryRun: boolean) => Promise<unknown>> =
   // Lot P : pays du numéro sur les fiches antérieures (le hook du modèle le tient à jour ensuite).
   '016': backfillLeadPhoneCountry,
   '017': renameVignoProject,
+  '018': purgeAnonymizedLeadAudits,
 }

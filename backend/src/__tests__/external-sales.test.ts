@@ -87,8 +87,15 @@ async function createLead(rep: Account, company: string): Promise<string> {
   return String(res.body.lead._id)
 }
 
-/** Ce que fait l'équipe au closing : le lead est gagné, sa conversion crée ou retrouve le compte client. */
+/**
+ * Ce que fait l'équipe au closing : la fiche lui a été transmise (sinon elle reste réservée à l'externe), elle est
+ * gagnée, et sa conversion crée ou retrouve le compte client.
+ */
 async function convert(leadId: string): Promise<string> {
+  await Lead.updateOne(
+    { _id: leadId, closingHandoff: null },
+    { closingHandoff: { at: new Date(), by: superAdmin.id, to: superAdmin.id } },
+  )
   await Lead.updateOne({ _id: leadId }, { status: 'WON' })
   const res = await as(superAdmin).post(`/api/admin/crm/leads/${leadId}/convert-to-client`)
   expect([200, 201]).toContain(res.status)

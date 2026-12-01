@@ -8,6 +8,7 @@ import {
   canReadLead,
   isLeadOutOfScope,
   leadScopeFilter,
+  teamOnlyCondition,
   leadWriteScopeFilter,
   readsUnrestrictedCrm,
 } from '../lib/crmScope.js'
@@ -16,6 +17,13 @@ import {
   proposalReminderCutoff,
   proposalReminderDaysOf,
 } from '../lib/crmProposalReminder.js'
+
+/** La réserve des commerciaux externes accompagne toujours les filtres de l'équipe ; le reste suit le rôle. */
+function withoutReserve(filter: Record<string, unknown>) {
+  const { $nor, ...rest } = filter
+  expect($nor).toEqual(teamOnlyCondition().$nor)
+  return rest
+}
 
 /**
  * Chantier 4A — périmètre ADMIN et derniers trous de droits du CRM :
@@ -87,21 +95,21 @@ describe('périmètre ADMIN / fonctions pures', () => {
   it("sans restriction d'entité : lit et écrit tout le CRM", () => {
     const admin = fakeReq(ME, 'ADMIN')
     expect(readsUnrestrictedCrm(admin)).toBe(true)
-    expect(leadScopeFilter(admin)).toEqual({})
-    expect(leadWriteScopeFilter(admin)).toEqual({})
+    expect(withoutReserve(leadScopeFilter(admin))).toEqual({})
+    expect(withoutReserve(leadWriteScopeFilter(admin))).toEqual({})
     expect(canReadLead(admin, { assignedTo: OTHER, createdBy: OTHER })).toBe(true)
     expect(isLeadOutOfScope(admin, { assignedTo: OTHER, createdBy: OTHER })).toBe(false)
   })
 
   it('liste vide : comportement inchangé', () => {
-    expect(leadWriteScopeFilter(fakeReq(ME, 'ADMIN', []))).toEqual({})
+    expect(withoutReserve(leadWriteScopeFilter(fakeReq(ME, 'ADMIN', [])))).toEqual({})
   })
 
   it("avec restriction d'entité : tout le CRM, mais seulement dans ses entités", () => {
     const admin = fakeReq(ME, 'ADMIN', ['ARROW'])
     expect(readsUnrestrictedCrm(admin)).toBe(false)
-    expect(leadScopeFilter(admin)).toEqual({ entity: { $in: ['ARROW'] } })
-    expect(leadWriteScopeFilter(admin)).toEqual({ entity: { $in: ['ARROW'] } })
+    expect(withoutReserve(leadScopeFilter(admin))).toEqual({ entity: { $in: ['ARROW'] } })
+    expect(withoutReserve(leadWriteScopeFilter(admin))).toEqual({ entity: { $in: ['ARROW'] } })
     expect(canReadLead(admin, { assignedTo: OTHER, entity: 'ARROW' })).toBe(true)
     expect(canReadLead(admin, { assignedTo: ME, entity: 'VENIO' })).toBe(false)
     expect(isLeadOutOfScope(admin, { assignedTo: OTHER, createdBy: OTHER, entity: 'ARROW' })).toBe(false)
@@ -111,8 +119,8 @@ describe('périmètre ADMIN / fonctions pures', () => {
 
   it("le commercial lit tout mais n'écrit toujours que sur ses leads", () => {
     const commercial = fakeReq(ME, 'COMMERCIAL')
-    expect(leadScopeFilter(commercial)).toEqual({})
-    expect(leadWriteScopeFilter(commercial)).toEqual({ $or: [{ assignedTo: ME }, { createdBy: ME }] })
+    expect(withoutReserve(leadScopeFilter(commercial))).toEqual({})
+    expect(withoutReserve(leadWriteScopeFilter(commercial))).toEqual({ $or: [{ assignedTo: ME }, { createdBy: ME }] })
     expect(isLeadOutOfScope(commercial, { assignedTo: OTHER, createdBy: OTHER })).toBe(true)
   })
 })

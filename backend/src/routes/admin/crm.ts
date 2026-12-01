@@ -40,7 +40,6 @@ import {
   LEAD_SCOPE_FIELDS,
   leadScopeFilter,
   isLeadOutOfScope,
-  readsUnrestrictedCrm,
   readsWholeCrm,
   resolveWriteEntity,
 } from '../../lib/crmScope.js'
@@ -227,7 +226,7 @@ router.post(
       // réponse, ou bloquants (409) si le réglage `duplicateBlockOnCreate` est actif.
       const duplicates = settings.duplicateDetectionEnabled
         ? await checkDuplicateLead(payload as any, settings, null, {
-            scope: readsUnrestrictedCrm(req) ? null : leadScopeFilter(req),
+            scope: leadScopeFilter(req),
           })
         : []
       if (duplicates.length > 0 && settings.duplicateBlockOnCreate) {
@@ -469,9 +468,11 @@ router.get(
       if (!lead) return undefined
       // Seul le super-admin reçoit le contenu des appels d'un externe sur une fiche non transmise.
       // ?contact=<id> : la demande vient d'un interlocuteur secondaire de la fiche.
-      const contactId = typeof req.query.contact === 'string' ? req.query.contact : undefined
-      if (contactId && !mongoose.isObjectIdOrHexString(contactId))
+      // Paramètre présent mais vide, répété ou mal formé : refusé, jamais replié sur l'export du contact principal.
+      const raw = req.query.contact
+      if (raw !== undefined && (typeof raw !== 'string' || !mongoose.isObjectIdOrHexString(raw)))
         return res.status(400).json({ error: 'Interlocuteur invalide' })
+      const contactId = raw as string | undefined
       const data = contactId
         ? await buildContactDataExport(lead._id, contactId)
         : await buildPersonalDataExport(lead._id, { withholdExternalCalls: req.user!.role !== 'SUPER_ADMIN' })
@@ -1191,7 +1192,7 @@ router.post(
         { company, contactEmail, contactPhone },
         settings,
         mongoose.isValidObjectId(excludeId) ? excludeId : null,
-        { scope: readsUnrestrictedCrm(req) ? null : leadScopeFilter(req) },
+        { scope: leadScopeFilter(req) },
       )
       return res.json({ duplicates, enabled: true })
     } catch (err) {
