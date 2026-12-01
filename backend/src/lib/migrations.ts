@@ -253,7 +253,8 @@ async function purgeAnonymizedLeadAudits(dryRun: boolean) {
       }),
     }
   let entries = 0
-  for (const lead of leads) entries += await purgeLeadAudit(lead._id)
+  // `company` est déjà le libellé d'anonymisation quand elle portait le nom de la personne.
+  for (const lead of leads) entries += await purgeLeadAudit(lead._id, lead.company)
   return { dryRun, leads: leads.length, entries }
 }
 

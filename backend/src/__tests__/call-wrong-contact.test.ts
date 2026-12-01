@@ -369,3 +369,60 @@ it('migration 018 : purge l’audit des fiches déjà anonymisées, résumé com
   expect(entry!.metadata).not.toHaveProperty('before')
   expect(JSON.stringify(entry)).not.toContain('Jean Dupont')
 })
+
+it('export : un e-mail adressé au seul interlocuteur secondaire passe dans son export, pas dans celui du principal', async () => {
+  const { buildContactDataExport, buildPersonalDataExport } = await import('../lib/crmPrivacy.js')
+  const item = await galerie()
+  await Lead.updateOne({ _id: item._id }, { contacts: [{ name: 'Bob', email: 'bob@x.test' }] })
+  await Interaction.create({
+    subjectType: 'LEAD',
+    subjectId: item._id,
+    kind: 'EMAIL',
+    direction: 'OUT',
+    occurredAt: new Date(),
+    subject: 'Pour Bob seulement',
+    body: 'Message à Bob',
+    recipients: [{ email: 'bob@x.test', name: 'Bob', status: 'SENT' }],
+  })
+  const primary = await buildPersonalDataExport(item._id)
+  expect(JSON.stringify(primary)).not.toContain('Message à Bob')
+  expect(primary!.withheld.interactions).toBe(1)
+  const bobId = String((await Lead.findById(item._id).lean())!.contacts[0]!._id).toUpperCase()
+  const bob = await buildContactDataExport(item._id, bobId)
+  expect(bob!.emails.map((row) => row.body)).toEqual(['Message à Bob'])
+})
+
+it('une séquence ne s’exécute pas sur une fiche réservée à un externe', async () => {
+  const { isLeadExcludedFromAutomation } = await import('../automation/jobs/crmLeadScope.js')
+  const reserved = {
+    externalRep: rep,
+    callList: 'Salon',
+    closingHandoff: null,
+    archivedAt: null,
+    automationPausedAt: null,
+  }
+  expect(isLeadExcludedFromAutomation(reserved)).toBe(true)
+  expect(isLeadExcludedFromAutomation({ ...reserved, closingHandoff: { at: new Date() } })).toBe(false)
+})
+
+it('anonymisation : l’audit d’une fiche fusionnée dans celle-ci est purgé aussi', async () => {
+  const { anonymizeLead } = await import('../lib/crmPrivacy.js')
+  const { default: AuditLog } = await import('../models/AuditLog.js')
+  const item = await galerie()
+  const sourceId = String(new (await import('mongoose')).default.Types.ObjectId())
+  await LeadActivity.create({ leadId: item._id, type: 'MERGED', label: 'fusion', payload: { sourceId } })
+  await AuditLog.create({
+    userId: null,
+    email: '',
+    action: 'AGENT_API_MUTATION',
+    metadata: {
+      entityType: 'Lead',
+      entityId: sourceId,
+      entityRef: 'Jean Dupont',
+      before: { contactName: 'Jean Dupont' },
+    },
+  })
+  await anonymizeLead((await Lead.findById(item._id))!, { actor: null, source: 'admin', reason: 'REQUEST' })
+  const entry = await AuditLog.findOne({ 'metadata.entityId': sourceId }).lean()
+  expect(JSON.stringify(entry)).not.toContain('Jean Dupont')
+})

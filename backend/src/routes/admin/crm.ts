@@ -472,7 +472,7 @@ router.get(
       const raw = req.query.contact
       if (raw !== undefined && (typeof raw !== 'string' || !mongoose.isObjectIdOrHexString(raw)))
         return res.status(400).json({ error: 'Interlocuteur invalide' })
-      const contactId = raw as string | undefined
+      const contactId = (raw as string | undefined)?.toLowerCase()
       const data = contactId
         ? await buildContactDataExport(lead._id, contactId)
         : await buildPersonalDataExport(lead._id, { withholdExternalCalls: req.user!.role !== 'SUPER_ADMIN' })

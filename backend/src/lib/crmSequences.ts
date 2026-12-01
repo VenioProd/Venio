@@ -29,6 +29,7 @@ import { deliverEmail, renderTemplate } from './crmRules.js'
 import { logLeadActivity } from './crmAutomations.js'
 import { isGroupEntity, leadEntityOf } from './groupEntities.js'
 import logger from './logger.js'
+import { isRepReservedLead } from './crmScope.js'
 
 /**
  * Séquences d'e-mails du CRM (lot 5) : modèles, inscription, moteur.
@@ -85,6 +86,7 @@ export const STOP_LABELS: Record<StopReason, string> = {
   MANUAL: 'désinscription manuelle',
   LEAD_DELETED: 'lead supprimé',
   SEND_FAILED: 'envois en échec',
+  LEAD_RESERVED: 'fiche réservée au commercial externe',
 }
 
 // ───────────────────────── Heure de Paris, jours ouvrés ─────────────────────────
@@ -532,6 +534,7 @@ async function preflightStop(
   step: ISequenceStep,
 ): Promise<StopReason | null> {
   if (lead.anonymizedAt) return 'ANONYMIZED'
+  if (isRepReservedLead(lead)) return 'LEAD_RESERVED'
   if (lead.doNotContact) return oppositionReason(lead)
   if (lead.archivedAt) return 'ARCHIVED'
   if (isStopStatus(sequence, String(lead.status))) return 'STATUS_CHANGE'

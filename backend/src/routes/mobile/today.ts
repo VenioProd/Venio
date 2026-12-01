@@ -9,7 +9,7 @@ import mongoose from 'mongoose'
 import Task from '../../models/Task.js'
 import QuoteProposal from '../../models/QuoteProposal.js'
 import logger from '../../lib/logger.js'
-import { leadScopeFilter } from '../../lib/crmScope.js'
+import { leadScopeFilter, teamOnlyCondition } from '../../lib/crmScope.js'
 import { withClientNames } from '../../lib/mobileClientNames.js'
 
 const router = express.Router()
@@ -59,7 +59,8 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       return res.status(400).json({ error: 'Fuseau horaire invalide', code: 'INVALID_TIMEZONE' })
     }
     const { start, end } = bounds
-    const mine = { assignedTo: req.user!.id, status: { $nin: ['WON', 'LOST'] } }
+    // Fiches réservées aux commerciaux externes : hors de la journée de l'équipe avant le passage.
+    const mine = { ...teamOnlyCondition(), assignedTo: req.user!.id, status: { $nin: ['WON', 'LOST'] } }
     const meetingFilter = { assignee: req.user!.id, dueDate: { $gte: start, $lt: end } }
     const taskMeetings = (async () => {
       const [tasks, total] = await Promise.all([
@@ -120,6 +121,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         Interaction.countDocuments(filter),
       ])
       const linkedLeads = await Lead.find({
+        ...teamOnlyCondition(),
         _id: { $in: items.filter((item) => item.subjectType === 'LEAD').map((item) => item.subjectId) },
       })
         .select('company')

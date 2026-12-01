@@ -21,6 +21,8 @@ export const STOP_REASONS = [
   'MANUAL',
   'LEAD_DELETED',
   'SEND_FAILED',
+  // Fiche réservée à un commercial externe : l'équipe n'y envoie rien avant le passage au closer.
+  'LEAD_RESERVED',
 ] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 

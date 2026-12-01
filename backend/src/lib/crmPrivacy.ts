@@ -322,17 +322,17 @@ export function preparePrivacyChange(
 
 /**
  * Efface des entrées d'audit d'une fiche ce qui peut porter des données personnelles : copies avant, après et
- * différences, résumé ; `entityRef` (le nom de la société) devient `label` s'il est donné.
+ * différences, résumé ; `entityRef` (le nom de la société, parfois celui de la personne) devient `entityRef`.
+ * Les fiches fusionnées dans celle-ci sont traitées avec elle : leur historique d'audit porte la même personne.
  */
-export async function purgeLeadAudit(leadId: Types.ObjectId | string, label?: string) {
+export async function purgeLeadAudit(leadId: Types.ObjectId | string, entityRef: string) {
+  const merged = await LeadActivity.distinct('payload.sourceId', { leadId, type: 'MERGED' })
+  const ids = [String(leadId), ...merged.filter((id): id is string => typeof id === 'string')]
   const result = await AuditLog.updateMany(
-    { 'metadata.entityType': 'Lead', 'metadata.entityId': String(leadId) },
+    { 'metadata.entityType': 'Lead', 'metadata.entityId': { $in: ids } },
     {
       $unset: { 'metadata.before': '', 'metadata.after': '', 'metadata.diff': '' },
-      $set: {
-        'metadata.summary': 'Données effacées (anonymisation)',
-        ...(label ? { 'metadata.entityRef': label } : {}),
-      },
+      $set: { 'metadata.summary': 'Données effacées (anonymisation)', 'metadata.entityRef': entityRef },
     },
   )
   return result.modifiedCount
@@ -430,7 +430,7 @@ export async function anonymizeLead(
   }
   // Journal d'audit (équipe et API agent) : les copies de la fiche et le résumé, qui peut citer la personne,
   // disparaissent ; l'entrée reste (qui, quand, quelle action).
-  await purgeLeadAudit(lead._id, patch.company ? label : undefined)
+  await purgeLeadAudit(lead._id, patch.company ? label : lead.company)
   // `callUndo` garde l'état de la fiche avant un résultat d'appel (interlocuteurs compris) : il disparaît aussi.
   await Interaction.updateMany(filter, { $set: { subject: '', body: label, audio: null }, $unset: { callUndo: '' } })
   await PersonalTask.updateMany({ leadId: lead._id }, { $set: { title: label } })
@@ -471,14 +471,31 @@ export async function anonymizeLead(
  */
 export async function buildContactDataExport(leadId: Types.ObjectId | string, contactId: string) {
   const lead = await Lead.findById(leadId).select('company contacts').lean()
-  const contact = lead?.contacts?.find((item) => String(item._id) === contactId)
+  const wanted = contactId.toLowerCase()
+  const contact = lead?.contacts?.find((item) => String(item._id) === wanted)
   if (!lead || !contact) return null
+  // Les e-mails qui lui ont été adressés : ses seules lignes de destinataire, avec l'objet et le corps.
+  const email = normalizeEmail(contact.email)
+  const emails = email
+    ? (
+        await Interaction.find({ subjectType: 'LEAD', subjectId: lead._id, 'recipients.0': { $exists: true } })
+          .select('kind direction occurredAt subject body recipients')
+          .sort({ occurredAt: 1, _id: 1 })
+          .lean()
+      )
+        .map((row) => ({
+          ...row,
+          recipients: (row.recipients ?? []).filter((item) => normalizeEmail(item.email ?? '') === email),
+        }))
+        .filter((row) => row.recipients.length > 0)
+    : []
   return {
     format: 'venio-crm-personal-data/v1',
     exportedAt: new Date().toISOString(),
     subject: 'CONTACT' as const,
     organization: { _id: lead._id, company: lead.company },
     contact: { name: contact.name, role: contact.role, email: contact.email, phone: contact.phone },
+    emails,
   }
 }
 
@@ -541,24 +558,38 @@ export async function buildPersonalDataExport(
       .lean()
     for (const rep of reps) withheldAuthors.add(String(rep._id))
   }
-  const withheld = { callTranscripts: 0, callAnalyses: 0, analysisActivities: 0, recipients: 0 }
+  const withheld = { callTranscripts: 0, callAnalyses: 0, analysisActivities: 0, recipients: 0, interactions: 0 }
   const withheldAnalyses = new Set(
     callAnalyses.filter((row) => withheldAuthors.has(String(row.author))).map((row) => String(row._id)),
   )
   // Décisions d'une analyse retenue, recopiées dans le journal de la fiche : retenues de la même façon.
   const exportedActivities = activities.map((activity) => {
     const payload = activity.payload as Record<string, unknown> | undefined
-    if (activity.type !== 'CALL_ANALYSIS_APPLIED' || !withheldAnalyses.has(String(payload?.analysisId))) return activity
-    withheld.analysisActivities += 1
-    return { ...activity, payload: { ...payload, fields: [], ignored: [] } }
+    const retained = withheldAnalyses.has(String(payload?.analysisId))
+    if (retained && activity.type === 'CALL_ANALYSIS_APPLIED') {
+      withheld.analysisActivities += 1
+      return { ...activity, payload: { ...payload, fields: [], ignored: [] } }
+    }
+    // Citation d'opposition tirée d'une analyse retenue : retenue comme la sortie de l'analyse.
+    if (retained && activity.type === 'CALL_OPT_OUT_HOLD') {
+      withheld.analysisActivities += 1
+      return { ...activity, payload: { ...payload, quote: '' } }
+    }
+    return activity
   })
   // Destinataires d'un e-mail autres que la personne concernée (un interlocuteur secondaire, un prédécesseur) :
   // ce sont d'autres personnes, retirées de l'export.
-  const exportedInteractions = interactions.map((interaction) => {
+  // Un e-mail qui ne lui était pas adressé du tout (seulement à un autre interlocuteur) sort entier de l'export :
+  // il figure dans celui de son destinataire.
+  const exportedInteractions = interactions.flatMap((interaction) => {
     const recipients = (interaction.recipients ?? []) as { email?: string }[]
     const own = recipients.filter((recipient) => email && normalizeEmail(recipient.email ?? '') === email)
     withheld.recipients += recipients.length - own.length
-    return recipients.length === own.length ? interaction : { ...interaction, recipients: own }
+    if (recipients.length > 0 && own.length === 0) {
+      withheld.interactions += 1
+      return []
+    }
+    return [recipients.length === own.length ? interaction : { ...interaction, recipients: own }]
   })
   const transcripts = callTranscripts.map(({ author, ...row }) => {
     if (!withheldAuthors.has(String(author))) return row
