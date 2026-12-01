@@ -172,6 +172,18 @@ export default function LeadEnrichedPanel({ lead, canManageCrm, onUpdateLead, on
                     onBlur={(e) => e.target.value !== (lead.sector ?? '') && save({ sector: e.target.value })}
                   />
                 </label>
+                <label>
+                  <span>{t('crmRich.panel.website')}</span>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    key={`${lead._id}:${lead.website ?? ''}`}
+                    defaultValue={lead.website ?? ''}
+                    maxLength={300}
+                    placeholder="galerie.fr"
+                    onBlur={(e) => e.target.value !== (lead.website ?? '') && save({ website: e.target.value })}
+                  />
+                </label>
               </div>
             )}
             <div>

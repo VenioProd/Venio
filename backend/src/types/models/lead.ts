@@ -16,6 +16,7 @@ export interface ILeadContact {
   role: string
   email: string
   phone: string
+  replacedAt?: Date | null
 }
 
 export interface ILeadCallHold {
@@ -80,6 +81,7 @@ export interface ILead extends Document {
   utm: Record<string, string> | null
   sector: string
   companySize: string
+  website: string
   nextActionLabel: string
   nextActionType: '' | 'CALL' | 'EMAIL' | 'MEETING' | 'TASK' | 'OTHER'
   lastInteractionAt: Date | null

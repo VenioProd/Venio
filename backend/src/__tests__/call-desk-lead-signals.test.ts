@@ -33,7 +33,7 @@ const get = (who: Who, path: string) => request(app).get(`/api/admin/call-desk${
 const signals = async (who: Who, leads: { _id: unknown }[]) => {
   const res = await get(who, `/lead-signals?ids=${leads.map((lead) => String(lead._id)).join(',')}`)
   expect(res.status).toBe(200)
-  return res.body as { analysisReady: string[]; voicemail: string[] }
+  return res.body as { analysisReady: string[]; voicemail: string[]; callCounts: Record<string, number> }
 }
 
 const teamLead = (owner: Who, company: string, extra: object = {}) =>
@@ -164,6 +164,13 @@ it('répondeur : dernier résultat d’appel lisible ; l’appel d’un externe 
   const all = [voicemail, reached, carls, credited, listed]
 
   expect((await signals(admin, all)).voicemail.sort()).toEqual([String(voicemail._id), String(carls._id)].sort())
+  // Nombre d'appels, même règle : l'appel de l'externe ne compte pas avant le passage, la liste non transmise non plus.
+  expect((await signals(admin, all)).callCounts).toEqual({
+    [String(voicemail._id)]: 2,
+    [String(reached._id)]: 2,
+    [String(carls._id)]: 1,
+    [String(credited._id)]: 1,
+  })
   await handOff(credited)
   await handOff(listed)
   expect((await signals(admin, all)).voicemail.sort()).toEqual(
@@ -177,8 +184,12 @@ it('forme et gardes : identifiants seuls, 100 au plus, l’externe n’entre pas
   const mine = await teamLead(admin, 'Menuiserie Dubreuil')
   await analysis(admin, mine)
   await outcome(admin, mine, 'VOICEMAIL', '2026-11-13T10:00:00+01:00')
-  expect(await signals(admin, [mine])).toEqual({ analysisReady: [String(mine._id)], voicemail: [String(mine._id)] })
-  expect((await get(admin, '/lead-signals')).body).toEqual({ analysisReady: [], voicemail: [] })
+  expect(await signals(admin, [mine])).toEqual({
+    analysisReady: [String(mine._id)],
+    voicemail: [String(mine._id)],
+    callCounts: { [String(mine._id)]: 1 },
+  })
+  expect((await get(admin, '/lead-signals')).body).toEqual({ analysisReady: [], voicemail: [], callCounts: {} })
   expect((await get(admin, '/lead-signals?ids=pas-un-id')).status).toBe(400)
   const many = Array.from({ length: 101 }, (_, index) => index.toString(16).padStart(24, '0')).join(',')
   expect((await get(admin, `/lead-signals?ids=${many}`)).status).toBe(400)

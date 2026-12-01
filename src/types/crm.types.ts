@@ -5,6 +5,8 @@ export interface LeadContact {
   role: string
   email: string
   phone: string
+  /** Remplacé comme principal (« Mauvais interlocuteur ») : maillon de la chaîne des personnes jointes. */
+  replacedAt?: string | null
 }
 
 export type CrmStatus = 'LEAD' | 'QUALIFIED' | 'CONTACTED' | 'DEMO' | 'PROPOSAL' | 'WON' | 'LOST'
@@ -54,6 +56,10 @@ export interface Lead {
   sourceDetail?: string
   sector?: string
   companySize?: string
+  website?: string
+  callList?: string
+  lostReason?: string
+  lostComment?: string
   nextActionLabel?: string
   nextActionType?: string
   lastInteractionAt?: string | null

@@ -14,7 +14,8 @@ import CallUndoReceipt from '../models/CallUndoReceipt.js'
 import User from '../models/User.js'
 import { createSession } from '../lib/session.js'
 import { migrations } from '../lib/migrations.js'
-import { redirectToContact } from '../lib/leadContacts.js'
+import { keepReplacedAt, redirectToContact } from '../lib/leadContacts.js'
+import { normalizeWebsite } from '../lib/crmLeadFields.js'
 
 const app = express()
 app.use(express.json())
@@ -142,7 +143,7 @@ it('redirectToContact retire de la liste la personne promue et ne duplique pas l
     },
     { name: 'claire', role: 'Directrice', email: 'c@x.test', phone: '' },
   )
-  expect(next.contacts).toEqual([{ name: 'Accueil', role: '', email: '', phone: '+331' }])
+  expect(next.contacts).toEqual([{ name: 'Accueil', role: '', email: '', phone: '+331', replacedAt: expect.any(Date) }])
   expect(next.contactPhone).toBe('+331')
 })
 
@@ -181,7 +182,7 @@ it('promouvoir un interlocuteur connu par son seul nom garde sa fonction, son e-
     { name: 'paul leroy', role: '', email: '', phone: '' },
   )
   expect(next).toMatchObject({ contactRole: 'Assistant', contactEmail: 'paul@x.test', contactPhone: '+336' })
-  expect(next.contacts).toEqual([{ name: 'Accueil', role: '', email: '', phone: '+331' }])
+  expect(next.contacts).toEqual([{ name: 'Accueil', role: '', email: '', phone: '+331', replacedAt: expect.any(Date) }])
 })
 
 it('un document de réglages sans résultats d’appel (cas de la prod) reçoit les neuf résultats par défaut', async () => {
@@ -447,4 +448,27 @@ it('export : adresse partagée ou changée, l’e-mail reste au contact principa
   // Adresse du contact principal changée depuis : l'ancien envoi reste dans son export.
   await Lead.updateOne({ _id: item._id }, { contactEmail: 'nouvelle@nord.test', contacts: [] })
   expect(JSON.stringify(await buildPersonalDataExport(item._id))).toContain('Pour l’accueil')
+})
+
+it('la personne remplacée garde la date du remplacement, et une retouche manuelle la conserve', () => {
+  const lead = { contactName: 'Standard', contactPhone: '+331', contacts: [] }
+  const first = redirectToContact(lead, { name: 'Claire', role: '', email: '', phone: '' })
+  expect(first.contacts[0]).toMatchObject({ name: 'Standard', replacedAt: expect.any(Date) })
+  // Le formulaire renvoie les contacts sans `replacedAt` : la chaîne se retrouve par la personne.
+  const edited = keepReplacedAt(
+    [
+      { name: 'standard', role: 'Accueil', email: '', phone: '+331' },
+      { name: 'Ajouté à la main', role: '', email: '', phone: '' },
+    ],
+    first.contacts,
+  )
+  expect(edited[0]!.replacedAt).toEqual(first.contacts[0]!.replacedAt)
+  expect(edited[1]!.replacedAt).toBeUndefined()
+})
+
+it('site web : http(s) seulement, préfixe ajouté', () => {
+  expect(normalizeWebsite('galerie.fr')).toBe('https://galerie.fr/')
+  expect(normalizeWebsite('http://galerie.fr/expo')).toBe('http://galerie.fr/expo')
+  expect(normalizeWebsite('javascript:alert(1)')).toBe('')
+  expect(normalizeWebsite('')).toBe('')
 })

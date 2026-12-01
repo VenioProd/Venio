@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react'
 import type { AdminUser, Lead } from '../../../../types/crm.types'
-import { CRM_PRIORITIES, PRIORITY_MAP, PROJECT_MAP, STATUS_MAP, TEMPERATURE_MAP } from '../constants'
+import {
+  CRM_PRIORITIES,
+  PRIORITY_MAP,
+  PROJECT_MAP,
+  SERVICE_TYPE_LABEL_KEYS,
+  STATUS_MAP,
+  TEMPERATURE_MAP,
+} from '../constants'
 import { AnalysisChip, HandoffChip, HeatChip, HoldChip, LateChip, OwnerCell, StatusChip, VoicemailChip } from './chips'
 import type { LeadSignals } from './api'
 import type { CallOutcome } from '../../../../services/externalSales'
@@ -81,6 +88,26 @@ const relDays = (n: number | null) =>
   n == null ? '—' : n === 0 ? translate('crmRich.today') : translate('crmRich.daysAgo', { count: n })
 
 const dash = <span className="rich-dim">—</span>
+/** Lien dans une ligne cliquable : il agit seul, sans ouvrir la fiche. */
+const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
+const siteLabel = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+const isWebUrl = (url?: string) => !!url && /^https?:\/\//i.test(url)
+/**
+ * Chaîne des personnes jointes, de la première appelée au contact actuel : les interlocuteurs remplacés par
+ * « Mauvais interlocuteur », dans l'ordre, puis le principal. Les contacts ajoutés à la main n'en font pas partie.
+ */
+export function contactChain(lead: Lead): { name: string; role: string; email: string; phone: string }[] {
+  const replaced = (lead.contacts ?? [])
+    .filter((contact) => contact.replacedAt)
+    .sort((a, b) => String(a.replacedAt).localeCompare(String(b.replacedAt)))
+  const current = {
+    name: lead.contactName ?? '',
+    role: lead.contactRole ?? '',
+    email: lead.contactEmail ?? '',
+    phone: lead.contactPhone ?? '',
+  }
+  return [...replaced, ...(current.name || current.email || current.phone ? [current] : [])]
+}
 
 export const RICH_COLUMNS: RichColumn[] = [
   {
@@ -327,18 +354,185 @@ export const RICH_COLUMNS: RichColumn[] = [
     render: (l) => l.sector || dash,
     csv: (l) => l.sector || '',
   },
+  ...([0, 1, 2] as const).map((rank): RichColumn => ({
+    key: `contact${rank + 1}`,
+    labelKey: (['crmRich.col.contactFirst', 'crmRich.col.contactNew', 'crmRich.col.contactNext'] as const)[rank],
+    group: 'identity',
+    sortValue: (l) => (contactChain(l)[rank]?.name || '').toLowerCase(),
+    render: (l) => {
+      const chain = contactChain(l)
+      const person = chain[rank]
+      if (!person) return dash
+      const current = rank === chain.length - 1
+      const more = rank === 2 && chain.length > 3 ? chain.length - 3 : 0
+      return (
+        <span className="rich-co" title={[person.email, person.phone].filter(Boolean).join(' · ')}>
+          <b className={current ? '' : 'rich-dim'}>
+            {person.name || person.email || person.phone}
+            {more > 0 && ` +${more}`}
+          </b>
+          {person.role && <span>{person.role}</span>}
+        </span>
+      )
+    },
+    csv: (l) => {
+      const person = contactChain(l)[rank]
+      return person ? [person.name, person.role].filter(Boolean).join(' — ') : ''
+    },
+  })),
+  {
+    key: 'phone',
+    labelKey: 'crmRich.col.phone',
+    group: 'identity',
+    sortValue: (l) => l.contactPhone || '',
+    render: (l) =>
+      l.contactPhone ? (
+        <a className="rich-num" href={`tel:${l.contactPhone.replace(/[^\d+]/g, '')}`} onClick={stop}>
+          {l.contactPhone}
+        </a>
+      ) : (
+        dash
+      ),
+    csv: (l) => l.contactPhone || '',
+  },
+  {
+    key: 'email',
+    labelKey: 'crmRich.col.email',
+    group: 'identity',
+    sortValue: (l) => (l.contactEmail || '').toLowerCase(),
+    render: (l) =>
+      l.contactEmail ? (
+        <a className="rich-ellipsis" href={`mailto:${l.contactEmail}`} onClick={stop} title={l.contactEmail}>
+          {l.contactEmail}
+        </a>
+      ) : (
+        dash
+      ),
+    csv: (l) => l.contactEmail || '',
+  },
+  {
+    key: 'website',
+    labelKey: 'crmRich.col.website',
+    group: 'identity',
+    sortValue: (l) => l.website || '',
+    render: (l) =>
+      isWebUrl(l.website) ? (
+        <a
+          className="rich-ellipsis"
+          href={l.website}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={stop}
+          title={l.website}
+        >
+          {siteLabel(l.website!)}
+        </a>
+      ) : (
+        dash
+      ),
+    csv: (l) => l.website || '',
+  },
+  {
+    key: 'companySize',
+    labelKey: 'crmRich.col.companySize',
+    group: 'identity',
+    sortValue: (l) => l.companySize || '',
+    render: (l) => l.companySize || dash,
+    csv: (l) => l.companySize || '',
+  },
+  {
+    key: 'serviceType',
+    labelKey: 'crmRich.col.serviceType',
+    group: 'qualification',
+    sortValue: (l) => l.serviceType || '',
+    render: (l, { t }) =>
+      l.serviceType
+        ? SERVICE_TYPE_LABEL_KEYS[l.serviceType]
+          ? t(SERVICE_TYPE_LABEL_KEYS[l.serviceType])
+          : l.serviceType
+        : dash,
+    csv: (l, { t }) =>
+      l.serviceType
+        ? SERVICE_TYPE_LABEL_KEYS[l.serviceType]
+          ? t(SERVICE_TYPE_LABEL_KEYS[l.serviceType])
+          : l.serviceType
+        : '',
+  },
+  {
+    key: 'callCount',
+    labelKey: 'crmRich.col.callCount',
+    group: 'activity',
+    align: 'right',
+    sortValue: (l, { signals }) => signals?.callCounts.get(l._id) ?? 0,
+    render: (l, { signals }) => {
+      if (!signals) return dash
+      return <span className="rich-num">{signals.callCounts.get(l._id) ?? 0}</span>
+    },
+    csv: (l, { signals }) => String(signals?.callCounts.get(l._id) ?? ''),
+  },
+  {
+    key: 'callList',
+    labelKey: 'crmRich.col.callList',
+    group: 'origin',
+    sortValue: (l) => (l.callList || '').toLowerCase(),
+    render: (l) => l.callList || dash,
+    csv: (l) => l.callList || '',
+  },
+  {
+    key: 'createdAt',
+    labelKey: 'crmRich.col.createdAt',
+    group: 'origin',
+    sortValue: (l) => (l.createdAt ? new Date(l.createdAt).getTime() : 0),
+    render: (l) => <span className="rich-num">{shortDate(l.createdAt)}</span>,
+    csv: (l) => l.createdAt?.slice(0, 10) ?? '',
+  },
+  {
+    key: 'lostReason',
+    labelKey: 'crmRich.col.lostReason',
+    group: 'pipeline',
+    sortValue: (l) => l.lostReason || '',
+    render: (l) =>
+      l.status === 'LOST' && (l.lostReason || l.lostComment) ? (
+        <span className="rich-ellipsis" title={[l.lostReason, l.lostComment].filter(Boolean).join(' — ')}>
+          {l.lostReason || l.lostComment}
+        </span>
+      ) : (
+        dash
+      ),
+    csv: (l) => (l.status === 'LOST' ? [l.lostReason, l.lostComment].filter(Boolean).join(' — ') : ''),
+  },
+  {
+    key: 'notes',
+    labelKey: 'crmRich.col.notes',
+    group: 'activity',
+    sortValue: (l) => (l.notes || '').toLowerCase(),
+    render: (l) =>
+      l.notes ? (
+        <span className="rich-ellipsis" title={l.notes}>
+          {l.notes}
+        </span>
+      ) : (
+        dash
+      ),
+    csv: (l) => l.notes || '',
+  },
 ]
 
 export const COLUMN_MAP: Record<string, RichColumn> = Object.fromEntries(RICH_COLUMNS.map((c) => [c.key, c]))
 export const DEFAULT_COLUMNS = [
   'company',
+  'contact1',
+  'contact2',
+  'contact3',
+  'phone',
   'status',
   'assignedTo',
-  'weighted',
-  'nextAction',
   'lastCall',
+  'callCount',
+  'nextAction',
   'lastInteractionAt',
   'leadTemperature',
+  'weighted',
 ]
 export const COLUMN_GROUPS = [
   'identity',

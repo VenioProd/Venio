@@ -23,7 +23,8 @@ import User from '../../models/User.js'
  *   d'externe ne compte que sur une fiche transmise au closer.
  * - `GET /leads/:id/call-check` : pays, fuseaux et blocage d'appel du moment
  *   (`callWindowCheck`, comme la file du poste d'appel), sans aucun appel lu.
- * Rien du contenu des appels ne sort : seulement des identifiants de fiche.
+ *   Avec, sur la même règle de lecture, le nombre d'appels consignés par fiche.
+ * Rien du contenu des appels ne sort : seulement des identifiants de fiche et des nombres.
  */
 const router = express.Router()
 
@@ -52,43 +53,65 @@ async function analysisReady(req: Request, ids: Types.ObjectId[]): Promise<strin
   return found.map(String)
 }
 
+/**
+ * Appels lisibles des fiches de la liste : ceux de l'équipe, et ceux d'un externe sur une fiche transmise au closer.
+ * `null` : aucune fiche lisible parmi `ids`.
+ */
+async function readableCallsMatch(req: Request, ids: Types.ObjectId[]): Promise<Record<string, unknown> | null> {
+  const leads = await Lead.find({ _id: { $in: ids }, ...listFilter(req) })
+    .select('closingHandoff externalRep')
+    .lean()
+  if (leads.length === 0) return null
+  const externals = await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
+  const handedOff = leads.filter((lead) => lead.closingHandoff && lead.externalRep)
+  // L'aggregate ne caste rien : identifiants déjà en ObjectId.
+  return {
+    subjectType: 'LEAD',
+    subjectId: { $in: leads.map((lead) => lead._id) },
+    kind: 'CALL',
+    $or: [
+      { author: { $nin: externals } },
+      ...handedOff.map((lead) => ({ subjectId: lead._id, author: lead.externalRep })),
+    ],
+  }
+}
+
 async function voicemail(req: Request, ids: Types.ObjectId[]): Promise<string[]> {
   const settings = await CrmSettings.getSettings()
   const outcomes = settings.callOutcomes.filter((item) => item.effect === 'VOICEMAIL').map((item) => item.value)
   if (outcomes.length === 0) return []
-  const leads = await Lead.find({ _id: { $in: ids }, ...listFilter(req) })
-    .select('closingHandoff externalRep')
-    .lean()
-  if (leads.length === 0) return []
-  const externals = await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
-  const handedOff = leads.filter((lead) => lead.closingHandoff && lead.externalRep)
-  // L'aggregate ne caste rien : identifiants déjà en ObjectId.
+  const match = await readableCallsMatch(req, ids)
+  if (!match) return []
   const last = await Interaction.aggregate<{ _id: Types.ObjectId; outcome: string }>([
-    {
-      $match: {
-        subjectType: 'LEAD',
-        subjectId: { $in: leads.map((lead) => lead._id) },
-        kind: 'CALL',
-        outcome: { $nin: ['', null] },
-        $or: [
-          { author: { $nin: externals } },
-          ...handedOff.map((lead) => ({ subjectId: lead._id, author: lead.externalRep })),
-        ],
-      },
-    },
+    { $match: { ...match, outcome: { $nin: ['', null] } } },
     { $sort: { occurredAt: -1, createdAt: -1, _id: -1 } },
     { $group: { _id: '$subjectId', outcome: { $first: '$outcome' } } },
   ])
   return last.filter((row) => outcomes.includes(row.outcome)).map((row) => String(row._id))
 }
 
+/** Nombre d'appels consignés par fiche (tentatives comprises), pour savoir quand cesser de relancer. */
+async function callCounts(req: Request, ids: Types.ObjectId[]): Promise<Record<string, number>> {
+  const match = await readableCallsMatch(req, ids)
+  if (!match) return {}
+  const rows = await Interaction.aggregate<{ _id: Types.ObjectId; count: number }>([
+    { $match: match },
+    { $group: { _id: '$subjectId', count: { $sum: 1 } } },
+  ])
+  return Object.fromEntries(rows.map((row) => [String(row._id), row.count]))
+}
+
 router.get('/lead-signals', teamCallScope.read, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const ids = parseIds(req.query.ids)
     if (!ids) return res.status(400).json({ error: `Jusqu'à ${MAX_IDS} identifiants de fiche` })
-    if (ids.length === 0) return res.json({ analysisReady: [], voicemail: [] })
-    const [ready, voicemailIds] = await Promise.all([analysisReady(req, ids), voicemail(req, ids)])
-    return res.json({ analysisReady: ready, voicemail: voicemailIds })
+    if (ids.length === 0) return res.json({ analysisReady: [], voicemail: [], callCounts: {} })
+    const [ready, voicemailIds, counts] = await Promise.all([
+      analysisReady(req, ids),
+      voicemail(req, ids),
+      callCounts(req, ids),
+    ])
+    return res.json({ analysisReady: ready, voicemail: voicemailIds, callCounts: counts })
   } catch (err) {
     return next(err)
   }

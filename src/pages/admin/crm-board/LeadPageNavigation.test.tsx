@@ -27,7 +27,7 @@ function Location() {
   )
 }
 beforeEach(() => {
-  localStorage.setItem('venio.crm.columns.v1', JSON.stringify(['company']))
+  localStorage.setItem('venio.crm.columns.v2', JSON.stringify(['company']))
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   vi.mocked(apiFetch).mockImplementation(async (path) => {
     if (path === '/api/admin/crm/pipeline')

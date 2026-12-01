@@ -80,6 +80,8 @@ export const fetchLeadRuns = (id: string) =>
 export interface LeadSignals {
   analysisReady: Set<string>
   voicemail: Set<string>
+  /** Appels consignés par fiche ; absent : aucun appel. */
+  callCounts: Map<string, number>
 }
 
 const SIGNALS_BATCH = 100
@@ -90,7 +92,7 @@ export async function fetchLeadSignals(ids: string[]): Promise<LeadSignals> {
   for (let index = 0; index < ids.length; index += SIGNALS_BATCH) batches.push(ids.slice(index, index + SIGNALS_BATCH))
   const pages = await Promise.all(
     batches.map((batch) =>
-      apiFetch<{ analysisReady?: string[]; voicemail?: string[] }>(
+      apiFetch<{ analysisReady?: string[]; voicemail?: string[]; callCounts?: Record<string, number> }>(
         `/api/admin/call-desk/lead-signals?ids=${batch.join(',')}`,
       ),
     ),
@@ -98,6 +100,7 @@ export async function fetchLeadSignals(ids: string[]): Promise<LeadSignals> {
   return {
     analysisReady: new Set(pages.flatMap((page) => page.analysisReady ?? [])),
     voicemail: new Set(pages.flatMap((page) => page.voicemail ?? [])),
+    callCounts: new Map(pages.flatMap((page) => Object.entries(page.callCounts ?? {}))),
   }
 }
 

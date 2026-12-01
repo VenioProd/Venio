@@ -87,7 +87,8 @@ interface Sort {
   dir: 1 | -1
 }
 
-const COLUMNS_STORAGE = 'venio.crm.columns.v1'
+// v2 (1er déc. 2026) : nouvelles colonnes par défaut (chaîne des interlocuteurs, téléphone, appels).
+const COLUMNS_STORAGE = 'venio.crm.columns.v2'
 
 type BuiltinView = { id: string; nameKey: MessageKey; filters: RichFilters }
 
@@ -415,6 +416,34 @@ export default function RichLeadTable({
     return () => cancelAnimationFrame(frame)
   }, [archiveLoading, rows.length])
 
+  // Défilement infini : les fiches sont déjà toutes chargées, le bouton « Afficher plus » se déclenche seul en
+  // approchant du bas. Seuls les signaux d'appel des nouvelles lignes partent au serveur (par lots de 100).
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const showMore = () =>
+    setSearchParams(
+      (params) => {
+        params.set('rows', String(rowLimit + 100))
+        return params
+      },
+      { replace: true },
+    )
+  const showMoreRef = useRef(showMore)
+  useEffect(() => {
+    showMoreRef.current = showMore
+  })
+  const hasMore = rows.length > 200 && rowLimit < rows.length
+  useEffect(() => {
+    const button = moreRef.current
+    if (!hasMore || !button || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) showMoreRef.current()
+      },
+      { root: button.closest('.rich-table-wrap'), rootMargin: '400px' },
+    )
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [hasMore, rowLimit])
   // Signaux d'appel des seules lignes affichées du tableau, relus quand elles changent.
   const pageRows = renderBoard ? [] : rows.length > 200 ? rows.slice(0, rowLimit) : rows
   const pageIds = pageRows.map((lead) => lead._id).join(',')
@@ -1071,19 +1100,7 @@ export default function RichLeadTable({
           </table>
           {archiveLoading && <p role="status">{t('common.loading')}</p>}
           {rows.length > 200 && rowLimit < rows.length && (
-            <button
-              type="button"
-              className="crm-ui-btn crm-ui-btn--sm"
-              onClick={() =>
-                setSearchParams(
-                  (params) => {
-                    params.set('rows', String(rowLimit + 100))
-                    return params
-                  },
-                  { replace: true },
-                )
-              }
-            >
+            <button type="button" ref={moreRef} className="crm-ui-btn crm-ui-btn--sm" onClick={showMore}>
               {t('crmRich.table.showMore')}
             </button>
           )}

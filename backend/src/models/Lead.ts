@@ -30,6 +30,8 @@ const leadSchema = new mongoose.Schema<ILead>(
           role: { type: String, default: '', maxlength: 120 },
           email: { type: String, default: '', maxlength: 200 },
           phone: { type: String, default: '', maxlength: 40 },
+          // Remplacé comme principal par « Mauvais interlocuteur » : trace la chaîne des personnes jointes.
+          replacedAt: { type: Date, default: null },
         },
       ],
       default: [],
@@ -108,6 +110,7 @@ const leadSchema = new mongoose.Schema<ILead>(
     utm: { type: mongoose.Schema.Types.Mixed, default: null },
     sector: { type: String, default: '', maxlength: 80 },
     companySize: { type: String, default: '', maxlength: 40 },
+    website: { type: String, default: '', maxlength: 300 },
     nextActionLabel: { type: String, default: '', maxlength: 200 },
     nextActionType: { type: String, enum: ['', 'CALL', 'EMAIL', 'MEETING', 'TASK', 'OTHER'], default: '' },
     // Dénormalisés depuis Interaction (lastContactAt reste la date saisie à la main).

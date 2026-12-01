@@ -12,6 +12,7 @@ export interface LeadContactInput {
   role: string
   email: string
   phone: string
+  replacedAt?: Date | null
 }
 
 export const MAX_LEAD_CONTACTS = 20
@@ -77,6 +78,7 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
     role: contact.role ?? '',
     email: contact.email ?? '',
     phone: contact.phone ?? '',
+    replacedAt: contact.replacedAt ?? null,
   }))
   const same = (a: LeadContactInput, b: LeadContactInput) =>
     a.name.toLocaleLowerCase('fr') === b.name.toLocaleLowerCase('fr') && a.email === b.email && a.phone === b.phone
@@ -94,7 +96,7 @@ export function redirectToContact(lead: LeadContactFields, next: LeadContactInpu
     contactRole: next.role || known?.role || '',
     contactEmail: next.email || known?.email || '',
     contactPhone: next.phone || known?.phone || previous.phone,
-    contacts: (keepPrevious ? [previous, ...kept] : kept).slice(0, MAX_LEAD_CONTACTS),
+    contacts: (keepPrevious ? [{ ...previous, replacedAt: new Date() }, ...kept] : kept).slice(0, MAX_LEAD_CONTACTS),
   }
 }
 
@@ -110,4 +112,16 @@ export function contactsFingerprint(lead: LeadContactFields): string {
     }),
     ...(lead.contacts ?? []).map(plain),
   ])
+}
+
+/**
+ * Enregistrement manuel des interlocuteurs : le formulaire ne renvoie pas `replacedAt`. Une personne déjà sur la
+ * fiche (même nom, e-mail et téléphone) garde sa date de remplacement, pour que la chaîne survive à une retouche.
+ */
+export function keepReplacedAt(next: LeadContactInput[], existing: LeadContactInput[] | null | undefined) {
+  const key = (c: LeadContactInput) => [c.name.toLocaleLowerCase('fr'), c.email, c.phone].join('|')
+  const known = new Map((existing ?? []).filter((c) => c.replacedAt).map((c) => [key(c), c.replacedAt]))
+  return next.map((contact) =>
+    known.has(key(contact)) ? { ...contact, replacedAt: known.get(key(contact)) } : contact,
+  )
 }

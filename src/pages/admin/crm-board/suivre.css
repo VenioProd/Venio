@@ -637,3 +637,86 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── Pipeline en tableau : toute la hauteur possible pour les lignes (demande du 1er déc. 2026) ─
+   En-tête du CRM, titre, chiffres et barre d'outils resserrés ; le tableau remplit l'écran sous la barre du haut. */
+@media (width > 767px) {
+  body:has(.pipeline-page.crm-table-page) .crm-ui-moments {
+    margin-bottom: 8px;
+  }
+  body:has(.pipeline-page.crm-table-page) .crm-ui-moment {
+    gap: 8px;
+    padding: 5px 10px;
+  }
+  body:has(.pipeline-page.crm-table-page) .crm-ui-moment__icon {
+    width: 24px;
+    height: 24px;
+  }
+  body:has(.pipeline-page.crm-table-page) .crm-ui-moment__hint {
+    display: none;
+  }
+  body:has(.pipeline-page.crm-table-page) .crm-ui-subtabs {
+    margin-bottom: 8px;
+  }
+  .pipeline-page.crm-table-page .crm-ui-page-head {
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .pipeline-page.crm-table-page .crm-ui-page-head h1 {
+    font-size: 20px;
+  }
+  /* Les totaux du sous-titre sont déjà dans la bande de chiffres. */
+  .pipeline-page.crm-table-page .crm-ui-page-head__lede {
+    display: none;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-stats > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-stats b {
+    font-size: 15px;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-stats span {
+    margin-top: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pipeline-page.crm-table-page .rich-wrap .rich-controls {
+    gap: 6px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+  /* Recherche, vues rapides et boutons sur une seule ligne ; les vues défilent de côté plutôt que de passer à la ligne. */
+  .pipeline-page.crm-table-page .crm-suivre-toolbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-search {
+    flex: 0 0 clamp(180px, 18vw, 260px);
+  }
+  .pipeline-page.crm-table-page .crm-suivre-pills {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-pills > * {
+    flex: none;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-toolbar > .rich-grow {
+    display: none;
+  }
+  /* Bande de chiffres et barre d'outils gardent leur hauteur : seul le tableau se partage la place restante. */
+  .pipeline-page.crm-table-page .crm-suivre-stats,
+  .pipeline-page.crm-table-page .rich-controls {
+    flex: none;
+  }
+  .pipeline-page.crm-table-page .rich-table-wrap {
+    max-height: calc(100dvh - 56px - 16px);
+  }
+}

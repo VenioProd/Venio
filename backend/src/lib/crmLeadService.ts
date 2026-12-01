@@ -19,7 +19,7 @@ import { isAssignableCrmUser } from './crmScope.js'
 import { entityFromProject, isGroupEntity } from './groupEntities.js'
 import { createNotification } from './notifications.js'
 import { notifySuperAdmins } from './notifyHelpers.js'
-import { normalizeContacts } from './leadContacts.js'
+import { keepReplacedAt, normalizeContacts } from './leadContacts.js'
 
 /**
  * Point d'entrée unique des modifications de lead.
@@ -328,7 +328,17 @@ export async function applyLeadChange(
   const transitions: LeadChangeResult['transitions'] = []
 
   // Les appelants qui n'ont pas passé par normalizeLeadPatch (formulaire, fusion) obtiennent quand même les champs normalisés.
+  // `lead` est `existing` : la chaîne des interlocuteurs remplacés se lit avant d'être écrasée.
+  const previousContacts = existing?.contacts?.map(({ name, role, email, phone, replacedAt }) => ({
+    name,
+    role,
+    email,
+    phone,
+    replacedAt,
+  }))
   Object.assign(lead, normalizedLeadFields(patch), patch)
+  if (previousContacts && Array.isArray(patch.contacts))
+    lead.contacts = keepReplacedAt(patch.contacts, previousContacts) as typeof lead.contacts
   // Sans entité explicite, un nouveau lead prend celle de son projet (Arrow → ARROW, le reste → VENIO).
   if (created && patch.entity === undefined) lead.entity = entityFromProject(lead.project)
 
