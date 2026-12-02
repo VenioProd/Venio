@@ -771,3 +771,62 @@
   font-variant-numeric: tabular-nums;
   font-weight: 650;
 }
+
+/* Navigation du CRM : un accordéon d'une ligne, et des rangées resserrées quand elle est ouverte. */
+.crm-hub-navtoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.crm-hub-navtoggle svg {
+  transition: transform 0.15s;
+}
+.crm-hub-navtoggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.crm-hub-nav[hidden] {
+  display: none;
+}
+.crm-hub-nav .crm-ui-projects {
+  margin-bottom: 6px;
+}
+.crm-hub-nav .crm-ui-project {
+  min-height: 26px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.crm-hub-nav .crm-ui-moments {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.crm-hub-nav .crm-ui-moment {
+  gap: 8px;
+  padding: 5px 10px;
+}
+.crm-hub-nav .crm-ui-moment__icon {
+  width: 24px;
+  height: 24px;
+}
+.crm-hub-nav .crm-ui-moment__label {
+  font-size: 13px;
+}
+.crm-hub-nav .crm-ui-moment__hint {
+  display: none;
+}
+.crm-hub-nav .crm-ui-subtabs {
+  margin-bottom: 8px;
+}
+.crm-hub-nav .crm-ui-subtabs a {
+  padding: 6px 10px;
+  font-size: 13px;
+}

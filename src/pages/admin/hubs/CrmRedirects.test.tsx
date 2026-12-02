@@ -79,6 +79,7 @@ async function expectArrival(from: string, expectedUrl: string) {
 const query = '?q=deux+termes&project=p1#section'
 
 beforeEach(() => {
+  localStorage.setItem('crm.navOpen', '1')
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
 

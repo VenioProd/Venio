@@ -71,6 +71,7 @@ const momentNames = () =>
 const subtabs = (moment: string) => screen.getByRole('navigation', { name: `Sections de ${moment}` })
 
 beforeEach(() => {
+  localStorage.setItem('crm.navOpen', '1')
   session.user = SUPER_ADMIN
   vi.mocked(apiFetch).mockReset().mockResolvedValue({})
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})

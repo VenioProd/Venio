@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ChartLine, Phone, SquareKanban, Sun } from 'lucide-react'
+import { ChartLine, ChevronDown, Phone, SquareKanban, Sun } from 'lucide-react'
 import { lazyWithRetry as lazy } from '../../../lib/lazyWithRetry'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import {
@@ -60,6 +60,16 @@ const QUEUE_GROUPS: Partial<Record<CrmTabId, WorklistGroupKey[]>> = {
   filer: ['drifting'],
 }
 
+const NAV_KEY = 'crm.navOpen'
+function readNavChoice(): boolean | undefined {
+  try {
+    const raw = localStorage.getItem(NAV_KEY)
+    return raw === null ? undefined : raw === '1'
+  } catch {
+    return undefined
+  }
+}
+
 /** Le softphone de l'équipe enveloppe toute la coque : un appel survit au changement d'écran du CRM. */
 export default function CrmHub() {
   return (
@@ -74,6 +84,8 @@ function CrmHubScreen() {
   const { t } = useI18n()
   const location = useLocation()
   const [project, setProject] = useCrmProject()
+  // Accordéon de navigation : replié par défaut sur les tableaux de fiches, pour laisser la place aux leads.
+  const [navChoice, setNavChoice] = useState<boolean | undefined>(readNavChoice)
   const [counts, setCounts] = useState<WorklistResponse['counts']>()
   const [pending, setPending] = useState<number>()
   // Analyses d'appel à valider : « Aujourd'hui » les compte dans ce qui est à traiter.
@@ -223,37 +235,72 @@ function CrmHubScreen() {
     }
   }
 
+  const isTable = tab?.id === 'pipeline' || tab?.id === 'signes'
+  const navOpen = navChoice ?? !isTable
+  const toggleNav = () => {
+    const next = !navOpen
+    setNavChoice(next)
+    try {
+      localStorage.setItem(NAV_KEY, next ? '1' : '0')
+    } catch {
+      /* préférence non conservée */
+    }
+  }
+  const projectOption = CRM_PROJECTS.find((option) => option.key === project)
+  const navSummary = [
+    projectOption ? t(projectOption.labelKey) : t('crmContacts.project.all'),
+    moments.find((moment) => moment.current)?.label,
+    tab ? t(tab.labelKey) : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const loadingFallback = <p role="status">{t('shell.hub.loading')}</p>
   return (
     <div className="admin-hub crm-hub crm-ui-shell">
-      <CrmProjectSwitch
-        label={t('crmContacts.project.label')}
-        allLabel={t('crmContacts.project.all')}
-        options={CRM_PROJECTS.map((option) => ({ value: option.key, label: t(option.labelKey), color: option.color }))}
-        value={project}
-        onChange={setProject}
-      />
-      <CrmMomentNav label={t('shell.crm.momentsAria')} moments={moments} />
-      {tab && currentMoment ? (
-        <CrmSubtabs
-          label={t('shell.crm.subtabsAria', {
-            moment: t(CRM_MOMENTS.find((moment) => moment.id === currentMoment)!.labelKey),
-          })}
-          tabs={crmTabsOf(currentMoment, visible).map((entry) => ({
-            id: entry.id,
-            label: t(entry.labelKey),
-            to: withCrmProject(entry.to, project),
-            count: tabCount(entry.id),
-            current: entry.id === tab.id,
+      <button
+        type="button"
+        className="crm-hub-navtoggle"
+        aria-expanded={navOpen}
+        aria-controls="crm-hub-nav"
+        onClick={toggleNav}
+      >
+        <span>{navSummary}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      <div id="crm-hub-nav" className="crm-hub-nav" hidden={!navOpen}>
+        <CrmProjectSwitch
+          label={t('crmContacts.project.label')}
+          allLabel={t('crmContacts.project.all')}
+          options={CRM_PROJECTS.map((option) => ({
+            value: option.key,
+            label: t(option.labelKey),
+            color: option.color,
           }))}
-          extra={{ label: t('shell.crm.plan'), to: withCrmProject(CRM_PLAN_PATH, project) }}
+          value={project}
+          onChange={setProject}
         />
-      ) : (
-        <CrmSubtabs
-          label={t('shell.crm.plan')}
-          tabs={[{ id: 'back', label: t('shell.crm.backToCrm'), to: CRM_HOME_PATH }]}
-        />
-      )}
+        <CrmMomentNav label={t('shell.crm.momentsAria')} moments={moments} />
+        {tab && currentMoment ? (
+          <CrmSubtabs
+            label={t('shell.crm.subtabsAria', {
+              moment: t(CRM_MOMENTS.find((moment) => moment.id === currentMoment)!.labelKey),
+            })}
+            tabs={crmTabsOf(currentMoment, visible).map((entry) => ({
+              id: entry.id,
+              label: t(entry.labelKey),
+              to: withCrmProject(entry.to, project),
+              count: tabCount(entry.id),
+              current: entry.id === tab.id,
+            }))}
+            extra={{ label: t('shell.crm.plan'), to: withCrmProject(CRM_PLAN_PATH, project) }}
+          />
+        ) : (
+          <CrmSubtabs
+            label={t('shell.crm.plan')}
+            tabs={[{ id: 'back', label: t('shell.crm.backToCrm'), to: CRM_HOME_PATH }]}
+          />
+        )}
+      </div>
       <section className="admin-hub-panel" data-hub-tab={tab?.id ?? 'plan'}>
         {/* Les écrans montés tels quels ont leur titre masqué dans un panneau de hub
             (AdminPortal.css, `.admin-hub-panel .pilotage-page`…) : la coque le porte,
