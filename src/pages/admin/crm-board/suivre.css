@@ -730,7 +730,7 @@
     flex: none;
   }
   .pipeline-page.crm-table-page .rich-table-wrap {
-    max-height: calc(100dvh - 56px - 16px);
+    max-height: max(calc(100dvh - 72px), 2400px);
   }
   /* La page du tableau s'étire jusqu'au bas de l'écran : « .admin-shell .portal-container » remet sa hauteur
      minimale à auto, et le CRM la place sous ses onglets. Toute la chaîne devient une colonne flexible. */
@@ -749,8 +749,11 @@
      (onglets, titre, chiffres, barre d'outils ≈ 420 px). */
   .pipeline-page.crm-table-page .crm-board-content {
     max-height: none;
+    flex: 1 0 auto;
   }
+  /* Le tableau ne se rétrécit plus à la hauteur de son conteneur : il suit son contenu, la page défile. */
   .pipeline-page.crm-table-page .rich-table-wrap {
+    flex: 0 0 auto;
     min-height: max(480px, calc(100dvh - 420px));
   }
 }
