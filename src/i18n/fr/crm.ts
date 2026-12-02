@@ -193,6 +193,9 @@ const fr = {
   'crm.settings.cat.qualification': 'Qualification',
   'crm.settings.qualification.auto': 'Auto-qualification',
   'crm.settings.qualification.autoDesc': 'Qualifier automatiquement les leads avec budget et source renseignés',
+  'crm.settings.qualification.software': 'Logiciels proposés',
+  'crm.settings.qualification.softwareDesc':
+    'Liste fermée des logiciels cochables sur une fiche (un par ligne). Un logiciel retiré reste sur les fiches qui le portent.',
   'crm.settings.cat.status': 'Changements de statut',
   'crm.settings.status.lastContact': 'Mise à jour date de contact',
   'crm.settings.status.lastContactDesc': 'Mettre à jour "Dernier contact" lors du passage en CONTACTÉ',

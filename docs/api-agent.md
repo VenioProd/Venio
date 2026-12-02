@@ -341,6 +341,27 @@ Garde-fous : une règle créée par l'agent naît en `DRAFT` ; l'activer (`PATCH
 
 **Entité du groupe** : chaque lead porte `entity` (`VENIO`, `CREATIO`, `DECISIO`, `FORMATIO`, `ARROW` ; `VENIO` par défaut), distincte de `project`. Lecture et écriture via `POST /leads` / `PATCH /leads/:id` (valeur hors liste → `400 VALIDATION_ERROR`) ; filtre `GET /leads?entity=`. À la création sans `entity`, un lead `project: "ARROW"` prend `ARROW`, les autres `VENIO`.
 
+**Prospection écoles** (2 déc. 2026) : les leads portent `city` (≤ 120), `schoolGroup` (≤ 120, ex. « IONIS »), `studentCount` (entier ≥ 0 ou `null`), `currentSoftware` (liste de libellés pris dans `CrmSettings.softwareOptions`, dédoublonnés ; hors liste → `400 INVALID_SOFTWARE` avec `details.allowed` ; un logiciel retiré des réglages reste accepté sur un lead qui le porte déjà) et `trialEndsAt` (date ISO ou `null`). Écriture via `POST /leads` / `PATCH /leads/:id` ; `null` efface. Effectif invalide → `400 INVALID_STUDENT_COUNT`, date invalide → `400 INVALID_TRIAL_END`. Filtres `GET /leads?city=&schoolGroup=&software=` (égalité, casse ignorée ; `software` = le lead porte ce logiciel) ; `q` cherche aussi dans la ville et le groupe ; tri `sort=city|schoolGroup|studentCount|trialEndsAt`. L'export CSV accepte les colonnes `city`, `schoolGroup`, `studentCount`, `currentSoftware` (« ; »), `trialEndsAt` et les mêmes filtres.
+
+**Dernier appel** : `lastCallOutcome` (valeur de `CrmSettings.callOutcomes`, ex. `NO_ANSWER`, `VOICEMAIL`, `CALLBACK`, `MEETING_BOOKED`, `NOT_INTERESTED`… ; hors liste → `400 INVALID_CALL_OUTCOME` avec `details.allowed` ; `null` efface) et `lastCallAt` (ISO ; maintenant par défaut quand `lastCallOutcome` est fourni sans date ; date invalide → `400 INVALID_CALL_DATE`). L'écriture pose seulement ces deux champs (couleur de ligne, colonne « Dernier appel ») : aucun appel n'est consigné et l'effet du résultat (statut, relance, ne-pas-appeler) n'est pas appliqué.
+
+```json
+POST /api/v1/agent/leads
+{
+  "company": "École Horizon",
+  "project": "ARROW",
+  "city": "Lyon",
+  "schoolGroup": "IONIS",
+  "studentCount": 450,
+  "currentSoftware": ["Net-Yparéo", "Moodle"],
+  "trialEndsAt": "2027-01-15T00:00:00.000Z",
+  "lastCallOutcome": "VOICEMAIL",
+  "lastCallAt": "2026-12-02T09:30:00.000Z"
+}
+```
+
+**Commentaires** : `GET /leads/:id/comments` (`read:crm`, 200 derniers, plus récents d'abord) et `POST /leads/:id/comments` (`write:crm`) `{ content (requis, ≤ 20 000), pinned?, occurredAt? }` → `201 { _id, leadId, content, pinned, occurredAt, createdAt, author }`. Le commentaire s'ajoute à l'historique des échanges du lead (échange `NOTE`, sans auteur côté agent) ; le champ `notes` n'est jamais modifié. Lead anonymisé → `409 LEAD_ANONYMIZED`. La liste admin affiche le dernier commentaire dans la colonne « Commentaire ».
+
 ## 8. Gestion des tokens (admin)
 
 Routes JWT classiques sous `/api/admin/agent-tokens` :

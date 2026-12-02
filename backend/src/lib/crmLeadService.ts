@@ -12,7 +12,7 @@ import type { ICrmSettings } from '../types/models/index.js'
 import { calculateLeadScore, logLeadActivity, notifyAssignment, shouldAutoQualify } from './crmAutomations.js'
 import { assertWonClientEmail, processWonLead, type WonLeadOutcome } from './crmClientConversion.js'
 import { normalizedLeadFields } from './crmDedup.js'
-import { normalizeEnrichedLeadFields } from './crmLeadFields.js'
+import { LEAD_TEXT_MAX, normalizeEnrichedLeadFields, parseOptionalDate } from './crmLeadFields.js'
 import { normalizePrivacyPatch, preparePrivacyChange } from './crmPrivacy.js'
 import { emitLeadChanges } from './crmRules.js'
 import { isAssignableCrmUser } from './crmScope.js'
@@ -132,9 +132,11 @@ const isObjectId = (v: unknown): v is string => typeof v === 'string' && mongoos
  */
 export function normalizeLeadPatch(
   body: Record<string, any> = {},
-  opts: { lenientAssignee?: boolean } = {},
+  opts: { lenientAssignee?: boolean; callOutcome?: boolean } = {},
 ): Record<string, any> {
   const payload: Record<string, any> = {}
+  // API agent : dernier résultat d'appel saisi directement (voir assertCallOutcome).
+  if (opts.callOutcome) Object.assign(payload, normalizeCallOutcomePatch(body))
   if (body.company !== undefined) payload.company = String(body.company || '').trim()
   if (body.contactName !== undefined) payload.contactName = String(body.contactName || '')
   if (body.contactRole !== undefined)
@@ -190,7 +192,78 @@ export function normalizeLeadPatch(
   }
 }
 
+/**
+ * Dernier résultat d'appel écrit par l'API agent : `lastCallOutcome` (valeur des résultats configurés,
+ * `null` pour effacer) et `lastCallAt` (défaut : maintenant). Ne consigne aucun appel et ne déclenche
+ * aucun effet du résultat (opposition, perte, rappel…) : seuls ces deux champs changent.
+ */
+export function normalizeCallOutcomePatch(body: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {}
+  if (body.lastCallOutcome !== undefined) {
+    out.lastCallOutcome = body.lastCallOutcome === null || body.lastCallOutcome === '' ? null : body.lastCallOutcome
+    if (body.lastCallAt === undefined) out.lastCallAt = out.lastCallOutcome === null ? null : new Date()
+  }
+  if (body.lastCallAt !== undefined) out.lastCallAt = parseOptionalDate(body.lastCallAt)
+  return out
+}
+
 // ───────────────────────── Validation ─────────────────────────
+
+/** Le résultat d'appel suit la liste configurée (couleurs, statistiques) : une valeur hors liste est refusée. */
+export function assertCallOutcome(patch: Record<string, any>, settings: Pick<ICrmSettings, 'callOutcomes'>): void {
+  const outcome = patch.lastCallOutcome
+  if (outcome !== undefined && outcome !== null) {
+    const allowed = (settings.callOutcomes ?? []).map((item) => item.value)
+    if (typeof outcome !== 'string' || !allowed.includes(outcome)) {
+      throw new LeadChangeError(400, 'INVALID_CALL_OUTCOME', "Résultat d'appel inconnu", { allowed })
+    }
+  }
+  if (patch.lastCallAt instanceof Date && Number.isNaN(patch.lastCallAt.getTime())) {
+    throw new LeadChangeError(400, 'INVALID_CALL_DATE', "Date d'appel invalide")
+  }
+}
+
+const STUDENT_COUNT_MAX = 1_000_000
+const SOFTWARE_MAX_ITEMS = 30
+
+/**
+ * Champs de prospection des écoles : effectif entier positif ou nul, fin d'essai datée, logiciels pris
+ * dans la liste des réglages. Un logiciel déjà porté par le lead reste accepté même s'il a quitté la
+ * liste : on ne bloque pas une modification sans rapport.
+ */
+export function assertSchoolFields(
+  patch: Record<string, any>,
+  settings: Pick<ICrmSettings, 'softwareOptions'>,
+  existing: { currentSoftware?: string[] } | null = null,
+): void {
+  const count = patch.studentCount
+  if (count !== undefined && count !== null) {
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > STUDENT_COUNT_MAX) {
+      throw new LeadChangeError(
+        400,
+        'INVALID_STUDENT_COUNT',
+        'Effectif invalide : nombre entier positif ou nul attendu',
+      )
+    }
+  }
+  if (patch.trialEndsAt instanceof Date && Number.isNaN(patch.trialEndsAt.getTime())) {
+    throw new LeadChangeError(400, 'INVALID_TRIAL_END', "Date de fin d'essai invalide")
+  }
+  if (patch.currentSoftware !== undefined) {
+    const list = patch.currentSoftware
+    const allowed = settings.softwareOptions ?? []
+    if (!Array.isArray(list) || !list.every((value) => typeof value === 'string')) {
+      throw new LeadChangeError(400, 'INVALID_SOFTWARE', 'Logiciels : liste de libellés attendue', { allowed })
+    }
+    const kept = new Set(existing?.currentSoftware ?? [])
+    const invalid = list.filter(
+      (value) => value.length > LEAD_TEXT_MAX.software || (!allowed.includes(value) && !kept.has(value)),
+    )
+    if (invalid.length > 0 || list.length > SOFTWARE_MAX_ITEMS) {
+      throw new LeadChangeError(400, 'INVALID_SOFTWARE', 'Logiciel inconnu', { allowed, invalid })
+    }
+  }
+}
 
 /** La liste des motifs de perte est fermée : une valeur hors liste rendrait les statistiques de perte inexploitables. */
 export function assertLostReason(reason: unknown, settings: Pick<ICrmSettings, 'lostReasons'>): void {
@@ -299,6 +372,9 @@ export async function applyLeadChange(
 
   // Validation commune, avant toute écriture.
   if (patch.lostReason !== undefined) assertLostReason(patch.lostReason, settings)
+  assertSchoolFields(patch, settings, existing)
+  // Le poste d'appel contrôle déjà ses résultats (et son annulation restaure l'ancien) : seule l'API agent est vérifiée ici.
+  if (ctx.source === 'agent') assertCallOutcome(patch, settings)
   const oldAssignee = existing?.assignedTo ? String(existing.assignedTo) : null
   const assigneeTouched = patch.assignedTo !== undefined && String(patch.assignedTo ?? '') !== String(oldAssignee ?? '')
   if (assigneeTouched && ctx.validateAssignee !== false) await assertAssignable(patch.assignedTo)

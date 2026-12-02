@@ -4,6 +4,26 @@ import type { ICrmSettings } from '../types/models/index.js'
 import { DEFAULT_CALL_ANALYSIS_SETTINGS } from '../lib/callAnalysis/heat.js'
 import { DEFAULT_CALL_SCRIPT_REPORT_SETTINGS } from '../lib/callScriptReport/settings.js'
 
+/** Logiciels proposés au départ pour `currentSoftware` ; la liste se modifie ensuite dans les réglages du CRM. */
+export const DEFAULT_SOFTWARE_OPTIONS = [
+  'Net-Yparéo',
+  'Edusign',
+  'Aurion',
+  'Gesform',
+  'Moodle',
+  'Pronote',
+  'Digiforma',
+  'Hyperplanning',
+  'Eklore',
+  'Wigor',
+  'EcoleDirecte',
+  'Dendreo',
+  'Blackboard',
+  'MyScol',
+  '360Learning',
+  'Autre',
+] as const
+
 export const DEFAULT_RECORDING_NOTICE =
   'Cet appel est enregistré et transcrit pour le suivi de votre demande. Vous pouvez vous y opposer à tout moment.'
 
@@ -218,6 +238,14 @@ const crmSettingsSchema = new mongoose.Schema<ICrmSettings, CrmSettingsModel>(
     lostReasons: {
       type: [String],
       default: ['Prix', 'Délai', 'Concurrent', 'Sans réponse', 'Hors cible', 'Projet annulé'],
+    },
+
+    // ═══════════════════════════════════════════════════════════════
+    // LOGICIELS EN PLACE (prospection des écoles)
+    // ═══════════════════════════════════════════════════════════════
+    softwareOptions: {
+      type: [String],
+      default: [...DEFAULT_SOFTWARE_OPTIONS],
     },
 
     // ═══════════════════════════════════════════════════════════════

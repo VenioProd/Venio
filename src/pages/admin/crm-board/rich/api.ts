@@ -37,6 +37,9 @@ export interface BulkResult {
   results: Array<{ id: string; ok: boolean; error?: string }>
 }
 
+/** Listes de choix d'une fiche (réglages CRM) : logiciels proposés. */
+export const fetchLeadOptions = () => apiFetch<{ softwareOptions: string[] }>(`${BASE}/lead-options`)
+
 export const listViews = () => apiFetch<{ items: CrmView[] }>(`${BASE}/views`).then((r) => r.items)
 export const createView = (view: Omit<CrmView, '_id' | 'owner' | 'pinned'> & { pinned?: boolean }) =>
   apiFetch<CrmView>(`${BASE}/views`, { method: 'POST', body: JSON.stringify(view) })

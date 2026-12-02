@@ -156,6 +156,8 @@ export interface ICrmSettings extends Document {
   escalationManagerId: Types.ObjectId | null
   defaultCloserId: Types.ObjectId | null
   lostReasons: string[]
+  /** Logiciels proposés pour `currentSoftware` d'un lead (liste fermée, éditable dans les réglages). */
+  softwareOptions: string[]
   scoringEnabled: boolean
   scoringWeights: IScoringWeights
   duplicateDetectionEnabled: boolean

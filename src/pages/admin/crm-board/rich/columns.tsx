@@ -15,6 +15,7 @@ import type { CrmTone } from '../../../../components/admin/crm-ui'
 import { CrmChip } from '../../../../components/admin/crm-ui'
 import { translate, type MessageKey, type MessageParams } from '../../../../i18n'
 import { formatDate, formatMoney } from '../../../../i18n/format'
+import CommentCell from './CommentCell'
 
 export type Translate = (key: MessageKey, params?: MessageParams) => string
 
@@ -26,6 +27,8 @@ export interface ColumnContext {
   signals?: LeadSignals
   /** Résultats d'appel configurés (libellés et effets) ; vide si le poste n'est pas ouvert à l'utilisateur. */
   outcomes?: CallOutcome[]
+  /** Ajout d'un commentaire depuis la ligne ; absent = colonne en lecture seule. */
+  onAddComment?: (lead: Lead, body: string) => Promise<void>
 }
 
 /** Couleur d'un résultat d'appel, d'après son effet. */
@@ -44,7 +47,7 @@ const outcomeOf = (lead: Lead, ctx: ColumnContext) => ctx.outcomes?.find((item) 
 export interface RichColumn {
   key: string
   labelKey: MessageKey
-  group: 'identity' | 'pipeline' | 'links' | 'origin' | 'team' | 'value' | 'activity' | 'qualification'
+  group: 'identity' | 'pipeline' | 'links' | 'origin' | 'team' | 'value' | 'activity' | 'qualification' | 'school'
   align?: 'right'
   /** Colonne obligatoire : identifie la ligne. */
   locked?: boolean
@@ -80,6 +83,22 @@ export const daysSince = (date: Date | null, now: Date) =>
   date ? Math.max(0, Math.floor((now.getTime() - date.getTime()) / DAY)) : null
 export const isLate = (lead: Lead, now: Date) =>
   isOpen(lead) && !!lead.nextActionAt && new Date(lead.nextActionAt).getTime() < now.getTime()
+
+/** Fin d'essai à surveiller : dépassée, ou dans moins de 14 jours. */
+export const TRIAL_SOON_DAYS = 14
+export function trialState(iso: string | null | undefined, now: Date): 'past' | 'soon' | null {
+  if (!iso) return null
+  const end = new Date(iso).getTime()
+  if (Number.isNaN(end)) return null
+  if (end < now.getTime()) return 'past'
+  return end - now.getTime() < TRIAL_SOON_DAYS * DAY ? 'soon' : null
+}
+
+/**
+ * Commentaire possible depuis la ligne : mêmes gardes que la fiche (droit de gérer le CRM), plus une fiche
+ * anonymisée ou archivée en lecture seule. Une fiche réservée à un autre commercial est refusée par le serveur.
+ */
+export const canCommentLead = (lead: Lead) => !lead.anonymizedAt && !lead.archivedAt
 
 export const formatEuro = (n: number | null | undefined) =>
   n == null ? '—' : formatMoney(n, 'EUR', { maximumFractionDigits: 0 }).replace(/[\u202f\u00a0]/g, ' ')
@@ -363,32 +382,34 @@ export const RICH_COLUMNS: RichColumn[] = [
     render: (l) => l.sector || dash,
     csv: (l) => l.sector || '',
   },
-  ...([0, 1, 2] as const).map((rank): RichColumn => ({
-    key: `contact${rank + 1}`,
-    labelKey: (['crmRich.col.contactFirst', 'crmRich.col.contactNew', 'crmRich.col.contactNext'] as const)[rank],
-    group: 'identity',
-    sortValue: (l) => (contactChain(l)[rank]?.name || '').toLowerCase(),
-    render: (l) => {
-      const chain = contactChain(l)
-      const person = chain[rank]
-      if (!person) return dash
-      const current = rank === chain.length - 1
-      const more = rank === 2 && chain.length > 3 ? chain.length - 3 : 0
-      return (
-        <span className="rich-co" title={[person.email, person.phone].filter(Boolean).join(' · ')}>
-          <b className={current ? '' : 'rich-dim'}>
-            {person.name || person.email || person.phone}
-            {more > 0 && ` +${more}`}
-          </b>
-          {person.role && <span>{person.role}</span>}
-        </span>
-      )
-    },
-    csv: (l) => {
-      const person = contactChain(l)[rank]
-      return person ? [person.name, person.role].filter(Boolean).join(' — ') : ''
-    },
-  })),
+  ...([0, 1, 2] as const).map(
+    (rank): RichColumn => ({
+      key: `contact${rank + 1}`,
+      labelKey: (['crmRich.col.contactFirst', 'crmRich.col.contactNew', 'crmRich.col.contactNext'] as const)[rank],
+      group: 'identity',
+      sortValue: (l) => (contactChain(l)[rank]?.name || '').toLowerCase(),
+      render: (l) => {
+        const chain = contactChain(l)
+        const person = chain[rank]
+        if (!person) return dash
+        const current = rank === chain.length - 1
+        const more = rank === 2 && chain.length > 3 ? chain.length - 3 : 0
+        return (
+          <span className="rich-co" title={[person.email, person.phone].filter(Boolean).join(' · ')}>
+            <b className={current ? '' : 'rich-dim'}>
+              {person.name || person.email || person.phone}
+              {more > 0 && ` +${more}`}
+            </b>
+            {person.role && <span>{person.role}</span>}
+          </span>
+        )
+      },
+      csv: (l) => {
+        const person = contactChain(l)[rank]
+        return person ? [person.name, person.role].filter(Boolean).join(' — ') : ''
+      },
+    }),
+  ),
   {
     key: 'phone',
     labelKey: 'crmRich.col.phone',
@@ -515,6 +536,79 @@ export const RICH_COLUMNS: RichColumn[] = [
     csv: (l) => (l.status === 'LOST' ? [l.lostReason, l.lostComment].filter(Boolean).join(' — ') : ''),
   },
   {
+    key: 'city',
+    labelKey: 'crmRich.col.city',
+    group: 'school',
+    sortValue: (l) => (l.city || '').toLowerCase(),
+    render: (l) => l.city || dash,
+    csv: (l) => l.city || '',
+  },
+  {
+    key: 'schoolGroup',
+    labelKey: 'crmRich.col.schoolGroup',
+    group: 'school',
+    sortValue: (l) => (l.schoolGroup || '').toLowerCase(),
+    render: (l) => l.schoolGroup || dash,
+    csv: (l) => l.schoolGroup || '',
+  },
+  {
+    key: 'studentCount',
+    labelKey: 'crmRich.col.studentCount',
+    group: 'school',
+    align: 'right',
+    sortValue: (l) => l.studentCount ?? -1,
+    render: (l) => <span className="rich-num">{l.studentCount ?? '—'}</span>,
+    csv: (l) => (l.studentCount != null ? String(l.studentCount) : ''),
+  },
+  {
+    key: 'currentSoftware',
+    labelKey: 'crmRich.col.currentSoftware',
+    group: 'school',
+    sortValue: (l) => (l.currentSoftware ?? []).join().toLowerCase(),
+    render: (l) =>
+      l.currentSoftware?.length ? (
+        <span className="rich-tags" title={l.currentSoftware.join(', ')}>
+          {l.currentSoftware.slice(0, 3).map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+          {l.currentSoftware.length > 3 && <span>+{l.currentSoftware.length - 3}</span>}
+        </span>
+      ) : (
+        dash
+      ),
+    csv: (l) => (l.currentSoftware ?? []).join('; '),
+  },
+  {
+    key: 'trialEndsAt',
+    labelKey: 'crmRich.col.trialEndsAt',
+    group: 'school',
+    sortValue: (l) => (l.trialEndsAt ? new Date(l.trialEndsAt).getTime() : Number.MAX_SAFE_INTEGER),
+    render: (l, { now }) => {
+      if (!l.trialEndsAt) return dash
+      const state = trialState(l.trialEndsAt, now)
+      return (
+        <span
+          className={`rich-num${state ? ` rich-trial rich-trial--${state}` : ''}`}
+          data-trial={state ?? undefined}
+          title={state ? translate(state === 'past' ? 'crmRich.trial.past' : 'crmRich.trial.soon') : undefined}
+        >
+          {shortDate(l.trialEndsAt)}
+        </span>
+      )
+    },
+    csv: (l) => l.trialEndsAt?.slice(0, 10) ?? '',
+  },
+  {
+    key: 'comment',
+    labelKey: 'crmRich.col.comment',
+    group: 'activity',
+    sortValue: (l) => (l.lastComment?.at ? new Date(l.lastComment.at).getTime() : 0),
+    render: (l, { onAddComment }) => (
+      <CommentCell lead={l} onAdd={onAddComment && canCommentLead(l) ? onAddComment : undefined} />
+    ),
+    csv: (l) => l.lastComment?.body ?? '',
+  },
+  {
     key: 'notes',
     labelKey: 'crmRich.col.notes',
     group: 'activity',
@@ -556,4 +650,5 @@ export const COLUMN_GROUPS = [
   'value',
   'activity',
   'qualification',
+  'school',
 ] as const

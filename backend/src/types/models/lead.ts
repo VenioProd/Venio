@@ -82,6 +82,11 @@ export interface ILead extends Document {
   sector: string
   companySize: string
   website: string
+  city: string
+  schoolGroup: string
+  studentCount: number | null
+  currentSoftware: string[]
+  trialEndsAt: Date | null
   nextActionLabel: string
   nextActionType: '' | 'CALL' | 'EMAIL' | 'MEETING' | 'TASK' | 'OTHER'
   lastInteractionAt: Date | null

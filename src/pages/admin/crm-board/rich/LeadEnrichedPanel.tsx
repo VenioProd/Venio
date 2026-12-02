@@ -11,6 +11,7 @@ import {
   type LeadTask,
 } from './api'
 import { formatEuro, probabilityOf, shortDate, weightedOf } from './columns'
+import SchoolFields from './SchoolFields'
 import './rich.css'
 
 interface Props {
@@ -186,6 +187,7 @@ export default function LeadEnrichedPanel({ lead, canManageCrm, onUpdateLead, on
                 </label>
               </div>
             )}
+            <SchoolFields lead={lead} canManageCrm={canManageCrm} save={save} />
             <div>
               <small className="rich-sect">{t('crmRich.panel.tags')}</small>
               <div className="rich-tags">

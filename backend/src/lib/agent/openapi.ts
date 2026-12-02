@@ -119,7 +119,11 @@ export function buildOpenApiSpec(routes: ExtractedRoute[]): Record<string, unkno
         ? {
             requestBody: {
               required: false,
-              content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } },
+              content: {
+                'application/json': {
+                  schema: requestSchemaFor(r.method, r.path) ?? { type: 'object', additionalProperties: true },
+                },
+              },
             },
           }
         : {}),
@@ -208,6 +212,72 @@ export function buildOpenApiSpec(routes: ExtractedRoute[]): Record<string, unkno
     'x-admin-wildcard-scope': ADMIN_WILDCARD_SCOPE,
     paths,
   }
+}
+
+/** Champs de lead documentés (le reste du corps reste accepté tel que décrit dans docs/api-agent.md). */
+const LEAD_FIELDS_SCHEMA: Record<string, unknown> = {
+  city: { type: 'string', maxLength: 120, description: 'Ville' },
+  schoolGroup: { type: 'string', maxLength: 120, description: "Groupe d'écoles (IONIS, Omnes…)" },
+  studentCount: { type: ['integer', 'null'], minimum: 0, description: 'Effectif étudiants' },
+  currentSoftware: {
+    type: 'array',
+    items: { type: 'string' },
+    description:
+      'Logiciels en place, pris dans CrmSettings.softwareOptions (sinon 400 INVALID_SOFTWARE) ; dédoublonnés',
+  },
+  trialEndsAt: { type: ['string', 'null'], format: 'date-time', description: "Fin d'essai gratuit" },
+  lastCallOutcome: {
+    type: ['string', 'null'],
+    description:
+      "Dernier résultat d'appel : une valeur de CrmSettings.callOutcomes (sinon 400 INVALID_CALL_OUTCOME), null pour effacer. " +
+      "N'enregistre aucun appel et ne déclenche aucun effet du résultat.",
+  },
+  lastCallAt: {
+    type: ['string', 'null'],
+    format: 'date-time',
+    description: 'Heure du dernier appel ; maintenant par défaut quand lastCallOutcome est fourni',
+  },
+}
+
+const REQUEST_SCHEMAS: Array<{ method: string; path: RegExp; schema: Record<string, unknown> }> = [
+  {
+    method: 'POST',
+    path: /\/leads$/,
+    schema: {
+      type: 'object',
+      required: ['company'],
+      additionalProperties: true,
+      properties: { company: { type: 'string', minLength: 1 }, ...LEAD_FIELDS_SCHEMA },
+    },
+  },
+  {
+    method: 'PATCH',
+    path: /\/leads\/:id$/,
+    schema: { type: 'object', additionalProperties: true, properties: LEAD_FIELDS_SCHEMA },
+  },
+  {
+    method: 'POST',
+    path: /\/leads\/:id\/comments$/,
+    schema: {
+      type: 'object',
+      required: ['content'],
+      additionalProperties: false,
+      properties: {
+        content: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 20000,
+          description: "Ajouté à l'historique (échange NOTE)",
+        },
+        pinned: { type: 'boolean' },
+        occurredAt: { type: 'string', format: 'date-time' },
+      },
+    },
+  },
+]
+
+function requestSchemaFor(method: string, path: string): Record<string, unknown> | null {
+  return REQUEST_SCHEMAS.find((entry) => entry.method === method && entry.path.test(path))?.schema ?? null
 }
 
 function makeOperationId(method: string, path: string): string {

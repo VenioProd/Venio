@@ -19,6 +19,7 @@ import {
 import { approveRun, rejectRun, retryRun, simulateRule } from '../lib/crmRules.js'
 import { canReassignLead, isAssignableCrmUser } from '../lib/crmScope.js'
 import { weightedValue } from '../lib/crmRevenue.js'
+import { applySchoolFilters } from '../lib/crmLeadFields.js'
 import { entityCondition, isGroupEntity, leadEntityOf, type GroupEntity } from '../lib/groupEntities.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 import { readableProjectIds } from '../lib/adminProjectAccess.js'
@@ -95,6 +96,14 @@ export const EXPORT_COLUMNS: Record<string, { label: string; value: (l: any) => 
   score: { label: 'Score', value: (l) => l.score },
   tags: { label: 'Tags', value: (l) => (l.tags ?? []).join(' | ') },
   sector: { label: 'Secteur', value: (l) => l.sector },
+  city: { label: 'Ville', value: (l) => l.city },
+  schoolGroup: { label: 'Groupe', value: (l) => l.schoolGroup },
+  studentCount: { label: 'Effectif', value: (l) => l.studentCount },
+  currentSoftware: { label: 'Logiciels', value: (l) => (l.currentSoftware ?? []).join('; ') },
+  trialEndsAt: {
+    label: "Fin d'essai",
+    value: (l) => (l.trialEndsAt ? new Date(l.trialEndsAt).toISOString().slice(0, 10) : ''),
+  },
 }
 const DEFAULT_EXPORT = [
   'company',
@@ -342,6 +351,7 @@ export function createCrmExtrasRouter(a: CrmExtrasAdapters): express.Router {
         filter.entity =
           allowed === null || allowed.includes(req.query.entity) ? entityCondition([req.query.entity]) : { $in: [] }
       }
+      applySchoolFilters(filter, req.query)
       if (typeof req.query.ids === 'string' && req.query.ids) {
         filter._id = { $in: req.query.ids.split(',').filter(isId).slice(0, 1000) }
       }

@@ -19,6 +19,8 @@ import { ADMIN_ROLES, PERMISSIONS } from '../../lib/permissions.js'
 import { getRoundRobinAssignee, logLeadActivity, checkDuplicateLead, buildWorklist } from '../../lib/crmAutomations.js'
 import { ensureClientForWonLead } from '../../lib/crmClientConversion.js'
 import { mergeLeads } from '../../lib/crmLeadMerge.js'
+import { attachLastComments } from '../../lib/interactions.js'
+import { applySchoolFilters } from '../../lib/crmLeadFields.js'
 import {
   applyLeadChange,
   createLead,
@@ -113,6 +115,7 @@ router.get(
         archivedAt: req.query.archived === 'true' ? { $ne: null } : null,
       }
       if (typeof req.query.tag === 'string' && req.query.tag) filter.tags = req.query.tag
+      applySchoolFilters(filter, req.query)
       if (req.query.status && CRM_STATUSES.includes(req.query.status as string)) filter.status = req.query.status
       if (req.query.assignedTo && req.user!.role === 'SUPER_ADMIN') filter.assignedTo = req.query.assignedTo
       if (typeof req.query.project === 'string' && (LEAD_PROJECTS as readonly string[]).includes(req.query.project)) {
@@ -129,6 +132,8 @@ router.get(
           { contactEmail: { $regex: q, $options: 'i' } },
           { 'contacts.name': { $regex: q, $options: 'i' } },
           { 'contacts.email': { $regex: q, $options: 'i' } },
+          { city: { $regex: q, $options: 'i' } },
+          { schoolGroup: { $regex: q, $options: 'i' } },
         ]
         // Merge search $or with scope $or using $and
         if (filter.$or) {
@@ -142,8 +147,24 @@ router.get(
           filter.$or = searchOr
         }
       }
-      const leads = await maskExternalLastCall(await Lead.find(filter).sort({ updatedAt: -1 }).lean())
+      const leads = await attachLastComments(
+        await maskExternalLastCall(await Lead.find(filter).sort({ updatedAt: -1 }).lean()),
+      )
       return res.json({ leads })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+// Listes proposées par la fiche lead (logiciels en place), lisibles sans le droit de modifier les réglages.
+router.get(
+  '/lead-options',
+  requirePermission(PERMISSIONS.VIEW_CRM),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const settings = await CrmSettings.getSettings()
+      return res.json({ softwareOptions: settings.softwareOptions ?? [] })
     } catch (err) {
       return next(err)
     }
@@ -164,6 +185,7 @@ router.get(
         .sort({ updatedAt: -1 })
         .lean()
       await maskExternalLastCall(leads)
+      await attachLastComments(leads)
       const columns = CRM_STATUSES.map((status) => ({
         status,
         leads: leads.filter((lead) => lead.status === status),
@@ -971,6 +993,8 @@ router.get(
         // plutôt que via /crm/settings, réservé à MANAGE_CRM : les lire ne
         // devrait pas exiger le droit de les modifier.
         lostReasons: settings.lostReasons,
+        // Logiciels proposés pour la fiche (même raison : lisibles sans le droit de modifier les réglages).
+        softwareOptions: settings.softwareOptions,
         // Délais de relance pré-remplis par la file quand on marque un lead
         // contacté : mêmes réglages que les automatisations de statut.
         followUp: {
@@ -1088,12 +1112,33 @@ async function validateReportRecipients(
   return { ok: true, emails }
 }
 
+const SOFTWARE_OPTIONS_MAX = 60
+const SOFTWARE_LABEL_MAX = 60
+
+function validateSoftwareOptions(value: unknown): { ok: true; value: string[] } | { ok: false; error: string } {
+  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
+    return { ok: false, error: 'softwareOptions : liste de libellés attendue' }
+  }
+  const labels = [...new Set(value.map((v) => v.trim()).filter(Boolean))]
+  if (labels.length > SOFTWARE_OPTIONS_MAX) {
+    return { ok: false, error: `softwareOptions : ${SOFTWARE_OPTIONS_MAX} logiciels au maximum` }
+  }
+  const tooLong = labels.find((label) => label.length > SOFTWARE_LABEL_MAX)
+  if (tooLong)
+    return {
+      ok: false,
+      error: `softwareOptions : « ${tooLong.slice(0, 20)}… » dépasse ${SOFTWARE_LABEL_MAX} caractères`,
+    }
+  return { ok: true, value: labels }
+}
+
 /** Champs dont la valeur est contrôlée : ils ne se modifient qu'entiers, jamais par chemin pointé. */
 const GUARDED_SETTINGS = [
   'weeklyReportRecipients',
   'escalationManagerId',
   'defaultCloserId',
   'callScriptReport',
+  'softwareOptions',
   ...CALL_AI_BLOCKS,
 ]
 
@@ -1179,6 +1224,13 @@ router.patch(
       }
 
       // Conservation (RGPD) : durée bornée ; l'activation de la purge est un booléen explicite.
+      // Logiciels proposés pour les leads : liste entière de libellés courts, sans doublon.
+      if (updates.softwareOptions !== undefined) {
+        const check = validateSoftwareOptions(updates.softwareOptions)
+        if (!check.ok) return res.status(400).json({ error: check.error, field: 'softwareOptions' })
+        updates.softwareOptions = check.value
+      }
+
       if (updates.retentionMonths !== undefined) {
         const months = Number(updates.retentionMonths)
         if (!Number.isInteger(months) || months !== clampRetentionMonths(months)) {

@@ -846,3 +846,77 @@
 .rich-wrap .rich-controls .rich-filters[hidden] {
   display: none;
 }
+
+/* Fin d'essai : bientôt (< 14 j) ou dépassée. */
+.rich-trial--soon {
+  color: var(--crm-amber, #b45309);
+  font-weight: 600;
+}
+.rich-trial--past {
+  color: var(--crm-red, #b91c1c);
+  font-weight: 600;
+}
+
+/* Colonne « Commentaire » : dernier commentaire + saisie en ligne. */
+.rich-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  max-width: 280px;
+}
+.rich-comment__last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rich-comment__input {
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+}
+.rich-comment__input:hover,
+.rich-comment__input:focus {
+  border-color: var(--border-color, #d1d5db);
+  background: var(--surface, #fff);
+}
+.rich-comment__error {
+  color: var(--crm-red, #b91c1c);
+  font-size: 12px;
+}
+
+/* Fiche : champs écoles et logiciels en place. */
+.rich-school {
+  display: grid;
+  gap: 8px;
+}
+.rich-software {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.rich-software legend {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.rich-software__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rich-school-ro {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+.rich-school-ro dd {
+  margin: 0;
+}
