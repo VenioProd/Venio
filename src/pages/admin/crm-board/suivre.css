@@ -732,4 +732,12 @@
   .admin-shell .pipeline-page.crm-table-page {
     flex: 1 0 auto;
   }
+  /* Filet indépendant de la chaîne flexible : la liste fait au moins la hauteur de l'écran moins l'en-tête du CRM
+     (onglets, titre, chiffres, barre d'outils ≈ 420 px). */
+  .pipeline-page.crm-table-page .crm-board-content {
+    max-height: none;
+  }
+  .pipeline-page.crm-table-page .rich-table-wrap {
+    min-height: max(480px, calc(100dvh - 420px));
+  }
 }
