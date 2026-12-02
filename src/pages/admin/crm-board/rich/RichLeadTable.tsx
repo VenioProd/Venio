@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { Columns3, Download, Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import { apiFetch } from '../../../../lib/api'
+import { logInteraction } from '../../../../services/interactions'
 import Dialog from '../automations/Dialog'
 import ConfirmModal from '../../../../components/ConfirmModal'
 import { exportToCsv } from '../../../../lib/exportCsv'
@@ -181,9 +182,20 @@ export default function RichLeadTable({
   const builtinViews = useMemo(() => builtinViewsFor(currentUserId), [currentUserId])
   const [signals, setSignals] = useState<LeadSignals | undefined>()
   const outcomes = useCallOutcomes(canManageCrm)
+  // Commentaire en ligne : un échange NOTE du lead, comme depuis la fiche (même route, mêmes droits).
+  const onAddComment = useCallback(async (lead: Lead, body: string) => {
+    await logInteraction('LEAD', lead._id, { kind: 'NOTE', body })
+  }, [])
   const ctx: ColumnContext = useMemo(
-    () => ({ t: t as ColumnContext['t'], adminsById, now, signals, outcomes }),
-    [t, adminsById, now, signals, outcomes],
+    () => ({
+      t: t as ColumnContext['t'],
+      adminsById,
+      now,
+      signals,
+      outcomes,
+      onAddComment: canManageCrm ? onAddComment : undefined,
+    }),
+    [t, adminsById, now, signals, outcomes, canManageCrm, onAddComment],
   )
 
   const [searchParams, setSearchParams] = useSearchParams()

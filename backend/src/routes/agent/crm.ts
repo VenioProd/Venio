@@ -10,6 +10,7 @@ import LeadActivity from '../../models/LeadActivity.js'
 import ClientContact from '../../models/ClientContact.js'
 import { findClientNote, listClientNotes, logInteraction, toClientNoteShape } from '../../lib/interactions.js'
 import ClientActivity from '../../models/ClientActivity.js'
+import Interaction, { INTERACTION_BODY_MAX_LENGTH } from '../../models/Interaction.js'
 import { requireScope } from './_middleware/auth.js'
 import { parsePagination, paginatedResponse } from './_middleware/pagination.js'
 import { respondError } from './_middleware/errors.js'
@@ -28,6 +29,7 @@ import { checkDuplicateLead } from '../../lib/crmAutomations.js'
 import { agentCrmEntities, agentLeadScope, loadAgentCrmScope } from './crmExtras.js'
 import { entityCondition, entityFromProject, GROUP_ENTITIES, isGroupEntity } from '../../lib/groupEntities.js'
 import { contactsValidators } from '../../lib/leadContacts.js'
+import { applySchoolFilters } from '../../lib/crmLeadFields.js'
 
 /**
  * Routes agent pour le CRM : clients, leads, contacts, notes, activities.
@@ -110,6 +112,28 @@ function sanitizeClientForAgent(client: unknown): Record<string, unknown> {
     if (source[key] !== undefined) safe[key] = source[key]
   }
   return safe
+}
+
+/** Forme publique d'un commentaire de lead (échange NOTE). */
+function toLeadComment(note: {
+  _id: unknown
+  subjectId: unknown
+  body?: string
+  pinned?: boolean
+  occurredAt?: Date
+  createdAt?: Date
+  author?: unknown
+}) {
+  const author = note.author && typeof note.author === 'object' && 'name' in note.author ? note.author : null
+  return {
+    _id: String(note._id),
+    leadId: String(note.subjectId),
+    content: note.body ?? '',
+    pinned: Boolean(note.pinned),
+    occurredAt: note.occurredAt,
+    createdAt: note.createdAt,
+    author,
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -303,9 +327,16 @@ router.get('/leads', requireScope('read:crm'), async (req: Request, res: Respons
     const pag = parsePagination(req)
     const filter: Record<string, unknown> = { archivedAt: req.query.archived === 'true' ? { $ne: null } : null }
     if (typeof req.query.tag === 'string' && req.query.tag) filter.tags = req.query.tag
+    applySchoolFilters(filter, req.query)
     if (typeof req.query.q === 'string' && req.query.q.trim()) {
       const regex = new RegExp(req.query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-      filter.$or = [{ company: regex }, { contactName: regex }, { contactEmail: regex }]
+      filter.$or = [
+        { company: regex },
+        { contactName: regex },
+        { contactEmail: regex },
+        { city: regex },
+        { schoolGroup: regex },
+      ]
     }
     if (typeof req.query.status === 'string' && (CRM_STATUSES as readonly string[]).includes(req.query.status)) {
       filter.status = req.query.status
@@ -337,6 +368,10 @@ router.get('/leads', requireScope('read:crm'), async (req: Request, res: Respons
       'budget',
       'expectedCloseAt',
       'lastInteractionAt',
+      'city',
+      'schoolGroup',
+      'studentCount',
+      'trialEndsAt',
     ])
 
     const [items, total] = await Promise.all([
@@ -408,7 +443,7 @@ router.post(
       if (!fallbackAdmin) {
         return respondError(res, 500, 'NO_ADMIN', 'Aucun SUPER_ADMIN trouvé pour assigner le lead')
       }
-      const payload = normalizeLeadPatch(req.body || {}, { lenientAssignee: true })
+      const payload = normalizeLeadPatch(req.body || {}, { lenientAssignee: true, callOutcome: true })
       const entities = agentCrmEntities(req)
       if (entities) {
         if (payload.entity === undefined) {
@@ -473,7 +508,7 @@ router.patch(
       const lead = await Lead.findOne({ _id: req.params.id, ...agentLeadScope(req) })
       if (!lead) return respondError(res, 404, 'NOT_FOUND', 'Lead introuvable')
       const before = lead.toObject()
-      const payload = normalizeLeadPatch(req.body || {}, { lenientAssignee: true })
+      const payload = normalizeLeadPatch(req.body || {}, { lenientAssignee: true, callOutcome: true })
       const entities = agentCrmEntities(req)
       if (entities && payload.entity !== undefined && !entities.includes(payload.entity)) {
         return respondError(res, 403, 'FORBIDDEN', 'Entité hors périmètre')
@@ -490,6 +525,72 @@ router.patch(
       res.json(lead.toObject())
     } catch (err) {
       if (respondLeadChangeError(res, err)) return
+      next(err)
+    }
+  },
+)
+
+/**
+ * Commentaires d'un lead : échanges NOTE de son historique, les mêmes que ceux saisis dans la fiche ou
+ * depuis la ligne du tableau. Un ajout ne modifie jamais le champ `notes` du lead.
+ */
+router.get(
+  '/leads/:id/comments',
+  requireScope('read:crm'),
+  param('id').isMongoId(),
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (emitValidationError(req, res)) return
+    try {
+      const lead = await Lead.exists({ _id: req.params.id, ...agentLeadScope(req) })
+      if (!lead) return respondError(res, 404, 'NOT_FOUND', 'Lead introuvable')
+      const items = await Interaction.find({ subjectType: 'LEAD', subjectId: req.params.id, kind: 'NOTE' })
+        .sort({ occurredAt: -1 })
+        .limit(200)
+        .populate('author', 'name email')
+        .lean()
+      res.json({ items: items.map(toLeadComment) })
+    } catch (err) {
+      next(err)
+    }
+  },
+)
+
+router.post(
+  '/leads/:id/comments',
+  requireScope('write:crm'),
+  param('id').isMongoId(),
+  body('content')
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: INTERACTION_BODY_MAX_LENGTH })
+    .withMessage(`Contenu requis (${INTERACTION_BODY_MAX_LENGTH} caractères au maximum)`),
+  body('occurredAt').optional({ values: 'null' }).isISO8601().withMessage('Date invalide'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (emitValidationError(req, res)) return
+    try {
+      const lead = await Lead.findOne({ _id: req.params.id, ...agentLeadScope(req) }).select('company anonymizedAt')
+      if (!lead) return respondError(res, 404, 'NOT_FOUND', 'Lead introuvable')
+      if (lead.anonymizedAt) return respondError(res, 409, 'LEAD_ANONYMIZED', 'Lead anonymisé : commentaire refusé')
+      // L'API agent ne porte pas d'identité : le commentaire n'a pas d'auteur (comme les échanges automatiques).
+      const note = await logInteraction({
+        subjectType: 'LEAD',
+        subjectId: lead._id as mongoose.Types.ObjectId,
+        kind: 'NOTE',
+        body: String(req.body.content).trim(),
+        pinned: Boolean(req.body.pinned),
+        occurredAt: req.body.occurredAt ? new Date(req.body.occurredAt) : undefined,
+        author: null,
+      })
+      const comment = toLeadComment(note.toObject())
+      res.locals.audit = {
+        entityType: 'Lead',
+        entityId: String(lead._id),
+        entityRef: lead.company,
+        summary: `Commentaire ajouté au lead "${lead.company}"`,
+        after: comment,
+      }
+      res.status(201).json(comment)
+    } catch (err) {
       next(err)
     }
   },

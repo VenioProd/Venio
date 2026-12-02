@@ -5,6 +5,47 @@ import LeadActivity from '../models/LeadActivity.js'
 import ClientActivity from '../models/ClientActivity.js'
 import type { InteractionSubjectType, InteractionKind, InteractionDirection } from '../types/models/index.js'
 
+/** Longueur du dernier commentaire renvoyé avec les listes de leads (l'intégralité reste dans la timeline). */
+export const LAST_COMMENT_PREVIEW_LENGTH = 280
+
+export interface LeadLastComment {
+  _id: string
+  body: string
+  at: Date
+}
+
+/**
+ * Ajoute à chaque lead son dernier commentaire (échange NOTE le plus récent), lu en une requête.
+ * Calculé à la lecture plutôt que dénormalisé : correction, suppression, fusion et anonymisation
+ * des échanges se reflètent sans rien synchroniser.
+ */
+export async function attachLastComments<T extends { _id: unknown }>(
+  leads: T[],
+): Promise<Array<T & { lastComment: LeadLastComment | null }>> {
+  const out = leads as Array<T & { lastComment: LeadLastComment | null }>
+  if (leads.length === 0) return out
+  const latest = await Interaction.aggregate<{ _id: Types.ObjectId; noteId: Types.ObjectId; body: string; at: Date }>([
+    { $match: { subjectType: 'LEAD', kind: 'NOTE', subjectId: { $in: leads.map((lead) => lead._id) } } },
+    { $sort: { subjectId: 1, occurredAt: -1, _id: -1 } },
+    {
+      $group: {
+        _id: '$subjectId',
+        noteId: { $first: '$_id' },
+        body: { $first: '$body' },
+        at: { $first: '$occurredAt' },
+      },
+    },
+  ])
+  const byLead = new Map(latest.map((item) => [String(item._id), item]))
+  for (const lead of out) {
+    const item = byLead.get(String(lead._id))
+    lead.lastComment = item
+      ? { _id: String(item.noteId), body: String(item.body ?? '').slice(0, LAST_COMMENT_PREVIEW_LENGTH), at: item.at }
+      : null
+  }
+  return out
+}
+
 /** Plafond de lecture de la timeline. Au-delà, `hasMore` le signale au client. */
 export const TIMELINE_MAX_ENTRIES = 200
 

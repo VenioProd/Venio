@@ -194,6 +194,9 @@ const en: Record<keyof typeof fr, string> = {
   'crm.settings.cat.qualification': 'Qualification',
   'crm.settings.qualification.auto': 'Auto-qualification',
   'crm.settings.qualification.autoDesc': 'Automatically qualify leads that have a budget and source filled in',
+  'crm.settings.qualification.software': 'Software options',
+  'crm.settings.qualification.softwareDesc':
+    'Closed list of software that can be ticked on a lead (one per line). A removed entry stays on the leads that carry it.',
   'crm.settings.cat.status': 'Status changes',
   'crm.settings.status.lastContact': 'Update contact date',
   'crm.settings.status.lastContactDesc': 'Update "Last contact" when moving to CONTACTED',

@@ -111,6 +111,12 @@ const leadSchema = new mongoose.Schema<ILead>(
     sector: { type: String, default: '', maxlength: 80 },
     companySize: { type: String, default: '', maxlength: 40 },
     website: { type: String, default: '', maxlength: 300 },
+    // Prospection des écoles : ville, groupe scolaire, effectif, logiciels en place (liste fermée des réglages) et fin d'essai.
+    city: { type: String, default: '', trim: true, maxlength: 120 },
+    schoolGroup: { type: String, default: '', trim: true, maxlength: 120 },
+    studentCount: { type: Number, min: 0, default: null },
+    currentSoftware: { type: [{ type: String, trim: true, maxlength: 60 }], default: [] },
+    trialEndsAt: { type: Date, default: null },
     nextActionLabel: { type: String, default: '', maxlength: 200 },
     nextActionType: { type: String, enum: ['', 'CALL', 'EMAIL', 'MEETING', 'TASK', 'OTHER'], default: '' },
     // Dénormalisés depuis Interaction (lastContactAt reste la date saisie à la main).
@@ -277,6 +283,8 @@ leadSchema.index({ clientAccountId: 1 })
 leadSchema.index({ externalRep: 1, updatedAt: -1 })
 leadSchema.index({ archivedAt: 1, status: 1 })
 leadSchema.index({ tags: 1 })
+leadSchema.index({ city: 1 })
+leadSchema.index({ schoolGroup: 1 })
 leadSchema.index({ externalRep: 1, callList: 1, nextActionAt: 1, _id: 1 })
 leadSchema.index({ externalRep: 1, contactPhone: 1 })
 leadSchema.index({ score: -1 }) // Index for sorting by score

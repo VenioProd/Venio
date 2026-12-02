@@ -26,3 +26,21 @@ it.each([
 ] as [Partial<Lead>, string | null][])('%o → %s', (extra, color) => {
   expect(callColorOf(lead(extra), outcomes)).toBe(color)
 })
+
+// Valeurs écrites par l'API agent (liste par défaut des réglages) : même code couleur que le poste d'appel.
+const defaults = [
+  outcome('VOICEMAIL', 'VOICEMAIL', false),
+  outcome('MEETING_BOOKED', 'MEETING', true),
+  outcome('GATEKEEPER', 'NONE', true),
+  outcome('WRONG_NUMBER', 'WRONG_NUMBER', false),
+]
+it.each([
+  ['VOICEMAIL', 'yellow'],
+  ['MEETING_BOOKED', 'orange'],
+  ['GATEKEEPER', 'orange'],
+  ['WRONG_NUMBER', 'yellow'],
+  // Valeur retirée des réglages depuis l'écriture : un appel a eu lieu.
+  ['ANCIENNE_VALEUR', 'orange'],
+])('agent %s → %s', (value, color) => {
+  expect(callColorOf(lead({ lastCallOutcome: value }), defaults)).toBe(color)
+})

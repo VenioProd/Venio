@@ -34,6 +34,14 @@ export interface Lead {
   /** Dernier résultat d'appel consigné (valeur des résultats configurés) et son heure. */
   lastCallOutcome?: string | null
   lastCallAt?: string | null
+  /** Prospection écoles : ville, groupe, effectif étudiants, logiciels en place (liste des réglages), fin d'essai. */
+  city?: string
+  schoolGroup?: string
+  studentCount?: number | null
+  currentSoftware?: string[]
+  trialEndsAt?: string | null
+  /** Dernier commentaire (échange NOTE), tronqué, joint par la liste. */
+  lastComment?: { _id: string; body: string; at: string } | null
   /** Entité du groupe : VENIO, CREATIO, DECISIO, FORMATIO, ARROW (absente = VENIO). */
   entity?: string
   budget?: number | null
@@ -154,6 +162,8 @@ export interface WorklistResponse {
   thresholds: WorklistThresholds
   /** Motifs de perte configurés, proposés par le dialogue de clôture. */
   lostReasons: string[]
+  /** Logiciels proposés sur une fiche (réglages CRM). */
+  softwareOptions?: string[]
   followUp: WorklistFollowUp
   counts: Record<WorklistGroupKey, number>
 }
