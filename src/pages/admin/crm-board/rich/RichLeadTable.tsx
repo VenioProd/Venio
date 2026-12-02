@@ -397,7 +397,10 @@ export default function RichLeadTable({
   )
   const rows = useMemo(() => {
     const col = COLUMN_MAP[sort.key] ?? COLUMN_MAP.lastInteractionAt
+    // Fiches à ne pas contacter toujours en bas, quel que soit le tri.
+    const muted = (l: Lead) => (l.doNotContact || l.doNotCall ? 1 : 0)
     return [...visible].sort((a, b) => {
+      if (muted(a) !== muted(b)) return muted(a) - muted(b)
       if (sort.key === 'lastInteractionAt') {
         if (!a.lastInteractionAt) return b.lastInteractionAt ? 1 : 0
         if (!b.lastInteractionAt) return -1
@@ -670,36 +673,52 @@ export default function RichLeadTable({
 
   const tags = useMemo(() => [...new Set(leads.flatMap((l) => l.tags ?? []))].sort(), [leads])
 
-  return (
-    <div className="rich-wrap" ref={wrapRef}>
-      {headActions !== undefined && (
-        <PipelineHead
-          title={headTitle}
-          totals={{ count: open.length, open: totals.open, weighted: totals.weighted }}
-          actions={headActions}
-        />
-      )}
-      <section className="crm-suivre-stats" aria-label={t('crmRich.kpi.aria')}>
-        {[
-          [String(open.length), t('crmSuivre.stat.count')],
+  // Chiffres de l'écran ; les montants ne s'affichent que s'il y en a (un projet sans budget n'a que des 0 €).
+  const stats: Array<[string, string]> = [
+    [String(open.length), t('crmSuivre.stat.count')],
+    ...(totals.open || totals.weighted
+      ? ([
           [formatEuro(totals.open), t('crmSuivre.stat.open')],
           [formatEuro(totals.weighted), t('crmSuivre.stat.weighted')],
-          [
-            t('crmSuivre.stat.wonMonth', { count: wonThisMonth.length }),
-            t('crmSuivre.stat.wonMonthHint', {
-              amount: formatEuro(wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0)),
-              lost: lostThisMonth,
-            }),
-          ],
-          [String(totals.idle), t('crmSuivre.stat.idle')],
-          [String(totals.late), totals.late ? t('crmSuivre.stat.late') : t('crmSuivre.stat.lateNone')],
-        ].map(([value, label]) => (
-          <div key={label}>
-            <b>{value}</b>
-            <span>{label}</span>
-          </div>
-        ))}
-      </section>
+        ] as Array<[string, string]>)
+      : []),
+    [
+      t('crmSuivre.stat.wonMonth', { count: wonThisMonth.length }),
+      t('crmSuivre.stat.wonMonthHint', {
+        amount: formatEuro(wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0)),
+        lost: lostThisMonth,
+      }),
+    ],
+    [String(totals.idle), t('crmSuivre.stat.idle')],
+    [String(totals.late), totals.late ? t('crmSuivre.stat.late') : t('crmSuivre.stat.lateNone')],
+  ]
+
+  return (
+    <div className="rich-wrap" ref={wrapRef}>
+      {headActions !== undefined ? (
+        <PipelineHead
+          title={headTitle}
+          summary={
+            <span className="crm-suivre-summary" aria-label={t('crmRich.kpi.aria')}>
+              {stats.map(([value, label]) => (
+                <span key={label}>
+                  <b>{value}</b> {label}
+                </span>
+              ))}
+            </span>
+          }
+          actions={headActions}
+        />
+      ) : (
+        <section className="crm-suivre-stats" aria-label={t('crmRich.kpi.aria')}>
+          {stats.map(([value, label]) => (
+            <div key={label}>
+              <b>{value}</b>
+              <span>{label}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="rich-controls">
         <div className="crm-suivre-toolbar" role="search">
@@ -729,18 +748,21 @@ export default function RichLeadTable({
                 count: countOf(view.filters),
                 apply: () => applySaved(view),
               })),
-            ].map((view) => (
-              <button
-                key={view.id}
-                type="button"
-                className="crm-suivre-pill"
-                aria-pressed={currentView === view.id}
-                onClick={view.apply}
-              >
-                {view.label}
-                {view.count !== null && <span className="crm-suivre-pill__n">{view.count}</span>}
-              </button>
-            ))}
+            ]
+              // Une vue vide n'encombre pas la barre, sauf si c'est celle qu'on regarde.
+              .filter((view) => view.count !== 0 || currentView === view.id)
+              .map((view) => (
+                <button
+                  key={view.id}
+                  type="button"
+                  className="crm-suivre-pill"
+                  aria-pressed={currentView === view.id}
+                  onClick={view.apply}
+                >
+                  {view.label}
+                  {view.count !== null && <span className="crm-suivre-pill__n">{view.count}</span>}
+                </button>
+              ))}
             <button
               type="button"
               className="crm-suivre-pill crm-suivre-pill--dashed"

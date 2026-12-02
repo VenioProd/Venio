@@ -138,6 +138,8 @@ const en: Record<keyof typeof fr, string> = {
   'orgs.subsidiary.dossier.enum.CRITICAL': 'Critical',
   'orgs.subsidiary.dossier.enum.ARTOSERA': 'Artosera',
   'orgs.subsidiary.dossier.enum.ARROW': 'Arrow',
+  'orgs.subsidiary.dossier.enum.VIRENDYS': 'Virendys',
+  'orgs.subsidiary.dossier.enum.JIRAYA': 'Jiraya',
   'orgs.subsidiary.dossier.enum.VENIO': 'Venio',
   'orgs.subsidiary.dossier.enum.repo': 'Repo',
   'orgs.subsidiary.dossier.enum.production': 'Production',

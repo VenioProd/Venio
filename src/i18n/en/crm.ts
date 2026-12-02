@@ -165,6 +165,8 @@ const en: Record<keyof typeof fr, string> = {
   'crm.project.artosera': 'Artosera',
   'crm.project.arrow': 'Arrow',
   'crm.project.venio': 'Venio',
+  'crm.project.virendys': 'Virendys',
+  'crm.project.jiraya': 'Jiraya',
   'crm.project.other': 'Other',
   'crm.entity.venio': 'Venio',
   'crm.entity.creatio': 'Creatio',

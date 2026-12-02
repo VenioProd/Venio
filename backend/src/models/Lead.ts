@@ -8,7 +8,7 @@ import { normalizeCompanyName, normalizeEmail, normalizePhone } from '../lib/crm
 import { phoneTarget } from '../lib/telephony/countries.js'
 
 // Projet / produit concerné par le lead. Vide pour les leads historiques.
-export const LEAD_PROJECTS = ['ARTOSERA', 'ARROW', 'VENIO', 'AUTRE'] as const
+export const LEAD_PROJECTS = ['ARTOSERA', 'ARROW', 'VENIO', 'VIRENDYS', 'JIRAYA', 'AUTRE'] as const
 
 // ── RGPD (chantier 3D) ──
 export const CONSENT_STATUSES = ['UNKNOWN', 'GRANTED', 'WITHDRAWN'] as const

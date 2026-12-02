@@ -10,10 +10,13 @@ import { formatEuro } from './rich/columns'
 export default function PipelineHead({
   title,
   totals,
+  summary,
   actions,
 }: {
   title?: string
   totals?: { count: number; open: number; weighted: number }
+  /** Chiffres de l'écran déjà mis en forme : remplacent le chapô calculé depuis `totals`. */
+  summary?: ReactNode
   actions?: ReactNode
 }) {
   const { t } = useI18n()
@@ -21,13 +24,14 @@ export default function PipelineHead({
     <CrmPageHead
       title={title ?? t('shell.crm.tab.pipeline')}
       lede={
-        totals
+        summary ??
+        (totals
           ? t('crmSuivre.pipeline.lede', {
               count: totals.count,
               open: formatEuro(totals.open),
               weighted: formatEuro(totals.weighted),
             })
-          : undefined
+          : undefined)
       }
       actions={actions}
     />

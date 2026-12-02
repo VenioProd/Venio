@@ -163,6 +163,8 @@ const fr = {
   'crm.project.artosera': 'Artosera',
   'crm.project.arrow': 'Arrow',
   'crm.project.venio': 'Venio',
+  'crm.project.virendys': 'Virendys',
+  'crm.project.jiraya': 'Jiraya',
   'crm.project.other': 'Autre',
   'crm.entity.venio': 'Venio',
   'crm.entity.creatio': 'Creatio',

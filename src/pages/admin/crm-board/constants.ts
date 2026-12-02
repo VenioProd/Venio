@@ -76,6 +76,8 @@ export const CRM_PROJECTS: CrmOption[] = [
   { key: 'ARTOSERA', labelKey: 'crm.project.artosera', color: 'var(--critical)' },
   { key: 'ARROW', labelKey: 'crm.project.arrow', color: 'var(--primary)' },
   { key: 'VENIO', labelKey: 'crm.project.venio', color: 'var(--cat-2)' },
+  { key: 'VIRENDYS', labelKey: 'crm.project.virendys', color: 'var(--cat-3)' },
+  { key: 'JIRAYA', labelKey: 'crm.project.jiraya', color: 'var(--cat-4)' },
   { key: 'AUTRE', labelKey: 'crm.project.other', color: 'var(--text-muted)' },
 ]
 

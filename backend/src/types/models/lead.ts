@@ -48,8 +48,8 @@ export interface ILead extends Document {
   extraInfo: Record<string, string>
   doNotCall: boolean
   source: string
-  /** Projet concerné : ARTOSERA, ARROW, VENIO, AUTRE ou '' (non renseigné). */
-  project: '' | 'ARTOSERA' | 'ARROW' | 'VENIO' | 'AUTRE'
+  /** Projet concerné : ARTOSERA, ARROW, VENIO, VIRENDYS, JIRAYA, AUTRE ou '' (non renseigné). */
+  project: '' | 'ARTOSERA' | 'ARROW' | 'VENIO' | 'VIRENDYS' | 'JIRAYA' | 'AUTRE'
   legacyArrowSchoolId?: Types.ObjectId
   /** Entité du groupe qui porte l'affaire (VENIO par défaut). */
   entity: 'VENIO' | 'CREATIO' | 'DECISIO' | 'FORMATIO' | 'ARROW'

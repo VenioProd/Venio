@@ -97,7 +97,7 @@ export interface LinkedProject {
 export interface SubsidiaryDossier {
   nextcloud?: { path: string; url: string }
   devProject?: string | null
-  leadProject?: '' | 'ARTOSERA' | 'ARROW' | 'VENIO' | 'AUTRE'
+  leadProject?: '' | 'ARTOSERA' | 'ARROW' | 'VENIO' | 'VIRENDYS' | 'JIRAYA' | 'AUTRE'
   target?: string
   valueProposition?: string
   salesPitch?: string

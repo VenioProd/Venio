@@ -666,9 +666,22 @@
   .pipeline-page.crm-table-page .crm-ui-page-head h1 {
     font-size: 20px;
   }
-  /* Les totaux du sous-titre sont déjà dans la bande de chiffres. */
+  /* L'onglet nomme déjà la page : le titre reste pour les lecteurs d'écran, la ligne porte les chiffres. */
+  .pipeline-page.crm-table-page .crm-ui-page-head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .pipeline-page.crm-table-page .crm-ui-page-head__lede {
-    display: none;
+    max-width: none;
+    margin: 0;
+  }
+  .pipeline-page.crm-table-page .crm-ui-page-head > div:first-child {
+    flex: 1;
+    min-width: 0;
   }
   .pipeline-page.crm-table-page .crm-suivre-stats > div {
     display: flex;
@@ -740,4 +753,18 @@
   .pipeline-page.crm-table-page .rich-table-wrap {
     min-height: max(480px, calc(100dvh - 420px));
   }
+}
+
+/* Chiffres du pipeline sur une ligne, à côté des actions. */
+.crm-suivre-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.crm-suivre-summary b {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
