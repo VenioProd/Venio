@@ -278,6 +278,17 @@ const en: Record<keyof typeof fr, string> = {
   'pubForms.builder.removeQuestion': 'Remove question {n}',
   'pubForms.builder.optionLabel': 'Option {n} of question {q}',
   'pubForms.builder.removeOption': 'Remove option {n} of question {q}',
+  'pubForms.emailChange.pageTitle': 'Confirm your new email address · Venio',
+  'pubForms.emailChange.title': 'Confirm your new email address',
+  'pubForms.emailChange.intro':
+    'This link completes the change of your account address. Until you confirm, your previous address stays in use.',
+  'pubForms.emailChange.confirm': 'Confirm the new address',
+  'pubForms.emailChange.confirming': 'Confirming…',
+  'pubForms.emailChange.doneTitle': 'Email address changed',
+  'pubForms.emailChange.doneText': 'Your account now uses {email}. Your previous address has been notified.',
+  'pubForms.emailChange.login': 'Sign in',
+  'pubForms.emailChange.missing': 'This link is incomplete. Open the link from the email as it is.',
+  'pubForms.emailChange.failed': 'The confirmation failed.',
 }
 
 export default en

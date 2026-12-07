@@ -67,6 +67,8 @@ describe('classement des e-mails', () => {
         'sendClientActivationEmail',
         'sendContactReceiptEmail',
         'sendEmailChangedNotice',
+        'sendEmailChangeConfirmation',
+        'sendEmailChangeRequestedNotice',
         'sendInvoiceEmail',
         'sendInvoiceReminderEmail',
         'sendPasswordResetEmail',

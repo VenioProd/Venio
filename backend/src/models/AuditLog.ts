@@ -15,6 +15,7 @@ const auditLogSchema = new mongoose.Schema<IAuditLog>(
         'IMPERSONATION_STARTED',
         'PASSWORD_CHANGED',
         'EMAIL_CHANGED',
+        'EMAIL_CHANGE_REQUESTED',
         'PASSWORD_RESET',
         'PROFILE_UPDATED',
         'TOOL_ACCESS_VIEWED',

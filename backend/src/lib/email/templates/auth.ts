@@ -243,6 +243,140 @@ export async function sendEmailChangedNotice({
 }
 
 /**
+ * Lien de confirmation envoyé à la NOUVELLE adresse : l'adresse du compte ne
+ * change qu'au clic (audit options-réglages C-09). Langue : celle du compte,
+ * transmise par l'appelant (la nouvelle adresse n'a pas encore de compte).
+ */
+export async function sendEmailChangeConfirmation({
+  to,
+  name,
+  confirmUrl,
+  expiresAt,
+}: {
+  to: string
+  name: string
+  confirmUrl: string
+  expiresAt: Date
+  language?: 'fr' | 'en'
+}): Promise<EmailResult> {
+  const transporter = getTransporter()
+  if (!transporter) {
+    return { sent: false, error: 'SMTP non configuré (SMTP_USER / SMTP_PASS)' }
+  }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
+  const appName = process.env.APP_NAME || 'Venio'
+  const until = formatEmailDate(expiresAt, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const intro = t(
+    `Vous avez demandé à utiliser cette adresse pour votre compte ${appName}.`,
+    `You asked to use this address for your ${appName} account.`,
+  )
+  const action = t(
+    "Confirmez-la pour terminer le changement ; d'ici là, votre ancienne adresse reste en service.",
+    'Confirm it to complete the change; until then, your previous address stays in use.',
+  )
+  const validity = t(
+    `Ce lien ne sert qu'une fois et expire le ${until}.`,
+    `This link works once and expires on ${until}.`,
+  )
+  const ignore = t(
+    "Si vous n'avez pas fait cette demande, ignorez cet e-mail : rien ne changera.",
+    "If you didn't make this request, ignore this email: nothing will change.",
+  )
+  const button = t('Confirmer ma nouvelle adresse', 'Confirm my new address')
+
+  try {
+    await transporter.sendMail({
+      from: `"${appName}" <${from}>`,
+      to,
+      subject: t(`[${appName}] Confirmez votre nouvelle adresse e-mail`, `[${appName}] Confirm your new email address`),
+      text: [greeting(name), '', intro, action, '', confirmUrl, '', validity, '', ignore, '', signature(appName)].join(
+        '\n',
+      ),
+      html: [
+        `<p>${greetingHtml(name)}</p>`,
+        `<p>${escapeHtml(intro)}</p>`,
+        `<p>${escapeHtml(action)}</p>`,
+        `<p><a href="${escapeHtml(confirmUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">${button}</a></p>`,
+        `<p style="color: #666; font-size: 13px;">${escapeHtml(validity)}</p>`,
+        `<p style="color: #666; font-size: 13px;">${escapeHtml(ignore)}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
+      ].join(''),
+    })
+    return { sent: true }
+  } catch (err) {
+    return { sent: false, error: (err as Error).message || String(err) }
+  }
+}
+
+/**
+ * Prévient l'adresse ACTUELLE qu'un changement vers une autre adresse vient
+ * d'être demandé : si ce n'est pas la personne, elle peut réagir avant la
+ * confirmation (changer son mot de passe annule la demande).
+ */
+export async function sendEmailChangeRequestedNotice({
+  to,
+  name,
+  newEmail,
+}: {
+  to: string
+  name: string
+  newEmail: string
+}): Promise<EmailResult> {
+  const transporter = getTransporter()
+  if (!transporter) {
+    return { sent: false, error: 'SMTP non configuré (SMTP_USER / SMTP_PASS)' }
+  }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
+  const appName = process.env.APP_NAME || 'Venio'
+  const pending = t(
+    "Rien ne change tant que le lien envoyé à cette nouvelle adresse n'a pas été ouvert.",
+    'Nothing changes until the link sent to that new address has been opened.',
+  )
+  const warning = t(
+    "Si vous n'êtes pas à l'origine de cette demande, changez votre mot de passe sans attendre : la demande sera annulée.",
+    "If you didn't make this request, change your password right away: the request will be cancelled.",
+  )
+
+  try {
+    await transporter.sendMail({
+      from: `"${appName}" <${from}>`,
+      to,
+      subject: t(
+        `[${appName}] Demande de changement de votre adresse e-mail`,
+        `[${appName}] Request to change your email address`,
+      ),
+      text: [
+        greeting(name),
+        '',
+        t(
+          `Un changement d'adresse e-mail vers ${newEmail} vient d'être demandé sur votre compte ${appName}.`,
+          `A change of email address to ${newEmail} has just been requested on your ${appName} account.`,
+        ),
+        '',
+        pending,
+        '',
+        warning,
+        '',
+        signature(appName),
+      ].join('\n'),
+      html: [
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Un changement d'adresse e-mail vers <strong>${escapeHtml(newEmail)}</strong> vient d'être demandé sur votre compte <strong>${escapeHtml(appName)}</strong>.</p>`,
+          `<p>A change of email address to <strong>${escapeHtml(newEmail)}</strong> has just been requested on your <strong>${escapeHtml(appName)}</strong> account.</p>`,
+        ),
+        `<p>${escapeHtml(pending)}</p>`,
+        `<p style="color: #b91c1c; font-weight: 600;">${escapeHtml(warning)}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
+      ].join(''),
+    })
+    return { sent: true }
+  } catch (err) {
+    return { sent: false, error: (err as Error).message || String(err) }
+  }
+}
+
+/**
  * Envoie un email de bienvenue au nouveau client.
  */
 export async function sendWelcomeEmail({

@@ -95,7 +95,15 @@ const fr = {
   'adminAccess.profile.fullName': 'Nom complet',
   'adminAccess.profile.email': 'Email',
   'adminAccess.profile.emailPasswordLabel': "Mot de passe actuel (pour changer d'email)",
-  'adminAccess.profile.emailPasswordHint': "Un avis sera envoyé à l'ancienne adresse.",
+  'adminAccess.profile.emailPasswordHint':
+    "Un lien de confirmation sera envoyé à la nouvelle adresse ; elle ne remplacera l'actuelle qu'après clic. Un avis part aussi vers l'adresse actuelle.",
+  'adminAccess.profile.emailChangeSent':
+    'Lien de confirmation envoyé à {email}. Votre adresse changera quand vous l’aurez ouvert (valable 24 heures).',
+  'adminAccess.profile.emailChangeNotSent':
+    'La demande est enregistrée mais l’e-mail de confirmation n’a pas pu partir vers {email}. Réessayez plus tard.',
+  'adminAccess.profile.emailChangePending': 'Changement en attente vers {email}, à confirmer depuis le lien reçu.',
+  'adminAccess.profile.emailChangeCancel': 'Annuler la demande',
+  'adminAccess.profile.emailChangeCancelled': 'Demande de changement d’adresse annulée.',
   'adminAccess.profile.phone': 'Telephone',
   'adminAccess.profile.website': 'Site web',
   'adminAccess.profile.saving': 'Enregistrement...',

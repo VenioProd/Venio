@@ -97,7 +97,15 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.profile.fullName': 'Full name',
   'adminAccess.profile.email': 'Email',
   'adminAccess.profile.emailPasswordLabel': 'Current password (to change your email)',
-  'adminAccess.profile.emailPasswordHint': 'A notice will be sent to your previous address.',
+  'adminAccess.profile.emailPasswordHint':
+    'A confirmation link will be sent to the new address; it replaces the current one only once clicked. A notice also goes to your current address.',
+  'adminAccess.profile.emailChangeSent':
+    'Confirmation link sent to {email}. Your address will change once you open it (valid for 24 hours).',
+  'adminAccess.profile.emailChangeNotSent':
+    'The request is saved but the confirmation email could not be sent to {email}. Please try again later.',
+  'adminAccess.profile.emailChangePending': 'Change to {email} pending, to be confirmed from the link received.',
+  'adminAccess.profile.emailChangeCancel': 'Cancel the request',
+  'adminAccess.profile.emailChangeCancelled': 'Email change request cancelled.',
   'adminAccess.profile.phone': 'Phone',
   'adminAccess.profile.website': 'Website',
   'adminAccess.profile.saving': 'Saving...',

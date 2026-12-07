@@ -20,6 +20,11 @@ import * as artosera from './templates/artosera.js'
 // ── Transactionnels : toujours envoyés ──
 export const sendAdminCredentials = routeEmail('sendAdminCredentials', auth.sendAdminCredentials)
 export const sendEmailChangedNotice = routeEmail('sendEmailChangedNotice', auth.sendEmailChangedNotice)
+export const sendEmailChangeConfirmation = routeEmail('sendEmailChangeConfirmation', auth.sendEmailChangeConfirmation)
+export const sendEmailChangeRequestedNotice = routeEmail(
+  'sendEmailChangeRequestedNotice',
+  auth.sendEmailChangeRequestedNotice,
+)
 export const sendTestEmail = routeEmail('sendTestEmail', auth.sendTestEmail)
 export const sendPasswordResetEmail = routeEmail('sendPasswordResetEmail', auth.sendPasswordResetEmail)
 export const sendWelcomeEmail = routeEmail('sendWelcomeEmail', auth.sendWelcomeEmail)

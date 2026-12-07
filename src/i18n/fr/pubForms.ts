@@ -279,6 +279,17 @@ const fr = {
   'pubForms.builder.removeQuestion': 'Supprimer la question {n}',
   'pubForms.builder.optionLabel': 'Option {n} de la question {q}',
   'pubForms.builder.removeOption': 'Supprimer l’option {n} de la question {q}',
+  'pubForms.emailChange.pageTitle': 'Confirmer votre nouvelle adresse e-mail · Venio',
+  'pubForms.emailChange.title': 'Confirmer votre nouvelle adresse e-mail',
+  'pubForms.emailChange.intro':
+    'Ce lien termine le changement d’adresse de votre compte. Tant que vous ne confirmez pas, l’ancienne adresse reste en service.',
+  'pubForms.emailChange.confirm': 'Confirmer la nouvelle adresse',
+  'pubForms.emailChange.confirming': 'Confirmation…',
+  'pubForms.emailChange.doneTitle': 'Adresse e-mail modifiée',
+  'pubForms.emailChange.doneText': 'Votre compte utilise désormais {email}. Votre ancienne adresse a été prévenue.',
+  'pubForms.emailChange.login': 'Se connecter',
+  'pubForms.emailChange.missing': 'Ce lien est incomplet. Ouvrez le lien reçu par e-mail tel quel.',
+  'pubForms.emailChange.failed': 'La confirmation a échoué.',
 } as const
 
 export default fr

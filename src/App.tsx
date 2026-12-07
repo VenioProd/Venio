@@ -135,6 +135,7 @@ const AccountingBeneficiaryDetail = lazy(() => import('./pages/admin/accounting/
 const AccountingShareTemplates = lazy(() => import('./pages/admin/accounting/projects/ShareTemplatesPage'))
 const StripeEventsPage = lazy(() => import('./pages/admin/accounting/projects/StripeEventsPage'))
 const PaymentPage = lazy(() => import('./pages/PaymentPage'))
+const ConfirmEmailChange = lazy(() => import('./pages/ConfirmEmailChange'))
 const MyAccountingStatement = lazy(() => import('./pages/admin/accounting/projects/MyStatementPage'))
 const AccountingSettings = lazy(() => import('./pages/admin/accounting/Settings'))
 const ChartOfAccounts = lazy(() => import('./pages/admin/accounting/ChartOfAccounts'))
@@ -166,7 +167,10 @@ function AppShell() {
   const isPublicQuestionnaire = location.pathname.startsWith('/questionnaire/')
   // La surface des beta testeurs est une page de travail, pas une page du
   // site : ni en-tête ni pied de page vitrine, comme pour les questionnaires.
-  const isPrivateLinkSpace = location.pathname.startsWith('/beta/') || location.pathname.startsWith('/payer/')
+  const isPrivateLinkSpace =
+    location.pathname.startsWith('/beta/') ||
+    location.pathname.startsWith('/payer/') ||
+    location.pathname === '/confirmer-email'
   const isAdminArea = location.pathname.startsWith('/admin') && location.pathname !== '/admin/login'
   // L'espace testeur est une surface privée derrière un jeton : il relève de la
   // charte Portail au même titre que l'admin et l'espace client.
@@ -296,6 +300,7 @@ function AppShell() {
                     testeur, il n'y a donc ni compte ni session à créer. */}
                     <Route path="/beta/:token" element={<BetaTesterSpace />} />
                     <Route path="/payer/:token" element={<PaymentPage />} />
+                    <Route path="/confirmer-email" element={<ConfirmEmailChange />} />
                     <Route path="/payer/succes" element={<PaymentPage result="success" />} />
                     <Route path="/payer/:token/annulation" element={<PaymentPage result="cancel" />} />
 
