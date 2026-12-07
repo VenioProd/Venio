@@ -115,8 +115,6 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.login.enterCode': 'Enter the code from your authenticator app',
   'adminAccess.login.email': 'Email',
   'adminAccess.login.password': 'Password',
-  'adminAccess.login.hidePassword': 'Hide password',
-  'adminAccess.login.showPassword': 'Show password',
   'adminAccess.login.codePlaceholder': '2FA code (6 digits)',
   'adminAccess.login.signingIn': 'Signing in...',
   'adminAccess.login.verify': 'Verify',

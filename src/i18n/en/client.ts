@@ -235,8 +235,6 @@ const en: Record<keyof typeof fr, string> = {
   'client.login.intro': 'Sign in to access your projects.',
   'client.login.emailPlaceholder': 'Email',
   'client.login.passwordPlaceholder': 'Password',
-  'client.login.hidePassword': 'Hide password',
-  'client.login.showPassword': 'Show password',
   'client.login.signingIn': 'Signing in...',
   'client.login.signIn': 'Sign in',
   'client.login.forgotLink': 'Forgot your password?',

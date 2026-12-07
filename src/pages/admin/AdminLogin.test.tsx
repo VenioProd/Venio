@@ -36,9 +36,9 @@ function MfaProbe() {
 }
 
 function submitPassword() {
-  fireEvent.change(screen.getByPlaceholderText('Email'), { target: { value: 'admin@example.test' } })
-  fireEvent.change(screen.getByPlaceholderText('Mot de passe'), { target: { value: 'Gentiane-Orbite-58' } })
-  fireEvent.submit(screen.getByPlaceholderText('Mot de passe').closest('form')!)
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@example.test' } })
+  fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'Gentiane-Orbite-58' } })
+  fireEvent.submit(screen.getByLabelText('Mot de passe').closest('form')!)
 }
 
 describe('AdminLogin — connexion en deux temps', () => {
@@ -77,7 +77,7 @@ describe('AdminLogin — connexion en deux temps', () => {
     renderLogin()
     submitPassword()
     fireEvent.click(await screen.findByRole('button', { name: 'Retour' }))
-    await waitFor(() => expect(screen.getByPlaceholderText('Mot de passe')).toBeVisible())
+    await waitFor(() => expect(screen.getByLabelText('Mot de passe')).toBeVisible())
   })
 
   // Audit parcours P5 : retour à la page demandée après une session expirée.
@@ -118,4 +118,53 @@ describe('AdminLogin — connexion en deux temps', () => {
       expect(await screen.findByText('Accueil admin')).toBeInTheDocument()
     },
   )
+})
+
+describe('AdminLogin — accessibilité des champs (A11Y-01, 08, 09, 24)', () => {
+  beforeEach(() => {
+    login.mockReset()
+    vi.mocked(useAuth).mockReturnValue({ user: null, login, verifyMfa, logout } as unknown as ReturnType<
+      typeof useAuth
+    >)
+  })
+
+  it('relie les libellés visibles aux champs et renseigne l’autocomplete', () => {
+    renderLogin()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('autocomplete', 'current-password')
+  })
+
+  it('nomme le bouton d’affichage du mot de passe et expose son état', () => {
+    renderLogin()
+    const toggle = screen.getByRole('button', { name: 'Afficher le mot de passe' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('type', 'text')
+  })
+
+  it('annonce l’erreur de connexion et la relie aux champs', async () => {
+    login.mockRejectedValue(new Error('Identifiants invalides'))
+    renderLogin()
+    submitPassword()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Identifiants invalides')
+    const password = screen.getByLabelText('Mot de passe')
+    expect(password).toHaveAttribute('aria-invalid', 'true')
+    expect(password).toHaveAccessibleDescription('Identifiants invalides')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Identifiants invalides')
+  })
+
+  it('étiquette le champ du mot de passe oublié', () => {
+    renderLogin()
+    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublie ?' }))
+    expect(screen.getByLabelText('Votre email')).toHaveAttribute('autocomplete', 'email')
+  })
+
+  it('étiquette le nouveau mot de passe en réinitialisation', () => {
+    renderLogin('/admin/login?reset=tok')
+    expect(screen.getByLabelText('Nouveau mot de passe (12 caractères min.)')).toHaveAttribute(
+      'autocomplete',
+      'new-password',
+    )
+  })
 })

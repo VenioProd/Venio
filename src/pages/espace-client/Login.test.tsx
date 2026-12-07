@@ -86,3 +86,49 @@ describe('ClientLogin — 2FA et mot de passe à renforcer', () => {
     },
   )
 })
+
+describe('ClientLogin — accessibilité des champs (A11Y-01, 08, 09, 24)', () => {
+  beforeEach(() => {
+    login.mockReset()
+    vi.mocked(useAuth).mockReturnValue({ user: null, login, verifyMfa } as unknown as ReturnType<typeof useAuth>)
+  })
+
+  it('relie les libellés visibles aux champs et renseigne l’autocomplete', () => {
+    render(<Harness />)
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('autocomplete', 'current-password')
+  })
+
+  it('nomme le bouton d’affichage du mot de passe et expose son état', () => {
+    render(<Harness />)
+    const toggle = screen.getByRole('button', { name: 'Afficher le mot de passe' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('type', 'text')
+  })
+
+  it('annonce l’erreur de connexion et la relie aux champs', async () => {
+    login.mockRejectedValue(new Error('Identifiants invalides'))
+    render(<Harness />)
+    submit('client@example.test', 'mauvais')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Identifiants invalides')
+    const password = screen.getByLabelText('Mot de passe')
+    expect(password).toHaveAttribute('aria-invalid', 'true')
+    expect(password).toHaveAccessibleDescription('Identifiants invalides')
+  })
+
+  it('étiquette le champ du mot de passe oublié et le nouveau mot de passe', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublie ?' }))
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
+  })
+
+  it('étiquette le nouveau mot de passe en réinitialisation', () => {
+    render(<Harness entry="/espace-client/login?reset=tok" />)
+    expect(screen.getByLabelText('Nouveau mot de passe (12 caractères minimum)')).toHaveAttribute(
+      'autocomplete',
+      'new-password',
+    )
+  })
+})

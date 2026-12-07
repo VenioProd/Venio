@@ -238,8 +238,6 @@ const fr = {
   'client.login.intro': 'Connectez-vous pour acceder a vos projets.',
   'client.login.emailPlaceholder': 'Email',
   'client.login.passwordPlaceholder': 'Mot de passe',
-  'client.login.hidePassword': 'Masquer le mot de passe',
-  'client.login.showPassword': 'Afficher le mot de passe',
   'client.login.signingIn': 'Connexion...',
   'client.login.signIn': 'Se connecter',
   'client.login.forgotLink': 'Mot de passe oublie ?',
