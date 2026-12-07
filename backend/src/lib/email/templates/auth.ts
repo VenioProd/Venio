@@ -1,6 +1,7 @@
 import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml } from '../transport.js'
 import type { EmailResult } from '../transport.js'
+import { formatEmailDate, greeting, greetingHtml, signature, signatureHtml, t } from '../i18n.js'
 
 /**
  * Envoie un email avec les identifiants de connexion admin.
@@ -23,38 +24,51 @@ export async function sendAdminCredentials({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const loginUrl = appUrl(APP_PATHS.adminLogin())
+  const advice = t(
+    'Nous vous recommandons de modifier ce mot de passe après votre première connexion.',
+    'We recommend changing this password after you first sign in.',
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Vos identifiants d'accès administrateur`,
+      subject: t(
+        `[${appName}] Vos identifiants d'accès administrateur`,
+        `[${appName}] Your administrator sign-in details`,
+      ),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Un compte administrateur a été créé pour vous sur ${appName}.`,
+        t(
+          `Un compte administrateur a été créé pour vous sur ${appName}.`,
+          `An administrator account has been created for you on ${appName}.`,
+        ),
         '',
-        'Vos identifiants de connexion :',
-        `  Email    : ${email}`,
-        `  Mot de passe : ${password}`,
+        t('Vos identifiants de connexion :', 'Your sign-in details:'),
+        t(`  E-mail : ${email}`, `  Email: ${email}`),
+        t(`  Mot de passe : ${password}`, `  Password: ${password}`),
         '',
-        `Connexion : ${loginUrl}`,
+        t(`Connexion : ${loginUrl}`, `Sign in: ${loginUrl}`),
         '',
-        'Nous vous recommandons de modifier ce mot de passe après votre première connexion.',
+        advice,
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Un compte administrateur a été créé pour vous sur <strong>${escapeHtml(appName)}</strong>.</p>`,
-        '<p><strong>Vos identifiants de connexion :</strong></p>',
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Un compte administrateur a été créé pour vous sur <strong>${escapeHtml(appName)}</strong>.</p>`,
+          `<p>An administrator account has been created for you on <strong>${escapeHtml(appName)}</strong>.</p>`,
+        ),
+        `<p><strong>${t('Vos identifiants de connexion :', 'Your sign-in details:')}</strong></p>`,
         '<ul>',
-        `<li>Email : <code>${escapeHtml(email)}</code></li>`,
-        `<li>Mot de passe : <code>${escapeHtml(password)}</code></li>`,
+        `<li>${t('E-mail :', 'Email:')} <code>${escapeHtml(email)}</code></li>`,
+        `<li>${t('Mot de passe :', 'Password:')} <code>${escapeHtml(password)}</code></li>`,
         '</ul>',
-        `<p>Connexion : <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a></p>`,
-        '<p>Nous vous recommandons de modifier ce mot de passe après votre première connexion.</p>',
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${t('Connexion :', 'Sign in:')} <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a></p>`,
+        `<p>${advice}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -77,9 +91,15 @@ export async function sendTestEmail(to: string): Promise<EmailResult> {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Email de test`,
-      text: `Ceci est un email de test envoyé depuis ${appName}. Si vous le recevez, la configuration SMTP fonctionne.`,
-      html: `<p>Ceci est un email de test envoyé depuis <strong>${escapeHtml(appName)}</strong>.</p><p>Si vous le recevez, la configuration SMTP fonctionne.</p>`,
+      subject: t(`[${appName}] E-mail de test`, `[${appName}] Test email`),
+      text: t(
+        `Ceci est un e-mail de test envoyé depuis ${appName}. Si vous le recevez, la configuration SMTP fonctionne.`,
+        `This is a test email sent from ${appName}. If you received it, the SMTP configuration works.`,
+      ),
+      html: t(
+        `<p>Ceci est un e-mail de test envoyé depuis <strong>${escapeHtml(appName)}</strong>.</p><p>Si vous le recevez, la configuration SMTP fonctionne.</p>`,
+        `<p>This is a test email sent from <strong>${escapeHtml(appName)}</strong>.</p><p>If you received it, the SMTP configuration works.</p>`,
+      ),
     })
     return { sent: true }
   } catch (err) {
@@ -88,7 +108,7 @@ export async function sendTestEmail(to: string): Promise<EmailResult> {
 }
 
 /**
- * Envoie un email de reinitialisation de mot de passe.
+ * Envoie un email de réinitialisation de mot de passe.
  */
 export async function sendPasswordResetEmail({
   to,
@@ -101,37 +121,51 @@ export async function sendPasswordResetEmail({
 }): Promise<EmailResult> {
   const transporter = getTransporter()
   if (!transporter) {
-    return { sent: false, error: 'SMTP non configure (SMTP_USER / SMTP_PASS)' }
+    return { sent: false, error: 'SMTP non configuré (SMTP_USER / SMTP_PASS)' }
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
+  const validity = t('Ce lien est valable pendant 1 heure.', 'This link is valid for 1 hour.')
+  const ignore = t(
+    "Si vous n'avez pas fait cette demande, ignorez cet e-mail.",
+    "If you didn't make this request, you can ignore this email.",
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Reinitialisation de votre mot de passe`,
+      subject: t(`[${appName}] Réinitialisation de votre mot de passe`, `[${appName}] Reset your password`),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Vous avez demande la reinitialisation de votre mot de passe sur ${appName}.`,
+        t(
+          `Vous avez demandé la réinitialisation de votre mot de passe sur ${appName}.`,
+          `You asked to reset your password on ${appName}.`,
+        ),
         '',
-        `Cliquez sur le lien suivant pour definir un nouveau mot de passe :`,
+        t(
+          'Cliquez sur le lien suivant pour définir un nouveau mot de passe :',
+          'Follow this link to choose a new password:',
+        ),
         resetUrl,
         '',
-        `Ce lien est valable pendant 1 heure.`,
+        validity,
         '',
-        `Si vous n'avez pas fait cette demande, ignorez cet email.`,
+        ignore,
         '',
-        `— L'equipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Vous avez demande la reinitialisation de votre mot de passe sur <strong>${escapeHtml(appName)}</strong>.</p>`,
-        `<p><a href="${escapeHtml(resetUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Reinitialiser mon mot de passe</a></p>`,
-        `<p style="color: #666; font-size: 13px;">Ce lien est valable pendant 1 heure.</p>`,
-        `<p style="color: #666; font-size: 13px;">Si vous n'avez pas fait cette demande, ignorez cet email.</p>`,
-        `<p>— L'equipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Vous avez demandé la réinitialisation de votre mot de passe sur <strong>${escapeHtml(appName)}</strong>.</p>`,
+          `<p>You asked to reset your password on <strong>${escapeHtml(appName)}</strong>.</p>`,
+        ),
+        `<p><a href="${escapeHtml(resetUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">${t('Réinitialiser mon mot de passe', 'Reset my password')}</a></p>`,
+        `<p style="color: #666; font-size: 13px;">${validity}</p>`,
+        `<p style="color: #666; font-size: 13px;">${ignore}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -156,33 +190,50 @@ export async function sendEmailChangedNotice({
 }): Promise<EmailResult> {
   const transporter = getTransporter()
   if (!transporter) {
-    return { sent: false, error: 'SMTP non configure (SMTP_USER / SMTP_PASS)' }
+    return { sent: false, error: 'SMTP non configuré (SMTP_USER / SMTP_PASS)' }
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
+  const nextEmails = t(
+    'Les prochains e-mails, dont les liens de réinitialisation de mot de passe, partiront vers cette nouvelle adresse.',
+    'Future emails, including password reset links, will be sent to this new address.',
+  )
+  const warning = t(
+    "Si vous n'êtes pas à l'origine de ce changement, contactez-nous immédiatement en répondant à cet e-mail.",
+    "If you didn't make this change, contact us immediately by replying to this email.",
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Adresse email de votre compte modifiee`,
+      subject: t(
+        `[${appName}] Adresse e-mail de votre compte modifiée`,
+        `[${appName}] Your account email address has changed`,
+      ),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `L'adresse email de votre compte ${appName} vient d'etre remplacee par : ${newEmail}`,
+        t(
+          `L'adresse e-mail de votre compte ${appName} vient d'être remplacée par : ${newEmail}`,
+          `The email address of your ${appName} account has just been changed to: ${newEmail}`,
+        ),
         '',
-        `Les prochains emails, dont les liens de reinitialisation de mot de passe, partiront vers cette nouvelle adresse.`,
+        nextEmails,
         '',
-        `Si vous n'etes pas a l'origine de ce changement, contactez-nous immediatement en repondant a cet email.`,
+        warning,
         '',
-        `— L'equipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>L'adresse email de votre compte <strong>${escapeHtml(appName)}</strong> vient d'etre remplacee par : <strong>${escapeHtml(newEmail)}</strong></p>`,
-        `<p>Les prochains emails, dont les liens de reinitialisation de mot de passe, partiront vers cette nouvelle adresse.</p>`,
-        `<p style="color: #b91c1c; font-weight: 600;">Si vous n'etes pas a l'origine de ce changement, contactez-nous immediatement en repondant a cet email.</p>`,
-        `<p>— L'equipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>L'adresse e-mail de votre compte <strong>${escapeHtml(appName)}</strong> vient d'être remplacée par : <strong>${escapeHtml(newEmail)}</strong></p>`,
+          `<p>The email address of your <strong>${escapeHtml(appName)}</strong> account has just been changed to: <strong>${escapeHtml(newEmail)}</strong></p>`,
+        ),
+        `<p>${nextEmails}</p>`,
+        `<p style="color: #b91c1c; font-weight: 600;">${warning}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -211,32 +262,42 @@ export async function sendWelcomeEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
+  const questions = t(
+    "Si vous avez des questions, n'hésitez pas à nous contacter.",
+    'If you have any questions, feel free to get in touch.',
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Bienvenue chez ${appName} !`,
+      subject: t(`[${appName}] Bienvenue chez ${appName} !`, `[${appName}] Welcome to ${appName}!`),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Bienvenue chez ${appName} ! Votre compte a été créé avec succès.`,
+        t(
+          `Bienvenue chez ${appName} ! Votre compte a été créé avec succès.`,
+          `Welcome to ${appName}! Your account has been created.`,
+        ),
         '',
-        `Votre identifiant de connexion : ${email}`,
+        t(`Votre identifiant de connexion : ${email}`, `Your sign-in email: ${email}`),
         '',
-        `Accéder à votre espace : ${loginUrl}`,
+        t(`Accéder à votre espace : ${loginUrl}`, `Go to your space: ${loginUrl}`),
         '',
-        `Si vous avez des questions, n'hésitez pas à nous contacter.`,
+        questions,
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Bienvenue chez <strong>${escapeHtml(appName)}</strong> ! Votre compte a été créé avec succès.</p>`,
-        `<p>Votre identifiant de connexion : <code>${escapeHtml(email)}</code></p>`,
-        `<p><a href="${escapeHtml(loginUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Accéder à mon espace</a></p>`,
-        `<p>Si vous avez des questions, n'hésitez pas à nous contacter.</p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Bienvenue chez <strong>${escapeHtml(appName)}</strong> ! Votre compte a été créé avec succès.</p>`,
+          `<p>Welcome to <strong>${escapeHtml(appName)}</strong>! Your account has been created.</p>`,
+        ),
+        `<p>${t('Votre identifiant de connexion :', 'Your sign-in email:')} <code>${escapeHtml(email)}</code></p>`,
+        `<p><a href="${escapeHtml(loginUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">${t('Accéder à mon espace', 'Go to my space')}</a></p>`,
+        `<p>${questions}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -268,31 +329,41 @@ export async function sendClientActivationEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const until = expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })
+  const until = formatEmailDate(expiresAt)
+  const validity = t(
+    `Ce lien est valable jusqu'au ${until}. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.`,
+    `This link is valid until ${until}. After that, use "Forgot password" on the sign-in page.`,
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Activez votre espace client`,
+      subject: t(`[${appName}] Activez votre espace client`, `[${appName}] Activate your client space`),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Votre espace client ${appName} est prêt. Votre identifiant de connexion : ${email}`,
+        t(
+          `Votre espace client ${appName} est prêt. Votre identifiant de connexion : ${email}`,
+          `Your ${appName} client space is ready. Your sign-in email: ${email}`,
+        ),
         '',
-        `Choisissez votre mot de passe pour l'activer :`,
+        t("Choisissez votre mot de passe pour l'activer :", 'Choose your password to activate it:'),
         activationUrl,
         '',
-        `Ce lien est valable jusqu'au ${until}. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.`,
+        validity,
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Votre espace client <strong>${escapeHtml(appName)}</strong> est prêt. Votre identifiant de connexion : <code>${escapeHtml(email)}</code></p>`,
-        `<p><a href="${escapeHtml(activationUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Choisir mon mot de passe</a></p>`,
-        `<p style="color: #666; font-size: 13px;">Ce lien est valable jusqu'au ${escapeHtml(until)}. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.</p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Votre espace client <strong>${escapeHtml(appName)}</strong> est prêt. Votre identifiant de connexion : <code>${escapeHtml(email)}</code></p>`,
+          `<p>Your <strong>${escapeHtml(appName)}</strong> client space is ready. Your sign-in email: <code>${escapeHtml(email)}</code></p>`,
+        ),
+        `<p><a href="${escapeHtml(activationUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">${t('Choisir mon mot de passe', 'Choose my password')}</a></p>`,
+        `<p style="color: #666; font-size: 13px;">${escapeHtml(validity)}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }

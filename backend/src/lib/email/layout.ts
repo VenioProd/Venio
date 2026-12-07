@@ -27,7 +27,7 @@ export function emailLayout({
   const year = new Date().getFullYear()
   const btnColor = ctaColor || BRAND
   // Langue du compte destinataire (lib/email/notificationEmail.ts). Le cadre
-  // commun suit cette langue ; le corps des gabarits n'existe qu'en français.
+  // commun et le corps des gabarits (lib/email/i18n.ts) suivent cette langue.
   const language = currentEmailLanguage()
   const tagline = language === 'en' ? 'Project management &amp; CRM' : 'Gestion de projets &amp; CRM'
   const rights = language === 'en' ? 'All rights reserved.' : 'Tous droits r&eacute;serv&eacute;s.'
@@ -145,5 +145,7 @@ export function highlightBlock(content: string, borderColor?: string): string {
 
 /** Ligne label: valeur */
 export function infoLine(label: string, value: string): string {
-  return `<p style="margin:5px 0;font-size:14px;"><span style="color:#64748b;">${escapeHtml(label)} :</span> <strong style="color:#0f172a;">${escapeHtml(value)}</strong></p>`
+  // Espace insécable avant les deux-points en français seulement.
+  const colon = currentEmailLanguage() === 'en' ? ':' : '&nbsp;:'
+  return `<p style="margin:5px 0;font-size:14px;"><span style="color:#64748b;">${escapeHtml(label)}${colon}</span> <strong style="color:#0f172a;">${escapeHtml(value)}</strong></p>`
 }

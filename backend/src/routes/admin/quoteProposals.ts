@@ -388,10 +388,10 @@ router.post(
             to: client.email,
             name: client.name || client.email,
             quoteLabel: proposal.title,
-            amount: `${total.toLocaleString('fr-FR')} EUR`,
+            amount: { value: total, currency: 'EUR' },
+            toSign: true,
             projectName: project?.name,
             viewUrl: appUrl(proposalPath),
-            ctaLabel: 'Consulter et signer le devis',
           }).catch(() => {})
         }
       }

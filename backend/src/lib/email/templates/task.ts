@@ -1,11 +1,11 @@
 import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
 import { emailLayout, highlightBlock, infoLine } from '../layout.js'
 import type { EmailResult } from '../transport.js'
+import { colon, daysLabel, formatEmailDate, greeting, greetingHtml, pick, signature, t } from '../i18n.js'
 
 function formatDate(d: Date | string | null | undefined): string {
   if (!d) return '—'
-  const date = typeof d === 'string' ? new Date(d) : d
-  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+  return formatEmailDate(d, { day: '2-digit', month: 'long', year: 'numeric' })
 }
 
 /**
@@ -46,50 +46,91 @@ export async function sendTaskAssignedEmail({
     const due = new Date(dueDate)
     const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     if (diffDays > 0) {
-      deadlineInfo = `${diffDays} jour${diffDays > 1 ? 's' : ''} pour la réaliser`
+      deadlineInfo = t(`${daysLabel(diffDays)} pour la réaliser`, `${daysLabel(diffDays)} to complete it`)
     } else if (diffDays === 0) {
-      deadlineInfo = "À rendre aujourd'hui"
+      deadlineInfo = t("À rendre aujourd'hui", 'Due today')
     } else {
-      deadlineInfo = `En retard de ${Math.abs(diffDays)} jour${Math.abs(diffDays) > 1 ? 's' : ''}`
+      deadlineInfo = t(`En retard de ${daysLabel(diffDays)}`, `${daysLabel(diffDays)} overdue`)
     }
   }
 
-  const priorityLabels: Record<string, { label: string; color: string }> = {
-    URGENTE: { label: 'Urgente', color: '#ef4444' },
-    HAUTE: { label: 'Haute', color: '#f59e0b' },
-    NORMALE: { label: 'Normale', color: '#0ea5e9' },
-    BASSE: { label: 'Basse', color: '#94a3b8' },
+  const priorityLabels = pick<Record<string, string>>({
+    fr: { URGENTE: 'Urgente', HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' },
+    en: { URGENTE: 'Urgent', HAUTE: 'High', NORMALE: 'Normal', BASSE: 'Low' },
+  })
+  const priorityColors: Record<string, string> = {
+    URGENTE: '#ef4444',
+    HAUTE: '#f59e0b',
+    NORMALE: '#0ea5e9',
+    BASSE: '#94a3b8',
   }
-  const prio = priority ? priorityLabels[priority] || null : null
+  const prio =
+    priority && priorityLabels[priority] ? { label: priorityLabels[priority], color: priorityColors[priority] } : null
+  const labels = {
+    task: t('Tâche', 'Task'),
+    project: t('Projet', 'Project'),
+    due: t('Échéance', 'Due date'),
+    delay: t('Délai', 'Time left'),
+    priority: t('Priorité', 'Priority'),
+  }
+  const sep = `${colon()} `
+  const dueText = dueDate ? formatDate(dueDate) : ''
 
   const body = `
-    <p>Bonjour <strong>${escapeHtml(assigneeName)}</strong>,</p>
-    <p><strong>${escapeHtml(assignedBy)}</strong> vous a assigné une nouvelle tâche :</p>
+    <p>${greetingHtml(assigneeName, true)}</p>
+    <p>${t(
+      `<strong>${escapeHtml(assignedBy)}</strong> vous a assigné une nouvelle tâche :`,
+      `<strong>${escapeHtml(assignedBy)}</strong> has assigned you a new task:`,
+    )}</p>
     ${highlightBlock(`
-      ${infoLine('Tâche', taskTitle)}
-      ${infoLine('Projet', projectName)}
-      ${dueDate ? infoLine('Échéance', formatDate(dueDate)) : ''}
-      ${deadlineInfo ? infoLine('Délai', deadlineInfo) : ''}
-      ${prio ? `<p style="margin:6px 0;font-size:14px;"><span style="color:#64748b;">Priorité :</span> <strong style="color:${prio.color};">${prio.label}</strong></p>` : ''}
+      ${infoLine(labels.task, taskTitle)}
+      ${infoLine(labels.project, projectName)}
+      ${dueDate ? infoLine(labels.due, dueText) : ''}
+      ${deadlineInfo ? infoLine(labels.delay, deadlineInfo) : ''}
+      ${prio ? `<p style="margin:6px 0;font-size:14px;"><span style="color:#64748b;">${labels.priority}${colon()}</span> <strong style="color:${prio.color};">${prio.label}</strong></p>` : ''}
     `)}
-    <p>Connectez-vous pour consulter les détails et commencer à travailler dessus.</p>
+    <p>${t(
+      'Connectez-vous pour consulter les détails et commencer à travailler dessus.',
+      'Sign in to see the details and get started.',
+    )}</p>
   `
 
   const html = emailLayout({
-    title: 'Nouvelle tâche assignée',
-    preheader: `${assignedBy} vous a assigné "${taskTitle}"${dueDate ? ` — échéance le ${formatDate(dueDate)}` : ''}`,
+    title: t('Nouvelle tâche assignée', 'New task assigned'),
+    preheader: t(
+      `${assignedBy} vous a assigné « ${taskTitle} »${dueDate ? `, échéance le ${dueText}` : ''}`,
+      `${assignedBy} assigned you "${taskTitle}"${dueDate ? `, due on ${dueText}` : ''}`,
+    ),
     body,
     ctaUrl: projectUrl,
-    ctaLabel: 'Voir la tâche',
+    ctaLabel: t('Voir la tâche', 'View the task'),
     ctaColor: '#0ea5e9',
   })
+
+  const text = [
+    greeting(assigneeName),
+    '',
+    t(
+      `${assignedBy} vous a assigné une nouvelle tâche sur le projet « ${projectName} » :`,
+      `${assignedBy} has assigned you a new task on the project "${projectName}":`,
+    ),
+    '',
+    `${labels.task}${sep}${taskTitle}`,
+    ...(dueDate ? [`${labels.due}${sep}${dueText}`] : []),
+    ...(deadlineInfo ? [`${labels.delay}${sep}${deadlineInfo}`] : []),
+    ...(prio ? [`${labels.priority}${sep}${prio.label}`] : []),
+    '',
+    t(`Voir la tâche : ${projectUrl}`, `View the task: ${projectUrl}`),
+    '',
+    signature(appName),
+  ].join('\n')
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouvelle tâche : ${taskTitle}`,
-      text: `Bonjour ${assigneeName},\n\n${assignedBy} vous a assigné une nouvelle tâche sur le projet "${projectName}" :\n\nTâche : ${taskTitle}${dueDate ? `\nÉchéance : ${formatDate(dueDate)}` : ''}${deadlineInfo ? `\nDélai : ${deadlineInfo}` : ''}${prio ? `\nPriorité : ${prio.label}` : ''}\n\nVoir la tâche : ${projectUrl}\n\n— L'équipe ${appName}`,
+      subject: t(`[${appName}] Nouvelle tâche : ${taskTitle}`, `[${appName}] New task: ${taskTitle}`),
+      text,
       html,
     })
     return { sent: true }
@@ -121,27 +162,28 @@ export async function sendTaskReminderEmail({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'contact@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const baseUrl = getAdminBaseUrl()
+  const finalize = t('Pensez à la finaliser avant la date limite.', 'Remember to finish it before the deadline.')
 
   const body = `
-    <p>Bonjour <strong>${escapeHtml(name)}</strong>,</p>
-    <p>Une tâche arrive bientôt à échéance :</p>
+    <p>${greetingHtml(name, true)}</p>
+    <p>${t('Une tâche arrive bientôt à échéance :', 'A task is coming up to its due date:')}</p>
     ${highlightBlock(
       `
-      ${infoLine('Tâche', taskTitle)}
-      ${infoLine('Projet', projectName)}
-      ${infoLine('Échéance', dueDate)}
+      ${infoLine(t('Tâche', 'Task'), taskTitle)}
+      ${infoLine(t('Projet', 'Project'), projectName)}
+      ${infoLine(t('Échéance', 'Due date'), dueDate)}
     `,
       '#f59e0b',
     )}
-    <p>Pensez à la finaliser avant la date limite.</p>
+    <p>${finalize}</p>
   `
 
   const html = emailLayout({
-    title: 'Rappel : tâche bientôt à échéance',
-    preheader: `"${taskTitle}" arrive à échéance le ${dueDate}`,
+    title: t('Rappel : tâche bientôt à échéance', 'Reminder: task due soon'),
+    preheader: t(`« ${taskTitle} » arrive à échéance le ${dueDate}`, `"${taskTitle}" is due on ${dueDate}`),
     body,
     ctaUrl: `${baseUrl}/gestion`,
-    ctaLabel: 'Voir mes tâches',
+    ctaLabel: t('Voir mes tâches', 'View my tasks'),
     ctaColor: '#f59e0b',
   })
 
@@ -149,8 +191,22 @@ export async function sendTaskReminderEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Rappel : "${taskTitle}" — échéance le ${dueDate}`,
-      text: `Bonjour ${name},\n\nLa tâche "${taskTitle}" sur le projet "${projectName}" arrive à échéance le ${dueDate}.\n\nPensez à la finaliser avant la date limite.\n\n— L'équipe ${appName}`,
+      subject: t(
+        `[${appName}] Rappel : « ${taskTitle} », échéance le ${dueDate}`,
+        `[${appName}] Reminder: "${taskTitle}" due on ${dueDate}`,
+      ),
+      text: [
+        greeting(name),
+        '',
+        t(
+          `La tâche « ${taskTitle} » sur le projet « ${projectName} » arrive à échéance le ${dueDate}.`,
+          `The task "${taskTitle}" on the project "${projectName}" is due on ${dueDate}.`,
+        ),
+        '',
+        finalize,
+        '',
+        signature(appName),
+      ].join('\n'),
       html,
     })
     return { sent: true }
