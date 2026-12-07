@@ -1,7 +1,6 @@
 import BillingDocument from '../../models/BillingDocument.js'
 import InvoicePaymentLink from '../../models/InvoicePaymentLink.js'
 import { expireInvoiceCheckout } from '../stripe/checkoutSession.js'
-import { getNextSequence } from '../../models/Sequence.js'
 import { runInTransaction } from '../transaction.js'
 import { lockProject } from '../projectWriteLock.js'
 import { invoiceAmountsCents } from './invoicing.js'
@@ -84,7 +83,6 @@ export async function createCreditNote({
     // Une annulation peut laisser un centime de TVA dans les avoirs restants.
     const beforeVat = previous.reduce((sum, doc) => sum - invoiceAmountsCents(doc).vatCents, 0)
     const taxCents = cumulativeVat(afterHt) - beforeVat
-    const { formatted: number } = await getNextSequence('invoiceNumber', { prefix: 'FAC-', padding: 4, session })
     let lines = invoice.lines.map((line) => ({
       description: line.description,
       quantity: line.quantity,
@@ -105,7 +103,7 @@ export async function createCreditNote({
     }
     const doc = new BillingDocument({
       type: 'INVOICE',
-      number,
+      // Numéro provisoire : le définitif est pris à l'émission (lib/billing/invoiceIssuance).
       status: 'DRAFT',
       project: invoice.project,
       client: invoice.client,

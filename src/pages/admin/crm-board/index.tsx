@@ -44,6 +44,9 @@ import {
   EMPTY_FORM,
 } from './constants'
 
+/** Même règle que le serveur (conversion d'un lead gagné en compte client). */
+const hasValidEmail = (value: unknown) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? '').trim())
+
 const CrmBoard = ({
   queue = false,
   signed = false,
@@ -498,10 +501,12 @@ const CrmBoard = ({
     setError('')
     setConverting(lead._id)
     try {
+      // Sans adresse e-mail valide, le serveur exige le choix explicite « sans accès à l'espace client ».
       const res = await apiFetch<{ client?: { _id: string; name: string }; lead?: Lead }>(
         `/api/admin/crm/leads/${lead._id}/convert-to-client`,
         {
           method: 'POST',
+          ...(hasValidEmail(lead.contactEmail) ? {} : { body: JSON.stringify({ withoutPortalAccess: true }) }),
         },
       )
       if (res.client) {
@@ -795,8 +800,18 @@ const CrmBoard = ({
           <ConfirmModal
             isOpen={convertTarget !== null}
             title={t('crm.row.convertToClient')}
-            message={convertTarget ? t('crm.convert.message', { company: convertTarget.company }) : ''}
-            confirmLabel={t('crm.convert.confirm')}
+            message={
+              convertTarget
+                ? hasValidEmail(convertTarget.contactEmail)
+                  ? t('crm.convert.message', { company: convertTarget.company })
+                  : t('crm.convert.noEmailMessage', { company: convertTarget.company })
+                : ''
+            }
+            confirmLabel={
+              convertTarget && !hasValidEmail(convertTarget.contactEmail)
+                ? t('crm.convert.noEmailConfirm')
+                : t('crm.convert.confirm')
+            }
             cancelLabel={t('common.cancel')}
             variant="info"
             onConfirm={confirmConvertToClient}

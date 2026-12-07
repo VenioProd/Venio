@@ -1,5 +1,5 @@
 import { logLeadActivity } from './crmAutomations.js'
-import { DO_NOT_CONTACT, normalizeEmail, prospectContacts } from './crmPrivacy.js'
+import { DO_NOT_CONTACT, normalizeEmail, prospectContacts, type ProspectBlockReason } from './crmPrivacy.js'
 import logger from './logger.js'
 
 /**
@@ -12,14 +12,16 @@ import logger from './logger.js'
  *
  * Une adresse est bloquée si elle figure dans la liste de suppression
  * (`SUPPRESSION_LIST`) ou si un lead qui la porte est opposé à la prospection
- * (`LEAD`, champ `doNotContact`). Même règle que `checkProspectContact`, en
- * deux requêtes pour tout l'envoi plutôt qu'une par destinataire.
+ * (`LEAD`, champ `doNotContact`), ou si un lead qui la porte a retiré son
+ * consentement ou est un particulier qui ne l'a pas donné (`CONSENT`). Même
+ * règle que `checkProspectContact` (finalité « prospection »), en deux requêtes
+ * pour tout l'envoi plutôt qu'une par destinataire.
  */
-export type BlockedVia = 'LEAD' | 'SUPPRESSION_LIST'
+export type BlockedVia = 'LEAD' | 'SUPPRESSION_LIST' | 'CONSENT'
 
 export interface BlockedRecipient {
   email: string
-  reason: typeof DO_NOT_CONTACT
+  reason: ProspectBlockReason
   via: BlockedVia
 }
 
@@ -35,12 +37,12 @@ export async function screenBulkRecipients(recipients: string[]): Promise<Recipi
   const emails = [...new Set(recipients.map(normalizeEmail).filter(Boolean))]
   if (emails.length === 0) return { allowed: [], blocked: [], leadIdsByEmail: new Map() }
 
-  const { suppressed, opposed, leads } = await prospectContacts(emails)
+  const { suppressed, opposed, consentBlocked, leads } = await prospectContacts(emails)
   const leadIdsByEmail = new Map<string, string[]>()
   for (const lead of leads) {
     const email = normalizeEmail(lead.contactEmail)
     if (!emails.includes(email)) continue
-    if (lead.doNotContact || suppressed.has(email)) {
+    if (lead.doNotContact || suppressed.has(email) || consentBlocked.has(email)) {
       leadIdsByEmail.set(email, [...(leadIdsByEmail.get(email) ?? []), String(lead._id)])
     }
   }
@@ -50,6 +52,7 @@ export async function screenBulkRecipients(recipients: string[]): Promise<Recipi
   for (const email of emails) {
     if (suppressed.has(email)) blocked.push({ email, reason: DO_NOT_CONTACT, via: 'SUPPRESSION_LIST' })
     else if (opposed.has(email)) blocked.push({ email, reason: DO_NOT_CONTACT, via: 'LEAD' })
+    else if (consentBlocked.has(email)) blocked.push({ email, reason: consentBlocked.get(email)!, via: 'CONSENT' })
     else allowed.push(email)
   }
   return { allowed, blocked, leadIdsByEmail }
@@ -81,8 +84,10 @@ export async function logBlockedRecipients(
       await logLeadActivity(
         leadId,
         'EMAIL_BLOCKED',
-        'E-mail groupé non envoyé : ne pas contacter',
-        { reason: DO_NOT_CONTACT, via: entry.via, channel: context.channel },
+        entry.reason === DO_NOT_CONTACT
+          ? 'E-mail groupé non envoyé : ne pas contacter'
+          : 'E-mail groupé non envoyé : consentement',
+        { reason: entry.reason, via: entry.via, channel: context.channel },
         actorId,
       ).catch(() => {})
     }

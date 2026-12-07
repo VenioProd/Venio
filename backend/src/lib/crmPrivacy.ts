@@ -20,6 +20,7 @@ import { EXTERNAL_SALES_ROLE } from './externalSales.js'
 import { logLeadActivity } from './crmAutomations.js'
 import AuditLog from '../models/AuditLog.js'
 import { getPublicAppUrl } from './appUrls.js'
+import { suppressionHash, suppressionLookupKeys } from './suppressionHash.js'
 
 /**
  * Minimum RGPD du CRM (chantier 3D) : opposition (« ne pas contacter »), liste
@@ -60,20 +61,52 @@ export function normalizeEmail(value: unknown): string {
 
 // ───────────────────────── Liste de suppression ─────────────────────────
 
-/** Adresses (normalisées) de la liste qui figurent parmi `emails`. */
+/**
+ * Adresses (normalisées) de la liste qui figurent parmi `emails`, inscrites en clair ou sous forme d'empreinte
+ * (opposition conservée après suppression de la fiche).
+ */
 export async function suppressedAmong(emails: string[]): Promise<Set<string>> {
   const wanted = [...new Set(emails.map(normalizeEmail).filter(Boolean))]
   if (wanted.length === 0) return new Set()
-  const rows = await SuppressionEntry.find({ emailNormalized: { $in: wanted } })
+  const { keys, original } = suppressionLookupKeys(wanted)
+  const rows = await SuppressionEntry.find({ emailNormalized: { $in: keys } })
     .select('emailNormalized')
     .lean()
-  return new Set(rows.map((r) => r.emailNormalized!))
+  return new Set(rows.map((r) => original.get(r.emailNormalized!)!).filter(Boolean))
 }
 
 export async function isEmailSuppressed(email: unknown): Promise<boolean> {
   const normalized = normalizeEmail(email)
   if (!normalized) return false
-  return Boolean(await SuppressionEntry.exists({ emailNormalized: normalized }))
+  return Boolean(await SuppressionEntry.exists({ emailNormalized: { $in: [normalized, suppressionHash(normalized)] } }))
+}
+
+/**
+ * Garde une opposition sous forme minimale (empreinte), pour une fiche qui va être supprimée. Une inscription
+ * en clair existante est remplacée par son empreinte : la personne a demandé l'effacement, la liste n'a plus
+ * besoin de relire l'adresse, seulement de la reconnaître.
+ */
+export async function addHashedEmailSuppression(
+  email: unknown,
+  opts: { reason: SuppressionReason; createdBy?: string | null },
+): Promise<void> {
+  const normalized = normalizeEmail(email)
+  if (!normalized) return
+  const hashed = suppressionHash(normalized)
+  const existing = await SuppressionEntry.findOne({ emailNormalized: normalized }).select('reason').lean()
+  await SuppressionEntry.updateOne(
+    { emailNormalized: hashed },
+    {
+      $setOnInsert: {
+        emailNormalized: hashed,
+        reason: existing?.reason ?? opts.reason,
+        createdBy: opts.createdBy ?? null,
+        leadId: null,
+      },
+    },
+    { upsert: true },
+  )
+  if (existing) await SuppressionEntry.deleteOne({ _id: existing._id })
 }
 
 /** Inscrit une adresse (idempotent : une inscription existante garde sa raison et sa date). */
@@ -98,17 +131,66 @@ export async function addSuppression(
   return res.upsertedCount > 0
 }
 
+export const CONSENT_WITHDRAWN = 'CONSENT_WITHDRAWN'
+export const CONSENT_REQUIRED = 'CONSENT_REQUIRED'
+export type ProspectBlockReason = typeof DO_NOT_CONTACT | typeof CONSENT_WITHDRAWN | typeof CONSENT_REQUIRED
+
 export interface ContactCheck {
   allowed: boolean
-  reason?: typeof DO_NOT_CONTACT
-  /** `LEAD` : opposition posée sur la fiche ; `SUPPRESSION_LIST` : adresse inscrite dans la liste globale. */
-  via?: 'LEAD' | 'SUPPRESSION_LIST'
+  reason?: ProspectBlockReason
+  /**
+   * `LEAD` : opposition posée sur la fiche ; `SUPPRESSION_LIST` : adresse inscrite dans la liste globale ;
+   * `CONSENT` : consentement retiré, ou contact non professionnel sans consentement donné.
+   */
+  via?: 'LEAD' | 'SUPPRESSION_LIST' | 'CONSENT'
+}
+
+/** Champs d'un lead lus par les gardes de consentement. */
+export interface ConsentFields {
+  company?: string | null
+  businessContact?: boolean | null
+  consent?: unknown
+}
+
+/**
+ * Contact non professionnel (B2C) : fiche dont la société est « Particulier » (c'est ainsi que le formulaire du
+ * site crée la fiche d'une personne sans entreprise) et non marquée « contact professionnel ». Une lecture
+ * partielle de la fiche (sans `company`) ne fait pas d'un contact un particulier.
+ */
+export function isConsumerContact(lead: ConsentFields | null | undefined): boolean {
+  if (!lead || lead.businessContact === true) return false
+  return typeof lead.company === 'string' && /^\s*particuliers?\s*$/i.test(lead.company)
+}
+
+/**
+ * Garde de consentement de la prospection par e-mail (art. L34-5 CPCE) :
+ * - consentement retiré : plus aucun envoi ;
+ * - base légale « consentement » sans consentement donné : pas d'envoi ;
+ * - particulier (B2C) sans consentement donné : pas d'envoi.
+ * Un professionnel joint sur son adresse professionnelle reste prospectable sur la base de l'intérêt légitime.
+ */
+export function consentBlock(
+  lead: ConsentFields | null | undefined,
+): typeof CONSENT_WITHDRAWN | typeof CONSENT_REQUIRED | null {
+  if (!lead) return null
+  const consent = plainConsent(lead.consent)
+  if (consent.status === 'WITHDRAWN') return CONSENT_WITHDRAWN
+  if (consent.status === 'GRANTED') return null
+  if (consent.basis === 'CONSENT') return CONSENT_REQUIRED
+  if (isConsumerContact(lead)) return CONSENT_REQUIRED
+  return null
 }
 
 /** Même contrôle d'adresse pour les envois unitaires et groupés. */
 export async function prospectContacts(emails: string[]) {
   const wanted = [...new Set(emails.map(normalizeEmail).filter(Boolean))]
-  if (!wanted.length) return { suppressed: new Set<string>(), opposed: new Set<string>(), leads: [] }
+  if (!wanted.length)
+    return {
+      suppressed: new Set<string>(),
+      opposed: new Set<string>(),
+      consentBlocked: new Map<string, ProspectBlockReason>(),
+      leads: [],
+    }
   const suppressed = await suppressedAmong(wanted)
   const escaped = wanted.map((email) => email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   const leads = await Lead.find({
@@ -117,22 +199,50 @@ export async function prospectContacts(emails: string[]) {
       { contactEmail: { $in: escaped.map((email) => new RegExp(`^\\s*${email}\\s*$`, 'i')) } },
     ],
   })
-    .select('_id contactEmail doNotContact')
+    .select('_id contactEmail doNotContact company businessContact consent')
     .lean()
   const opposed = new Set(leads.filter((lead) => lead.doNotContact).map((lead) => normalizeEmail(lead.contactEmail)))
-  return { suppressed, opposed, leads }
+  // Consentement : quand plusieurs fiches portent la même adresse, la plus protectrice l'emporte.
+  const consentBlocked = new Map<string, ProspectBlockReason>()
+  for (const lead of leads) {
+    const block = consentBlock(lead)
+    if (!block) continue
+    const email = normalizeEmail(lead.contactEmail)
+    if (consentBlocked.get(email) !== CONSENT_WITHDRAWN) consentBlocked.set(email, block)
+  }
+  return { suppressed, opposed, consentBlocked, leads }
 }
 
-/** Peut-on écrire à `email` (par défaut l'adresse du lead) dans le cadre de la prospection ? */
+/**
+ * Peut-on écrire à `email` (par défaut l'adresse du lead) ?
+ *
+ * `purpose` :
+ * - `PROSPECTION` (par défaut : séquences, règles, envois groupés) : opposition, liste de suppression,
+ *   consentement retiré, particulier ou base « consentement » sans consentement donné ;
+ * - `CORRESPONDENCE` (message individuel écrit depuis la fiche, par exemple la réponse à une demande reçue
+ *   par le formulaire) : opposition, liste de suppression et consentement retiré seulement.
+ */
 export async function checkProspectContact(
-  lead: { doNotContact?: boolean | null; contactEmail?: string | null } | null,
+  lead: ({ doNotContact?: boolean | null; contactEmail?: string | null } & ConsentFields) | null,
   email?: string,
+  opts: { purpose?: 'PROSPECTION' | 'CORRESPONDENCE' } = {},
 ): Promise<ContactCheck> {
+  const purpose = opts.purpose ?? 'PROSPECTION'
   if (lead?.doNotContact) return { allowed: false, reason: DO_NOT_CONTACT, via: 'LEAD' }
   const target = email ?? lead?.contactEmail ?? ''
-  const { suppressed, opposed } = await prospectContacts([target])
-  if (suppressed.has(normalizeEmail(target))) return { allowed: false, reason: DO_NOT_CONTACT, via: 'SUPPRESSION_LIST' }
-  if (opposed.has(normalizeEmail(target))) return { allowed: false, reason: DO_NOT_CONTACT, via: 'LEAD' }
+  const { suppressed, opposed, consentBlocked } = await prospectContacts([target])
+  const normalized = normalizeEmail(target)
+  if (suppressed.has(normalized)) return { allowed: false, reason: DO_NOT_CONTACT, via: 'SUPPRESSION_LIST' }
+  if (opposed.has(normalized)) return { allowed: false, reason: DO_NOT_CONTACT, via: 'LEAD' }
+  const own = consentBlock(lead)
+  const other = consentBlocked.get(normalized) ?? null
+  if (own === CONSENT_WITHDRAWN || other === CONSENT_WITHDRAWN)
+    return { allowed: false, reason: CONSENT_WITHDRAWN, via: 'CONSENT' }
+  // Le consentement manquant se juge sur la fiche visée ; sans fiche (ou lecture sans consentement), sur les
+  // fiches qui portent l'adresse. Un retrait, lui, vaut quelle que soit la fiche qui le porte.
+  const required = lead && lead.consent !== undefined ? own : (own ?? other)
+  if (required === CONSENT_REQUIRED && purpose === 'PROSPECTION')
+    return { allowed: false, reason: CONSENT_REQUIRED, via: 'CONSENT' }
   return { allowed: true }
 }
 
@@ -198,8 +308,17 @@ export function verifyUnsubscribeToken(token: unknown, now: Date = new Date()): 
   return { ok: true, leadId: payload.l, email: payload.e }
 }
 
-/** URL publique du lien de désinscription (le backend sert aussi le site : même origine). */
-export function buildUnsubscribeUrl(leadId: Types.ObjectId | string, email: string, now: Date = new Date()): string {
+/**
+ * URL publique du lien de désinscription (le backend sert aussi le site : même origine).
+ * `leadId` vide ou nul : lien « par adresse seule » (destinataire d'un envoi groupé absent du CRM) ;
+ * la désinscription inscrit alors l'adresse dans la liste de suppression, sans fiche à marquer.
+ */
+export function buildUnsubscribeUrl(
+  leadId: Types.ObjectId | string | null,
+  email: string,
+  now: Date = new Date(),
+): string {
+  leadId = leadId ?? ''
   return `${getPublicAppUrl()}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken({ leadId, email }, now))}`
 }
 

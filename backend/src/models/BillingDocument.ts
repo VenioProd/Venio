@@ -4,6 +4,9 @@ import { assertCents, moneyError } from '../lib/projectFinance/money.js'
 import ProjectPayment from './ProjectPayment.js'
 import AccountingEntry from './AccountingEntry.js'
 
+/** Préfixe du numéro provisoire d'un brouillon de facture (voir lib/billing/invoiceIssuance.ts). */
+export const PROVISIONAL_INVOICE_PREFIX = 'BROUILLON-'
+
 const payerSchema = new mongoose.Schema(
   {
     payerId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -92,11 +95,47 @@ billingDocumentSchema.index(
 
 billingDocumentSchema.post('init', function (doc) {
   doc.$locals.loadedStatus = doc.status
+  doc.$locals.loadedNumber = doc.number
+})
+// Brouillon de facture ou d'avoir : numéro provisoire, le définitif est pris à l'émission (lib/billing/invoiceIssuance).
+billingDocumentSchema.pre('validate', function () {
+  if (this.type === 'INVOICE' && !this.number) this.number = `${PROVISIONAL_INVOICE_PREFIX}${String(this._id)}`
 })
 billingDocumentSchema.pre('save', async function () {
-  if (this.type !== 'INVOICE' || this.isNew) return
+  if (this.type !== 'INVOICE') return
+  if (this.isNew) {
+    if (this.status !== 'DRAFT' && String(this.number).startsWith(PROVISIONAL_INVOICE_PREFIX)) {
+      const err = moneyError('Une facture créée émise doit porter un numéro définitif')
+      err.status = 409
+      throw err
+    }
+    return
+  }
   const amountsChanged = ['lines', 'subtotal', 'taxTotal', 'total'].some((field) => this.isModified(field))
   let message: string | null = null
+  const issuing = this.$locals.issuing === true
+  // Numérotation (art. 242 nonies A CGI) : le numéro ne change qu'une fois, du provisoire au définitif, à
+  // l'émission ; une facture ne quitte le brouillon (hors annulation) que par le service d'émission.
+  if (this.isModified('number') && this.number !== this.$locals.loadedNumber) {
+    const fromProvisional = String(this.$locals.loadedNumber ?? '').startsWith(PROVISIONAL_INVOICE_PREFIX)
+    if (!(issuing && fromProvisional)) message = 'Le numéro d’une facture est attribué par le système à l’émission'
+  }
+  if (
+    this.isModified('status') &&
+    this.$locals.loadedStatus === 'DRAFT' &&
+    !['DRAFT', 'CANCELLED'].includes(this.status) &&
+    !issuing
+  ) {
+    message =
+      'Émettez la facture (génération du PDF) : le numéro définitif et les mentions obligatoires sont contrôlés à l’émission'
+  }
+  if (
+    this.isModified('status') &&
+    this.status === 'CANCELLED' &&
+    !['DRAFT', 'CANCELLED'].includes(String(this.$locals.loadedStatus))
+  ) {
+    message = 'Une facture émise ne s’annule pas : établissez un avoir'
+  }
   if (
     (this.financeLink || this.creditedInvoice) &&
     this.isModified('status') &&
@@ -154,6 +193,8 @@ billingDocumentSchema.pre('save', async function () {
   this.$where = { ...this.$where, status: this.$locals.loadedStatus }
 })
 billingDocumentSchema.post('save', function (doc) {
+  doc.$locals.loadedNumber = doc.number
+  doc.$locals.issuing = false
   doc.$locals.loadedStatus = doc.status
 })
 billingDocumentSchema.post('save', function (error: Error, doc: IBillingDocument, next: (err?: Error) => void) {

@@ -305,8 +305,10 @@ const crmSettingsSchema = new mongoose.Schema<ICrmSettings, CrmSettingsModel>(
     // ═══════════════════════════════════════════════════════════════
     // Durée sans interaction ni modification au-delà de laquelle un lead non gagné est anonymisé.
     retentionMonths: { type: Number, default: 36, min: 6, max: 120 },
-    // Tant qu'il est faux, la purge quotidienne ne fait que compter (simulation).
+    // Tant qu'il est faux, la purge quotidienne ne fait que compter (simulation). Activable par un SUPER_ADMIN seul.
     retentionPurgeEnabled: { type: Boolean, default: false },
+    // Appels plus anciens : numéro neutralisé et audio encore conservé mis à échéance (même interrupteur).
+    callRetentionMonths: { type: Number, default: 24, min: 6, max: 120 },
 
     // ═══════════════════════════════════════════════════════════════
     // TRANSCRIPTION DES APPELS (poste d'appel, lot C)

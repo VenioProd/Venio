@@ -6,6 +6,7 @@ import path from 'node:path'
 import request from 'supertest'
 import { readFile, writeFile, mkdir, rm, mkdtemp } from 'node:fs/promises'
 import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
+import { seedInvoiceMentions } from './helpers/invoiceMentions.js'
 import { createSession } from '../lib/session.js'
 import { resetTransactionSupportCache, runInTransaction } from '../lib/transaction.js'
 import { createPaymentEntryFromBilling } from '../lib/accounting/paymentToEntry.js'
@@ -124,6 +125,7 @@ beforeEach(async () => {
   cookie = `venio_session=${(await createSession(userId)).token}`
   clientCookie = `venio_session=${(await createSession(clientId)).token}`
   projectId = String((await Project.create({ name: 'Projet', client: clientId }))._id)
+  await seedInvoiceMentions([clientId])
   invoice = await BillingDocument.create({
     type: 'INVOICE',
     number: 'FAC-TEST',
@@ -241,17 +243,26 @@ it('C4 protège les transitions génériques tout en permettant l’annulation d
       (await request(app).patch(`/billing/${doc._id}`).set('Cookie', cookie).send({ status }).expect(409)).body.error,
     ).toBe(message)
   }
-  for (const action of ['issue', 'mark-sent']) {
-    const response = await request(app).post(`/agent/billing/${doc._id}/${action}`).expect(409)
-    expect(response.body.error ?? response.body.message).toBe(message)
-  }
-  expect((await request(app).post(`/billing/${doc._id}/send`).set('Cookie', cookie).expect(409)).body.error).toBe(
-    message,
+  const sent = await request(app).post(`/agent/billing/${doc._id}/mark-sent`).expect(409)
+  expect(sent.body.error ?? sent.body.message).toBe(message)
+  expect((await request(app).post(`/billing/${doc._id}/send`).set('Cookie', cookie).expect(409)).body.error).toMatch(
+    /^Émettez la facture/,
   )
   doc.status = 'ISSUED'
   await expect(doc.save()).rejects.toMatchObject({ status: 409 })
   doc.status = 'CANCELLED'
   await doc.save()
+  // L'émission par l'API agent passe par le même service que l'écran : numéro définitif, vente, PDF.
+  const other = await BillingDocument.create({
+    ...invoice.toObject(),
+    _id: new mongoose.Types.ObjectId(),
+    number: undefined,
+    status: 'DRAFT',
+    financeLink: { kind: 'INSTALLMENT' },
+  })
+  expect(other.number).toBe(`BROUILLON-${other._id}`)
+  const issued = await request(app).post(`/agent/billing/${other._id}/issue`).expect(200)
+  expect(issued.body).toMatchObject({ status: 'ISSUED', number: expect.stringMatching(/^FAC-\d{4}$/) })
 })
 
 it('C5 calcule les transitions depuis les mouvements et préserve le statut pendant l’envoi', async () => {
@@ -418,7 +429,8 @@ it('C8 applique le même cloisonnement aux listes, PDF, coffre et éléments à 
 })
 
 it('C9 conserve le document émis entre la lecture et la suppression agent', async () => {
-  await BillingDocument.updateOne({ _id: invoice._id }, { status: 'DRAFT' })
+  // Brouillon à numéro provisoire : seul cas supprimable.
+  await BillingDocument.updateOne({ _id: invoice._id }, { status: 'DRAFT', number: `BROUILLON-${invoice._id}` })
   const remove = BillingDocument.deleteOne
   vi.spyOn(BillingDocument, 'deleteOne').mockImplementationOnce(function (...args) {
     return remove.apply(BillingDocument, args).pre(async () => {

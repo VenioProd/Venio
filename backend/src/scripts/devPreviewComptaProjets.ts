@@ -132,7 +132,7 @@ for (const invoice of invoices) {
   const doc = (await BillingDocument.findById(invoice._id))!
   doc.issuedAt = new Date('2026-09-20')
   doc.dueAt = new Date('2026-10-20')
-  await issueProjectInvoice(doc, 'uploads/preview.pdf', userId)
+  await issueProjectInvoice(doc, () => 'uploads/preview.pdf', userId)
 }
 const clientInvoice = invoices.find((invoice) => invoice.payer?.kind === 'CLIENT')!
 

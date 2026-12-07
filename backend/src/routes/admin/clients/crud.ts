@@ -18,6 +18,8 @@ import { revokeUserSessions } from '../../../lib/session.js'
 import logger from '../../../lib/logger.js'
 import { APP_PATHS } from '../../../lib/appPaths.js'
 import { normalizeAccountEmail } from '../../../lib/accountEmail.js'
+import { buildActorFromReq, recordAudit } from '../../../lib/audit/auditHelpers.js'
+import { buildClientDataExport, ClientErasureError, eraseClientPersonalData } from '../../../lib/clientPrivacy.js'
 
 const router = express.Router()
 
@@ -366,6 +368,71 @@ router.post(
         .lean()
       return ok(res, { client: safeClient })
     } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+/** Droit d'accès et portabilité (RGPD art. 15 et 20) : export JSON de ce que l'application détient sur le client. */
+router.get(
+  '/:id/personal-data',
+  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const client = await ensureClient(req.params.id as string, req)
+      if (!client) return error(res, 404, 'Client not found', 'CLIENT_NOT_FOUND')
+      const data = await buildClientDataExport(client._id)
+      if (!data) return error(res, 404, 'Client not found', 'CLIENT_NOT_FOUND')
+      await recordAudit({
+        action: 'CLIENT_PERSONAL_DATA_EXPORT',
+        actor: buildActorFromReq(req),
+        entityType: 'User',
+        entityId: String(client._id),
+        entityRef: client.companyName || client.name,
+        summary: 'Export des données personnelles d’un client',
+      })
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="client-${String(client._id)}-donnees-personnelles.json"`,
+      )
+      return res.json(data)
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+/**
+ * Droit à l'effacement (RGPD art. 17) : anonymisation d'un client archivé. Réservé au SUPER_ADMIN, avec
+ * `{ confirm: true }` : l'opération ne se défait pas. Factures, projets et documents restent (obligations légales).
+ */
+router.post(
+  '/:id/erase',
+  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (req.user!.role !== 'SUPER_ADMIN') {
+        return error(res, 403, 'Seul un super-administrateur efface les données d’un client', 'FORBIDDEN_ERASE')
+      }
+      if (req.body?.confirm !== true) {
+        return error(res, 400, 'Confirmation requise : { "confirm": true }', 'CONFIRMATION_REQUIRED')
+      }
+      const client = await ensureClient(req.params.id as string, req)
+      if (!client) return error(res, 404, 'Client not found', 'CLIENT_NOT_FOUND')
+      const ref = client.companyName || `client ${String(client._id)}`
+      const result = await eraseClientPersonalData(client._id)
+      await recordAudit({
+        action: 'CLIENT_ANONYMIZE',
+        actor: buildActorFromReq(req),
+        entityType: 'User',
+        entityId: String(client._id),
+        entityRef: ref,
+        summary: 'Effacement des données personnelles d’un client',
+        extra: { deleted: result.deleted },
+      })
+      return ok(res, result)
+    } catch (err) {
+      if (err instanceof ClientErasureError) return error(res, err.status, err.message, err.code)
       return next(err)
     }
   },

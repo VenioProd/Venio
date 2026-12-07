@@ -419,6 +419,67 @@ it('anonymisation : ni audio, ni transcript, ni analyse, ni numéro ; l’export
   expect(await SuppressionEntry.exists({ phoneNormalized: '+33612345678' })).toBeTruthy()
 })
 
+it('suppression d’un lead (R-03) : mêmes effacements que l’anonymisation, opposition gardée sous forme d’empreinte', async () => {
+  const { lead, callId } = await placeCall({ contactEmail: 'ana@alpha.test' })
+  await Lead.updateOne({ _id: lead._id }, { $set: { doNotContact: true } })
+  await recEvent(callId, 'completed')
+  await processing(callId)
+  await CallAnalysis.create({
+    call: callId,
+    lead: lead._id,
+    author: repA,
+    model: 'm',
+    promptVersion: 'v',
+    callDate: new Date(),
+    purgeAt: new Date(Date.now() + 365 * DAY_MS),
+  })
+  const AuditLog = (await import('../models/AuditLog.js')).default
+  await AuditLog.create({
+    action: 'CRM_LEAD_PERSONAL_DATA_EXPORT',
+    metadata: { entityType: 'Lead', entityId: String(lead._id), before: { contactEmail: 'ana@alpha.test' } },
+  })
+  expect(await AuditLog.countDocuments({ 'metadata.before.contactEmail': 'ana@alpha.test' })).toBe(1)
+
+  const { deleteLeadCascade } = await import('../lib/crmLeadService.js')
+  await deleteLeadCascade((await Lead.findById(lead._id))!, { actor: null })
+
+  expect(await Lead.exists({ _id: lead._id })).toBeNull()
+  // Audio effacé chez l'opérateur (client REST mocké), transcriptions et analyses supprimées.
+  expect(deleteProviderRecording).toHaveBeenCalledWith(expect.anything(), 'RE1')
+  expect(await CallTranscript.countDocuments()).toBe(0)
+  expect(assemblyCalls).toContain('DELETE /v2/transcript/job-1')
+  expect(await CallAnalysis.countDocuments()).toBe(0)
+  expect(await Call.countDocuments({ lead: lead._id })).toBe(0)
+  // Journal d'audit : plus de copie de la fiche.
+  expect(JSON.stringify(await AuditLog.find({ 'metadata.entityId': String(lead._id) }).lean())).not.toContain(
+    'ana@alpha.test',
+  )
+  // L'opposition survit, sans l'adresse ni le numéro en clair.
+  expect(await SuppressionEntry.exists({ emailNormalized: 'ana@alpha.test' })).toBeNull()
+  expect(await SuppressionEntry.exists({ phoneNormalized: '+33612345678' })).toBeNull()
+  expect(JSON.stringify(await SuppressionEntry.find().lean())).not.toMatch(/ana@alpha|612345678/)
+  const { isEmailSuppressed } = await import('../lib/crmPrivacy.js')
+  const { isPhoneSuppressed } = await import('../lib/callGuards.js')
+  expect(await isEmailSuppressed(' ANA@alpha.test')).toBe(true)
+  expect(await isPhoneSuppressed('06 12 34 56 78', 'FR')).toBe(true)
+  // Un réimport de la même personne est reconnu : la nouvelle fiche ne peut pas être appelée.
+  const again = await Lead.create({
+    company: 'Alpha',
+    businessContact: true,
+    externalRep: repA,
+    contactPhone: '+33612345678',
+  })
+  const launched = await as(cookieA).post(`/leads/${again._id}/calls`, { clientRequestId: crypto.randomUUID() })
+  expect(launched.status).toBe(409)
+})
+
+it('suppression d’un lead sans opposition : rien n’est ajouté à la liste', async () => {
+  const lead = await Lead.create({ company: 'Beta', contactEmail: 'b@beta.test', contactPhone: '+33698765432' })
+  const { deleteLeadCascade } = await import('../lib/crmLeadService.js')
+  await deleteLeadCascade(lead)
+  expect(await SuppressionEntry.countDocuments()).toBe(0)
+})
+
 it('sans variables d’environnement : rien n’est enregistré et rien ne casse', async () => {
   for (const key of Object.keys(ENV)) delete process.env[key]
   expect((await as(cookieA).get('/calls/config')).body.recording).toEqual({ enabled: false, notice: false })

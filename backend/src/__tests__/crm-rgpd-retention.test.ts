@@ -125,6 +125,77 @@ describe('purge de conservation', () => {
     expect((await retention.runRetentionPurge(now)).eligible).toBe(0)
   })
 
+  it('appels : numéro neutralisé et audio conservé mis à échéance, seulement en mode réel', async () => {
+    const Call = (await import('../models/Call.js')).default
+    const insertCall = async (createdAt: Date, recording: Record<string, unknown> | null = null) =>
+      (
+        await Call.collection.insertOne({
+          lead: await insertLead({ status: 'WON' }), // client : seul l'appel échoit, pas la fiche
+          to: '+33612345678',
+          author: new (await import('mongoose')).Types.ObjectId(),
+          clientRequestId: String(createdAt.getTime()),
+          attemptDay: createdAt.toISOString().slice(0, 10),
+          attemptNo: 1,
+          from: '+33100000000',
+          status: 'COMPLETED',
+          createdAt,
+          updatedAt: createdAt,
+          recording,
+        })
+      ).insertedId
+    const oldCall = await insertCall(old, { status: 'READY', deleteAt: null })
+    const recentCall = await insertCall(recent, { status: 'READY', deleteAt: null })
+
+    const simulated = await retention.runRetentionPurge(now)
+    expect(simulated.mode).toBe('SIMULATION')
+    const byKey = Object.fromEntries(simulated.categories.map((c) => [c.key, c]))
+    expect(byKey.calls).toMatchObject({ due: 1, processed: 0, retention: '24 mois' })
+    expect(byKey.recordings).toMatchObject({ due: 1, processed: 0 })
+    expect((await Call.collection.findOne({ _id: oldCall }))?.to).toBe('+33612345678')
+    expect(simulated.summary.join('\n')).toMatch(/simulation/)
+
+    await CrmSettings.updateOne({}, { $set: { retentionPurgeEnabled: true } })
+    const real = await retention.runRetentionPurge(now)
+    const realByKey = Object.fromEntries(real.categories.map((c) => [c.key, c]))
+    expect(realByKey.calls.processed).toBe(1)
+    expect(realByKey.recordings.processed).toBe(1)
+    const expired = await Call.collection.findOne({ _id: oldCall })
+    expect(expired?.to).toBe(`anonymise:${String(oldCall)}`)
+    expect(expired?.recording?.deleteAt).toEqual(now)
+    const kept = await Call.collection.findOne({ _id: recentCall })
+    expect(kept?.to).toBe('+33612345678')
+    expect(kept?.recording?.deleteAt).toBeNull()
+    // Rien ne reste à traiter au passage suivant.
+    const again = await retention.runRetentionPurge(now)
+    expect(again.categories.find((c) => c.key === 'calls')?.due).toBe(0)
+  })
+
+  it('journal d’audit : durée par défaut documentée, bornée, et index TTL ajusté sans doublon', async () => {
+    const audit = await import('../lib/auditRetention.js')
+    const AuditLog = (await import('../models/AuditLog.js')).default
+    expect(audit.auditLogRetentionDays({})).toBe(730)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '10' })).toBe(90)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '99999' })).toBe(3650)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: 'abc' })).toBe(730)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '0' })).toBe(0)
+
+    await AuditLog.createCollection().catch(() => {})
+    await AuditLog.collection.dropIndex('createdAt_ttl').catch(() => {})
+    expect(await audit.ensureAuditLogTtl(730)).toBe('CREATED')
+    expect(await audit.ensureAuditLogTtl(730)).toBe('UNCHANGED')
+    expect(await audit.ensureAuditLogTtl(365)).toBe('UPDATED')
+    const ttl = (await AuditLog.collection.indexes()).find((i) => i.name === 'createdAt_ttl')
+    expect(ttl?.expireAfterSeconds).toBe(365 * 24 * 3600)
+    expect(await audit.ensureAuditLogTtl(0)).toBe('DROPPED')
+    expect(await audit.ensureAuditLogTtl(0)).toBe('DISABLED')
+
+    await AuditLog.collection.insertMany([
+      { action: 'LOGIN_SUCCESS', createdAt: old },
+      { action: 'LOGIN_SUCCESS', createdAt: recent },
+    ])
+    expect(await audit.countExpiredAuditLogs(now, 730)).toBe(1)
+  })
+
   it('job crm.retention_purge : 04:00 Paris, une seule exécution par jour (verrou SchedulerLock)', async () => {
     const job = registered['crm.retention_purge']
     expect(job).toBeDefined()

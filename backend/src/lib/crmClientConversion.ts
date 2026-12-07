@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
 import Lead from '../models/Lead.js'
+import LeadActivity from '../models/LeadActivity.js'
 import Project from '../models/Project.js'
 import { createClientFolders } from './nextcloud.js'
 import { autoCreateProjectFromLead, logLeadActivity } from './crmAutomations.js'
@@ -28,15 +29,41 @@ export async function assertWonClientEmail(
   }
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Adresse utilisable pour un compte client (et donc pour l'invitation d'activation). */
+export function isValidClientEmail(value: unknown): boolean {
+  return EMAIL_RE.test(normalizeAccountEmail(value))
+}
+
+export const CLIENT_EMAIL_REQUIRED = 'CLIENT_EMAIL_REQUIRED'
+
+/**
+ * Un lead gagné sans adresse valide et sans compte déjà lié ne devient pas un compte client sans décision
+ * explicite : sans adresse, pas d'invitation d'activation, donc pas d'accès à l'espace client.
+ */
+export async function needsClientEmail(lead: { contactEmail?: string; clientAccountId?: unknown }): Promise<boolean> {
+  if (isValidClientEmail(lead.contactEmail)) return false
+  if (lead.clientAccountId && (await User.exists({ _id: lead.clientAccountId, role: 'CLIENT' }))) return false
+  return true
+}
+
+/**
+ * Compte client d'un lead gagné : créé (avec invitation d'activation) ou relié.
+ *
+ * Sans adresse e-mail valide, la conversion est refusée (`CLIENT_EMAIL_REQUIRED`, 400) sauf choix explicite
+ * `withoutPortalAccess` : le compte est alors créé sans accès à l'espace client (adresse technique, aucune
+ * invitation) ; l'accès s'ouvre plus tard en renseignant l'adresse puis en renvoyant l'invitation.
+ */
 export async function ensureClientForWonLead(
   lead: any,
   actorId: string | null = null,
   enableActivityLog: boolean = true,
+  opts: { withoutPortalAccess?: boolean } = {},
 ): Promise<any> {
   if (!lead || lead.status !== 'WON') return null
   await assertWonClientEmail(lead)
 
-  const normalizedEmail = normalizeAccountEmail(lead.contactEmail)
   let client: any = null
   let didCreateClient = false
   let didLinkClient = false
@@ -44,6 +71,16 @@ export async function ensureClientForWonLead(
   if (lead.clientAccountId) {
     client = await User.findOne({ _id: lead.clientAccountId, role: 'CLIENT' })
   }
+  if (!client && !isValidClientEmail(lead.contactEmail) && !opts.withoutPortalAccess) {
+    throw Object.assign(
+      new Error(
+        'Ce lead n’a pas d’adresse e-mail valide : renseignez-la pour ouvrir l’espace client, ou créez le compte sans accès à l’espace client',
+      ),
+      { status: 400, code: CLIENT_EMAIL_REQUIRED },
+    )
+  }
+  // Une adresse mal formée ne sert jamais d'identifiant de compte.
+  const normalizedEmail = isValidClientEmail(lead.contactEmail) ? normalizeAccountEmail(lead.contactEmail) : ''
 
   if (!client && normalizedEmail) {
     client = await User.findOne({ email: normalizedEmail, role: 'CLIENT' })
@@ -170,6 +207,22 @@ export async function processWonLead(
 ): Promise<WonLeadOutcome> {
   const none: WonLeadOutcome = { processed: false, client: null, project: null }
   if (!lead || lead.status !== 'WON') return none
+
+  // Sans adresse valide, la conversion automatique attend : le verrou n'est pas pris, et la prochaine écriture
+  // du lead gagné (adresse renseignée) la relance. La conversion sans accès espace client reste un choix
+  // explicite (route de conversion). Une seule trace dans l'historique.
+  if (await needsClientEmail(lead)) {
+    if (enableActivityLog && !(await LeadActivity.exists({ leadId: lead._id, type: CLIENT_EMAIL_REQUIRED }))) {
+      await logLeadActivity(
+        lead._id,
+        CLIENT_EMAIL_REQUIRED,
+        'Lead gagné sans adresse e-mail valide : compte client non créé. Renseignez l’adresse, ou convertissez le lead sans accès à l’espace client.',
+        {},
+        actorId,
+      )
+    }
+    return none
+  }
 
   const claimed = await Lead.findOneAndUpdate(
     { _id: lead._id, status: 'WON', wonProcessedAt: null },

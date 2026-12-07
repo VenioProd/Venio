@@ -136,6 +136,9 @@ const en: Record<keyof typeof fr, string> = {
   'crm.export.unassigned': 'Unassigned',
   'crm.convert.message': 'Convert "{company}" to a client?',
   'crm.convert.confirm': 'Convert',
+  'crm.convert.noEmailMessage':
+    '"{company}" has no valid email address: the client account will be created without client-portal access (no invitation). To open access, add the address first.',
+  'crm.convert.noEmailConfirm': 'Create without portal access',
   'crm.status.lead': 'Lead',
   'crm.status.qualified': 'Qualified',
   'crm.status.contacted': 'Contacted',

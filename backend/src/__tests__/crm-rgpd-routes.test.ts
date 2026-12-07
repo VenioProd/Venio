@@ -265,6 +265,38 @@ describe('réglages de conservation', () => {
     as(team.manager)
     await request(app).patch('/api/admin/crm/settings').send({ retentionPurgeEnabled: false }).expect(403)
   })
+
+  it('seul un SUPER_ADMIN bascule le mode réel ; un ADMIN règle les durées et lit le rapport de simulation', async () => {
+    as(team.admin)
+    const refused = await request(app)
+      .patch('/api/admin/crm/settings')
+      .send({ retentionPurgeEnabled: true })
+      .expect(403)
+    expect(refused.body.code).toBe('SUPER_ADMIN_REQUIRED')
+    // Renvoyer la valeur courante n'est pas une bascule : l'écran des réglages peut renvoyer tout le bloc.
+    const same = await request(app)
+      .patch('/api/admin/crm/settings')
+      .send({ retentionPurgeEnabled: false, callRetentionMonths: 18 })
+      .expect(200)
+    expect(same.body.settings).toMatchObject({ retentionPurgeEnabled: false, callRetentionMonths: 18 })
+    await request(app).patch('/api/admin/crm/settings').send({ callRetentionMonths: 2 }).expect(400)
+
+    await makeLead()
+    const report = await request(app).get('/api/admin/crm/retention/report').expect(200)
+    expect(report.body.purgeEnabled).toBe(false)
+    expect(report.body.report.mode).toBe('SIMULATION')
+    expect(report.body.report.categories.map((c: { key: string }) => c.key)).toEqual([
+      'leads',
+      'calls',
+      'recordings',
+      'transcripts',
+      'auditLogs',
+    ])
+    expect(report.body.report.summary).toHaveLength(5)
+
+    as(team.manager)
+    await request(app).get('/api/admin/crm/retention/report').expect(403)
+  })
 })
 
 describe('export CSV : audit et plafond', () => {

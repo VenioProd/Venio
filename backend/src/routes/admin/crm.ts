@@ -53,7 +53,7 @@ import {
   buildPersonalDataExport,
   isEmailSuppressed,
 } from '../../lib/crmPrivacy.js'
-import { clampRetentionMonths } from '../../lib/crmRetention.js'
+import { clampRetentionMonths, runRetentionPurge } from '../../lib/crmRetention.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import {
   DEFAULT_CURRENCY,
@@ -463,7 +463,7 @@ router.delete(
         return res.status(404).json({ error: 'Lead not found' })
       }
       // Historique, échanges, tâches et exécutions de règles partent avec le lead.
-      await deleteLeadCascade(lead)
+      await deleteLeadCascade(lead, { actor: req.user?.id ?? null })
       return res.json({ success: true })
     } catch (err) {
       if (isLeadChangeError(err)) return res.status(err.status).json({ error: err.message, code: err.code })
@@ -1073,7 +1073,11 @@ router.post(
         return res.status(400).json({ error: 'Only WON leads can be converted to clients' })
       }
       const alreadyLinked = Boolean(lead.clientAccountId)
-      const linked = await ensureClientForWonLead(lead, req.user!.id, settings.activityLogging)
+      // Sans adresse e-mail valide, la conversion exige le choix explicite « sans accès à l'espace client ».
+      const withoutPortalAccess = req.body?.withoutPortalAccess === true
+      const linked = await ensureClientForWonLead(lead, req.user!.id, settings.activityLogging, {
+        withoutPortalAccess,
+      })
       // Le compte est relu sans ses secrets : le document chargé porte le hash
       // du mot de passe et le second facteur.
       const client = await User.findById(linked._id)
@@ -1081,6 +1085,9 @@ router.post(
         .lean()
       return res.status(alreadyLinked ? 200 : 201).json({ client, lead })
     } catch (err) {
+      const coded = err as { status?: number; code?: string; message?: string }
+      if (coded.code === 'CLIENT_EMAIL_REQUIRED' || coded.code === 'CLIENT_EMAIL_CONFLICT')
+        return res.status(coded.status ?? 400).json({ error: coded.message, code: coded.code })
       return next(err)
     }
   },
@@ -1185,6 +1192,26 @@ const GUARDED_SETTINGS = [
   ...CALL_AI_BLOCKS,
 ]
 
+// Rapport de conservation (RGPD) : toujours une simulation, quel que soit le mode réglé ; rien n'est modifié.
+router.get(
+  '/retention/report',
+  requirePermission(PERMISSIONS.MANAGE_CRM),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!administersCrm(req)) {
+        return res
+          .status(403)
+          .json({ error: 'Le rapport de conservation est réservé aux administrateurs', code: 'CRM_ADMIN_REQUIRED' })
+      }
+      const settings = await CrmSettings.getSettings()
+      const report = await runRetentionPurge(new Date(), { forceDryRun: true })
+      return res.json({ purgeEnabled: settings.retentionPurgeEnabled === true, report })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
 // Update CRM settings
 router.patch(
   '/settings',
@@ -1274,15 +1301,26 @@ router.patch(
         updates.softwareOptions = check.value
       }
 
-      if (updates.retentionMonths !== undefined) {
-        const months = Number(updates.retentionMonths)
+      for (const field of ['retentionMonths', 'callRetentionMonths'] as const) {
+        if (updates[field] === undefined) continue
+        const months = Number(updates[field])
         if (!Number.isInteger(months) || months !== clampRetentionMonths(months)) {
-          return res.status(400).json({ error: 'retentionMonths : nombre entier de mois entre 6 et 120' })
+          return res.status(400).json({ error: `${field} : nombre entier de mois entre 6 et 120` })
         }
-        updates.retentionMonths = months
+        updates[field] = months
       }
-      if (updates.retentionPurgeEnabled !== undefined && typeof updates.retentionPurgeEnabled !== 'boolean') {
-        return res.status(400).json({ error: 'retentionPurgeEnabled : booléen attendu' })
+      if (updates.retentionPurgeEnabled !== undefined) {
+        if (typeof updates.retentionPurgeEnabled !== 'boolean') {
+          return res.status(400).json({ error: 'retentionPurgeEnabled : booléen attendu' })
+        }
+        // Passer de la simulation à l'effacement réel (ou l'inverse) est une décision du propriétaire.
+        const current = (await CrmSettings.getSettings()).retentionPurgeEnabled === true
+        if (updates.retentionPurgeEnabled !== current && req.user?.role !== 'SUPER_ADMIN') {
+          return res.status(403).json({
+            error: 'Seul un super-administrateur peut activer ou couper la purge réelle des données',
+            code: 'SUPER_ADMIN_REQUIRED',
+          })
+        }
       }
 
       const settings = await CrmSettings.updateSettings(updates)

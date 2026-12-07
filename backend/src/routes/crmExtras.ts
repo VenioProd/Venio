@@ -286,7 +286,7 @@ export function createCrmExtrasRouter(a: CrmExtrasAdapters): express.Router {
           }
           if (action === 'delete') {
             // Même cascade que la suppression unitaire (service de lead).
-            await deleteLeadCascade(lead)
+            await deleteLeadCascade(lead, { actor: me.id ?? null })
           } else if (action === 'assign') {
             if (!canReassignLead(me, lead, payload.userId)) {
               results.push({ id, ok: false, error: 'Seul le titulaire du lead ou un super-admin peut le réassigner' })

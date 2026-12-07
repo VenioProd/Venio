@@ -135,6 +135,9 @@ const fr = {
   'crm.export.unassigned': 'Non assigne',
   'crm.convert.message': 'Convertir "{company}" en client ?',
   'crm.convert.confirm': 'Convertir',
+  'crm.convert.noEmailMessage':
+    '« {company} » n’a pas d’adresse e-mail valide : le compte client sera créé sans accès à l’espace client (aucune invitation). Pour ouvrir l’accès, renseignez d’abord l’adresse.',
+  'crm.convert.noEmailConfirm': 'Créer sans accès espace client',
   'crm.status.lead': 'Lead',
   'crm.status.qualified': 'Qualifié',
   'crm.status.contacted': 'Contacté',

@@ -24,7 +24,7 @@ import CrmSequenceEnrollment, {
   type StopReason,
 } from '../models/CrmSequenceEnrollment.js'
 import { parisParts, parisWallTimeToDate } from '../automation/jobs/crmParisTime.js'
-import { checkProspectContact, normalizeEmail, suppressedAmong, DO_NOT_CONTACT } from './crmPrivacy.js'
+import { checkProspectContact, consentBlock, normalizeEmail, suppressedAmong, DO_NOT_CONTACT } from './crmPrivacy.js'
 import { deliverEmail, renderTemplate } from './crmRules.js'
 import { logLeadActivity } from './crmAutomations.js'
 import { isGroupEntity, leadEntityOf } from './groupEntities.js'
@@ -87,6 +87,8 @@ export const STOP_LABELS: Record<StopReason, string> = {
   LEAD_DELETED: 'lead supprimé',
   SEND_FAILED: 'envois en échec',
   LEAD_RESERVED: 'fiche réservée au commercial externe',
+  CONSENT_WITHDRAWN: 'consentement retiré',
+  CONSENT_REQUIRED: 'consentement requis (particulier)',
 }
 
 // ───────────────────────── Heure de Paris, jours ouvrés ─────────────────────────
@@ -244,6 +246,8 @@ export type EnrollRefusalReason =
   | 'ARCHIVED'
   | 'ENTITY_MISMATCH'
   | 'ALREADY_ENROLLED'
+  | 'CONSENT_WITHDRAWN'
+  | 'CONSENT_REQUIRED'
 
 export interface EnrollResult {
   enrolled: Array<{ leadId: string; enrollmentId: string; nextRunAt: Date }>
@@ -306,6 +310,12 @@ export async function enrollLeads(
     }
     if (email && suppressed.has(email)) {
       refuse('SUPPRESSED')
+      continue
+    }
+    // Consentement retiré, ou particulier sans consentement donné : pas de séquence de prospection.
+    const consent = consentBlock(lead)
+    if (consent) {
+      refuse(consent)
       continue
     }
     if (needsEmail && !EMAIL_RE.test(email)) {
@@ -552,7 +562,8 @@ async function preflightStop(
     if (!EMAIL_RE.test(to)) return 'NO_EMAIL'
     // Opposition et liste de suppression, revérifiées au moment d'envoyer.
     const contact = await checkProspectContact(lead, to)
-    if (!contact.allowed) return 'DO_NOT_CONTACT'
+    if (!contact.allowed)
+      return !contact.reason || contact.reason === DO_NOT_CONTACT ? 'DO_NOT_CONTACT' : contact.reason
   }
   return null
 }
@@ -593,8 +604,12 @@ async function executeStep(
   // Même envoi que les règles : opposition revérifiée, lien de désinscription, échange journalisé sur le lead.
   const sent = await deliverEmail(lead, { to, subject, body }, null)
   if (sent.status === 'OK') return { status: 'OK', message: `E-mail « ${subject} » envoyé`, outcome: 'SENT' }
-  if (sent.status === 'SKIP' && (sent.payload as { reason?: string } | undefined)?.reason === DO_NOT_CONTACT) {
+  const skipReason = (sent.payload as { reason?: string } | undefined)?.reason
+  if (sent.status === 'SKIP' && skipReason === DO_NOT_CONTACT) {
     return { status: 'SKIP', message: 'E-mail bloqué : ne pas contacter', outcome: 'STOPPED', stop: 'DO_NOT_CONTACT' }
+  }
+  if (sent.status === 'SKIP' && (skipReason === 'CONSENT_WITHDRAWN' || skipReason === 'CONSENT_REQUIRED')) {
+    return { status: 'SKIP', message: 'E-mail bloqué : consentement', outcome: 'STOPPED', stop: skipReason }
   }
   // Pas d'adresse dans le message : le journal de la séquence ne garde pas de donnée personnelle.
   return { status: 'ERR', message: `E-mail « ${subject} » non envoyé`, outcome: 'RETRY' }

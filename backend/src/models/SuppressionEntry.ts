@@ -12,6 +12,10 @@ import mongoose, { Schema, type Types } from 'mongoose'
  * Une entrée porte soit une adresse, soit un numéro (`phoneNormalized`, E.164) :
  * un numéro inscrit n'est plus composé depuis aucune fiche ni par aucun
  * commercial, et il est écarté de la file comme de l'import (lot téléphonie).
+ *
+ * Quand la fiche d'une personne opposée est supprimée, l'opposition est gardée sous forme minimale : l'empreinte
+ * `sha256:` de l'adresse ou du numéro remplace la valeur en clair (`lib/suppressionHash.ts`). Les contrôles
+ * cherchent les deux formes.
  */
 export const SUPPRESSION_REASONS = ['UNSUBSCRIBE', 'MANUAL', 'OPPOSITION', 'ANONYMIZED'] as const
 export type SuppressionReason = (typeof SUPPRESSION_REASONS)[number]
@@ -32,7 +36,8 @@ export interface ISuppressionEntry {
 const suppressionEntrySchema = new Schema<ISuppressionEntry>(
   {
     emailNormalized: { type: String, trim: true, lowercase: true, maxlength: 320 },
-    phoneNormalized: { type: String, trim: true, match: /^\+[1-9]\d{6,14}$/ },
+    // E.164, ou empreinte `sha256:` d'une opposition conservée après suppression de la fiche (lib/suppressionHash).
+    phoneNormalized: { type: String, trim: true, match: /^(\+[1-9]\d{6,14}|sha256:[a-f0-9]{64})$/ },
     reason: { type: String, enum: [...SUPPRESSION_REASONS], default: 'MANUAL' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     leadId: { type: Schema.Types.ObjectId, ref: 'Lead', default: null },

@@ -24,6 +24,8 @@ export const STOP_REASONS = [
   'MANUAL',
   'LEAD_DELETED',
   'SEND_FAILED',
+  'CONSENT_WITHDRAWN',
+  'CONSENT_REQUIRED',
 ] as const
 
 export const REFUSE_REASONS = [
@@ -36,6 +38,8 @@ export const REFUSE_REASONS = [
   'ARCHIVED',
   'ENTITY_MISMATCH',
   'ALREADY_ENROLLED',
+  'CONSENT_WITHDRAWN',
+  'CONSENT_REQUIRED',
 ] as const
 
 export interface SequenceStep {

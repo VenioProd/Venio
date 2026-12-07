@@ -50,7 +50,7 @@ async function handle(req: Request): Promise<{ status: number; title: string; me
       action: 'CRM_LEAD_UNSUBSCRIBE',
       actor: buildActorFromReq(req),
       entityType: 'Lead',
-      entityId: check.leadId,
+      entityId: check.leadId || undefined,
       summary: 'Désinscription des e-mails de prospection (lien signé)',
       extra: { leadFound: result.leadFound },
     })

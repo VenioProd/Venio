@@ -13,6 +13,8 @@ import { expireInvoiceCheckout } from '../../lib/stripe/checkoutSession.js'
 import { computeBillingTotals } from '../../lib/projectFinance/vatBreakdown.js'
 import { runInTransaction } from '../../lib/transaction.js'
 import { createBillingDocument } from '../../lib/billingDocument.js'
+import { generateBillingDocument } from '../../lib/billing/generateBillingDocument.js'
+import { InvoiceNotIssuableError, isProvisionalInvoiceNumber } from '../../lib/billing/invoiceIssuance.js'
 
 /**
  * Routes agent pour la facturation (BillingDocument).
@@ -20,7 +22,9 @@ import { createBillingDocument } from '../../lib/billingDocument.js'
  * Types : QUOTE (devis) et INVOICE (facture). Statuts : DRAFT, ISSUED, SENT,
  * ACCEPTED, PAID, CANCELLED.
  *
- * Numérotation auto via Sequence (DEV-0001, FAC-0001…). L'agent peut aussi
+ * Numérotation auto via Sequence. Devis : DEV-0001 à la création. Facture : numéro provisoire
+ * BROUILLON-<id> au brouillon, numéro définitif FAC-0001… pris à l'émission (POST /:id/issue, mentions
+ * obligatoires contrôlées). Pour un devis, l'agent peut aussi
  * fournir un `number` explicite (rare, pour migration). Le numéro est unique.
  *
  * Totaux en centimes : le total HT d'une ligne vaut `lines.total` s'il est
@@ -32,7 +36,8 @@ import { createBillingDocument } from '../../lib/billingDocument.js'
  *   POST /:id/mark-paid   * → PAID       (+ paidAt)
  *   POST /:id/cancel      * → CANCELLED
  *
- * DELETE : autorisé uniquement sur DRAFT (sinon 409). Pour invalider un doc
+ * DELETE : autorisé uniquement sur DRAFT (sinon 409) ; une facture n'est supprimable que tant
+ * qu'elle porte son numéro provisoire. Une facture émise ne s'annule que par un avoir. Pour invalider un doc
  * émis, utiliser cancel.
  */
 
@@ -97,13 +102,16 @@ function computeTotals(lines: NormalizedLine[]): ComputedTotals {
   return computeBillingTotals(lines)
 }
 
-async function nextBillingNumber(type: 'QUOTE' | 'INVOICE'): Promise<string> {
+/**
+ * Numéro à la création. Devis : numéro définitif tout de suite. Facture : aucun ici, le brouillon reçoit un
+ * numéro provisoire et le numéro définitif est pris à l'émission (lib/billing/invoiceIssuance.ts).
+ */
+async function nextBillingNumber(type: 'QUOTE' | 'INVOICE'): Promise<string | undefined> {
   if (type === 'QUOTE') {
     const seq = await getNextSequence('quoteNumber', { prefix: 'DEV-', padding: 4 })
     return seq.formatted
   }
-  const seq = await getNextSequence('invoiceNumber', { prefix: 'FAC-', padding: 4 })
-  return seq.formatted
+  return undefined
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -204,6 +212,14 @@ router.post(
       }
       const totals = computeTotals(lines)
 
+      if (req.body.type === 'INVOICE' && req.body.number) {
+        return respondError(
+          res,
+          400,
+          'NUMBER_ASSIGNED_AT_ISSUE',
+          'Le numéro d’une facture est attribué par le système à l’émission (série continue)',
+        )
+      }
       const number = req.body.number ? String(req.body.number).trim() : await nextBillingNumber(req.body.type)
 
       const doc = await runInTransaction((session) =>
@@ -289,6 +305,14 @@ router.patch(
         doc.currency = req.body.currency
       }
       if (typeof req.body.number === 'string' && isDraft) {
+        if (doc.type === 'INVOICE') {
+          return respondError(
+            res,
+            409,
+            'NUMBER_ASSIGNED_AT_ISSUE',
+            'Le numéro d’une facture est attribué par le système à l’émission (série continue)',
+          )
+        }
         doc.number = req.body.number.trim()
       }
 
@@ -334,6 +358,16 @@ function transition(
         respondError(res, 409, 'INVALID_TRANSITION', 'Émettez ce document par la génération du PDF')
         return
       }
+      // Une facture émise ne s'annule que par un avoir (série continue, art. 242 nonies A CGI).
+      if (to === 'CANCELLED' && doc.type === 'INVOICE' && !['DRAFT', 'CANCELLED'].includes(doc.status)) {
+        respondError(
+          res,
+          409,
+          'CREDIT_NOTE_REQUIRED',
+          'Une facture émise ne s’annule pas : établissez un avoir (écran Comptabilité, POST /api/admin/accounting/invoices/:id/credit-notes)',
+        )
+        return
+      }
       // Une session Checkout ouverte resterait payable après l'annulation.
       if (to === 'CANCELLED' && doc.type === 'INVOICE') await expireInvoiceCheckout(String(doc._id))
       if (options.from && !options.from.includes(doc.status)) {
@@ -366,10 +400,52 @@ function transition(
   }
 }
 
+/**
+ * Émission d'une facture ou d'un avoir : même chemin que l'écran (mentions obligatoires bloquantes, numéro
+ * définitif pris à l'émission, écriture de vente, PDF). Un devis garde la transition simple.
+ */
+async function issueInvoice(req: Request, res: Response, next: NextFunction): Promise<void> {
+  if (emit(req, res)) return
+  try {
+    const doc = await BillingDocument.findById(req.params.id).select('type status').lean()
+    if (!doc) return void respondError(res, 404, 'NOT_FOUND', 'Document introuvable')
+    if (doc.type !== 'INVOICE') return next()
+    if (doc.status !== 'DRAFT') {
+      return void respondError(
+        res,
+        409,
+        'INVALID_TRANSITION',
+        `Transition ${doc.status} → ISSUED non autorisée. Attendu : DRAFT`,
+      )
+    }
+    const admin = await User.findOne({ role: 'SUPER_ADMIN' }).select('_id').lean()
+    if (!admin) return void respondError(res, 500, 'NO_ADMIN', 'Aucun SUPER_ADMIN pour l’écriture de vente')
+    const before = await BillingDocument.findById(req.params.id).lean()
+    const result = await generateBillingDocument(String(req.params.id), String(admin._id))
+    res.locals.audit = {
+      entityType: 'BillingDocument',
+      entityId: String(req.params.id),
+      entityRef: result.document?.number,
+      summary: `${result.document?.number} : DRAFT → ${result.document?.status}`,
+      before,
+      after: result.document,
+    }
+    res.json(result.document)
+  } catch (err) {
+    if (err instanceof InvoiceNotIssuableError) {
+      return void respondError(res, err.status, err.code, err.message, { missing: err.missing })
+    }
+    const status = (err as { status?: number }).status
+    if (status && status < 500) return void respondError(res, status, 'INVALID_TRANSITION', (err as Error).message)
+    next(err)
+  }
+}
+
 router.post(
   '/billing/:id/issue',
   requireScope('write:billing'),
   param('id').isMongoId(),
+  issueInvoice,
   transition('ISSUED', { from: ['DRAFT'], setField: 'issuedAt' }),
 )
 
@@ -449,7 +525,18 @@ router.delete(
           res,
           409,
           'IMMUTABLE_AFTER_DRAFT',
-          'Suppression réservée aux DRAFT. Pour invalider un document émis, utiliser /cancel.',
+          doc.type === 'INVOICE'
+            ? 'Une facture émise ne se supprime pas : établissez un avoir.'
+            : 'Suppression réservée aux DRAFT. Pour invalider un document émis, utiliser /cancel.',
+        )
+      }
+      // Brouillon ancien qui a déjà consommé un numéro définitif : le supprimer ouvrirait un trou dans la série.
+      if (doc.type === 'INVOICE' && !isProvisionalInvoiceNumber(doc.number)) {
+        return respondError(
+          res,
+          409,
+          'NUMBERED_DRAFT',
+          `Ce brouillon porte déjà le numéro ${doc.number} : annulez-le (/cancel) pour qu’il reste dans la série, sans trou.`,
         )
       }
       const before = doc.toObject()

@@ -73,9 +73,17 @@ describe('client issu du CRM : invitation d’activation', () => {
     await request(app).post('/api/auth/login').send({ email: 'jean@acme.fr', password }).expect(200)
   })
 
-  it('un lead sans email : compte créé, aucune invitation, trace dans l’activité', async () => {
-    const lead = await Lead.create({ company: 'Sans Mail', status: 'WON' })
-    const client = await ensureClientForWonLead(lead)
+  it('un lead sans email valide : conversion refusée sans choix explicite', async () => {
+    for (const contactEmail of ['', 'pas-une-adresse']) {
+      const lead = await Lead.create({ company: 'Sans Mail', contactEmail, status: 'WON' })
+      await expect(ensureClientForWonLead(lead)).rejects.toMatchObject({ status: 400, code: 'CLIENT_EMAIL_REQUIRED' })
+    }
+    expect(await User.countDocuments({ role: 'CLIENT' })).toBe(0)
+  })
+
+  it('un lead sans email, « sans accès espace client » : compte créé, aucune invitation, trace dans l’activité', async () => {
+    const lead = await Lead.create({ company: 'Sans Mail', contactEmail: 'pas-une-adresse', status: 'WON' })
+    const client = await ensureClientForWonLead(lead, null, true, { withoutPortalAccess: true })
     expect(client.email).toMatch(/@placeholder\.local$/)
     expect(sendClientActivationEmail).not.toHaveBeenCalled()
     const activity = await LeadActivity.findOne({ leadId: lead._id, type: 'CLIENT_INVITATION' }).lean()
@@ -103,5 +111,25 @@ describe('client issu du CRM : invitation d’activation', () => {
       .set('Cookie', `venio_session=${token}`)
       .expect(200)
     expect(sendClientActivationEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'c@client.fr' }))
+  })
+})
+
+describe('lead gagné sans email : conversion automatique en attente', () => {
+  it('passer à WON sans adresse ne crée pas de compte ; l’adresse renseignée relance la conversion', async () => {
+    const { applyLeadChange } = await import('../lib/crmLeadService.js')
+    const { default: CrmSettings } = await import('../models/CrmSettings.js')
+    await CrmSettings.create({ roundRobinEnabled: false, emailOnAssignment: false, activityLogging: true })
+    const lead = await Lead.create({ company: 'Gagné', contactName: 'Zoé', status: 'PROPOSAL' })
+    const opts = { actor: null, source: 'admin' as const, emit: false, validateAssignee: false }
+    await applyLeadChange(lead, { status: 'WON' }, opts)
+    await applyLeadChange((await Lead.findById(lead._id))!, { notes: 'relance' }, opts)
+    expect(await User.countDocuments({ role: 'CLIENT' })).toBe(0)
+    expect(await LeadActivity.countDocuments({ leadId: lead._id, type: 'CLIENT_EMAIL_REQUIRED' })).toBe(1)
+    expect((await Lead.findById(lead._id).lean())?.wonProcessedAt ?? null).toBeNull()
+
+    await applyLeadChange((await Lead.findById(lead._id))!, { contactEmail: 'zoe@gagne.fr' }, opts)
+    const client = await User.findOne({ role: 'CLIENT' }).lean()
+    expect(client?.email).toBe('zoe@gagne.fr')
+    expect(sendClientActivationEmail).toHaveBeenCalledTimes(1)
   })
 })
