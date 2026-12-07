@@ -78,3 +78,25 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* Geist et Geist Mono (Vercel, licence OFL : public/fonts/Geist-LICENSE.txt),
+   auto-hébergées en fichiers variables. Remplacent la feuille Google Fonts :
+   plus d'origine tierce ni de CSS bloquant sur le chemin critique. La graisse
+   principale (Geist) est préchargée par index.html. */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  /* Plage servie jusqu'ici par Google Fonts : une graisse 900 reste rendue en 800. */
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  /* Idem : seules les graisses 400 à 600 étaient chargées. */
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}

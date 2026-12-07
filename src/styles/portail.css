@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&display=swap');
-
 /* ═══════════════════════════════════════════════════════════════════
    Charte PORTAIL — pages privées (admin + espace client)
    ───────────────────────────────────────────────────────────────────
@@ -24,7 +22,7 @@
    ─────────────────────────────────────────────────────────────────── */
 /* Les noms historiques restent l'API des pages. Les alias courts servent au
    shell Système ; aucune palette parallèle n'est déclarée dans les composants.
-   Même source Google Fonts que AdminShell.css (requête mise en cache). */
+   Geist et Geist Mono sont auto-hébergées (src/fonts.css). */
 html.theme-portail,
 html.theme-portail[data-theme] {
   --z-topbar: 200;
