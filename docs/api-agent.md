@@ -168,7 +168,7 @@ Réponse :
 | `read:backup` / `manage:backup` | trigger + restore                  | **très sensible** |
 | `read:2fa` / `manage:2fa`  | activer/désactiver 2FA d'un user       | **très sensible** |
 | `read:dev` / `write:dev`   | dev tracker (projets, issues) et boîte à idées (suggestions) | — |
-| `read:users` / `write:users` | gestion users                        | —                |
+| `read:users` / `write:users` | comptes internes sous le rang ADMIN | **sensible** : comptes ADMIN avec `admin:*` seulement, SUPER_ADMIN jamais |
 | `admin:*`                  | super-scope (octroie tout)             | tokens master uniquement |
 
 ## 7. Catalogue des endpoints
@@ -361,6 +361,23 @@ POST /api/v1/agent/leads
 ```
 
 **Commentaires** : `GET /leads/:id/comments` (`read:crm`, 200 derniers, plus récents d'abord) et `POST /leads/:id/comments` (`write:crm`) `{ content (requis, ≤ 20 000), pinned?, occurredAt? }` → `201 { _id, leadId, content, pinned, occurredAt, createdAt, author }`. Le commentaire s'ajoute à l'historique des échanges du lead (échange `NOTE`, sans auteur côté agent) ; le champ `notes` n'est jamais modifié. Lead anonymisé → `409 LEAD_ANONYMIZED`. La liste admin affiche le dernier commentaire dans la colonne « Commentaire ».
+
+### Comptes internes (`/users`)
+
+`write:users` gère les comptes de rang inférieur à ADMIN : MANAGER, RH,
+COMMERCIAL, COMPTABLE, VIEWER, STAGIAIRE. Règles appliquées côté serveur :
+
+| Opération | `write:users` | `write:users` + `admin:*` |
+|---|---|---|
+| Créer, modifier, supprimer un compte de rang inférieur à ADMIN | oui | oui |
+| Créer un ADMIN, promouvoir en ADMIN, modifier ou supprimer un ADMIN | `403 INSUFFICIENT_SCOPE` (`missing: ["admin:*"]`) | oui |
+| Accorder `manage_admins` (`grantedPermissions`) | `403 INSUFFICIENT_SCOPE` | oui |
+| Créer un SUPER_ADMIN, promouvoir en SUPER_ADMIN | `403 SUPER_ADMIN_PROTECTED` | `403 SUPER_ADMIN_PROTECTED` |
+| Modifier un SUPER_ADMIN (mot de passe, rôle, activation, droits, nom) ou le supprimer | `403 SUPER_ADMIN_PROTECTED` | `403 SUPER_ADMIN_PROTECTED` |
+
+`grantedPermissions` et `deniedPermissions` ne retiennent que les permissions du
+catalogue (`rbac-matrix.json`) ; toute autre valeur est ignorée. Un compte
+SUPER_ADMIN se gère uniquement depuis l'interface, par un super-admin.
 
 ## 8. Gestion des tokens (admin)
 
