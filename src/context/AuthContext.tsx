@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { resolveUserPermissions } from '../lib/permissions'
+import { detachPushSubscription } from '../services/pushNotifications'
 import type { AuthContextValue, LoginResult, SecondFactorInput, User } from '../types/auth.types'
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -70,7 +71,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await apiFetch('/api/auth/logout', { method: 'POST' })
+      const pushEndpoint = await detachPushSubscription()
+      await apiFetch('/api/auth/logout', {
+        method: 'POST',
+        ...(pushEndpoint ? { body: JSON.stringify({ pushEndpoint }) } : {}),
+      })
     } catch {
       // Clear local state even when an expired session has already been rejected.
     }

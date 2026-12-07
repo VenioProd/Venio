@@ -176,3 +176,47 @@ describe('changement d’email (S-07)', () => {
     expect(await PasswordResetToken.countDocuments({ userId: user._id, usedAt: null })).toBe(0)
   })
 })
+
+describe('abonnements push et fin de session (C-10)', () => {
+  async function subscribe(userId: unknown, endpoint: string) {
+    return PushSubscription.create({ user: userId, endpoint, keys: { p256dh: 'p', auth: 'a' } })
+  }
+
+  it('supprime l’abonnement de ce navigateur à la déconnexion, et lui seul', async () => {
+    const { user } = await createUser()
+    const other = await createUser()
+    await subscribe(user._id, 'https://push.example/this-browser')
+    await subscribe(user._id, 'https://push.example/phone')
+    await subscribe(other.user._id, 'https://push.example/someone-else')
+
+    await request(app)
+      .post('/api/auth/logout')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ pushEndpoint: 'https://push.example/this-browser' })
+      .expect(204)
+    // Un endpoint d'un autre compte n'est jamais supprimé par ce biais.
+    await request(app)
+      .post('/api/auth/logout')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ pushEndpoint: 'https://push.example/someone-else' })
+      .expect(204)
+
+    const left = (await PushSubscription.find().lean()).map((sub) => sub.endpoint).sort()
+    expect(left).toEqual(['https://push.example/phone', 'https://push.example/someone-else'])
+  })
+
+  it('supprime tous les abonnements du compte quand le mot de passe change', async () => {
+    const { user } = await createUser()
+    const other = await createUser()
+    await subscribe(user._id, 'https://push.example/a')
+    await subscribe(user._id, 'https://push.example/b')
+    await subscribe(other.user._id, 'https://push.example/c')
+    await request(app)
+      .post('/api/auth/change-password')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ currentPassword: PASSWORD, newPassword: 'Lichen-Comete-Basalte-31' })
+      .expect(200)
+    expect(await PushSubscription.countDocuments({ user: user._id })).toBe(0)
+    expect(await PushSubscription.countDocuments({ user: other.user._id })).toBe(1)
+  })
+})

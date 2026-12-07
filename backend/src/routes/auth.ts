@@ -39,6 +39,7 @@ import {
 import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
 import accountSecurityRoutes from './accountSecurity.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
+import PushSubscription from '../models/PushSubscription.js'
 
 const avatarStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, avatarsDir),
@@ -229,6 +230,15 @@ router.post('/logout', auth, async (req: Request, res: Response, next: NextFunct
   try {
     await revokeSession(readSessionCookie(req.headers.cookie))
     clearSessionCookie(res)
+    // Le navigateur déconnecté ne doit plus recevoir les notifications du compte
+    // (poste partagé). Le client envoie l'endpoint de son abonnement push ; seul
+    // un abonnement de ce compte peut être supprimé ainsi.
+    const pushEndpoint = req.body?.pushEndpoint
+    if (typeof pushEndpoint === 'string' && pushEndpoint) {
+      await PushSubscription.deleteOne({ endpoint: pushEndpoint, user: req.user!.id }).catch((err: unknown) =>
+        logger.warn({ err }, '[logout] push subscription cleanup failed'),
+      )
+    }
     AuditLog.create({
       userId: req.user!.id,
       email: req.user!.email,
@@ -402,6 +412,9 @@ router.post(
       await revokeUserSessions(user._id.toString())
       await invalidatePasswordResetTokens(user._id)
       await revokeMfaChallenges(user._id)
+      // Toutes les sessions tombent : aucun navigateur ne doit continuer à
+      // recevoir les notifications du compte sans s'être reconnecté.
+      await PushSubscription.deleteMany({ user: user._id })
       clearSessionCookie(res)
 
       AuditLog.create({
