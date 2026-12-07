@@ -2,7 +2,7 @@ import './AdminPortal.css'
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
@@ -24,8 +24,9 @@ const ROLE_LABELS: Record<string, { labelKey: MessageKey; color: string }> = {
 }
 
 const AdminProfile = () => {
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser, logout } = useAuth()
   const { t } = useI18n()
+  const navigate = useNavigate()
   // Exigé par le serveur pour changer d'adresse email (audit S-07).
   const [emailPassword, setEmailPassword] = useState('')
   const [form, setForm] = useState({
@@ -98,10 +99,10 @@ const AdminProfile = () => {
           newPassword: passwordForm.newPassword,
         }),
       })
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-      setShowPasswords({ current: false, new: false, confirm: false })
-      setSuccess(t('adminAccess.profile.passwordChanged'))
-      setTimeout(() => setSuccess(''), 4000)
+      // Le serveur révoque toutes les sessions, celle-ci comprise : on repart
+      // de la connexion, qui affiche la confirmation (comme l'écran Sécurité).
+      await logout()
+      navigate('/admin/login?passwordChanged=1', { replace: true })
     } catch (err: unknown) {
       setPasswordError((err as Error).message || t('adminAccess.profile.passwordChangeFailed'))
     } finally {
