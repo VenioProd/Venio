@@ -25,6 +25,7 @@ const crmPilot = {
   'crmPilot.set.s.analyse': 'Analyse et chaleur',
   'crmPilot.set.s.scripts': 'Rapport de scripts',
   'crmPilot.set.s.conservation': 'Conservation',
+  'crmPilot.set.s.rapport-conservation': 'Rapport de conservation',
   'crmPilot.set.s.opposes': 'Numéros opposés',
 
   // ── Automatisations ───────────────────────────────────────────────

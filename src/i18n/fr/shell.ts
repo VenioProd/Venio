@@ -187,6 +187,7 @@ const fr = {
 
   // Modales, toasts, erreurs
   'shell.confirm.defaultTitle': 'Confirmation',
+  'shell.confirm.typeToConfirm': 'Pour confirmer, tapez « {text} »',
   'shell.prompt.required': 'Champ requis',
   'shell.prompt.submit': 'Valider',
   'shell.toast.close': 'Fermer la notification',

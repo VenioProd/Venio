@@ -1,0 +1,59 @@
+/* Fiche client : export et effacement des données personnelles (RGPD, R-08). */
+.client-privacy {
+  margin-top: 24px;
+}
+
+.client-privacy__title {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.client-privacy__text {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  margin: 0 0 12px;
+}
+
+.client-privacy__note {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin: 0 0 12px;
+}
+
+.client-privacy__erase {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.client-privacy__scope {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.client-privacy__scope h3 {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.client-privacy__scope ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.portal-button.client-privacy__danger {
+  background: var(--critical-surface);
+  border: 1px solid var(--critical);
+  color: var(--critical);
+}
+
+.portal-button.client-privacy__danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

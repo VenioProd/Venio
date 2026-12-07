@@ -189,6 +189,7 @@ const en: Record<keyof typeof fr, string> = {
 
   // Modals, toasts, errors
   'shell.confirm.defaultTitle': 'Confirmation',
+  'shell.confirm.typeToConfirm': 'To confirm, type "{text}"',
   'shell.prompt.required': 'Required field',
   'shell.prompt.submit': 'Confirm',
   'shell.toast.close': 'Close notification',
