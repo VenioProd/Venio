@@ -1,6 +1,6 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useRef, useState, useMemo } from 'react'
 
 import { apiFetch } from '../../lib/api'
 import { SENSITIVE_ACTIONS, sensitiveActionHeaders } from '../../lib/sensitiveActions'
@@ -9,6 +9,9 @@ import { useToast } from '../../context/ToastContext'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { useConfirm } from '../../hooks/useConfirm'
+import { confirmDiscardChanges } from '../../hooks/useUnsavedChanges'
+import Modal from '../../components/ui/Modal'
+import { promptDialog } from '../../components/ui/dialogs'
 import CustomSelect from '../../components/admin/CustomSelect'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
@@ -181,6 +184,18 @@ const ToolAccessList = () => {
     }
   }
 
+  // Saisie en cours : Échap ou × demandent confirmation avant de tout perdre (audit UX-04).
+  const formSnapshot = useRef('')
+  useEffect(() => {
+    if (showForm) formSnapshot.current = JSON.stringify(form)
+    // Instantané pris à l'ouverture seulement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showForm])
+  const requestCloseForm = async () => {
+    if (saving) return
+    if (JSON.stringify(form) === formSnapshot.current || (await confirmDiscardChanges())) handleCloseForm()
+  }
+
   const handleDelete = async (tool: ToolAccess) => {
     const ok = await confirm(tr('adminTech.toolAccess.confirmDelete', { name: tool.name }))
     if (!ok) return
@@ -201,12 +216,20 @@ const ToolAccessList = () => {
       showToast(tr('adminTech.toolAccess.revealSuperAdminOnly'), 'error')
       return
     }
-    const totpCode = window.prompt(tr('adminTech.toolAccess.mfaPrompt'))
+    const totpCode = await promptDialog({
+      title: tr('adminTech.toolAccess.revealTitle', { name: tool.name }),
+      label: tr('adminTech.toolAccess.mfaPrompt'),
+      inputMode: 'numeric',
+      autoComplete: 'one-time-code',
+      maxLength: 6,
+      confirmLabel: tr('adminTech.toolAccess.revealConfirm'),
+      validate: (value) => (/^\d{6}$/.test(value.replace(/\s+/g, '')) ? null : tr('adminTech.toolAccess.mfaInvalid')),
+    })
     if (!totpCode) return
     try {
       const data = await apiFetch<{ password: string }>(`/api/admin/tool-access/${tool._id}/reveal`, {
         method: 'POST',
-        body: JSON.stringify({ totpCode }),
+        body: JSON.stringify({ totpCode: totpCode.replace(/\s+/g, '') }),
         headers: sensitiveActionHeaders(SENSITIVE_ACTIONS.TOOL_SECRET_REVEAL),
       })
       setRevealedPasswords((previous) => ({ ...previous, [tool._id]: data.password }))
@@ -472,163 +495,136 @@ const ToolAccessList = () => {
       )}
 
       {/* Modal formulaire */}
-      {showForm && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(0,0,0,0.6)',
-            backdropFilter: 'blur(4px)',
-          }}
-          onClick={handleCloseForm}
-        >
-          <div
-            style={{
-              background: 'var(--bg-secondary)',
-              borderRadius: 'var(--r-lg)',
-              padding: 28,
-              width: '100%',
-              maxWidth: 480,
-              border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.7)',
-            }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 style={{ margin: '0 0 20px', fontSize: 17, color: 'var(--text-primary)' }}>
-              {editId ? tr('adminTech.toolAccess.editTitle') : tr('adminTech.toolAccess.createTitle')}
-            </h2>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {tr('adminTech.toolAccess.nameLabel')}
-                </label>
-                <input
-                  className="portal-input"
-                  placeholder={tr('adminTech.toolAccess.namePlaceholder')}
-                  value={form.name}
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  required
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  URL
-                </label>
-                <input
-                  className="portal-input"
-                  placeholder="https://..."
-                  value={form.url}
-                  onChange={(event) => setForm({ ...form, url: event.target.value })}
-                />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                    {tr('adminTech.toolAccess.loginLabel')}
-                  </label>
-                  <input
-                    className="portal-input"
-                    placeholder="email@..."
-                    value={form.login}
-                    onChange={(event) => setForm({ ...form, login: event.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                    {editId
-                      ? tr('adminTech.toolAccess.passwordLabelEdit')
-                      : tr('adminTech.toolAccess.passwordLabelNew')}
-                  </label>
-                  <input
-                    className="portal-input"
-                    placeholder={tr('auth.password')}
-                    value={form.password}
-                    onChange={(event) => setForm({ ...form, password: event.target.value })}
-                    required={!editId}
-                  />
-                </div>
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {tr('adminTech.toolAccess.categoryLabel')}
-                </label>
-                <CustomSelect
-                  className="portal-input"
-                  value={form.category}
-                  onChange={(v) => setForm({ ...form, category: v })}
-                  options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {tr('adminTech.toolAccess.notesLabel')}
-                </label>
-                <textarea
-                  className="portal-input"
-                  placeholder={tr('adminTech.toolAccess.notesPlaceholder')}
-                  value={form.notes}
-                  onChange={(event) => setForm({ ...form, notes: event.target.value })}
-                  rows={3}
-                  style={{ resize: 'vertical' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {tr('adminTech.toolAccess.visibleByLabel')}{' '}
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
-                    {tr('adminTech.toolAccess.visibleByHint')}
-                  </span>
-                </label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {ALL_ROLES.map((role) => {
-                    const checked = form.visibleTo.includes(role)
-                    return (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            visibleTo: checked ? form.visibleTo.filter((r) => r !== role) : [...form.visibleTo, role],
-                          })
-                        }
-                        style={{
-                          padding: '4px 12px',
-                          borderRadius: 'var(--r-lg)',
-                          border: `1px solid ${checked ? 'var(--primary)' : 'var(--border-color)'}`,
-                          background: checked ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : 'transparent',
-                          color: checked ? 'var(--primary)' : 'var(--text-muted)',
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {roleLabel(role)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-              <div className="admin-button-group" style={{ marginTop: 4 }}>
-                <button className="portal-button" type="submit" disabled={saving}>
-                  {saving
-                    ? tr('adminTech.toolAccess.saving')
-                    : editId
-                      ? tr('adminTech.toolAccess.update')
-                      : tr('common.add')}
-                </button>
-                <button className="portal-button secondary" type="button" onClick={handleCloseForm}>
-                  {tr('common.cancel')}
-                </button>
-              </div>
-            </form>
+      <Modal
+        open={showForm}
+        onClose={() => void requestCloseForm()}
+        title={editId ? tr('adminTech.toolAccess.editTitle') : tr('adminTech.toolAccess.createTitle')}
+        closeOnBackdrop={false}
+      >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              {tr('adminTech.toolAccess.nameLabel')}
+            </label>
+            <input
+              className="portal-input"
+              placeholder={tr('adminTech.toolAccess.namePlaceholder')}
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              required
+            />
           </div>
-        </div>
-      )}
+          <div>
+            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              URL
+            </label>
+            <input
+              className="portal-input"
+              placeholder="https://..."
+              value={form.url}
+              onChange={(event) => setForm({ ...form, url: event.target.value })}
+            />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+                {tr('adminTech.toolAccess.loginLabel')}
+              </label>
+              <input
+                className="portal-input"
+                placeholder="email@..."
+                value={form.login}
+                onChange={(event) => setForm({ ...form, login: event.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+                {editId ? tr('adminTech.toolAccess.passwordLabelEdit') : tr('adminTech.toolAccess.passwordLabelNew')}
+              </label>
+              <input
+                className="portal-input"
+                placeholder={tr('auth.password')}
+                value={form.password}
+                onChange={(event) => setForm({ ...form, password: event.target.value })}
+                required={!editId}
+              />
+            </div>
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              {tr('adminTech.toolAccess.categoryLabel')}
+            </label>
+            <CustomSelect
+              className="portal-input"
+              value={form.category}
+              onChange={(v) => setForm({ ...form, category: v })}
+              options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              {tr('adminTech.toolAccess.notesLabel')}
+            </label>
+            <textarea
+              className="portal-input"
+              placeholder={tr('adminTech.toolAccess.notesPlaceholder')}
+              value={form.notes}
+              onChange={(event) => setForm({ ...form, notes: event.target.value })}
+              rows={3}
+              style={{ resize: 'vertical' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              {tr('adminTech.toolAccess.visibleByLabel')}{' '}
+              <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+                {tr('adminTech.toolAccess.visibleByHint')}
+              </span>
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {ALL_ROLES.map((role) => {
+                const checked = form.visibleTo.includes(role)
+                return (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        visibleTo: checked ? form.visibleTo.filter((r) => r !== role) : [...form.visibleTo, role],
+                      })
+                    }
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: 'var(--r-lg)',
+                      border: `1px solid ${checked ? 'var(--primary)' : 'var(--border-color)'}`,
+                      background: checked ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : 'transparent',
+                      color: checked ? 'var(--primary)' : 'var(--text-muted)',
+                      fontSize: 12,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {roleLabel(role)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div className="admin-button-group" style={{ marginTop: 4 }}>
+            <button className="portal-button" type="submit" disabled={saving}>
+              {saving
+                ? tr('adminTech.toolAccess.saving')
+                : editId
+                  ? tr('adminTech.toolAccess.update')
+                  : tr('common.add')}
+            </button>
+            <button className="portal-button secondary" type="button" onClick={handleCloseForm}>
+              {tr('common.cancel')}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {ConfirmDialog}
     </div>

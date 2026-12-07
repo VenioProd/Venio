@@ -1,6 +1,6 @@
-import { createPortal } from 'react-dom'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import Modal from '../../../components/ui/Modal'
 import { apiFetch } from '../../../lib/api'
 import type { Lead } from '../../../types/crm.types'
 import { STATUS_MAP } from './constants'
@@ -32,14 +32,6 @@ const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, candidates, onC
   const [target, setTarget] = useState<Target | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
-    }
-    document.addEventListener('keydown', close)
-    return () => document.removeEventListener('keydown', close)
-  }, [onCancel])
 
   useEffect(() => {
     let cancelled = false
@@ -85,87 +77,81 @@ const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, candidates, onC
     }
   }
 
-  return createPortal(
-    <div className="crm-modal-overlay" onClick={onCancel}>
-      <div
-        className="crm-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="crm-merge-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="crm-modal-header">
-          <h2 id="crm-merge-title">{t('crm.merge.title', { company: lead.company })}</h2>
-        </div>
-        <div className="crm-modal-body">
-          {target ? (
-            <>
-              <p>{t('crm.merge.confirm', { source: lead.company, target: target.company })}</p>
-              <p style={{ fontSize: 13, opacity: 0.8 }}>{t('crm.merge.consequences', { target: target.company })}</p>
-              {error && (
-                <p role="alert" style={{ color: 'var(--critical)' }}>
-                  {error}
-                </p>
-              )}
-              <div className="crm-modal-actions">
-                <button
-                  type="button"
-                  className="portal-button secondary"
-                  onClick={() => setTarget(null)}
-                  disabled={saving}
-                >
-                  {t('crm.merge.back')}
-                </button>
-                <button type="button" className="portal-button" onClick={confirm} disabled={saving}>
-                  {saving ? t('crm.merge.merging') : t('crm.merge.submit')}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <input
-                className="portal-input"
-                placeholder={t('crm.merge.search')}
-                aria-label={t('crm.merge.search')}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                autoFocus
-              />
-              <p style={{ fontSize: 13, opacity: 0.8 }}>
-                {query.trim() ? t('crm.merge.results') : t('crm.merge.suggestions')}
+  return (
+    <Modal
+      open
+      onClose={() => {
+        if (!saving) onCancel()
+      }}
+      title={t('crm.merge.title', { company: lead.company })}
+    >
+      <div>
+        {target ? (
+          <>
+            <p>{t('crm.merge.confirm', { source: lead.company, target: target.company })}</p>
+            <p style={{ fontSize: 13, opacity: 0.8 }}>{t('crm.merge.consequences', { target: target.company })}</p>
+            {error && (
+              <p role="alert" style={{ color: 'var(--critical)' }}>
+                {error}
               </p>
-              {results.length === 0 ? (
-                <p>{t('crm.merge.none')}</p>
-              ) : (
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                  {results.map((r) => (
-                    <li key={r._id}>
-                      <button
-                        type="button"
-                        className="portal-button secondary"
-                        style={{ width: '100%', textAlign: 'left', marginBottom: 6 }}
-                        onClick={() => setTarget(r)}
-                      >
-                        {r.company}
-                        {r.contactEmail ? ` · ${r.contactEmail}` : ''}
-                        {r.contactPhone ? ` · ${r.contactPhone}` : ''}
-                        {` (${statusLabel(r.status)})`}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="crm-modal-actions">
-                <button type="button" className="portal-button secondary" onClick={onCancel}>
-                  {t('common.cancel')}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+            )}
+            <div className="crm-modal-actions">
+              <button
+                type="button"
+                className="portal-button secondary"
+                onClick={() => setTarget(null)}
+                disabled={saving}
+              >
+                {t('crm.merge.back')}
+              </button>
+              <button type="button" className="portal-button" onClick={confirm} disabled={saving}>
+                {saving ? t('crm.merge.merging') : t('crm.merge.submit')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <input
+              className="portal-input"
+              placeholder={t('crm.merge.search')}
+              aria-label={t('crm.merge.search')}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoFocus
+            />
+            <p style={{ fontSize: 13, opacity: 0.8 }}>
+              {query.trim() ? t('crm.merge.results') : t('crm.merge.suggestions')}
+            </p>
+            {results.length === 0 ? (
+              <p>{t('crm.merge.none')}</p>
+            ) : (
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {results.map((r) => (
+                  <li key={r._id}>
+                    <button
+                      type="button"
+                      className="portal-button secondary"
+                      style={{ width: '100%', textAlign: 'left', marginBottom: 6 }}
+                      onClick={() => setTarget(r)}
+                    >
+                      {r.company}
+                      {r.contactEmail ? ` · ${r.contactEmail}` : ''}
+                      {r.contactPhone ? ` · ${r.contactPhone}` : ''}
+                      {` (${statusLabel(r.status)})`}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="crm-modal-actions">
+              <button type="button" className="portal-button secondary" onClick={onCancel}>
+                {t('common.cancel')}
+              </button>
+            </div>
+          </>
+        )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }
 

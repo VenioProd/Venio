@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '../../../context/ToastContext'
 import { useI18n } from '../../../context/I18nContext'
+import Modal from '../../../components/ui/Modal'
 import { translate } from '../../../i18n'
 import { getDelivery, listDeliveries, replayDelivery } from '../../../services/webhooks'
 import { eventTypeLabel, formatDateTime, statusLabel, type WebhookDelivery, type WebhookEndpoint } from './types'
@@ -237,60 +238,19 @@ export default function DeliveryLog({ selected, onSelect }: Props) {
         </div>
       )}
 
-      {detail && (
-        <div className="confirm-modal-overlay" onClick={() => setDetail(null)}>
-          <div
-            className="confirm-modal"
-            style={{ maxWidth: 760, width: '100%' }}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="confirm-modal__header">
-              <h2 className="confirm-modal__title">
-                {eventTypeLabel(detail.eventType)} · {statusLabel(detail.status)}
-              </h2>
+      <Modal
+        open={detail !== null}
+        onClose={() => setDetail(null)}
+        title={detail ? `${eventTypeLabel(detail.eventType)} · ${statusLabel(detail.status)}` : ''}
+        size="lg"
+        footer={
+          detail ? (
+            <>
               <button
                 type="button"
-                className="confirm-modal__close"
+                className="confirm-modal__btn confirm-modal__btn--cancel"
                 onClick={() => setDetail(null)}
-                aria-label={t('common.close')}
               >
-                ✕
-              </button>
-            </div>
-            <div className="confirm-modal__body">
-              <h3 style={{ marginTop: 0 }}>{t('adminTech.webhooks.payloadSent')}</h3>
-              <pre
-                style={{
-                  background: 'rgba(0,0,0,0.3)',
-                  padding: 12,
-                  overflowX: 'auto',
-                  fontSize: '0.8rem',
-                }}
-              >
-                {JSON.stringify(detail.payload ?? {}, null, 2)}
-              </pre>
-
-              <h3>{t('adminTech.webhooks.attempts')}</h3>
-              {detail.attempts.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)' }}>{t('adminTech.webhooks.noAttempts')}</p>
-              ) : (
-                <ul style={{ paddingLeft: 18 }}>
-                  {detail.attempts.map((attempt, index) => (
-                    <li key={`${attempt.at}-${index}`}>
-                      {formatDateTime(attempt.at)} —{' '}
-                      {attempt.httpStatus
-                        ? `HTTP ${attempt.httpStatus}`
-                        : attempt.error || t('adminTech.webhooks.networkError')}{' '}
-                      ({attempt.durationMs} ms)
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="confirm-modal__footer">
-              <button type="button" className="confirm-modal__btn" onClick={() => setDetail(null)}>
                 {t('common.close')}
               </button>
               <button
@@ -300,10 +260,43 @@ export default function DeliveryLog({ selected, onSelect }: Props) {
               >
                 {t('adminTech.webhooks.replay')}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          ) : null
+        }
+      >
+        {detail && (
+          <>
+            <h3 style={{ marginTop: 0 }}>{t('adminTech.webhooks.payloadSent')}</h3>
+            <pre
+              style={{
+                background: 'rgba(0,0,0,0.3)',
+                padding: 12,
+                overflowX: 'auto',
+                fontSize: '0.8rem',
+              }}
+            >
+              {JSON.stringify(detail.payload ?? {}, null, 2)}
+            </pre>
+
+            <h3>{t('adminTech.webhooks.attempts')}</h3>
+            {detail.attempts.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>{t('adminTech.webhooks.noAttempts')}</p>
+            ) : (
+              <ul style={{ paddingLeft: 18 }}>
+                {detail.attempts.map((attempt, index) => (
+                  <li key={`${attempt.at}-${index}`}>
+                    {formatDateTime(attempt.at)} —{' '}
+                    {attempt.httpStatus
+                      ? `HTTP ${attempt.httpStatus}`
+                      : attempt.error || t('adminTech.webhooks.networkError')}{' '}
+                    ({attempt.durationMs} ms)
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Modal>
     </div>
   )
 }

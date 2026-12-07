@@ -1,5 +1,7 @@
 import type { FormEvent } from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import Modal from '../../../components/ui/Modal'
+import { confirmDiscardChanges } from '../../../hooks/useUnsavedChanges'
 
 interface ProjectFormState {
   key: string
@@ -19,51 +21,74 @@ interface Props {
 
 export default function ProjectCreateModal({ form, setForm, error, saving, onSubmit, onClose }: Props) {
   const { t } = useI18n()
+  const dirty = Boolean(form.key.trim() || form.name.trim() || form.description.trim())
+  const requestClose = async () => {
+    if (saving) return
+    if (!dirty || (await confirmDiscardChanges())) onClose()
+  }
   return (
-    <div className="dev-modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <form className="dev-modal" onSubmit={onSubmit} onClick={(e) => e.stopPropagation()}>
-        <h2>{t('devA.projectModal.title')}</h2>
-        <div className="dev-modal-field">
-          <label>{t('devA.projectModal.keyLabel')}</label>
-          <input
-            value={form.key}
-            onChange={(e) => setForm((f) => ({ ...f, key: e.target.value.toUpperCase() }))}
-            placeholder="ARROW, VEN…"
-            maxLength={8}
-            required
-          />
-        </div>
-        <div className="dev-modal-field">
-          <label>{t('devA.projectModal.nameLabel')}</label>
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Arrow SaaS, Site Venio…"
-            required
-          />
-        </div>
-        <div className="dev-modal-field">
-          <label>{t('devA.projectModal.descriptionLabel')}</label>
-          <textarea
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            rows={3}
-          />
-        </div>
-        <div className="dev-modal-field">
-          <label>{t('devA.projectModal.colorLabel')}</label>
-          <input type="color" value={form.color} onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
-        </div>
-        {error && <div style={{ color: 'var(--critical)', fontSize: 12.5, marginTop: 6 }}>{error}</div>}
-        <div className="dev-modal-actions">
-          <button type="button" className="dev-btn subtle" onClick={onClose}>
+    <Modal
+      open
+      onClose={() => void requestClose()}
+      title={t('devA.projectModal.title')}
+      closeOnBackdrop={!dirty}
+      onSubmit={onSubmit}
+      className="dev-modal-shell"
+      footer={
+        <div className="dev-modal-actions" style={{ marginTop: 0 }}>
+          <button type="button" className="dev-btn subtle" onClick={() => void requestClose()} disabled={saving}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="dev-btn primary" disabled={saving}>
+          <button type="submit" className="dev-btn primary" disabled={saving} aria-busy={saving || undefined}>
             {saving ? t('devA.projectModal.creating') : t('devA.projectModal.create')}
           </button>
         </div>
-      </form>
-    </div>
+      }
+    >
+      <div className="dev-modal-field">
+        <label htmlFor="dev-project-key">{t('devA.projectModal.keyLabel')}</label>
+        <input
+          id="dev-project-key"
+          value={form.key}
+          onChange={(e) => setForm((f) => ({ ...f, key: e.target.value.toUpperCase() }))}
+          placeholder="ARROW, VEN…"
+          maxLength={8}
+          required
+        />
+      </div>
+      <div className="dev-modal-field">
+        <label htmlFor="dev-project-name">{t('devA.projectModal.nameLabel')}</label>
+        <input
+          id="dev-project-name"
+          value={form.name}
+          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          placeholder="Arrow SaaS, Site Venio…"
+          required
+        />
+      </div>
+      <div className="dev-modal-field">
+        <label htmlFor="dev-project-description">{t('devA.projectModal.descriptionLabel')}</label>
+        <textarea
+          id="dev-project-description"
+          value={form.description}
+          onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+          rows={3}
+        />
+      </div>
+      <div className="dev-modal-field">
+        <label htmlFor="dev-project-color">{t('devA.projectModal.colorLabel')}</label>
+        <input
+          id="dev-project-color"
+          type="color"
+          value={form.color}
+          onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))}
+        />
+      </div>
+      {error && (
+        <div role="alert" style={{ color: 'var(--critical)', fontSize: 12.5, marginTop: 6 }}>
+          {error}
+        </div>
+      )}
+    </Modal>
   )
 }

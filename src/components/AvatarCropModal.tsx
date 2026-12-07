@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../context/I18nContext'
+import Modal from './ui/Modal'
 
 const CANVAS_SIZE = 300
 
@@ -94,114 +95,71 @@ const AvatarCropModal = ({ file, onConfirm, onCancel }: AvatarCropModalProps) =>
   const imgY = (CANVAS_SIZE - sh) / 2 + offset.y
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(0,0,0,0.8)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div
-        style={{
-          background: 'var(--bg-card, #1e1e2e)',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '16px',
-          padding: '28px 24px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '18px',
-          boxShadow: '0 24px 48px rgba(0,0,0,0.5)',
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)' }}>
-          {t('shared.avatarCrop.title')}
-        </h2>
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted, #888)', textAlign: 'center' }}>
-          {t('shared.avatarCrop.hint')}
-        </p>
-
-        <div
-          style={{
-            width: CANVAS_SIZE,
-            height: CANVAS_SIZE,
-            borderRadius: '50%',
-            overflow: 'hidden',
-            cursor: imgEl ? 'grab' : 'default',
-            position: 'relative',
-            border: '2px solid var(--primary, #0ea5e9)',
-            background: 'rgba(255,255,255,0.04)',
-            userSelect: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          onWheel={handleWheel}
-        >
-          {imgUrl && imgEl ? (
-            <img
-              src={imgUrl}
-              alt={t('shared.avatarCrop.previewAlt')}
-              draggable={false}
-              style={{
-                position: 'absolute',
-                width: sw,
-                height: sh,
-                left: imgX,
-                top: imgY,
-                pointerEvents: 'none',
-              }}
-            />
-          ) : (
-            <span style={{ fontSize: '13px', color: 'var(--text-muted, #888)' }}>{t('common.loading')}</span>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button
-            type="button"
-            onClick={onCancel}
-            style={{
-              padding: '8px 20px',
-              borderRadius: '8px',
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'none',
-              color: 'var(--text-secondary, #aaa)',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: 600,
-            }}
-          >
+    <Modal
+      open
+      onClose={onCancel}
+      title={t('shared.avatarCrop.title')}
+      description={t('shared.avatarCrop.hint')}
+      size="sm"
+      closeOnBackdrop={false}
+      footer={
+        <>
+          <button type="button" className="confirm-modal__btn confirm-modal__btn--cancel" onClick={onCancel}>
             {t('common.cancel')}
           </button>
           <button
             type="button"
+            className="confirm-modal__btn confirm-modal__btn--confirm confirm-modal__btn--info"
             onClick={handleConfirm}
             disabled={!imgEl}
-            style={{
-              padding: '8px 20px',
-              borderRadius: '8px',
-              border: 'none',
-              background: imgEl ? 'var(--primary, #0ea5e9)' : 'rgba(14,165,233,0.3)',
-              color: '#fff',
-              cursor: imgEl ? 'pointer' : 'not-allowed',
-              fontSize: '14px',
-              fontWeight: 600,
-            }}
           >
             {t('common.confirm')}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div
+        style={{
+          width: CANVAS_SIZE,
+          height: CANVAS_SIZE,
+          maxWidth: '100%',
+          margin: '16px auto 0',
+          borderRadius: '50%',
+          overflow: 'hidden',
+          cursor: imgEl ? 'grab' : 'default',
+          position: 'relative',
+          border: '2px solid var(--primary, #0ea5e9)',
+          background: 'rgba(255,255,255,0.04)',
+          userSelect: 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
+      >
+        {imgUrl && imgEl ? (
+          <img
+            src={imgUrl}
+            alt={t('shared.avatarCrop.previewAlt')}
+            draggable={false}
+            style={{
+              position: 'absolute',
+              width: sw,
+              height: sh,
+              left: imgX,
+              top: imgY,
+              pointerEvents: 'none',
+            }}
+          />
+        ) : (
+          <span style={{ fontSize: '13px', color: 'var(--text-muted, #888)' }}>{t('common.loading')}</span>
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }
 

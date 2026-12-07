@@ -7,6 +7,7 @@ import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import { translate, type MessageKey } from '../../i18n'
 import ConfirmModal from '../../components/ConfirmModal'
+import Modal from '../../components/ui/Modal'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 import './Production.css'
@@ -592,86 +593,29 @@ export default function Resources() {
       </div>
 
       {/* Preview modal */}
-      {previewUrl && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay-scrim)',
-            zIndex: 1000,
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-          onClick={closePreview}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '12px 20px',
-              background: 'var(--bg-secondary)',
-              flexShrink: 0,
-            }}
-          >
-            <span
-              className="production-preview-title"
-              style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}
-            >
-              {previewName}
-            </span>
-            <button
-              type="button"
-              onClick={closePreview}
+      <Modal open={Boolean(previewUrl)} onClose={closePreview} title={previewName} size="xl">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {previewMime.startsWith('image/') ? (
+            <img
+              src={previewUrl ?? undefined}
+              alt={previewName}
+              style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 'var(--r-sm)', objectFit: 'contain' }}
+            />
+          ) : (
+            <iframe
+              src={previewUrl ?? undefined}
+              title={previewName}
               style={{
-                background: 'none',
+                width: '100%',
+                height: '75vh',
                 border: 'none',
-                color: 'var(--text-primary)',
-                fontSize: 22,
-                flexShrink: 0,
-                minWidth: 44,
-                minHeight: 44,
-                cursor: 'pointer',
-                lineHeight: 1,
-                padding: '0 4px',
+                borderRadius: 'var(--r-sm)',
+                background: 'var(--text-primary)',
               }}
-            >
-              ✕
-            </button>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              overflow: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 20,
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {previewMime.startsWith('image/') ? (
-              <img
-                src={previewUrl}
-                alt={previewName}
-                style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 'var(--r-sm)', objectFit: 'contain' }}
-              />
-            ) : (
-              <iframe
-                src={previewUrl}
-                title={previewName}
-                style={{
-                  width: '100%',
-                  height: '80vh',
-                  border: 'none',
-                  borderRadius: 'var(--r-sm)',
-                  background: 'var(--text-primary)',
-                }}
-              />
-            )}
-          </div>
+            />
+          )}
         </div>
-      )}
+      </Modal>
 
       <ConfirmModal
         isOpen={deleteTarget !== null}
