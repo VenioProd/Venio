@@ -36,6 +36,12 @@ const auditLogSchema = new mongoose.Schema<IAuditLog>(
         // ── App native ──
         'MOBILE_DEVICE_REVOKED',
         'MOBILE_REFRESH_REUSE',
+        'CRM_SETTINGS_UPDATED',
+        'COMPANY_SETTINGS_UPDATED',
+        'NOTIFICATION_PREFERENCES_UPDATED',
+        'AUTOMATION_SETTINGS_UPDATED',
+        'INTERN_SETTINGS_UPDATED',
+        'SESSION_REVOKED',
         // ── Comptabilité ──
         'BENEFICIARY_CREATE',
         'BENEFICIARY_UPDATE',

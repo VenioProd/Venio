@@ -32,6 +32,12 @@ export const AUDIT_ACTION_META: Record<AuditAction, { label: string; family: Aud
   PROFILE_UPDATED: { label: 'Profil modifié', family: 'auth' },
   MOBILE_DEVICE_REVOKED: { label: 'Appareil mobile révoqué', family: 'auth' },
   MOBILE_REFRESH_REUSE: { label: 'Réutilisation d’un jeton mobile', family: 'security' },
+  CRM_SETTINGS_UPDATED: { label: 'Réglages du CRM modifiés', family: 'crm' },
+  COMPANY_SETTINGS_UPDATED: { label: 'Paramètres de l’agence et de la comptabilité modifiés', family: 'accounting' },
+  NOTIFICATION_PREFERENCES_UPDATED: { label: 'Préférences de notification modifiées', family: 'auth' },
+  AUTOMATION_SETTINGS_UPDATED: { label: 'Réglages d’une automatisation modifiés', family: 'system' },
+  INTERN_SETTINGS_UPDATED: { label: 'Destinataires des rapports de stagiaires modifiés', family: 'system' },
+  SESSION_REVOKED: { label: 'Session révoquée', family: 'auth' },
 
   IMPERSONATION_STARTED: { label: 'Connexion en tant qu’un autre compte', family: 'security' },
   BRUTE_FORCE_DETECTED: { label: 'Attaque par force brute détectée', family: 'security' },

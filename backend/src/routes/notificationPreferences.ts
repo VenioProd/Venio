@@ -4,6 +4,7 @@ import { getPreferences, setPreferences, type ChannelPreferences } from '../lib/
 import { NOTIFICATION_REGISTRY, configurableTypesForRole, isChannelConfigurable } from '../lib/notificationRegistry.js'
 import type { NotificationType } from '../types/enums.js'
 import logger from '../lib/logger.js'
+import { auditSettingsChange } from '../lib/audit/settingsAudit.js'
 
 const router = Router()
 
@@ -52,7 +53,15 @@ router.patch('/', requireAuth, async (req, res) => {
       if (Object.keys(filtered).length > 0) next[type] = filtered
     }
 
+    const before = await getPreferences(req.user!.id)
     const merged = await setPreferences(req.user!.id, next)
+    await auditSettingsChange(req, {
+      action: 'NOTIFICATION_PREFERENCES_UPDATED',
+      entityType: 'NotificationPreferences',
+      entityId: req.user!.id,
+      before,
+      after: merged,
+    })
     const preferences = Object.fromEntries(types.map((type) => [type, merged[type]]))
     return res.json({ preferences, types })
   } catch (err) {

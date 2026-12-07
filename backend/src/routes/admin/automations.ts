@@ -8,6 +8,7 @@ import { getRunningAutomations } from '../../automation/engine.js'
 import { nextScheduledRun } from '../../automation/nextRun.js'
 import { redactMongoUri } from '../../lib/backup.js'
 import { getBackupState } from '../../lib/dashboard/systemSignals.js'
+import { auditSettingsChange } from '../../lib/audit/settingsAudit.js'
 import {
   getAllAutomations,
   getAutomation,
@@ -21,6 +22,8 @@ import {
 } from '../../automation/index.js'
 
 const router = Router()
+
+const AUTOMATION_CHANNELS = ['in_app', 'email', 'system_log'] as const
 
 router.use(auth)
 router.use(requireAdmin)
@@ -212,15 +215,48 @@ router.patch('/:key/settings', async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Accès refusé' })
     }
 
+    const body = (req.body || {}) as Record<string, unknown>
     const updates: Record<string, unknown> = {}
-    if (typeof req.body.enabled === 'boolean') updates.enabled = req.body.enabled
-    if (Array.isArray(req.body.channels)) updates.channels = req.body.channels
-    if (typeof req.body.throttleWindowMinutes === 'number')
-      updates.throttleWindowMinutes = req.body.throttleWindowMinutes
-    if (typeof req.body.escalationEnabled === 'boolean') updates.escalationEnabled = req.body.escalationEnabled
-    if (req.body.config && typeof req.body.config === 'object') updates.config = req.body.config
+    if (body.enabled !== undefined) {
+      if (typeof body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled : booléen attendu' })
+      updates.enabled = body.enabled
+    }
+    if (body.channels !== undefined) {
+      if (
+        !Array.isArray(body.channels) ||
+        !body.channels.every((c) => typeof c === 'string' && (AUTOMATION_CHANNELS as readonly string[]).includes(c))
+      ) {
+        return res.status(400).json({ error: `channels : liste parmi ${AUTOMATION_CHANNELS.join(', ')}` })
+      }
+      updates.channels = [...new Set(body.channels)]
+    }
+    if (body.throttleWindowMinutes !== undefined) {
+      const minutes = body.throttleWindowMinutes
+      if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 0 || minutes > 7 * 24 * 60) {
+        return res.status(400).json({ error: 'throttleWindowMinutes : entier de 0 à 10080 minutes' })
+      }
+      updates.throttleWindowMinutes = minutes
+    }
+    if (body.escalationEnabled !== undefined) {
+      if (typeof body.escalationEnabled !== 'boolean')
+        return res.status(400).json({ error: 'escalationEnabled : booléen attendu' })
+      updates.escalationEnabled = body.escalationEnabled
+    }
+    if (body.config !== undefined) {
+      if (!body.config || typeof body.config !== 'object' || Array.isArray(body.config))
+        return res.status(400).json({ error: 'config : objet attendu' })
+      updates.config = body.config
+    }
 
+    const before = await getAutomationSettings(key)
     const settings = await updateAutomationSettings(key, updates)
+    await auditSettingsChange(req, {
+      action: 'AUTOMATION_SETTINGS_UPDATED',
+      entityType: 'AutomationSettings',
+      entityId: key,
+      before: before.toObject(),
+      after: settings?.toObject() ?? null,
+    })
     res.json(settings)
   } catch (err) {
     res.status(500).json({ error: (err as Error).message })

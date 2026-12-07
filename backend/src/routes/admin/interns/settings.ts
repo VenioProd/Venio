@@ -1,8 +1,10 @@
 import express, { type Request, type Response } from 'express'
+import mongoose from 'mongoose'
 import auth from '../../../middleware/auth.js'
 import { requireAdmin } from '../../../middleware/role.js'
 import { getInternSettings } from '../../../models/InternSettings.js'
 import { getRecentLogs } from '../../../automation/models/AutomationLog.js'
+import { auditSettingsChange } from '../../../lib/audit/settingsAudit.js'
 
 const router = express.Router()
 router.use(auth)
@@ -24,10 +26,19 @@ router.patch('/settings/report-notifs', requireAdmin, async (req: Request, res: 
     const user = (req as any).user
     if (user.role !== 'SUPER_ADMIN') return res.status(403).json({ error: 'Non autorisé' })
     const { recipientIds } = req.body
-    if (!Array.isArray(recipientIds)) return res.status(400).json({ error: 'recipientIds requis' })
+    if (!Array.isArray(recipientIds) || !recipientIds.every((id) => mongoose.isValidObjectId(id)))
+      return res.status(400).json({ error: 'recipientIds : liste d’identifiants attendue' })
     const settings = await getInternSettings()
+    const before = { reportNotifRecipients: settings.reportNotifRecipients.map(String) }
     settings.reportNotifRecipients = recipientIds
     await settings.save()
+    await auditSettingsChange(req, {
+      action: 'INTERN_SETTINGS_UPDATED',
+      entityType: 'InternSettings',
+      entityId: String(settings._id),
+      before,
+      after: { reportNotifRecipients: settings.reportNotifRecipients.map(String) },
+    })
     const populated = await settings.populate('reportNotifRecipients', 'name email role')
     res.json({ recipients: populated.reportNotifRecipients as any[] })
   } catch {
