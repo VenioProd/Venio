@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express'
-import User from '../models/User.js'
 import { requiresMfa } from '../lib/mfa.js'
+import { loadAuthAccount } from '../lib/authAccount.js'
 
 const STEP_UP_MAX_AGE_MS = 15 * 60 * 1000
 
@@ -21,7 +21,7 @@ export async function requireRecentMfaStepUp(req: Request, res: Response): Promi
   const verifiedAt = req.user.mfaVerifiedAt ? new Date(req.user.mfaVerifiedAt).getTime() : 0
   if (verifiedAt && Date.now() - verifiedAt <= STEP_UP_MAX_AGE_MS) return true
 
-  const user = await User.findById(req.user.id).select('twoFactorEnabled').lean()
+  const user = await loadAuthAccount(req)
   if (user?.twoFactorEnabled) {
     res.status(403).json({ error: 'MFA_STEP_UP_REQUIRED', message: 'Une vérification MFA récente est requise.' })
     return false

@@ -3,6 +3,7 @@ import type { UserRole, Permission } from '../types/enums.js'
 import { hasPermissionResolved, isAdminRole } from '../lib/permissions.js'
 import User from '../models/User.js'
 import { graceEndsAt, isMfaEnrollmentRoute, requiresMfa } from '../lib/mfa.js'
+import { loadAuthAccount } from '../lib/authAccount.js'
 
 export default function requireRole(role: UserRole) {
   return function roleMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -19,7 +20,7 @@ async function ensureMfaEnrollment(req: Request, res: Response): Promise<boolean
     return true
   }
 
-  const user = await User.findById(req.user.id).select('twoFactorEnabled mfaGraceUntil')
+  const user = await loadAuthAccount(req)
   if (!user) {
     res.status(403).json({ error: 'Forbidden' })
     return false
@@ -27,12 +28,14 @@ async function ensureMfaEnrollment(req: Request, res: Response): Promise<boolean
   if (user.twoFactorEnabled) return true
 
   if (!user.mfaGraceUntil) {
-    user.mfaGraceUntil = graceEndsAt()
-    await user.save()
+    // Écriture conditionnelle : deux requêtes simultanées ne repoussent pas la fin du délai de grâce.
+    const graceUntil = graceEndsAt()
+    await User.updateOne({ _id: req.user.id, mfaGraceUntil: null }, { $set: { mfaGraceUntil: graceUntil } })
+    user.mfaGraceUntil = graceUntil
     return true
   }
 
-  if (user.mfaGraceUntil.getTime() > Date.now()) return true
+  if (new Date(user.mfaGraceUntil).getTime() > Date.now()) return true
 
   res.status(403).json({ error: 'MFA_SETUP_REQUIRED', message: 'Configurez la MFA avant de continuer.' })
   return false
@@ -65,7 +68,7 @@ export async function requireSuperAdmin(req: Request, res: Response, next: NextF
 export async function userHasPermission(req: Request, permission: Permission): Promise<boolean> {
   if (!req.user) return false
   if (req.user.role === 'SUPER_ADMIN') return true
-  const dbUser = await User.findById(req.user.id).select('grantedPermissions deniedPermissions').lean()
+  const dbUser = await loadAuthAccount(req)
   return hasPermissionResolved(
     req.user.role as UserRole,
     permission,
@@ -86,9 +89,8 @@ export function requirePermission(permission: Permission) {
       next()
       return
     }
-    // For other roles, check grantedPermissions/deniedPermissions from DB
-    User.findById(req.user.id)
-      .select('grantedPermissions deniedPermissions')
+    // For other roles, check grantedPermissions/deniedPermissions (lus avec la session)
+    loadAuthAccount(req)
       .then((dbUser) => {
         const granted = dbUser?.grantedPermissions ?? []
         const denied = dbUser?.deniedPermissions ?? []
@@ -115,8 +117,7 @@ export function requireAnyPermission(permissions: Permission[] = []) {
       next()
       return
     }
-    User.findById(req.user.id)
-      .select('grantedPermissions deniedPermissions')
+    loadAuthAccount(req)
       .then((dbUser) => {
         const granted = dbUser?.grantedPermissions ?? []
         const denied = dbUser?.deniedPermissions ?? []

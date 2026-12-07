@@ -4,7 +4,8 @@ import AuthSession, { hashSessionToken } from '../models/AuthSession.js'
 import User from '../models/User.js'
 import MobileDevice from '../models/MobileDevice.js'
 import MobileRefreshToken from '../models/MobileRefreshToken.js'
-import type { JwtPayload } from '../types/express.js'
+import type { AuthAccountSnapshot, JwtPayload } from '../types/express.js'
+import { AUTH_ACCOUNT_FIELDS, toAuthAccountSnapshot } from './authAccount.js'
 
 export const SESSION_COOKIE = 'venio_session'
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -120,6 +121,14 @@ export async function authenticateSession(
   token: string,
   transport: 'cookie' | 'bearer' = 'cookie',
 ): Promise<JwtPayload | null> {
+  return (await authenticateSessionWithAccount(token, transport))?.payload ?? null
+}
+
+/** Comme `authenticateSession`, avec l'instantané du compte lu dans la même requête Mongo. */
+export async function authenticateSessionWithAccount(
+  token: string,
+  transport: 'cookie' | 'bearer' = 'cookie',
+): Promise<{ payload: JwtPayload; account: AuthAccountSnapshot } | null> {
   const session = await AuthSession.findOne({
     tokenHash: hashSessionToken(token),
     revokedAt: null,
@@ -129,7 +138,7 @@ export async function authenticateSession(
   if (!session) return null
 
   const user = await User.findById(session.userId)
-    .select('role status isActive email name sessionVersion crmEntities')
+    .select(`role status isActive email name sessionVersion crmEntities ${AUTH_ACCOUNT_FIELDS}`)
     .lean()
   if (
     !user ||
@@ -155,7 +164,7 @@ export async function authenticateSession(
     if (!device) return null
   }
 
-  return {
+  const payload: JwtPayload = {
     id: String(user._id),
     role: user.role,
     email: user.email,
@@ -167,4 +176,5 @@ export async function authenticateSession(
     deviceId: session.deviceId ? String(session.deviceId) : undefined,
     crmEntities: user.crmEntities?.length ? [...user.crmEntities] : undefined,
   }
+  return { payload, account: toAuthAccountSnapshot(payload.id, user) }
 }
