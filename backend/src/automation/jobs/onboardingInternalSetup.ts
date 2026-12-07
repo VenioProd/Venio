@@ -76,7 +76,7 @@ const definition: AutomationDefinition = {
         type: 'TEAM_UPDATE' as never,
         title: `Nouveau membre : ${userName} (${userRole})`,
         message: `${userName} a rejoint l'équipe avec le rôle ${userRole}.`,
-        link: `/admin/equipe/${userId}`,
+        link: `/admin/comptes-admin/${userId}`,
       })
       recipientsNotified.push((admin._id as object).toString())
     }

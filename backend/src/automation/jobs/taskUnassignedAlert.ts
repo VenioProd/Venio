@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
 
 const definition: AutomationDefinition = {
   key: 'task.unassigned_alert',
@@ -90,7 +91,7 @@ const definition: AutomationDefinition = {
         type: 'TASK_ALERT' as never,
         title: `${problemTasks.length} tâche(s) sans assigné ou deadline`,
         message,
-        link: '/admin/taches',
+        link: APP_PATHS.adminProjectsList(),
       })
       recipientsNotified.push(adminId)
     }

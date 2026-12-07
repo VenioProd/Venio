@@ -18,6 +18,7 @@ import { allocatePayment, beneficiaryStatement, cumulativeHt, refundRegularisati
 import { projectCostLines } from './settlements.js'
 import { expireInvoiceCheckout } from '../stripe/checkoutSession.js'
 import { recordCommission } from '../externalSales.js'
+import { APP_PATHS } from '../appPaths.js'
 
 function conflict(message: string) {
   const error = moneyError(message)
@@ -333,7 +334,7 @@ async function recordMovement(
       type: 'BILLING_DOCUMENT_PAID',
       title: 'Facture payée 💰',
       message: `${invoice.number} — ${invoice.total.toLocaleString('fr-FR')} ${invoice.currency} encaissés`,
-      link: `/admin/billing/${invoice._id}`,
+      link: APP_PATHS.adminProjectTab(invoice.project, 'billing'),
       metadata: { documentId: String(invoice._id) },
       excludeUserId: input.userId,
     }).catch(() => {})

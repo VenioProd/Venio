@@ -107,7 +107,7 @@ const ClientAccountDetail = () => {
     const text = t('adminAccess.clientNew.credentialsText', {
       email: client.email,
       password: generatedPassword,
-      url: `${window.location.origin}/login`,
+      url: `${window.location.origin}/espace-client/login`,
     })
     await navigator.clipboard.writeText(text)
     setCopied(true)

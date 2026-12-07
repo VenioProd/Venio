@@ -1,6 +1,7 @@
 import Decision from '../../../models/Decision.js'
 import type { InboxItem, InboxTag } from '../types.js'
 import { scoreUrgency } from '../scoreUrgency.js'
+import { APP_PATHS } from '../../appPaths.js'
 
 const PRIORITY_TAG: Record<string, InboxTag> = {
   URGENTE: { label: 'URG', color: '#ff0080' },
@@ -29,6 +30,6 @@ export async function getDecisionItems(): Promise<InboxItem[]> {
       { kind: 'reject' as const, label: 'R ✗', shortcut: 'r' },
       { kind: 'snooze' as const, label: 'S ⏰', shortcut: 's' },
     ],
-    link: `/admin/decisions/${d._id}`,
+    link: APP_PATHS.adminDecisions(),
   }))
 }

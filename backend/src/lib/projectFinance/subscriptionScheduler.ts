@@ -28,7 +28,7 @@ export async function generateDueSubscriptionInvoices() {
       type: 'BILLING_INVOICE_CREATED',
       title: 'Brouillons d’abonnement à relire',
       message: `${createdCount} facture(s) créée(s)`,
-      link: '/admin/billing',
+      link: '/admin/comptabilite/projets',
       metadata: { createdCount },
     })
   }

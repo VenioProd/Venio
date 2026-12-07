@@ -1,6 +1,7 @@
 import Task from '../../../models/Task.js'
 import type { InboxItem, InboxTag } from '../types.js'
 import { scoreUrgency } from '../scoreUrgency.js'
+import { APP_PATHS } from '../../appPaths.js'
 
 const TAG: InboxTag = { label: 'TSK', color: '#a78bfa' }
 const TWO_DAYS_MS = 2 * 86400 * 1000
@@ -28,7 +29,7 @@ export async function getTaskItems(userId: string): Promise<InboxItem[]> {
         { kind: 'open' as const, label: 'Ouvrir ⏎', shortcut: 'enter' },
         { kind: 'snooze' as const, label: 'S', shortcut: 's' },
       ],
-      link: `/admin/tasks/${t._id}`,
+      link: t.project ? APP_PATHS.adminProjectTab(t.project, 'tasks') : APP_PATHS.adminProjectsList(),
     }
   })
 }

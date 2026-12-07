@@ -15,6 +15,7 @@ import { createNotification } from '../../../lib/notifications.js'
 import { notifySuperAdmins } from '../../../lib/notifyHelpers.js'
 import { revokeUserSessions } from '../../../lib/session.js'
 import logger from '../../../lib/logger.js'
+import { APP_PATHS } from '../../../lib/appPaths.js'
 
 const router = express.Router()
 
@@ -178,7 +179,7 @@ router.post(
         type: 'CLIENT_CREATED',
         title: `Nouveau client`,
         message: `${client.companyName || client.name} créé`,
-        link: `/admin/clients/${client._id}`,
+        link: APP_PATHS.adminClientAccount(client._id),
         metadata: { clientId: String(client._id) },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -188,7 +189,7 @@ router.post(
           type: 'CLIENT_CREATED',
           title: `Client assigné à vous`,
           message: `${client.companyName || client.name}`,
-          link: `/admin/clients/${client._id}`,
+          link: APP_PATHS.adminClientAccount(client._id),
           metadata: { clientId: String(client._id) },
         }).catch(() => {})
       }

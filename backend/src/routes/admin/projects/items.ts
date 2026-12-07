@@ -15,6 +15,7 @@ import { PERMISSIONS } from '../../../lib/permissions.js'
 import { triggerAutomations } from '../../../automation/trigger.js'
 import { createNotification } from '../../../lib/notifications.js'
 import logger from '../../../lib/logger.js'
+import { APP_PATHS } from '../../../lib/appPaths.js'
 
 const router = express.Router()
 
@@ -328,7 +329,7 @@ router.post('/:projectId/items', requireItemWrite, uploadFile, async (req: Reque
         type: 'PROJECT_ITEM_CREATED',
         title: `Nouveau ${item.type.toLowerCase()} sur ${project.name}`,
         message: item.title,
-        link: `/client/projects/${project._id}`,
+        link: APP_PATHS.clientProject(project._id),
         metadata: { projectId, itemId: String(item._id), type: item.type },
       }).catch(() => {})
     }
@@ -408,7 +409,7 @@ router.patch('/:projectId/items/:itemId', requireItemWrite, uploadFile, async (r
           type: 'PROJECT_ITEM_VALIDATED',
           title: `Élément validé ✅`,
           message: `"${item.title}" sur ${project?.name || 'projet'} validé`,
-          link: `/admin/projects/${projectId}`,
+          link: APP_PATHS.adminProject(projectId),
           metadata: { projectId, itemId: String(item._id) },
         }).catch(() => {})
       }

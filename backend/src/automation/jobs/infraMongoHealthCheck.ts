@@ -79,7 +79,7 @@ const definition: AutomationDefinition = {
           type: 'SYSTEM_ALERT' as never,
           title: 'ALERTE : MongoDB non connecté',
           message: `L'état de la connexion MongoDB est : ${stateLabel} (code: ${readyState}). Vérifiez immédiatement la base de données.`,
-          link: '/admin/settings',
+          link: '/admin/systeme/sante',
         })
         recipientsNotified.push((admin._id as object).toString())
       }

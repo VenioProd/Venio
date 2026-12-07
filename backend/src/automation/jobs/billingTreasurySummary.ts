@@ -109,7 +109,7 @@ const definition: AutomationDefinition = {
         type: 'BILLING_SUMMARY' as never,
         title: 'Synthèse trésorerie du mois',
         message,
-        link: '/admin/billing',
+        link: '/admin/comptabilite/projets',
       })
       recipientsNotified.push((admin._id as object).toString())
     }

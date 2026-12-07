@@ -3,6 +3,7 @@ import path from 'node:path'
 import InternalTicket from '../models/InternalTicket.js'
 import { createNotification } from './notifications.js'
 import { BulkItemError, parseBulkIds, runBulk, type BulkResult } from './bulk.js'
+import { APP_PATHS } from './appPaths.js'
 
 export const TICKET_STATUSES = ['OUVERT', 'EN_COURS', 'RESOLU', 'FERME'] as const
 export const TICKET_BULK_ACTIONS = ['delete', 'archive', 'unarchive', 'update'] as const
@@ -94,7 +95,7 @@ export async function applyTicketBulk(
         type: 'TICKET_STATUS_CHANGED',
         title: `Ticket "${ticket.title || 'sans titre'}" — ${patch.status}`,
         message: `Statut mis à jour par ${ctx.actor.name || ctx.actor.email}`,
-        link: `/admin/tickets/${ticket._id}`,
+        link: APP_PATHS.adminTickets(),
         metadata: { ticketId: String(ticket._id), status: patch.status },
       }).catch(() => {})
     }

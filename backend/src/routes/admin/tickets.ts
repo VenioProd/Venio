@@ -17,6 +17,7 @@ import { createNotification } from '../../lib/notifications.js'
 import { sendTicketReplyEmail } from '../../lib/email.js'
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
 import { applyTicketBulk, parseTicketBulkBody } from '../../lib/ticketBulk.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
 
 const router = express.Router()
 router.use(auth)
@@ -433,7 +434,7 @@ router.patch('/:id/status', requirePermission(PERMISSIONS.MANAGE_TICKETS), async
         type: 'TICKET_STATUS_CHANGED',
         title: `Ticket "${ticket.title || 'sans titre'}" — ${status}`,
         message: `Statut mis à jour par ${user.name || user.email}`,
-        link: `/admin/tickets/${ticket._id}`,
+        link: APP_PATHS.adminTickets(),
         metadata: { ticketId: String(ticket._id), status },
       }).catch(() => {})
     }

@@ -134,7 +134,7 @@ router.post(
         type: 'ADMIN_CREATED',
         title: `Nouvel admin créé`,
         message: `${name} (${normalizedEmail}) — rôle : ${nextRole}`,
-        link: `/admin/team`,
+        link: APP_PATHS.adminTeam(),
         metadata: { userId: String(user._id), role: nextRole },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -320,7 +320,7 @@ router.patch(
             type: 'ADMIN_ROLE_CHANGED',
             title: `Votre rôle a été modifié`,
             message: `Nouveau rôle : ${role}`,
-            link: `/admin/profile`,
+            link: APP_PATHS.adminProfile(),
             metadata: { from: oldRole, to: role },
           }).catch(() => {})
         }
@@ -328,7 +328,7 @@ router.patch(
           type: 'ADMIN_ROLE_CHANGED',
           title: `Rôle modifié : ${user.name || user.email}`,
           message: `${oldRole} → ${role}`,
-          link: `/admin/team`,
+          link: APP_PATHS.adminTeam(),
           metadata: { userId: String(user._id), from: oldRole, to: role },
           excludeUserId: req.user!.id,
         }).catch(() => {})
@@ -360,7 +360,7 @@ router.patch(
           type: 'ADMIN_PERMISSIONS_CHANGED',
           title: `Vos permissions ont été modifiées`,
           message: `Un super admin a ajusté vos accès`,
-          link: `/admin/profile`,
+          link: APP_PATHS.adminProfile(),
           metadata: { userId: String(user._id) },
         }).catch(() => {})
       }

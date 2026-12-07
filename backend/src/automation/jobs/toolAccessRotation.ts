@@ -68,7 +68,7 @@ const definition: AutomationDefinition = {
         type: 'SECURITY_ALERT' as never,
         title: `${staleTools.length} outil(s) avec credentials non rotatés (${ROTATION_DAYS}j+)`,
         message: summary + (toolList.length > 10 ? `\n... et ${toolList.length - 10} autre(s)` : ''),
-        link: '/admin/tool-access',
+        link: '/admin/acces-outils',
       })
       recipientsNotified.push(admin._id.toString())
     }
