@@ -401,7 +401,7 @@ export function LinksSection({ links, onChange }: { links: SessionLink[]; onChan
                   target="_blank"
                   rel="noopener noreferrer"
                   className="edu-btn-icon"
-                  aria-label={t('eduC.sections.openLink')}
+                  aria-label={`${t('eduC.sections.openLink')} ${t('a11y.newTab')}`}
                   title={t('eduC.sections.open')}
                 >
                   <ExternalLink size={14} />

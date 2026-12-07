@@ -173,13 +173,18 @@ const EntryDetail = () => {
         <h2>{t('accAccounts.entry.lines')}</h2>
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{t('accAccounts.entry.lines')}</caption>
             <thead>
               <tr>
-                <th>{t('accAccounts.col.account')}</th>
-                <th>{t('accAccounts.col.label')}</th>
-                <th className="amount">{t('accAccounts.col.debit')}</th>
-                <th className="amount">{t('accAccounts.col.credit')}</th>
-                <th>{t('accAccounts.col.reconciliation')}</th>
+                <th scope="col">{t('accAccounts.col.account')}</th>
+                <th scope="col">{t('accAccounts.col.label')}</th>
+                <th scope="col" className="amount">
+                  {t('accAccounts.col.debit')}
+                </th>
+                <th scope="col" className="amount">
+                  {t('accAccounts.col.credit')}
+                </th>
+                <th scope="col">{t('accAccounts.col.reconciliation')}</th>
               </tr>
             </thead>
             <tbody>
@@ -226,12 +231,13 @@ const EntryDetail = () => {
           <h2>{t('accAccounts.entry.auditHistory')}</h2>
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.entry.auditHistory')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.date')}</th>
-                  <th>{t('accAccounts.entry.auditAction')}</th>
-                  <th>{t('accAccounts.entry.auditActor')}</th>
-                  <th>{t('accAccounts.col.details')}</th>
+                  <th scope="col">{t('accAccounts.col.date')}</th>
+                  <th scope="col">{t('accAccounts.entry.auditAction')}</th>
+                  <th scope="col">{t('accAccounts.entry.auditActor')}</th>
+                  <th scope="col">{t('accAccounts.col.details')}</th>
                 </tr>
               </thead>
               <tbody>

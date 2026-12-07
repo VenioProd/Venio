@@ -109,6 +109,8 @@ export default function SearchSelect({
       {open && (
         <ul className="pf-select-list" id={`${id}-list`} role="listbox" aria-label={label} ref={list}>
           {filtered.map((option, index) => (
+            // Motif combobox : le clavier reste sur le champ (flèches, Entrée), l'option ne prend pas le focus.
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events
             <li
               id={`${id}-${index}`}
               key={option.value}

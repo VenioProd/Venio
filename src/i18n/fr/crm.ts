@@ -214,6 +214,8 @@ const fr = {
   'crm.settings.status.lostReasonsDesc':
     'Proposés quand un lead passe en perdu. Un motif par ligne (30 au plus, 60 caractères chacun).',
   'crm.settings.days': 'jour(s)',
+  'crm.settings.daysFor': 'Nombre de jours : {name}',
+  'crm.settings.timeFor': 'Heure d’envoi : {name}',
   'crm.settings.cat.notifications': 'Notifications',
   'crm.settings.notifications.emailOnAssign': "Email à l'assignation",
   'crm.settings.notifications.emailOnAssignDesc': "Envoyer un email au commercial lors de l'attribution d'un lead",

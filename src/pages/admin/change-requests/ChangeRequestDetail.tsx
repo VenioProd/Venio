@@ -20,6 +20,7 @@ import {
 } from '../../../services/changeRequests'
 import type { AdminChangeRequest } from '../../../types/changeRequest.types'
 import { ADMIN_PRIORITY_CONFIG, ADMIN_STATUS_CONFIG, formatAdminDate, formatAdminDateTime } from './types'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 import '../Production.css'
@@ -176,6 +177,7 @@ const AdminChangeRequestDetail = () => {
         {changeRequest.pageUrl && (
           <a className="portal-link" href={changeRequest.pageUrl} target="_blank" rel="noopener noreferrer">
             {changeRequest.pageUrl}
+            <NewTabHint />
           </a>
         )}
         {(changeRequest.attachments ?? []).map((file) => (
@@ -187,6 +189,7 @@ const AdminChangeRequestDetail = () => {
             rel="noopener noreferrer"
           >
             {file.originalName}
+            <NewTabHint />
           </a>
         ))}
       </div>
@@ -393,6 +396,7 @@ const AdminChangeRequestDetail = () => {
                     rel="noopener noreferrer"
                   >
                     {file.originalName}
+                    <NewTabHint />
                   </a>
                 ))}
               </div>

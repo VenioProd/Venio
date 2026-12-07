@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useId, type FormEvent } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import type { Project, Member } from './types'
 
@@ -22,6 +22,7 @@ interface Props {
 
 export default function MissionFormDrawer({ form, setForm, projects, admins, saving, onClose, onSubmit }: Props) {
   const { t } = useI18n()
+  const uid = useId()
   return (
     <div className="portal-card" style={{ marginTop: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: 'var(--text-primary)' }}>
@@ -30,8 +31,11 @@ export default function MissionFormDrawer({ form, setForm, projects, admins, sav
       <form onSubmit={onSubmit}>
         <div className="production-form-grid">
           <div>
-            <label className="portal-label">{t('projA.missionForm.projectLabel')}</label>
+            <label htmlFor={`${uid}-project`} className="portal-label">
+              {t('projA.missionForm.projectLabel')}
+            </label>
             <select
+              id={`${uid}-project`}
               className="portal-input"
               value={form.projectId}
               onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
@@ -46,8 +50,11 @@ export default function MissionFormDrawer({ form, setForm, projects, admins, sav
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('projA.common.deadline')}</label>
+            <label htmlFor={`${uid}-due`} className="portal-label">
+              {t('projA.common.deadline')}
+            </label>
             <input
+              id={`${uid}-due`}
               type="date"
               className="portal-input"
               value={form.dueDate}
@@ -55,8 +62,11 @@ export default function MissionFormDrawer({ form, setForm, projects, admins, sav
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('projA.missionForm.titleLabel')}</label>
+            <label htmlFor={`${uid}-title`} className="portal-label">
+              {t('projA.missionForm.titleLabel')}
+            </label>
             <input
+              id={`${uid}-title`}
               className="portal-input"
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
@@ -65,8 +75,11 @@ export default function MissionFormDrawer({ form, setForm, projects, admins, sav
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('projA.common.description')}</label>
+            <label htmlFor={`${uid}-description`} className="portal-label">
+              {t('projA.common.description')}
+            </label>
             <textarea
+              id={`${uid}-description`}
               className="portal-input"
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}

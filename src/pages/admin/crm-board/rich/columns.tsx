@@ -16,6 +16,7 @@ import { CrmChip } from '../../../../components/admin/crm-ui'
 import { translate, type MessageKey, type MessageParams } from '../../../../i18n'
 import { formatDate, formatMoney } from '../../../../i18n/format'
 import CommentCell from './CommentCell'
+import NewTabHint from '../../../../components/ui/NewTabHint'
 
 export type Translate = (key: MessageKey, params?: MessageParams) => string
 
@@ -382,34 +383,32 @@ export const RICH_COLUMNS: RichColumn[] = [
     render: (l) => l.sector || dash,
     csv: (l) => l.sector || '',
   },
-  ...([0, 1, 2] as const).map(
-    (rank): RichColumn => ({
-      key: `contact${rank + 1}`,
-      labelKey: (['crmRich.col.contactFirst', 'crmRich.col.contactNew', 'crmRich.col.contactNext'] as const)[rank],
-      group: 'identity',
-      sortValue: (l) => (contactChain(l)[rank]?.name || '').toLowerCase(),
-      render: (l) => {
-        const chain = contactChain(l)
-        const person = chain[rank]
-        if (!person) return dash
-        const current = rank === chain.length - 1
-        const more = rank === 2 && chain.length > 3 ? chain.length - 3 : 0
-        return (
-          <span className="rich-co" title={[person.email, person.phone].filter(Boolean).join(' · ')}>
-            <b className={current ? '' : 'rich-dim'}>
-              {person.name || person.email || person.phone}
-              {more > 0 && ` +${more}`}
-            </b>
-            {person.role && <span>{person.role}</span>}
-          </span>
-        )
-      },
-      csv: (l) => {
-        const person = contactChain(l)[rank]
-        return person ? [person.name, person.role].filter(Boolean).join(' — ') : ''
-      },
-    }),
-  ),
+  ...([0, 1, 2] as const).map((rank): RichColumn => ({
+    key: `contact${rank + 1}`,
+    labelKey: (['crmRich.col.contactFirst', 'crmRich.col.contactNew', 'crmRich.col.contactNext'] as const)[rank],
+    group: 'identity',
+    sortValue: (l) => (contactChain(l)[rank]?.name || '').toLowerCase(),
+    render: (l) => {
+      const chain = contactChain(l)
+      const person = chain[rank]
+      if (!person) return dash
+      const current = rank === chain.length - 1
+      const more = rank === 2 && chain.length > 3 ? chain.length - 3 : 0
+      return (
+        <span className="rich-co" title={[person.email, person.phone].filter(Boolean).join(' · ')}>
+          <b className={current ? '' : 'rich-dim'}>
+            {person.name || person.email || person.phone}
+            {more > 0 && ` +${more}`}
+          </b>
+          {person.role && <span>{person.role}</span>}
+        </span>
+      )
+    },
+    csv: (l) => {
+      const person = contactChain(l)[rank]
+      return person ? [person.name, person.role].filter(Boolean).join(' — ') : ''
+    },
+  })),
   {
     key: 'phone',
     labelKey: 'crmRich.col.phone',
@@ -460,6 +459,7 @@ export const RICH_COLUMNS: RichColumn[] = [
           title={l.website}
         >
           {siteLabel(l.website!)}
+          <NewTabHint />
         </a>
       ) : (
         dash

@@ -74,7 +74,27 @@ const Accessibilite = () => {
               </li>
               <li>
                 Tableaux de suivi (kanbans) : chaque carte propose un menu « Déplacer vers… » utilisable au clavier, en
-                complément du glisser-déposer.
+                complément du glisser-déposer. Planning (diagramme de Gantt) : chaque tâche propose un menu « Ajuster
+                les dates » (décaler d’un jour, allonger, raccourcir) qui remplace le glissement des barres, et annonce
+                les nouvelles dates.
+              </li>
+              <li>
+                Champs de l’outil de gestion interne, filtres de la comptabilité compris : chaque champ porte une
+                étiquette reliée ou un nom accessible.
+              </li>
+              <li>
+                Tableaux de données de l’outil de gestion : titre (légende) et en-têtes de colonnes explicitement
+                associés.
+              </li>
+              <li>
+                Liens qui s’ouvrent dans un nouvel onglet signalés aux lecteurs d’écran ; icônes décoratives masquées
+                aux technologies d’assistance.
+              </li>
+              <li>
+                Vidéos et audios téléversés (messagerie interne, décisions, documents) : une piste de sous-titres WebVTT
+                déposée avec le média sous le même nom (« video.vtt » à côté de « video.mp4 ») est affichée comme
+                sous-titres, et sa transcription est proposée sous le lecteur ; à défaut, un fichier .vtt peut être
+                chargé pour la lecture en cours. Les enregistrements d’appels sont accompagnés de leur transcription.
               </li>
               <li>Contrastes des textes secondaires, des liens, des bordures de champ et de l’indicateur de focus.</li>
               <li>Animations réduites lorsque le système demande de limiter les mouvements.</li>
@@ -86,20 +106,23 @@ const Accessibilite = () => {
             <h3>Non-conformités connues</h3>
             <ul>
               <li>
-                Certains formulaires de l’outil de gestion interne (comptabilité, formation, fiches détaillées)
-                comportent encore des champs dont l’étiquette n’est pas reliée au champ (RGAA 11.1).
+                Les tableaux de données de l’espace client et de l’espace commercial n’ont pas tous de titre ni
+                d’en-têtes explicitement associés (RGAA 5.4 à 5.7).
               </li>
               <li>
-                Plusieurs tableaux de données n’ont pas de titre ni d’en-têtes explicitement associés (RGAA 5.4 à 5.7).
+                Une partie des icônes décoratives en SVG hors de l’outil de gestion n’est pas masquée aux technologies
+                d’assistance (RGAA 1.2).
               </li>
               <li>
-                Une partie des icônes décoratives en SVG n’est pas masquée aux technologies d’assistance (RGAA 1.2).
+                Sous-titres des médias téléversés (RGAA 4.1 à 4.3) : ils ne sont présents que si la personne qui dépose
+                la vidéo joint aussi sa piste .vtt ; aucun sous-titrage ni transcription n’est généré automatiquement,
+                aucune audiodescription n’est proposée, et une piste chargée à la main n’est pas conservée. Le
+                téléversement n’impose pas encore la piste pour une vidéo.
               </li>
               <li>
                 Certains textes de très petite taille et quelques couleurs de statut sur fond clair restent sous le
                 seuil de contraste de 4,5:1 (RGAA 3.2).
               </li>
-              <li>Les liens qui s’ouvrent dans un nouvel onglet ne le signalent pas tous (RGAA 13.2).</li>
               <li>Les messages de notification ne sont pas tous conservés dans un historique consultable.</li>
             </ul>
             <h3>Points non vérifiés</h3>

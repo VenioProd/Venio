@@ -4,6 +4,7 @@ import { useI18n } from '../../../context/I18nContext'
 import type { ProjectSheetDemoAccess } from '../../../types/projectSheet.types'
 import { API_BASE, apiErrorInfo, psKey, safeHttpUrl } from './shared'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface Props {
   sheetId: string
@@ -173,6 +174,7 @@ export default function DemoAccesses({ sheetId, accesses, canEdit, canReveal, on
                       {url ? (
                         <a href={url} target="_blank" rel="noopener noreferrer">
                           {access.url}
+                          <NewTabHint />
                         </a>
                       ) : (
                         access.url

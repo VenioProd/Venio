@@ -179,15 +179,28 @@ const ExternalSales = () => {
             <CrmSectionHead id="partners-team" title={t('crmSuivre.partners.team')} count={reps.length} />
             <div className="crm-suivre-tablewrap">
               <table className="crm-suivre-table">
+                <caption className="sr-only">{t('crmSuivre.partners.team')}</caption>
                 <thead>
                   <tr>
-                    <th>{t('commercial.admin.colRep')}</th>
-                    <th className="is-num">{t('commercial.admin.colLeads')}</th>
-                    <th className="is-num">{t('commercial.admin.colHandedOff')}</th>
-                    <th className="is-num">{t('commercial.admin.colConversion')}</th>
-                    <th className="is-num">{t('commercial.admin.colCollected')}</th>
-                    <th className="is-num">{t('commercial.admin.colDue')}</th>
-                    <th className="is-num">{t('commercial.admin.colPaid')}</th>
+                    <th scope="col">{t('commercial.admin.colRep')}</th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colLeads')}
+                    </th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colHandedOff')}
+                    </th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colConversion')}
+                    </th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colCollected')}
+                    </th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colDue')}
+                    </th>
+                    <th scope="col" className="is-num">
+                      {t('commercial.admin.colPaid')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -388,11 +401,16 @@ function CallLists({ leads }: { leads: ExternalRepLead[] }) {
       ) : (
         <div className="crm-suivre-tablewrap">
           <table className="crm-suivre-table">
+            <caption className="sr-only">{t('crmSuivre.partners.lists')}</caption>
             <thead>
               <tr>
-                <th>{t('crmSuivre.partners.listName')}</th>
-                <th className="is-num">{t('crmSuivre.partners.listLeads')}</th>
-                <th className="is-num">{t('crmSuivre.partners.listHandedOff')}</th>
+                <th scope="col">{t('crmSuivre.partners.listName')}</th>
+                <th scope="col" className="is-num">
+                  {t('crmSuivre.partners.listLeads')}
+                </th>
+                <th scope="col" className="is-num">
+                  {t('crmSuivre.partners.listHandedOff')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -428,13 +446,14 @@ function LeadsTable({
   return (
     <div className="crm-suivre-tablewrap">
       <table className="crm-suivre-table">
+        <caption className="sr-only">{t('commercial.admin.tabLeads', { count: leads.length })}</caption>
         <thead>
           <tr>
-            <th aria-label={t('commercial.admin.selection')} />
-            <th>{t('commercial.admin.colCompany')}</th>
-            <th>{t('commercial.admin.colStatus')}</th>
-            <th>{t('commercial.admin.colOwner')}</th>
-            <th>{t('commercial.admin.colUpdated')}</th>
+            <th scope="col" aria-label={t('commercial.admin.selection')} />
+            <th scope="col">{t('commercial.admin.colCompany')}</th>
+            <th scope="col">{t('commercial.admin.colStatus')}</th>
+            <th scope="col">{t('commercial.admin.colOwner')}</th>
+            <th scope="col">{t('commercial.admin.colUpdated')}</th>
           </tr>
         </thead>
         <tbody>
@@ -499,14 +518,19 @@ function CommissionsTable({
   return (
     <div className="crm-suivre-tablewrap">
       <table className="crm-suivre-table">
+        <caption className="sr-only">{t('commercial.admin.tabCommissions')}</caption>
         <thead>
           <tr>
-            <th aria-label={t('commercial.admin.selection')} />
-            <th>{t('commercial.admin.colDate')}</th>
-            <th>{t('commercial.admin.colInvoice')}</th>
-            <th className="is-num">{t('commercial.admin.colCollected')}</th>
-            <th className="is-num">{t('commercial.admin.colAmount')}</th>
-            <th>{t('commercial.admin.colStatus')}</th>
+            <th scope="col" aria-label={t('commercial.admin.selection')} />
+            <th scope="col">{t('commercial.admin.colDate')}</th>
+            <th scope="col">{t('commercial.admin.colInvoice')}</th>
+            <th scope="col" className="is-num">
+              {t('commercial.admin.colCollected')}
+            </th>
+            <th scope="col" className="is-num">
+              {t('commercial.admin.colAmount')}
+            </th>
+            <th scope="col">{t('commercial.admin.colStatus')}</th>
           </tr>
         </thead>
         <tbody>

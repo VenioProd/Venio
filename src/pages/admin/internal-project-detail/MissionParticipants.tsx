@@ -205,6 +205,7 @@ export default function MissionParticipants({
                           </div>
                           {canEdit ? (
                             <input
+                              aria-label={t('projB.a11y.participantProgress', { name: p.user?.name ?? '' })}
                               type="number"
                               min={0}
                               max={100}

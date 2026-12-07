@@ -121,6 +121,7 @@ const GeneralLedger = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.col.account')}
             className="portal-input"
             value={filters.accountCode}
             onChange={(e) => setFilters({ ...filters, accountCode: e.target.value })}
@@ -140,6 +141,7 @@ const GeneralLedger = () => {
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
             title={t('accAccounts.common.startDate')}
+            aria-label={t('accAccounts.common.startDate')}
           />
           <input
             type="date"
@@ -147,9 +149,11 @@ const GeneralLedger = () => {
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
             title={t('accAccounts.common.endDate')}
+            aria-label={t('accAccounts.common.endDate')}
           />
 
           <select
+            aria-label={t('accAccounts.common.fiscalYear')}
             className="portal-input"
             value={filters.fiscalYear}
             onChange={(e) => setFilters({ ...filters, fiscalYear: e.target.value })}
@@ -237,17 +241,24 @@ const GeneralLedger = () => {
             ) : (
               <div className="accounting-table-scroll">
                 <table className="accounting-table">
+                  <caption className="sr-only">{t('accAccounts.nav.generalLedger')}</caption>
                   <thead>
                     <tr>
-                      <th>{t('accAccounts.col.date')}</th>
-                      <th>{t('accAccounts.col.journal')}</th>
-                      <th>{t('accAccounts.ledger.colEntryNumber')}</th>
-                      <th>{t('accAccounts.col.piece')}</th>
-                      <th>{t('accAccounts.col.label')}</th>
-                      <th className="amount">{t('accAccounts.col.debit')}</th>
-                      <th className="amount">{t('accAccounts.col.credit')}</th>
-                      <th className="amount">{t('accAccounts.col.balance')}</th>
-                      <th>{t('accAccounts.col.reconciliation')}</th>
+                      <th scope="col">{t('accAccounts.col.date')}</th>
+                      <th scope="col">{t('accAccounts.col.journal')}</th>
+                      <th scope="col">{t('accAccounts.ledger.colEntryNumber')}</th>
+                      <th scope="col">{t('accAccounts.col.piece')}</th>
+                      <th scope="col">{t('accAccounts.col.label')}</th>
+                      <th scope="col" className="amount">
+                        {t('accAccounts.col.debit')}
+                      </th>
+                      <th scope="col" className="amount">
+                        {t('accAccounts.col.credit')}
+                      </th>
+                      <th scope="col" className="amount">
+                        {t('accAccounts.col.balance')}
+                      </th>
+                      <th scope="col">{t('accAccounts.col.reconciliation')}</th>
                     </tr>
                   </thead>
                   <tbody>

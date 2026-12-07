@@ -126,6 +126,7 @@ export default function MissionSteps({
                   }}
                 >
                   <input
+                    aria-label={t('projB.a11y.stepDone', { name: step.title })}
                     type="checkbox"
                     checked={step.done}
                     onChange={(e) => {

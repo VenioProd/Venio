@@ -22,6 +22,7 @@ const EscalationSection: React.FC<SectionProps> = ({ settings, canManage, update
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.escalation.inactivity')}
               type="checkbox"
               checked={settings.escalationEnabled}
               onChange={(e) => updateSetting('escalationEnabled', e.target.checked)}
@@ -32,6 +33,7 @@ const EscalationSection: React.FC<SectionProps> = ({ settings, canManage, update
           {settings.escalationEnabled && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.escalation.inactivity') })}
                 type="number"
                 min="1"
                 max="90"

@@ -97,6 +97,7 @@ const en: Record<keyof typeof fr, string> = {
   'eduD.students.importCsv': 'Import CSV',
   'eduD.students.searchLabel': 'Search for a student',
   'eduD.students.searchPlaceholder': 'Search by name or email…',
+  'eduD.students.tableCaption': 'Student list',
   'eduD.students.empty': 'No students yet. Add one or import your list as a CSV.',
   'eduD.students.colAttendance': 'Attendance',
   'eduD.students.colAverage': 'Avg.',

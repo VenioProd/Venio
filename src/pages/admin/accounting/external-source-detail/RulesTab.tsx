@@ -634,16 +634,19 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
       ) : (
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{t('accVat.rules.heading')}</caption>
             <thead>
               <tr>
-                <th>{t('accVat.rules.colPriority')}</th>
-                <th>{t('accVat.rules.colName')}</th>
-                <th>{t('accVat.rules.type')}</th>
-                <th>{t('accVat.rules.colMapping')}</th>
-                <th className="amount">{t('accVat.rules.colMatches')}</th>
-                <th>{t('accVat.rules.colLastMatch')}</th>
-                <th>{t('accVat.rules.colState')}</th>
-                <th>{t('accVat.src.colActions')}</th>
+                <th scope="col">{t('accVat.rules.colPriority')}</th>
+                <th scope="col">{t('accVat.rules.colName')}</th>
+                <th scope="col">{t('accVat.rules.type')}</th>
+                <th scope="col">{t('accVat.rules.colMapping')}</th>
+                <th scope="col" className="amount">
+                  {t('accVat.rules.colMatches')}
+                </th>
+                <th scope="col">{t('accVat.rules.colLastMatch')}</th>
+                <th scope="col">{t('accVat.rules.colState')}</th>
+                <th scope="col">{t('accVat.src.colActions')}</th>
               </tr>
             </thead>
             <tbody>

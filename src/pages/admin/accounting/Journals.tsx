@@ -216,14 +216,19 @@ const Journals = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.nav.journals')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.code')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th>{t('accAccounts.accounts.type')}</th>
-                  <th>{t('accAccounts.journals.counterAccount')}</th>
-                  <th>{t('accAccounts.col.status')}</th>
-                  {canManage && <th></th>}
+                  <th scope="col">{t('accAccounts.col.code')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col">{t('accAccounts.accounts.type')}</th>
+                  <th scope="col">{t('accAccounts.journals.counterAccount')}</th>
+                  <th scope="col">{t('accAccounts.col.status')}</th>
+                  {canManage && (
+                    <th scope="col">
+                      <span className="sr-only">{t('a11y.menu.actions')}</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>

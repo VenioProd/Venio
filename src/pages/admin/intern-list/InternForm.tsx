@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react'
+import { useId, type Dispatch, type SetStateAction } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import { INTERN_DAYS, INTERN_DAY_LABEL_KEYS, type AdminUser, type Intern, type InternFormData } from './types'
 
@@ -24,6 +24,7 @@ export default function InternForm({
   onCancel,
 }: Props) {
   const { t } = useI18n()
+  const uid = useId()
   const update = <K extends keyof InternFormData>(key: K, value: InternFormData[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
   }
@@ -53,8 +54,9 @@ export default function InternForm({
         </h3>
         <div className="ticket-form-row">
           <div className="ticket-form-field">
-            <label>{t('intern.form.type')}</label>
+            <label htmlFor={`${uid}-type`}>{t('intern.form.type')}</label>
             <select
+              id={`${uid}-type`}
               value={form.type}
               onChange={(event) => update('type', event.target.value as InternFormData['type'])}
               style={{
@@ -72,8 +74,9 @@ export default function InternForm({
             </select>
           </div>
           <div className="ticket-form-field">
-            <label>{t('intern.form.fullName')}</label>
+            <label htmlFor={`${uid}-name`}>{t('intern.form.fullName')}</label>
             <input
+              id={`${uid}-name`}
               placeholder={t('intern.form.fullNamePlaceholder')}
               value={form.name}
               onChange={(event) => update('name', event.target.value)}
@@ -81,8 +84,9 @@ export default function InternForm({
             />
           </div>
           <div className="ticket-form-field">
-            <label>{t('intern.form.email')}</label>
+            <label htmlFor={`${uid}-email`}>{t('intern.form.email')}</label>
             <input
+              id={`${uid}-email`}
               type="email"
               placeholder={t('intern.form.emailPlaceholder')}
               value={form.email}
@@ -93,8 +97,9 @@ export default function InternForm({
         </div>
         <div className="ticket-form-row">
           <div className="ticket-form-field">
-            <label>{t('intern.form.phone')}</label>
+            <label htmlFor={`${uid}-phone`}>{t('intern.form.phone')}</label>
             <input
+              id={`${uid}-phone`}
               placeholder={t('intern.form.phone')}
               value={form.phone}
               onChange={(event) => update('phone', event.target.value)}
@@ -103,8 +108,9 @@ export default function InternForm({
           </div>
           {!editingIntern ? (
             <div className="ticket-form-field">
-              <label>{t('intern.form.password')}</label>
+              <label htmlFor={`${uid}-password`}>{t('intern.form.password')}</label>
               <input
+                id={`${uid}-password`}
                 type="password"
                 placeholder={t('intern.form.passwordPlaceholder')}
                 value={form.password}
@@ -153,8 +159,9 @@ export default function InternForm({
         )}
         {!editingIntern && <TrainingField form={form} update={update} />}
         <div className="ticket-form-field">
-          <label>{t('intern.form.internalNotes')}</label>
+          <label htmlFor={`${uid}-notes`}>{t('intern.form.internalNotes')}</label>
           <textarea
+            id={`${uid}-notes`}
             placeholder={t('intern.form.internalNotes')}
             rows={3}
             value={form.notes}
@@ -218,10 +225,12 @@ interface FieldProps {
 
 function MissionField({ form, update }: FieldProps) {
   const { t } = useI18n()
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{t('intern.form.mission')}</label>
+      <label htmlFor={id}>{t('intern.form.mission')}</label>
       <input
+        id={id}
         placeholder={t('intern.form.missionPlaceholder')}
         value={form.poste}
         onChange={(event) => update('poste', event.target.value)}
@@ -232,10 +241,12 @@ function MissionField({ form, update }: FieldProps) {
 
 function DepartmentField({ form, update }: FieldProps) {
   const { t } = useI18n()
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{t('intern.form.department')}</label>
+      <label htmlFor={id}>{t('intern.form.department')}</label>
       <input
+        id={id}
         placeholder={t('intern.form.department')}
         value={form.departement}
         onChange={(event) => update('departement', event.target.value)}
@@ -246,10 +257,11 @@ function DepartmentField({ form, update }: FieldProps) {
 
 function TutorField({ admins, form, update }: FieldProps & { admins: AdminUser[] }) {
   const { t } = useI18n()
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{t('intern.form.tutor')}</label>
-      <select value={form.tuteur} onChange={(event) => update('tuteur', event.target.value)}>
+      <label htmlFor={id}>{t('intern.form.tutor')}</label>
+      <select id={id} value={form.tuteur} onChange={(event) => update('tuteur', event.target.value)}>
         <option value="">{t('intern.form.tutorOption')}</option>
         {admins.map((admin) => (
           <option key={admin._id} value={admin._id}>
@@ -263,10 +275,12 @@ function TutorField({ admins, form, update }: FieldProps & { admins: AdminUser[]
 
 function SchoolField({ form, update }: FieldProps) {
   const { t } = useI18n()
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{t('intern.form.school')}</label>
+      <label htmlFor={id}>{t('intern.form.school')}</label>
       <input
+        id={id}
         placeholder={t('intern.form.school')}
         value={form.ecole}
         onChange={(event) => update('ecole', event.target.value)}
@@ -277,10 +291,12 @@ function SchoolField({ form, update }: FieldProps) {
 
 function TrainingField({ form, update }: FieldProps) {
   const { t } = useI18n()
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{t('intern.form.training')}</label>
+      <label htmlFor={id}>{t('intern.form.training')}</label>
       <input
+        id={id}
         placeholder={t('intern.form.training')}
         value={form.formation}
         onChange={(event) => update('formation', event.target.value)}
@@ -290,10 +306,11 @@ function TrainingField({ form, update }: FieldProps) {
 }
 
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const id = useId()
   return (
     <div className="ticket-form-field">
-      <label>{label}</label>
-      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} />
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="date" value={value} onChange={(event) => onChange(event.target.value)} />
     </div>
   )
 }

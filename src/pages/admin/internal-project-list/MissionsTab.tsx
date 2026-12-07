@@ -170,6 +170,7 @@ export default function MissionsTab() {
       ) : (
         <div className="portal-card production-table-scroll" style={{ padding: 0 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <caption className="sr-only">{t('projA.missions.tableCaption')}</caption>
             <thead>
               <tr style={{ borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)' }}>
                 {[
@@ -183,6 +184,7 @@ export default function MissionsTab() {
                   '',
                 ].map((h: any, i: number) => (
                   <th
+                    scope="col"
                     key={i}
                     style={{
                       textAlign: 'left',
@@ -374,6 +376,7 @@ export default function MissionsTab() {
                               </span>
                             )}
                             <input
+                              aria-label={t('projA.missions.progressFor', { name: m.title })}
                               type="number"
                               min={0}
                               max={100}
@@ -433,6 +436,8 @@ export default function MissionsTab() {
                               }}
                             >
                               <svg
+                                aria-hidden="true"
+                                focusable="false"
                                 width="13"
                                 height="13"
                                 viewBox="0 0 24 24"
@@ -481,6 +486,8 @@ export default function MissionsTab() {
                             }}
                           >
                             <svg
+                              aria-hidden="true"
+                              focusable="false"
                               width="11"
                               height="11"
                               viewBox="0 0 24 24"

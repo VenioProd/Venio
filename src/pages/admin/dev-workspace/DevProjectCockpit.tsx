@@ -588,12 +588,13 @@ const DevProjectCockpit = () => {
             <div className="cockpit-empty">{t('devB.cockpit.noAssignees')}</div>
           ) : (
             <table className="cockpit-assignees">
+              <caption className="sr-only">{t('devB.cockpit.workload')}</caption>
               <thead>
                 <tr>
-                  <th>{t('devB.cockpit.thMember')}</th>
-                  <th>{t('devB.cockpit.thOpen')}</th>
-                  <th>{t('devB.cockpit.thUrgent')}</th>
-                  <th>{t('devB.cockpit.thDone')}</th>
+                  <th scope="col">{t('devB.cockpit.thMember')}</th>
+                  <th scope="col">{t('devB.cockpit.thOpen')}</th>
+                  <th scope="col">{t('devB.cockpit.thUrgent')}</th>
+                  <th scope="col">{t('devB.cockpit.thDone')}</th>
                 </tr>
               </thead>
               <tbody>

@@ -37,6 +37,7 @@ import {
 import SecretRevealModal from './agent-tokens/SecretRevealModal'
 import AuthLogModal from './agent-tokens/AuthLogModal'
 import { SENSITIVE_ACTIONS, sensitiveActionHeaders } from '../../lib/sensitiveActions'
+import NewTabHint from '../../components/ui/NewTabHint'
 
 const AgentTokensList: React.FC = () => {
   const { showToast } = useToast()
@@ -265,6 +266,7 @@ const AgentTokensList: React.FC = () => {
                 rel="noopener noreferrer"
               >
                 {tr('adminTech.agentTokens.specLink')}
+                <NewTabHint />
               </a>
               <button type="button" className="portal-button portal-action-link" onClick={openCreate}>
                 <span className="portal-action-icon" aria-hidden>

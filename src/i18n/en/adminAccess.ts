@@ -205,6 +205,7 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.templates.confirmTitle': 'Delete this template?',
   'adminAccess.templates.confirmMessage': 'This action cannot be undone.',
   'adminAccess.clients.allStatuses': 'All statuses',
+  'adminAccess.clients.tableCaption': 'Client accounts',
   'adminAccess.clients.statusProspect': 'Lead',
   'adminAccess.clients.statusActive': 'Active',
   'adminAccess.clients.statusPaused': 'On hold',

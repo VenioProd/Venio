@@ -10,6 +10,7 @@ import type { MessageKey } from '../i18n'
 import { useReveal } from '../hooks/useReveal'
 import '../styles/monolithe-pages.css'
 import './APropos.css'
+import NewTabHint from '../components/ui/NewTabHint'
 
 const POLES = [
   { name: 'Decisio', desc: 'pubHome.poles.legal', link: 'https://decisio.paris' },
@@ -174,6 +175,7 @@ const APropos = () => {
                 <span className="mp-row-go">
                   {t('pubHome.about.polesGo')} <span className="mp-ar">↗</span>
                 </span>
+                <NewTabHint />
               </a>
             ))}
           </div>

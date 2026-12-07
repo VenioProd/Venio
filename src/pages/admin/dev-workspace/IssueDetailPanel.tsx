@@ -91,6 +91,7 @@ export default function IssueDetailPanel({
       </div>
       <div className="dev-detail-body">
         <input
+          aria-label={t('devA.detail.title')}
           className="dev-detail-title-input"
           value={issue.title}
           disabled={!canManage}
@@ -118,6 +119,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.priority')}</span>
           <span className="dev-detail-meta-value">
             <select
+              aria-label={t('devA.detail.priority')}
               disabled={!canManage}
               value={issue.priority}
               onChange={(e) => onPatch(issue._id, { priority: e.target.value as DevIssuePriority })}
@@ -133,6 +135,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.type')}</span>
           <span className="dev-detail-meta-value">
             <select
+              aria-label={t('devA.detail.type')}
               disabled={!canManage}
               value={issue.type}
               onChange={(e) => onPatch(issue._id, { type: e.target.value as DevIssueType })}
@@ -148,6 +151,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.labels')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.labels')}
               disabled={!canManage}
               placeholder={t('devA.detail.labelsPlaceholder')}
               defaultValue={issue.labels.join(', ')}
@@ -164,6 +168,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.dueDate')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.dueDate')}
               type="date"
               disabled={!canManage}
               value={issue.dueDate ? issue.dueDate.slice(0, 10) : ''}
@@ -178,6 +183,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.estimate')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.estimate')}
               type="number"
               min={0}
               max={999}
@@ -194,6 +200,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.cycle')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.cycle')}
               disabled={!canManage}
               value={issue.cycle ?? ''}
               placeholder={t('devA.detail.cyclePlaceholder')}
@@ -205,6 +212,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.agent')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.agent')}
               disabled={!canManage}
               value={issue.agentAssignee ?? ''}
               placeholder="Kuro, Hashirama..."
@@ -221,6 +229,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.recommendedModel')}</span>
           <span className="dev-detail-meta-value">
             <select
+              aria-label={t('devA.detail.recommendedModel')}
               disabled={!canManage}
               value={executionProfile.recommendedModel ?? ''}
               onChange={(e) =>
@@ -240,6 +249,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.reasoning')}</span>
           <span className="dev-detail-meta-value">
             <select
+              aria-label={t('devA.detail.reasoning')}
               disabled={!canManage}
               value={executionProfile.reasoningEffort ?? ''}
               onChange={(e) =>
@@ -259,6 +269,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.blocker')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.blocker')}
               disabled={!canManage}
               value={issue.blockedReason ?? ''}
               placeholder={t('devA.detail.blockerPlaceholder')}
@@ -267,9 +278,10 @@ export default function IssueDetailPanel({
             />
           </span>
 
-          <span className="dev-detail-meta-label">Linear</span>
+          <span className="dev-detail-meta-label">{t('devA.detail.linear')}</span>
           <span className="dev-detail-meta-value">
             <input
+              aria-label={t('devA.detail.linear')}
               disabled={!canManage}
               value={issue.external?.linearIdentifier ?? ''}
               placeholder={t('devA.detail.linearPlaceholder')}
@@ -305,6 +317,7 @@ export default function IssueDetailPanel({
         />
 
         <textarea
+          aria-label={t('devA.detail.description')}
           className="dev-detail-description"
           placeholder={t('devA.detail.descriptionPlaceholder')}
           disabled={!canManage}
@@ -378,7 +391,11 @@ export default function IssueDetailPanel({
         {canManage && (
           <div className="dev-comment-form">
             <div className="dev-comment-form-actions">
-              <select value={commentKind} onChange={(e) => setCommentKind(e.target.value as DevIssueCommentKind)}>
+              <select
+                aria-label={t('devA.detail.commentKind')}
+                value={commentKind}
+                onChange={(e) => setCommentKind(e.target.value as DevIssueCommentKind)}
+              >
                 {Object.entries(DEV_ISSUE_COMMENT_KIND_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -386,12 +403,14 @@ export default function IssueDetailPanel({
                 ))}
               </select>
               <input
+                aria-label={t('devA.detail.commentContext')}
                 value={commentContext}
                 onChange={(e) => setCommentContext(e.target.value)}
                 placeholder={t('devA.detail.commentContextPlaceholder')}
               />
             </div>
             <textarea
+              aria-label={t('devA.detail.commentBody')}
               placeholder={t('devA.detail.commentPlaceholder')}
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}

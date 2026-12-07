@@ -66,13 +66,17 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 export function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
   return (
+    // Zone défilante atteignable au clavier (WCAG 2.1.1) : le focus permet de la faire défiler.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div className="pf-table-scroll" tabIndex={0} role="region" aria-label={headers.join(', ')}>
       <div className="accounting-table-scroll">
         <table className="accounting-table">
           <thead>
             <tr>
               {headers.map((header) => (
-                <th key={header}>{header}</th>
+                <th scope="col" key={header}>
+                  {header}
+                </th>
               ))}
             </tr>
           </thead>

@@ -46,6 +46,7 @@ export default function CrmPlan({ visibleTabs }: { visibleTabs: readonly CrmTab[
               {t('crmPlan.tableTitle')}
             </h2>
             <table className="crm-ui-plan-table">
+              <caption className="sr-only">{t('crmPlan.tableTitle')}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t('crmPlan.col.before')}</th>

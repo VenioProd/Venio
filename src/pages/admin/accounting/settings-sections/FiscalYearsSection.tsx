@@ -48,13 +48,16 @@ export default function FiscalYearsSection({
       ) : (
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{t('accVat.fiscal.heading')}</caption>
             <thead>
               <tr>
-                <th>{t('accVat.fiscal.colCode')}</th>
-                <th>{t('accVat.fiscal.colLabel')}</th>
-                <th>{t('accVat.fiscal.colPeriod')}</th>
-                <th>{t('accVat.fiscal.colStatus')}</th>
-                <th></th>
+                <th scope="col">{t('accVat.fiscal.colCode')}</th>
+                <th scope="col">{t('accVat.fiscal.colLabel')}</th>
+                <th scope="col">{t('accVat.fiscal.colPeriod')}</th>
+                <th scope="col">{t('accVat.fiscal.colStatus')}</th>
+                <th scope="col">
+                  <span className="sr-only">{t('a11y.menu.actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>

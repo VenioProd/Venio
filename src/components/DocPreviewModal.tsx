@@ -1,5 +1,6 @@
 import { useI18n } from '../context/I18nContext'
 import Modal from './ui/Modal'
+import AccessibleMedia from './ui/AccessibleMedia'
 
 interface DocPreviewModalProps {
   url: string
@@ -63,7 +64,9 @@ export default function DocPreviewModal({ url, name, onClose }: DocPreviewModalP
           <img src={url} alt={name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
         )}
         {kind === 'pdf' && <iframe src={url} style={{ width: '100%', height: '100%', border: 'none' }} title={name} />}
-        {kind === 'video' && <video src={url} controls style={{ maxWidth: '100%', maxHeight: '100%' }} />}
+        {kind === 'video' && (
+          <AccessibleMedia kind="video" src={url} title={name} style={{ maxWidth: '100%', maxHeight: '100%' }} />
+        )}
         {kind === 'other' && (
           <div style={{ textAlign: 'center', padding: 40 }}>
             <svg

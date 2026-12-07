@@ -204,6 +204,7 @@ const fr = {
   'adminAccess.templates.confirmTitle': 'Supprimer ce template ?',
   'adminAccess.templates.confirmMessage': 'Cette action est irreversible.',
   'adminAccess.clients.allStatuses': 'Tous statuts',
+  'adminAccess.clients.tableCaption': 'Comptes clients',
   'adminAccess.clients.statusProspect': 'Prospect',
   'adminAccess.clients.statusActive': 'Actif',
   'adminAccess.clients.statusPaused': 'En pause',

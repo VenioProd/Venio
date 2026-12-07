@@ -2,6 +2,7 @@ import React from 'react'
 import type { CloudTabProps } from './types'
 import { FOLDER_ICONS } from './types'
 import { useI18n } from '../../../context/I18nContext'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 const CloudTab: React.FC<CloudTabProps> = ({ cloudInfo }) => {
   const { t } = useI18n()
@@ -27,6 +28,7 @@ const CloudTab: React.FC<CloudTabProps> = ({ cloudInfo }) => {
               style={{ fontSize: 13, textDecoration: 'none' }}
             >
               {t('adminAccess.clientDetail.cloudOpenRoot')}
+              <NewTabHint />
             </a>
           </div>
           <div className="cloud-folders-grid">
@@ -42,6 +44,8 @@ const CloudTab: React.FC<CloudTabProps> = ({ cloudInfo }) => {
                 <span className="cloud-folder-name">{folder.name}</span>
                 <span className="cloud-folder-open">
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     viewBox="0 0 24 24"
                     width="16"
                     height="16"
@@ -56,6 +60,7 @@ const CloudTab: React.FC<CloudTabProps> = ({ cloudInfo }) => {
                     <line x1="10" y1="14" x2="21" y2="3" />
                   </svg>
                 </span>
+                <NewTabHint />
               </a>
             ))}
           </div>

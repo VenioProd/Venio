@@ -22,6 +22,21 @@ const fr = {
   'a11y.collapse': 'Replier',
   'a11y.footer.accessibility': 'Accessibilité : partiellement conforme',
   'a11y.title.suffix': 'Venio',
+  'a11y.media.player': 'Lecteur : {name}',
+  'a11y.media.captionsLabel': 'Sous-titres',
+  'a11y.media.loadCaptions': 'Charger des sous-titres (.vtt)',
+  'a11y.media.invalidVtt': 'Ce fichier n’est pas une piste WebVTT valide (il doit commencer par « WEBVTT »).',
+  'a11y.media.transcript': 'Transcription',
+  'a11y.media.noCaptions':
+    'Aucun sous-titre joint. Pour en fournir, déposez un fichier .vtt portant le même nom que le média.',
+  'a11y.newTab': '(nouvel onglet)',
+  'a11y.filter.from': 'Date de début',
+  'a11y.filter.to': 'Date de fin',
+  'a11y.search': 'Rechercher',
+  'a11y.selectAll': 'Tout sélectionner',
+  'a11y.selectRow': 'Sélectionner « {name} »',
+  'a11y.selectThisRow': 'Sélectionner cette ligne',
+  'a11y.selection': 'Sélection',
 } as const
 
 export default fr

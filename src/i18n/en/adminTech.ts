@@ -260,6 +260,8 @@ const en: Record<keyof typeof fr, string> = {
   'adminTech.pilotage.loading': 'Loading sales performance…',
   'adminTech.pilotage.funnelTitle': 'Funnel — {count, plural, one {# lead} other {# leads}}',
   'adminTech.pilotage.velocityTitle': 'Velocity',
+  'adminTech.pilotage.perfCaptionOwner': 'Performance by sales rep',
+  'adminTech.pilotage.perfCaptionOrigin': 'Performance by source',
   'adminTech.pilotage.revenueTitle': 'Revenue',
   'adminTech.pilotage.lossesTitle': 'Lost deals — {count}',
   'adminTech.pilotage.bySource': 'By source',

@@ -1,6 +1,7 @@
 import { useI18n } from '../../../context/I18nContext'
 import type { ActivityReport } from './types'
 import { isImage, formatFileSize, formatDateTime } from './types'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface Props {
   report: ActivityReport
@@ -72,6 +73,7 @@ export default function ReportBody({ report, showAdminActions, isAdmin, onValida
               >
                 {isImage(f.mimetype) ? '🖼️' : '📄'} {f.originalName}
                 <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>({formatFileSize(f.size)})</span>
+                <NewTabHint />
               </a>
             ))}
           </div>

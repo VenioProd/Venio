@@ -22,16 +22,19 @@ const PerformanceTable: React.FC<PerformanceTableProps> = ({ rows, resolveLabel,
   return (
     <div className="pilotage-table-scroll">
       <table className="pilotage-table">
+        <caption className="sr-only">
+          {t(resolveLabel ? 'adminTech.pilotage.perfCaptionOwner' : 'adminTech.pilotage.perfCaptionOrigin')}
+        </caption>
         <thead>
           <tr>
-            <th>{t(resolveLabel ? 'crmRich.analytics.owner' : 'adminTech.pilotage.colOrigin')}</th>
-            <th>{t('adminTech.pilotage.colLeads')}</th>
-            <th>{t('adminTech.pilotage.colActive')}</th>
-            <th>{t('adminTech.pilotage.colWon')}</th>
-            <th>{t('adminTech.pilotage.colLost')}</th>
-            <th>{t('adminTech.pilotage.colWinRate')}</th>
-            <th>{t('adminTech.pilotage.declaredBudget')}</th>
-            <th>{t('adminTech.pilotage.signed')}</th>
+            <th scope="col">{t(resolveLabel ? 'crmRich.analytics.owner' : 'adminTech.pilotage.colOrigin')}</th>
+            <th scope="col">{t('adminTech.pilotage.colLeads')}</th>
+            <th scope="col">{t('adminTech.pilotage.colActive')}</th>
+            <th scope="col">{t('adminTech.pilotage.colWon')}</th>
+            <th scope="col">{t('adminTech.pilotage.colLost')}</th>
+            <th scope="col">{t('adminTech.pilotage.colWinRate')}</th>
+            <th scope="col">{t('adminTech.pilotage.declaredBudget')}</th>
+            <th scope="col">{t('adminTech.pilotage.signed')}</th>
           </tr>
         </thead>
         <tbody>

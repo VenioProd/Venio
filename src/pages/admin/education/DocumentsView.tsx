@@ -344,16 +344,19 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
       ) : (
         <div className="edu-doc-table-wrap">
           <table className="edu-table edu-doc-table">
+            <caption className="sr-only">{t('eduA.docs.title')}</caption>
             <thead>
               <tr>
-                <th style={{ width: '32%' }}>{t('eduA.docs.col.document')}</th>
-                <th>{t('eduA.docs.field.category')}</th>
-                <th>{t('eduA.docs.col.status')}</th>
-                <th>{t('eduA.docs.col.schoolClass')}</th>
-                <th>{t('eduA.docs.col.tags')}</th>
-                <th>{t('eduA.docs.col.date')}</th>
-                <th>{t('eduA.docs.col.size')}</th>
-                <th aria-label={t('eduA.docs.col.actions')}></th>
+                <th scope="col" style={{ width: '32%' }}>
+                  {t('eduA.docs.col.document')}
+                </th>
+                <th scope="col">{t('eduA.docs.field.category')}</th>
+                <th scope="col">{t('eduA.docs.col.status')}</th>
+                <th scope="col">{t('eduA.docs.col.schoolClass')}</th>
+                <th scope="col">{t('eduA.docs.col.tags')}</th>
+                <th scope="col">{t('eduA.docs.col.date')}</th>
+                <th scope="col">{t('eduA.docs.col.size')}</th>
+                <th scope="col" aria-label={t('eduA.docs.col.actions')}></th>
               </tr>
             </thead>
             <tbody>

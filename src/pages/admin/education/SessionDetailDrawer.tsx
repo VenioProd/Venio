@@ -301,10 +301,11 @@ export function SessionDetailDrawer({
                   <div className="edu-empty">{t('eduB.shared.noStudents')}</div>
                 ) : (
                   <table className="edu-table">
+                    <caption className="sr-only">{t('eduB.sessionDrawer.attendanceToggle')}</caption>
                     <thead>
                       <tr>
-                        <th>{t('eduB.cols.student')}</th>
-                        <th>{t('eduB.cols.state')}</th>
+                        <th scope="col">{t('eduB.cols.student')}</th>
+                        <th scope="col">{t('eduB.cols.state')}</th>
                       </tr>
                     </thead>
                     <tbody>

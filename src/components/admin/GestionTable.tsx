@@ -225,6 +225,7 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
               </span>
             ) : (
               <select
+                aria-label={t('compA.gTable.statusFor', { name: task.title })}
                 className="gestion-inline-select"
                 value={task.status}
                 style={{ color: STATUS_CONFIG[task.status].color }}
@@ -249,6 +250,7 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
               </span>
             ) : (
               <select
+                aria-label={t('compA.gTable.priorityFor', { name: task.title })}
                 className="gestion-inline-select"
                 value={task.priority}
                 style={{ color: PRIORITY_CONFIG[task.priority].color }}
@@ -278,6 +280,7 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
               </div>
               {readOnly ? (
                 <select
+                  aria-label={t('compA.gTable.progressFor', { name: task.title })}
                   className="gestion-inline-select gestion-progress-select"
                   value={task.progress}
                   onClick={(e) => e.stopPropagation()}
@@ -345,6 +348,7 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
                   )}
                   <div className="gestion-upload-area">
                     <input
+                      aria-label={t('compA.gTable.filesFor', { name: task.title })}
                       ref={fileRef}
                       type="file"
                       multiple
@@ -375,36 +379,37 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
     <div className="gestion-table-wrap">
       {bulkEnabled && <TaskBulkBar select={select} assignees={admins} onDone={() => onRefresh?.()} />}
       <table className="gestion-table">
+        <caption className="sr-only">{t('compA.gTable.tableCaption')}</caption>
         <thead>
           <tr>
             {bulkEnabled && (
-              <th className="gestion-cell-select">
+              <th scope="col" className="gestion-cell-select">
                 <SelectAllCheckbox select={select} />
               </th>
             )}
-            <th onClick={() => handleSort('title')}>
+            <th scope="col" onClick={() => handleSort('title')}>
               {t('compA.gTable.thTask')}
               {sortArrow('title')}
             </th>
-            <th>{t('compA.gTable.thProject')}</th>
-            <th onClick={() => handleSort('assignee')}>
+            <th scope="col">{t('compA.gTable.thProject')}</th>
+            <th scope="col" onClick={() => handleSort('assignee')}>
               {t('compA.gTable.thAssignee')}
               {sortArrow('assignee')}
             </th>
-            <th onClick={() => handleSort('status')}>
+            <th scope="col" onClick={() => handleSort('status')}>
               {t('compA.gTable.thStatus')}
               {sortArrow('status')}
             </th>
-            <th onClick={() => handleSort('priority')}>
+            <th scope="col" onClick={() => handleSort('priority')}>
               {t('compA.gTable.thPriority')}
               {sortArrow('priority')}
             </th>
-            <th onClick={() => handleSort('dueDate')}>
+            <th scope="col" onClick={() => handleSort('dueDate')}>
               {t('compA.gTable.thDeadline')}
               {sortArrow('dueDate')}
             </th>
-            <th>{t('compA.gTable.thDuration')}</th>
-            <th onClick={() => handleSort('progress')}>
+            <th scope="col">{t('compA.gTable.thDuration')}</th>
+            <th scope="col" onClick={() => handleSort('progress')}>
               {t('compA.gTable.thProgress')}
               {sortArrow('progress')}
             </th>
@@ -441,17 +446,22 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
           </button>
           {showCompleted && (
             <table className="gestion-table gestion-table-completed">
+              <caption className="sr-only">{t('compA.gTable.completedTasks', { n: completedTasks.length })}</caption>
               <thead>
                 <tr>
-                  {bulkEnabled && <th className="gestion-cell-select" />}
-                  <th>{t('compA.gTable.thTask')}</th>
-                  <th>{t('compA.gTable.thProject')}</th>
-                  <th>{t('compA.gTable.thAssignee')}</th>
-                  <th>{t('compA.gTable.thStatus')}</th>
-                  <th>{t('compA.gTable.thPriority')}</th>
-                  <th>{t('compA.gTable.thDeadline')}</th>
-                  <th>{t('compA.gTable.thDuration')}</th>
-                  <th>{t('compA.gTable.thProgress')}</th>
+                  {bulkEnabled && (
+                    <th scope="col" className="gestion-cell-select">
+                      <span className="sr-only">{t('a11y.selection')}</span>
+                    </th>
+                  )}
+                  <th scope="col">{t('compA.gTable.thTask')}</th>
+                  <th scope="col">{t('compA.gTable.thProject')}</th>
+                  <th scope="col">{t('compA.gTable.thAssignee')}</th>
+                  <th scope="col">{t('compA.gTable.thStatus')}</th>
+                  <th scope="col">{t('compA.gTable.thPriority')}</th>
+                  <th scope="col">{t('compA.gTable.thDeadline')}</th>
+                  <th scope="col">{t('compA.gTable.thDuration')}</th>
+                  <th scope="col">{t('compA.gTable.thProgress')}</th>
                 </tr>
               </thead>
               <tbody>{completedTasks.map(renderRow)}</tbody>

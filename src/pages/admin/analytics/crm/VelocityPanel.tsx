@@ -35,12 +35,13 @@ const VelocityPanel: React.FC<VelocityPanelProps> = ({ velocity }) => {
         <p className="pilotage-empty">{t('adminTech.pilotage.noStages')}</p>
       ) : (
         <table className="pilotage-table">
+          <caption className="sr-only">{t('adminTech.pilotage.velocityTitle')}</caption>
           <thead>
             <tr>
-              <th>{t('adminTech.pilotage.colStage')}</th>
-              <th>{t('adminTech.pilotage.colMedian')}</th>
-              <th>{t('adminTech.pilotage.colAverage')}</th>
-              <th>{t('adminTech.pilotage.colSamples')}</th>
+              <th scope="col">{t('adminTech.pilotage.colStage')}</th>
+              <th scope="col">{t('adminTech.pilotage.colMedian')}</th>
+              <th scope="col">{t('adminTech.pilotage.colAverage')}</th>
+              <th scope="col">{t('adminTech.pilotage.colSamples')}</th>
             </tr>
           </thead>
           <tbody>

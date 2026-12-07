@@ -12,6 +12,7 @@ import { useSpotlight } from '../hooks/useSpotlight'
 import { useReveal } from '../hooks/useReveal'
 import '../styles/monolithe-pages.css'
 import './Realisations.css'
+import NewTabHint from '../components/ui/NewTabHint'
 
 type Filter = 'all' | PortfolioCategory
 
@@ -127,6 +128,7 @@ const Realisations = () => {
                     <span className="sy-arr" aria-hidden="true">
                       ↗
                     </span>
+                    <NewTabHint />
                   </a>
                 </div>
               </article>

@@ -77,12 +77,15 @@ const PipelinePanel: React.FC<PipelinePanelProps> = ({ pipeline, revenue }) => {
         <p className="pilotage-empty">{t('adminTech.pilotage.noDeals')}</p>
       ) : (
         <table className="pilotage-table">
+          <caption className="sr-only">
+            {t('adminTech.pilotage.weightedPipeline', { amount: formatEuro(pipeline.total) })}
+          </caption>
           <thead>
             <tr>
-              <th>{t('adminTech.pilotage.colStage')}</th>
-              <th>{t('adminTech.pilotage.colDeals')}</th>
-              <th>{t('adminTech.pilotage.colChance')}</th>
-              <th>{t('adminTech.pilotage.colWeighted')}</th>
+              <th scope="col">{t('adminTech.pilotage.colStage')}</th>
+              <th scope="col">{t('adminTech.pilotage.colDeals')}</th>
+              <th scope="col">{t('adminTech.pilotage.colChance')}</th>
+              <th scope="col">{t('adminTech.pilotage.colWeighted')}</th>
             </tr>
           </thead>
           <tbody>

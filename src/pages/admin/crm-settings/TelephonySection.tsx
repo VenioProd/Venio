@@ -217,6 +217,7 @@ function CountryRules({
         <details key={group.key} className="crm-ai-countries" open={group.key === 'callCountries.settings.other'}>
           <summary>{t(group.key)}</summary>
           <table className="crm-ai-country-table">
+            <caption className="sr-only">{t('callCountries.settings.countries')}</caption>
             <thead>
               <tr>
                 <th scope="col">{t('callCountries.settings.country')}</th>

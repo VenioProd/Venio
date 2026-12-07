@@ -112,14 +112,32 @@ export default function MissionsTab({
                 }}
               >
                 {v === 'table' ? (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <rect x="3" y="3" width="18" height="18" rx="2" />
                     <line x1="3" y1="9" x2="21" y2="9" />
                     <line x1="3" y1="15" x2="21" y2="15" />
                     <line x1="9" y1="3" x2="9" y2="21" />
                   </svg>
                 ) : (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <rect x="3" y="3" width="7" height="7" rx="1" />
                     <rect x="14" y="3" width="7" height="7" rx="1" />
                     <rect x="3" y="14" width="7" height="7" rx="1" />
@@ -148,7 +166,16 @@ export default function MissionsTab({
                 cursor: 'pointer',
               }}
             >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
@@ -218,6 +245,7 @@ export default function MissionsTab({
               })}
             </div>
             <select
+              aria-label={t('projB.a11y.filterMember')}
               value={filterAssignee}
               onChange={(e) => setFilterAssignee(e.target.value)}
               style={{
@@ -257,6 +285,7 @@ export default function MissionsTab({
               }}
             >
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <caption className="sr-only">{t('projB.tab.title', { count: missions.length })}</caption>
                 <thead>
                   <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
                     {(
@@ -269,6 +298,7 @@ export default function MissionsTab({
                       ] as const satisfies readonly (readonly [SortKey, MessageKey])[]
                     ).map(([key, labelKey]) => (
                       <th
+                        scope="col"
                         key={key}
                         onClick={() => toggleSort(key)}
                         style={{
@@ -290,6 +320,7 @@ export default function MissionsTab({
                       </th>
                     ))}
                     <th
+                      scope="col"
                       style={{
                         textAlign: 'left',
                         padding: '10px 14px',
@@ -305,6 +336,7 @@ export default function MissionsTab({
                       {t('projB.tab.colDeliverables')}
                     </th>
                     <th
+                      scope="col"
                       onClick={() => toggleSort('dueDate')}
                       style={{
                         textAlign: 'left',
@@ -324,6 +356,7 @@ export default function MissionsTab({
                       {sortArrow('dueDate')}
                     </th>
                     <th
+                      scope="col"
                       style={{
                         width: 28,
                         borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',

@@ -10,6 +10,7 @@ import type { Subsidiary, SubsidiaryPerson } from '../../types/subsidiary.types'
 import { STATUS_LABEL_KEYS, HEALTH_LABEL_KEYS } from './subsidiaries/labels'
 import { dossierKey } from './subsidiary-detail/SectionEditor'
 import SubsidiaryFormDrawer from './subsidiaries/SubsidiaryFormDrawer'
+import NewTabHint from '../../components/ui/NewTabHint'
 import './Subsidiaries.css'
 import './subsidiary-detail/Dossier.css'
 
@@ -85,6 +86,7 @@ export default function SubsidiaryList() {
                 {sub.nextcloud?.url && (
                   <a className="dossier-button" href={sub.nextcloud.url} target="_blank" rel="noopener noreferrer">
                     {t(dossierKey('nextcloud'))} ↗
+                    <NewTabHint />
                   </a>
                 )}
                 {sub.devProject && (

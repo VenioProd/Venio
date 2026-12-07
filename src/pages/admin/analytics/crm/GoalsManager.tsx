@@ -143,14 +143,17 @@ const GoalsManager: React.FC<GoalsManagerProps> = ({ from, months, admins, onCha
         <p className="pilotage-empty">{t('adminTech.forecast.goalEmpty')}</p>
       ) : (
         <table className="pilotage-table">
+          <caption className="sr-only">{t('adminTech.forecast.goalsTitle')}</caption>
           <thead>
             <tr>
-              <th>{t('adminTech.forecast.goalPeriod')}</th>
-              <th>{t('adminTech.forecast.goalEntity')}</th>
-              <th>{t('adminTech.forecast.goalUser')}</th>
-              <th>{t('adminTech.forecast.goalAmount')}</th>
-              <th>{t('adminTech.forecast.goalWonCount')}</th>
-              <th />
+              <th scope="col">{t('adminTech.forecast.goalPeriod')}</th>
+              <th scope="col">{t('adminTech.forecast.goalEntity')}</th>
+              <th scope="col">{t('adminTech.forecast.goalUser')}</th>
+              <th scope="col">{t('adminTech.forecast.goalAmount')}</th>
+              <th scope="col">{t('adminTech.forecast.goalWonCount')}</th>
+              <th scope="col">
+                <span className="sr-only">{t('a11y.menu.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

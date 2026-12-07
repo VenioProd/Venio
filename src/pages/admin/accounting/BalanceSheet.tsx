@@ -139,6 +139,7 @@ const BalanceSheet = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.common.fiscalYear')}
             className="portal-input"
             value={filters.fiscalYear}
             onChange={(e) => setFilters({ ...filters, fiscalYear: e.target.value })}
@@ -156,6 +157,7 @@ const BalanceSheet = () => {
             value={filters.asOf}
             onChange={(e) => setFilters({ ...filters, asOf: e.target.value })}
             title={t('accAccounts.common.asOf')}
+            aria-label={t('accAccounts.common.asOf')}
           />
           <button className="portal-button" onClick={runQuery}>
             {t('accAccounts.common.filter')}
@@ -216,6 +218,7 @@ const BalanceSheet = () => {
                 ) : (
                   <div className="accounting-table-scroll">
                     <table className="accounting-table">
+                      <caption className="sr-only">{t('accAccounts.balanceSheet.assets')}</caption>
                       <tbody>
                         {actifGroups.map((g) => (
                           <Fragment key={`actif-${g.cls}`}>
@@ -291,6 +294,7 @@ const BalanceSheet = () => {
                 ) : (
                   <div className="accounting-table-scroll">
                     <table className="accounting-table">
+                      <caption className="sr-only">{t('accAccounts.balanceSheet.liabilities')}</caption>
                       <tbody>
                         {passifGroups.map((g) => (
                           <Fragment key={`passif-${g.cls}`}>

@@ -221,6 +221,8 @@ function MessagingSurface() {
               <div className="messaging-empty">
                 <div className="messaging-empty-glyph" aria-hidden="true">
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"

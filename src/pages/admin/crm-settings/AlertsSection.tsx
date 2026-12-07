@@ -21,6 +21,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.alerts.cold')}
               type="checkbox"
               checked={settings.coldLeadAlertEnabled}
               onChange={(e) => updateSetting('coldLeadAlertEnabled', e.target.checked)}
@@ -31,6 +32,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           {settings.coldLeadAlertEnabled && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.alerts.cold') })}
                 type="number"
                 min="1"
                 max="90"
@@ -51,6 +53,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.alerts.coldEmail')}
             type="checkbox"
             checked={settings.coldLeadEmailEnabled}
             onChange={(e) => updateSetting('coldLeadEmailEnabled', e.target.checked)}
@@ -67,6 +70,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.alerts.overdue')}
             type="checkbox"
             checked={settings.overdueAlertEnabled}
             onChange={(e) => updateSetting('overdueAlertEnabled', e.target.checked)}
@@ -84,6 +88,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.alerts.overdueEmail')}
               type="checkbox"
               checked={settings.dailyOverdueEmailEnabled}
               onChange={(e) => updateSetting('dailyOverdueEmailEnabled', e.target.checked)}
@@ -95,6 +100,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
             <div className="crm-settings-inline-input">
               <span>{t('crm.settings.alerts.at')}</span>
               <input
+                aria-label={t('crm.settings.timeFor', { name: t('crm.settings.alerts.overdueEmail') })}
                 type="time"
                 value={settings.dailyOverdueEmailTime}
                 onChange={(e) => updateSetting('dailyOverdueEmailTime', e.target.value)}
@@ -113,6 +119,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.alerts.stale')}
               type="checkbox"
               checked={settings.staleLeadAlertEnabled}
               onChange={(e) => updateSetting('staleLeadAlertEnabled', e.target.checked)}
@@ -123,6 +130,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           {settings.staleLeadAlertEnabled && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.alerts.stale') })}
                 type="number"
                 min="1"
                 max="90"
@@ -144,6 +152,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.alerts.proposal')}
               type="checkbox"
               checked={settings.proposalReminderEnabled}
               onChange={(e) => updateSetting('proposalReminderEnabled', e.target.checked)}
@@ -154,6 +163,7 @@ const AlertsSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           {settings.proposalReminderEnabled && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.alerts.proposal') })}
                 type="number"
                 min="1"
                 max="30"

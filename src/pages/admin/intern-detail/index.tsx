@@ -23,6 +23,7 @@ import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 import DocPreviewModal from '../../../components/DocPreviewModal'
 import Modal from '../../../components/ui/Modal'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface InternUser {
   _id: string
@@ -370,6 +371,8 @@ const InternDetail = () => {
           <>
             <Link to="/admin/equipe/membres" className="ticket-back-btn">
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="16"
                 height="16"
                 viewBox="0 0 24 24"
@@ -768,6 +771,7 @@ const InternDetail = () => {
                   }}
                 >
                   {t('intern.detail.openNextcloud')}
+                  <NewTabHint />
                 </a>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -867,6 +871,8 @@ const InternDetail = () => {
                   }}
                 >
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     width="18"
                     height="18"
                     viewBox="0 0 24 24"
@@ -994,6 +1000,7 @@ const InternDetail = () => {
         /* ── VUE LISTE (tableau) ── */
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <caption className="sr-only">{t('intern.detail.reportsTitle', { count: reports.length })}</caption>
             <thead>
               <tr style={{ borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)' }}>
                 {[
@@ -1005,6 +1012,7 @@ const InternDetail = () => {
                   t('intern.detail.colActions'),
                 ].map((h) => (
                   <th
+                    scope="col"
                     key={h}
                     style={{
                       padding: '10px 8px',

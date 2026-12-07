@@ -213,12 +213,21 @@ const Webhooks: React.FC = () => {
         ) : (
           <div className="admin-table-wrapper">
             <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <caption className="sr-only">{t('adminTech.webhooks.title')}</caption>
               <thead>
                 <tr>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colEndpoint')}</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colTypes')}</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colHealth')}</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colActions')}</th>
+                  <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                    {t('adminTech.webhooks.colEndpoint')}
+                  </th>
+                  <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                    {t('adminTech.webhooks.colTypes')}
+                  </th>
+                  <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                    {t('adminTech.webhooks.colHealth')}
+                  </th>
+                  <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                    {t('adminTech.webhooks.colActions')}
+                  </th>
                 </tr>
               </thead>
               <tbody>

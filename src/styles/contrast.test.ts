@@ -63,6 +63,7 @@ function contrast(a: Rgb, b: Rgb): number {
 
 const systeme = css('systeme.css')
 const portail = css('portail.css')
+const monolithe = css('theme-monolithe.css')
 const MONO = 'html.theme-monolithe'
 const DARK = 'html.theme-portail,\nhtml.theme-portail[data-theme]'
 const LIGHT = "html.theme-portail[data-theme='light']"
@@ -72,6 +73,13 @@ describe('contrastes des tokens (WCAG 1.4.3 et 1.4.11)', () => {
     const dim = hex(token(systeme, MONO, '--sy-dim'))
     expect(contrast(dim, hex(token(systeme, MONO, '--sy-bg')))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(dim, hex(token(systeme, MONO, '--sy-bg-2')))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('--text-muted (site public, thème monolithe) atteint 4,5:1 sur toutes ses surfaces', () => {
+    const muted = hex(token(monolithe, MONO, '--text-muted'))
+    for (const name of ['--bg-primary', '--bg-secondary', '--bg-card', '--bg-card-hover']) {
+      expect(contrast(muted, hex(token(monolithe, MONO, name))), name).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   describe('portail clair', () => {

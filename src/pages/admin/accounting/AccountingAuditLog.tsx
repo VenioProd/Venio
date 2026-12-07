@@ -186,15 +186,18 @@ const AccountingAuditLog = () => {
           <>
             <div className="accounting-table-scroll">
               <table className="accounting-table">
+                <caption className="sr-only">{t('accAccounts.audit.title')}</caption>
                 <thead>
                   <tr>
-                    <th>{t('accAccounts.col.date')}</th>
-                    <th>{t('accAccounts.audit.colAction')}</th>
-                    <th>{t('accAccounts.audit.colEntity')}</th>
-                    <th>{t('accAccounts.audit.colReference')}</th>
-                    <th>{t('accAccounts.audit.colActor')}</th>
-                    <th>{t('accAccounts.audit.colSummary')}</th>
-                    <th></th>
+                    <th scope="col">{t('accAccounts.col.date')}</th>
+                    <th scope="col">{t('accAccounts.audit.colAction')}</th>
+                    <th scope="col">{t('accAccounts.audit.colEntity')}</th>
+                    <th scope="col">{t('accAccounts.audit.colReference')}</th>
+                    <th scope="col">{t('accAccounts.audit.colActor')}</th>
+                    <th scope="col">{t('accAccounts.audit.colSummary')}</th>
+                    <th scope="col">
+                      <span className="sr-only">{t('a11y.menu.actions')}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -306,11 +309,12 @@ const AccountingAuditLog = () => {
               <h3 style={{ fontSize: '0.9rem', marginTop: 16 }}>{t('accAccounts.audit.changedFields')}</h3>
               <div className="accounting-table-scroll">
                 <table className="accounting-table">
+                  <caption className="sr-only">{t('accAccounts.audit.changedFields')}</caption>
                   <thead>
                     <tr>
-                      <th>{t('accAccounts.audit.colField')}</th>
-                      <th>{t('accAccounts.audit.colBefore')}</th>
-                      <th>{t('accAccounts.audit.colAfter')}</th>
+                      <th scope="col">{t('accAccounts.audit.colField')}</th>
+                      <th scope="col">{t('accAccounts.audit.colBefore')}</th>
+                      <th scope="col">{t('accAccounts.audit.colAfter')}</th>
                     </tr>
                   </thead>
                   <tbody>

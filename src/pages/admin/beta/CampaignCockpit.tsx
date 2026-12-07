@@ -16,6 +16,7 @@ import CoverageGrid from './CoverageGrid'
 import FindingsQueue from './FindingsQueue'
 import ScenarioPanel from './ScenarioPanel'
 import TesterPanel from './TesterPanel'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import './Beta.css'
 import '../Production.css'
 
@@ -87,6 +88,7 @@ export default function CampaignCockpit() {
           campaign.targetUrl && (
             <a className="beta-muted" href={campaign.targetUrl} target="_blank" rel="noreferrer">
               {campaign.targetUrl}
+              <NewTabHint />
             </a>
           )
         }

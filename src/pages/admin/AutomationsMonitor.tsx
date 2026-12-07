@@ -320,11 +320,18 @@ export default function AutomationsMonitor() {
             ) : (
               <div className="admin-table-wrapper">
                 <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <caption className="sr-only">{t('adminOps.automations.backupsTitle')}</caption>
                   <thead>
                     <tr>
-                      <th style={headCell}>{t('adminOps.automations.colBackup')}</th>
-                      <th style={headCell}>{t('adminOps.automations.colDate')}</th>
-                      <th style={headCell}>{t('adminOps.automations.colSize')}</th>
+                      <th scope="col" style={headCell}>
+                        {t('adminOps.automations.colBackup')}
+                      </th>
+                      <th scope="col" style={headCell}>
+                        {t('adminOps.automations.colDate')}
+                      </th>
+                      <th scope="col" style={headCell}>
+                        {t('adminOps.automations.colSize')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -374,15 +381,30 @@ export default function AutomationsMonitor() {
           ) : (
             <div className="admin-table-wrapper">
               <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <caption className="sr-only">{t('adminOps.automations.jobsTitle')}</caption>
                 <thead>
                   <tr>
-                    <th style={headCell}>{t('adminOps.automations.colJob')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colSchedule')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colStatus')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colLastRun')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colNextRun')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colFailures')}</th>
-                    <th style={headCell}>{t('adminOps.automations.colActions')}</th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colJob')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colSchedule')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colStatus')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colLastRun')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colNextRun')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colFailures')}
+                    </th>
+                    <th scope="col" style={headCell}>
+                      {t('adminOps.automations.colActions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

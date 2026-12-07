@@ -72,13 +72,16 @@ export function SessionsTab({
         <div className="edu-empty">{t('eduB.sessionsList.empty')}</div>
       ) : (
         <table className="edu-table">
+          <caption className="sr-only">{t('eduB.sessionsView.title')}</caption>
           <thead>
             <tr>
-              <th>{t('eduB.cols.date')}</th>
-              <th>{t('eduB.cols.session')}</th>
-              <th>{t('eduB.cols.status')}</th>
-              <th>{t('eduB.cols.attendance')}</th>
-              <th></th>
+              <th scope="col">{t('eduB.cols.date')}</th>
+              <th scope="col">{t('eduB.cols.session')}</th>
+              <th scope="col">{t('eduB.cols.status')}</th>
+              <th scope="col">{t('eduB.cols.attendance')}</th>
+              <th scope="col">
+                <span className="sr-only">{t('a11y.menu.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -446,14 +449,17 @@ export function SessionsView({
           </div>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.sessionsView.title')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.date')}</th>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.session')}</th>
-                <th>{t('eduB.cols.status')}</th>
-                <th>{t('eduB.cols.attendance')}</th>
-                <th></th>
+                <th scope="col">{t('eduB.cols.date')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.session')}</th>
+                <th scope="col">{t('eduB.cols.status')}</th>
+                <th scope="col">{t('eduB.cols.attendance')}</th>
+                <th scope="col">
+                  <span className="sr-only">{t('a11y.menu.actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>

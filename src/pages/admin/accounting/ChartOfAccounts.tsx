@@ -255,7 +255,12 @@ const ChartOfAccounts = () => {
             }}
             style={{ minWidth: 220 }}
           />
-          <select className="portal-input" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+          <select
+            aria-label={t('accAccounts.accounts.classFilter')}
+            className="portal-input"
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+          >
             <option value="">{t('accAccounts.accounts.allClasses')}</option>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (
               <option key={c} value={c}>
@@ -263,7 +268,12 @@ const ChartOfAccounts = () => {
               </option>
             ))}
           </select>
-          <select className="portal-input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <select
+            aria-label={t('accAccounts.accounts.typeFilter')}
+            className="portal-input"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+          >
             <option value="">{t('accAccounts.accounts.allTypes')}</option>
             {TYPES.map((ty) => (
               <option key={ty} value={ty}>
@@ -290,15 +300,20 @@ const ChartOfAccounts = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.nav.chartOfAccounts')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.code')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th>{t('accAccounts.accounts.class')}</th>
-                  <th>{t('accAccounts.accounts.type')}</th>
-                  <th>{t('accAccounts.accounts.reconcilable')}</th>
-                  <th>{t('accAccounts.col.status')}</th>
-                  {canManage && <th></th>}
+                  <th scope="col">{t('accAccounts.col.code')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col">{t('accAccounts.accounts.class')}</th>
+                  <th scope="col">{t('accAccounts.accounts.type')}</th>
+                  <th scope="col">{t('accAccounts.accounts.reconcilable')}</th>
+                  <th scope="col">{t('accAccounts.col.status')}</th>
+                  {canManage && (
+                    <th scope="col">
+                      <span className="sr-only">{t('a11y.menu.actions')}</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>

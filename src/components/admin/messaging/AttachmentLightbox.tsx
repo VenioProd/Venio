@@ -5,6 +5,8 @@ import type { InternalMessageAttachment } from '../../../types/messaging.types'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { useModalA11y } from '../../../hooks/useModalA11y'
+import AccessibleMedia from '../../ui/AccessibleMedia'
+import { findCaptionsSibling } from '../../../lib/webvtt'
 
 interface AttachmentLightboxProps {
   messageId: string | null
@@ -86,6 +88,8 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
   const [index, setIndex] = useState(initialIndex)
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
   const [textContent, setTextContent] = useState<string | null>(null)
+  // Sous-titres WebVTT joints au même message (« video.vtt » à côté de « video.mp4 »).
+  const [captions, setCaptions] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const currentUrlRef = useRef<string | null>(null)
@@ -116,9 +120,20 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
     }
     setBlobUrl(null)
 
+    const captionsIndex = kind === 'video' || kind === 'audio' ? findCaptionsSibling(current, attachments) : -1
+    const captionsText =
+      captionsIndex >= 0
+        ? downloadMessageAttachment(messageId, captionsIndex)
+            .then(({ blob }) => blob.text())
+            .catch(() => null)
+        : Promise.resolve(null)
+
     downloadMessageAttachment(messageId, index)
       .then(async ({ blob }) => {
         if (canceled) return
+        const vtt = await captionsText
+        if (canceled) return
+        setCaptions(vtt)
         if (kind === 'text') {
           const text = await blob.text()
           if (!canceled) setTextContent(text.slice(0, 200_000))
@@ -142,7 +157,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
     return () => {
       canceled = true
     }
-  }, [messageId, index, current, kind, t])
+  }, [messageId, index, current, kind, attachments, t])
 
   useEffect(
     () => () => {
@@ -307,9 +322,14 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             <img src={blobUrl} alt={current.originalName} className="attachment-lightbox__image" />
           )}
           {!loading && !error && blobUrl && kind === 'video' && (
-            <video src={blobUrl} controls playsInline className="attachment-lightbox__video">
-              {t('compB.lightbox.noVideo')}
-            </video>
+            <AccessibleMedia
+              kind="video"
+              src={blobUrl}
+              title={current.originalName}
+              captions={captions}
+              className="attachment-lightbox__video"
+              fallback={t('compB.lightbox.noVideo')}
+            />
           )}
           {!loading && !error && blobUrl && kind === 'audio' && (
             <div className="attachment-lightbox__audio">
@@ -328,7 +348,13 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
                   <circle cx="18" cy="16" r="3" />
                 </svg>
               </div>
-              <audio src={blobUrl} controls className="attachment-lightbox__audio-player" />
+              <AccessibleMedia
+                kind="audio"
+                src={blobUrl}
+                title={current.originalName}
+                captions={captions}
+                className="attachment-lightbox__audio-player"
+              />
             </div>
           )}
           {!loading && !error && blobUrl && kind === 'pdf' && (

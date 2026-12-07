@@ -25,6 +25,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.status.lastContact')}
             type="checkbox"
             checked={settings.autoLastContactOnContacted}
             onChange={(e) => updateSetting('autoLastContactOnContacted', e.target.checked)}
@@ -42,6 +43,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.status.postDemo')}
               type="checkbox"
               checked={settings.autoNextActionOnDemo}
               onChange={(e) => updateSetting('autoNextActionOnDemo', e.target.checked)}
@@ -52,6 +54,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           {settings.autoNextActionOnDemo && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.status.postDemo') })}
                 type="number"
                 min="1"
                 max="30"
@@ -73,6 +76,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         <div className="crm-settings-item-controls">
           <label className="crm-toggle">
             <input
+              aria-label={t('crm.settings.status.postProposal')}
               type="checkbox"
               checked={settings.autoNextActionOnProposal}
               onChange={(e) => updateSetting('autoNextActionOnProposal', e.target.checked)}
@@ -83,6 +87,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           {settings.autoNextActionOnProposal && (
             <div className="crm-settings-inline-input">
               <input
+                aria-label={t('crm.settings.daysFor', { name: t('crm.settings.status.postProposal') })}
                 type="number"
                 min="1"
                 max="30"
@@ -103,6 +108,7 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.status.clearOnClose')}
             type="checkbox"
             checked={settings.clearNextActionOnClose}
             onChange={(e) => updateSetting('clearNextActionOnClose', e.target.checked)}

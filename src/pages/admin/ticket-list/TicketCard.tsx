@@ -4,6 +4,7 @@ import type { Ticket, TicketFile } from './types'
 import { apiFetch } from '../../../lib/api'
 import UserAvatar from '../../../components/UserAvatar'
 import { useI18n } from '../../../context/I18nContext'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface TicketCardProps {
   ticket: Ticket
@@ -51,12 +52,22 @@ const TicketCard: React.FC<TicketCardProps> = ({ ticket, isExpanded, onToggleExp
                 rel="noopener noreferrer"
                 className="ticket-attachment-file"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                   <polyline points="14 2 14 8 20 8" />
                 </svg>
                 <span>{f.originalName}</span>
                 <span className="ticket-attachment-size">{formatFileSize(f.size)}</span>
+                <NewTabHint />
               </a>
             )}
           </div>

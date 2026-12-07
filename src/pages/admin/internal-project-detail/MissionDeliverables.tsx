@@ -92,6 +92,7 @@ export default function MissionDeliverables({
                   }}
                 >
                   <input
+                    aria-label={t('projB.a11y.deliverableDone', { name: d.title })}
                     type="checkbox"
                     checked={d.done}
                     onChange={() => handleDeliverableToggle(mission._id, mission, d._id)}

@@ -7,7 +7,7 @@ import './BulkActionBar.css'
 export function RowCheckbox({ id, name, select }: { id: string; name: string; select: MultiSelect }) {
   const { t } = useI18n()
   return (
-    <label className="bulk-check" onClick={(event) => event.stopPropagation()}>
+    <label className="bulk-check" role="presentation" onClick={(event) => event.stopPropagation()}>
       <input
         type="checkbox"
         aria-label={t('bulk.selectRowAria', { name })}
@@ -26,7 +26,7 @@ export function RowCheckbox({ id, name, select }: { id: string; name: string; se
 export function SelectAllCheckbox({ select }: { select: MultiSelect }) {
   const { t } = useI18n()
   return (
-    <label className="bulk-check" onClick={(event) => event.stopPropagation()}>
+    <label className="bulk-check" role="presentation" onClick={(event) => event.stopPropagation()}>
       <input
         type="checkbox"
         aria-label={t('bulk.selectAllAria')}

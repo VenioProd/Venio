@@ -61,6 +61,7 @@ import {
 import { useI18n } from '../../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../../i18n'
 import { clamp01, formatBytes, formatNumber, formatRelative, formatShortDate, relativeFR, userInitial } from './helpers'
+import NewTabHint from '../../../../components/ui/NewTabHint'
 
 export const GithubIcon = ({ size = 12 }: { size?: number }) => (
   <svg
@@ -224,6 +225,7 @@ export const TimelineRow = ({ event, onOpen }: TimelineRowProps) => {
           {github.prUrl && (
             <a href={github.prUrl} target="_blank" rel="noopener noreferrer" className="cockpit-timeline-external">
               PR <ExternalLink size={10} />
+              <NewTabHint />
             </a>
           )}
           {github.commitSha && <span className="cockpit-timeline-sha">{github.commitSha.slice(0, 12)}</span>}
@@ -347,26 +349,31 @@ export const GithubPanel = ({
               {links.repoUrl && (
                 <a className="cockpit-gh-chip" href={links.repoUrl} target="_blank" rel="noopener noreferrer">
                   <GithubIcon size={12} /> Repo
+                  <NewTabHint />
                 </a>
               )}
               {links.prsUrl && (
                 <a className="cockpit-gh-chip" href={links.prsUrl} target="_blank" rel="noopener noreferrer">
                   <GitPullRequest size={12} /> {t('devB.gh.openPrs')}
+                  <NewTabHint />
                 </a>
               )}
               {links.commitsUrl && (
                 <a className="cockpit-gh-chip" href={links.commitsUrl} target="_blank" rel="noopener noreferrer">
                   <GitCommit size={12} /> Commits
+                  <NewTabHint />
                 </a>
               )}
               {links.actionsUrl && (
                 <a className="cockpit-gh-chip" href={links.actionsUrl} target="_blank" rel="noopener noreferrer">
                   <Play size={12} /> Actions
+                  <NewTabHint />
                 </a>
               )}
               {links.branchesUrl && (
                 <a className="cockpit-gh-chip" href={links.branchesUrl} target="_blank" rel="noopener noreferrer">
                   <GitBranch size={12} /> Branches
+                  <NewTabHint />
                 </a>
               )}
             </div>
@@ -492,6 +499,7 @@ export const PullRequestRow = ({ pr }: { pr: DevGithubPullRequestRef }) => {
           {t(CI_LABEL[pr.ciStatus])}
         </span>
       )}
+      <NewTabHint />
     </a>
   )
 }
@@ -742,6 +750,7 @@ export const DeploymentPanel = ({ deployment }: { deployment: DevDeploymentSumma
               deployment.productionCommit.url ? (
                 <a href={deployment.productionCommit.url} target="_blank" rel="noopener noreferrer">
                   {deployment.productionCommit.sha.slice(0, 12)} <ExternalLink size={10} />
+                  <NewTabHint />
                 </a>
               ) : (
                 <code>{deployment.productionCommit.sha.slice(0, 12)}</code>
@@ -772,6 +781,7 @@ export const DeploymentPanel = ({ deployment }: { deployment: DevDeploymentSumma
                 className="cockpit-deployment-link"
               >
                 Run <ExternalLink size={10} />
+                <NewTabHint />
               </a>
             )}
             <small>
@@ -797,6 +807,7 @@ export const DeploymentPanel = ({ deployment }: { deployment: DevDeploymentSumma
                 className="cockpit-deployment-link"
               >
                 Logs <ExternalLink size={10} />
+                <NewTabHint />
               </a>
             )}
             <small>
@@ -899,6 +910,7 @@ export const LargeFilesPanel = ({ snapshot, loading, onRefresh, github, nextRefr
                   {url ? (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="cockpit-large-path">
                       {f.path}
+                      <NewTabHint />
                     </a>
                   ) : (
                     <span className="cockpit-large-path">{f.path}</span>

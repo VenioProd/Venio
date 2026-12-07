@@ -201,10 +201,11 @@ export default function InfoTab({ source, infoForm, setInfoForm, onSave, saving 
         </h3>
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{t('accVat.esd.headersHeading')}</caption>
             <thead>
               <tr>
-                <th>{t('accVat.esd.colHeader')}</th>
-                <th>{t('accVat.esd.colDescription')}</th>
+                <th scope="col">{t('accVat.esd.colHeader')}</th>
+                <th scope="col">{t('accVat.esd.colDescription')}</th>
               </tr>
             </thead>
             <tbody>

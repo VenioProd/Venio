@@ -1,5 +1,5 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useId, useEffect, useState, useCallback, useRef } from 'react'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { apiFetch, apiUpload } from '../../../lib/api'
 import { useToast } from '../../../context/ToastContext'
@@ -20,6 +20,7 @@ import DocPreviewModal from '../../../components/DocPreviewModal'
 
 const TicketList = () => {
   const { t } = useI18n()
+  const uid = useId()
   const { user } = useAuth()
   const { showToast } = useToast()
   const isSuperAdmin = ['SUPER_ADMIN', 'PDG', 'ADMIN', 'MANAGER'].includes(user?.role || '')
@@ -214,7 +215,16 @@ const TicketList = () => {
             {f.type.startsWith('image/') ? (
               <img src={URL.createObjectURL(f)} alt={f.name} />
             ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
               </svg>
@@ -328,7 +338,16 @@ const TicketList = () => {
           actions={
             activeTab === 'tickets' && (
               <button className="ticket-new-btn" onClick={() => setShowForm(!showForm)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -403,8 +422,9 @@ const TicketList = () => {
                 <h3 style={{ margin: '0 0 16px', color: 'var(--primary)' }}>{t('orgs.tickets.list.newTicket')}</h3>
                 <div className="ticket-form-row">
                   <div className="ticket-form-field">
-                    <label>{t('orgs.tickets.list.fieldTitle')}</label>
+                    <label htmlFor={`${uid}-title`}>{t('orgs.tickets.list.fieldTitle')}</label>
                     <input
+                      id={`${uid}-title`}
                       type="text"
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -415,8 +435,12 @@ const TicketList = () => {
                 </div>
                 <div className="ticket-form-row">
                   <div className="ticket-form-field">
-                    <label>{t('orgs.tickets.list.fieldCategory')}</label>
-                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                    <label htmlFor={`${uid}-category`}>{t('orgs.tickets.list.fieldCategory')}</label>
+                    <select
+                      id={`${uid}-category`}
+                      value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    >
                       {Object.entries(CATEGORY_CONFIG).map(([k, v]) => (
                         <option key={k} value={k}>
                           {t(v.labelKey)}
@@ -425,8 +449,12 @@ const TicketList = () => {
                     </select>
                   </div>
                   <div className="ticket-form-field">
-                    <label>{t('orgs.tickets.list.fieldPriority')}</label>
-                    <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+                    <label htmlFor={`${uid}-priority`}>{t('orgs.tickets.list.fieldPriority')}</label>
+                    <select
+                      id={`${uid}-priority`}
+                      value={form.priority}
+                      onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                    >
                       {Object.entries(PRIORITY_CONFIG).map(([k, v]) => (
                         <option key={k} value={k}>
                           {t(v.labelKey)}
@@ -436,8 +464,9 @@ const TicketList = () => {
                   </div>
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('orgs.tickets.list.fieldMessage')}</label>
+                  <label htmlFor={`${uid}-message`}>{t('orgs.tickets.list.fieldMessage')}</label>
                   <textarea
+                    id={`${uid}-message`}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                     placeholder={t('orgs.tickets.list.messagePlaceholder')}
@@ -460,7 +489,16 @@ const TicketList = () => {
                       }}
                     />
                     <button type="button" className="ticket-attach-btn" onClick={() => fileInputRef.current?.click()}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        aria-hidden="true"
+                        focusable="false"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                       </svg>
                       {t('orgs.tickets.list.attachFiles')}
@@ -492,6 +530,8 @@ const TicketList = () => {
             ) : filteredActive.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-muted)' }}>
                 <svg
+                  aria-hidden="true"
+                  focusable="false"
                   width="40"
                   height="40"
                   viewBox="0 0 24 24"
@@ -541,6 +581,8 @@ const TicketList = () => {
           {filteredResolved.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-muted)' }}>
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="40"
                 height="40"
                 viewBox="0 0 24 24"
@@ -585,6 +627,8 @@ const TicketList = () => {
           {archivedTickets.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-muted)' }}>
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="40"
                 height="40"
                 viewBox="0 0 24 24"

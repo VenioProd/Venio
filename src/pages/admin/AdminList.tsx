@@ -215,6 +215,8 @@ const AdminList = () => {
               >
                 <span className="portal-action-icon" aria-hidden>
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     viewBox="0 0 24 24"
                     strokeWidth="2"
                     strokeLinecap="round"
@@ -236,6 +238,8 @@ const AdminList = () => {
               >
                 <span className="portal-action-icon" aria-hidden>
                   <svg
+                    aria-hidden="true"
+                    focusable="false"
                     viewBox="0 0 24 24"
                     strokeWidth="2"
                     strokeLinecap="round"

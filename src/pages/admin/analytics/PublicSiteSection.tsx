@@ -16,14 +16,15 @@ const PublicSiteSection: React.FC<PublicSiteSectionProps> = ({ publicSiteData })
           <h3>{t('adminTech.analytics.publicSiteTitle')}</h3>
           <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>{publicSiteData.privacy}</p>
           <table style={{ width: '100%', minWidth: 680, borderCollapse: 'collapse', textAlign: 'left' }}>
+            <caption className="sr-only">{t('adminTech.analytics.publicSiteTitle')}</caption>
             <thead>
               <tr>
-                <th>{t('adminTech.analytics.colMonth')}</th>
-                <th>{t('adminTech.analytics.colViews')}</th>
-                <th>{t('adminTech.analytics.colCta')}</th>
-                <th>{t('adminTech.analytics.colForms')}</th>
-                <th>{t('adminTech.analytics.colCtaRate')}</th>
-                <th>{t('adminTech.analytics.colFormRate')}</th>
+                <th scope="col">{t('adminTech.analytics.colMonth')}</th>
+                <th scope="col">{t('adminTech.analytics.colViews')}</th>
+                <th scope="col">{t('adminTech.analytics.colCta')}</th>
+                <th scope="col">{t('adminTech.analytics.colForms')}</th>
+                <th scope="col">{t('adminTech.analytics.colCtaRate')}</th>
+                <th scope="col">{t('adminTech.analytics.colFormRate')}</th>
               </tr>
             </thead>
             <tbody>

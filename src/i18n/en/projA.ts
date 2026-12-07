@@ -134,12 +134,14 @@ const en: Record<keyof typeof fr, string> = {
   // Onglet Missions
   'projA.missions.doneOfTotal': '{done}/{total} completed',
   'projA.missions.empty': 'No missions yet',
+  'projA.missions.tableCaption': 'Missions',
   'projA.missions.colProject': 'Project',
   'projA.missions.colMission': 'Mission',
   'projA.missions.colAssignedTo': 'Assigned to',
   'projA.missions.colStatus': 'Status',
   'projA.missions.colProgress': 'Progress',
   'projA.missions.stepsCount': '{done}/{total} steps',
+  'projA.missions.progressFor': 'Progress of “{name}” (in %)',
   'projA.missions.progressTitle': 'Click to edit progress (%)',
   'projA.missions.addFile': '+ File',
 

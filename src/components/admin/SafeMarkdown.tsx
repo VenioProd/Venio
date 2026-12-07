@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import NewTabHint from '../ui/NewTabHint'
 
 /**
  * Rendu Markdown SÉCURISÉ pour les fiches projets.
@@ -65,6 +66,7 @@ function renderInline(text: string, keyPrefix = 'i', depth = 0): ReactNode[] {
           nodes.push(
             <a key={key()} href={url} target="_blank" rel="noopener noreferrer">
               {inner}
+              <NewTabHint />
             </a>,
           )
         } else {
@@ -214,7 +216,9 @@ function renderBlocks(source: string, keyPrefix: string, depth: number): ReactNo
             <thead>
               <tr>
                 {head.map((cell, c) => (
-                  <th key={c}>{renderInline(cell, keyPrefix + '-th' + t + '-' + c)}</th>
+                  <th scope="col" key={c}>
+                    {renderInline(cell, keyPrefix + '-th' + t + '-' + c)}
+                  </th>
                 ))}
               </tr>
             </thead>

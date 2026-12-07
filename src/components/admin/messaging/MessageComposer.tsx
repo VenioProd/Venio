@@ -257,6 +257,8 @@ export default function MessageComposer({ conversationId, users, onSend, onUploa
             <li key={`${file.name}-${file.size}-${file.lastModified}`}>
               <span className="messaging-composer-file-icon" aria-hidden="true">
                 <svg
+                  aria-hidden="true"
+                  focusable="false"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -402,6 +404,7 @@ export default function MessageComposer({ conversationId, users, onSend, onUploa
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.4 18.21a2 2 0 0 1-2.83-2.83l8.49-8.48" />
             </svg>
             <input
+              aria-label={t('compB.msg.attachFile')}
               type="file"
               multiple
               disabled={disabled}
@@ -451,6 +454,7 @@ export default function MessageComposer({ conversationId, users, onSend, onUploa
         </div>
 
         <textarea
+          aria-label={t('compB.msg.messageLabel')}
           ref={textareaRef}
           value={content}
           disabled={disabled}

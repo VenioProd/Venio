@@ -242,17 +242,18 @@ const ForecastSection: React.FC<{ head?: boolean; project?: string }> = ({ head 
             <CrmSectionHead id="crm-forecast-table" level={3} title={t('crmPilot.fc.table.title')} />
             <div className="pilotage-table-scroll">
               <table className="pilotage-table forecast-table">
+                <caption className="sr-only">{t('crmPilot.fc.table.title')}</caption>
                 <thead>
                   <tr>
-                    <th>{t('adminTech.forecast.colMonth')}</th>
-                    <th>{t('adminTech.forecast.colOpen')}</th>
-                    <th>{t('adminTech.forecast.colGross')}</th>
-                    <th>{t('adminTech.forecast.colWeighted')}</th>
-                    <th>{t('adminTech.forecast.colCommitted')}</th>
-                    <th>{t('adminTech.forecast.colProbable')}</th>
-                    <th>{t('adminTech.forecast.colPipeline')}</th>
-                    <th>{t('adminTech.forecast.colRealised')}</th>
-                    <th>{t('adminTech.forecast.colGoal')}</th>
+                    <th scope="col">{t('adminTech.forecast.colMonth')}</th>
+                    <th scope="col">{t('adminTech.forecast.colOpen')}</th>
+                    <th scope="col">{t('adminTech.forecast.colGross')}</th>
+                    <th scope="col">{t('adminTech.forecast.colWeighted')}</th>
+                    <th scope="col">{t('adminTech.forecast.colCommitted')}</th>
+                    <th scope="col">{t('adminTech.forecast.colProbable')}</th>
+                    <th scope="col">{t('adminTech.forecast.colPipeline')}</th>
+                    <th scope="col">{t('adminTech.forecast.colRealised')}</th>
+                    <th scope="col">{t('adminTech.forecast.colGoal')}</th>
                   </tr>
                 </thead>
                 <tbody>

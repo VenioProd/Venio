@@ -60,6 +60,7 @@ export default function MissionProgress({
         </div>
         {isSuperAdmin ? (
           <input
+            aria-label={t('projB.a11y.missionProgress')}
             type="number"
             min={0}
             max={100}

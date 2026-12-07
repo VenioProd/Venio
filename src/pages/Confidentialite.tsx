@@ -2,6 +2,7 @@ import React from 'react'
 import GradientMeshBackground from '../components/GradientMeshBackground'
 import SEO from '../components/SEO'
 import './Legal.css'
+import NewTabHint from '../components/ui/NewTabHint'
 
 const Confidentialite = () => {
   return (
@@ -152,6 +153,7 @@ const Confidentialite = () => {
               de l'Informatique et des Libertes) :{' '}
               <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">
                 www.cnil.fr
+                <NewTabHint />
               </a>
             </p>
           </div>
