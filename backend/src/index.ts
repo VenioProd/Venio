@@ -666,7 +666,7 @@ mongoose
       startScheduler()
       // Poste d'appel : fin de transcript → analyse, reprise de l'audio d'un enregistrement.
       startCallPipeline()
-      // RGPD : le journal d'audit expire au-delà de AUDIT_LOG_RETENTION_DAYS (730 jours par défaut).
+      // RGPD : le journal d'audit expire au-delà de AUDIT_LOG_RETENTION_DAYS (pas d'expiration si la variable est absente).
       ensureAuditLogTtl().catch((err: unknown) => logger.warn({ err }, '[audit-retention] index TTL non posé'))
       // Start new automation engine
       initAutomationEngine()

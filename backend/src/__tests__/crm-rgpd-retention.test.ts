@@ -173,10 +173,11 @@ describe('purge de conservation', () => {
   it('journal d’audit : durée par défaut documentée, bornée, et index TTL ajusté sans doublon', async () => {
     const audit = await import('../lib/auditRetention.js')
     const AuditLog = (await import('../models/AuditLog.js')).default
-    expect(audit.auditLogRetentionDays({})).toBe(730)
+    expect(audit.auditLogRetentionDays({})).toBe(0)
     expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '10' })).toBe(90)
     expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '99999' })).toBe(3650)
-    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: 'abc' })).toBe(730)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: 'abc' })).toBe(0)
+    expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '730' })).toBe(730)
     expect(audit.auditLogRetentionDays({ AUDIT_LOG_RETENTION_DAYS: '0' })).toBe(0)
 
     await AuditLog.createCollection().catch(() => {})

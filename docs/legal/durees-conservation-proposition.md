@@ -12,7 +12,7 @@
 | Enregistrements encore conservés au-delà de la durée des appels | `CrmSettings.callRetentionMonths` | 24 mois | 6 à 120 mois | Mis à échéance, puis effacés | Simulation par défaut |
 | Transcriptions d'appels | `CrmSettings.callTranscription.retentionMonths` | 12 mois | 1 à 36 mois | Suppression | Toujours actif |
 | Analyses d'appels (IA) | `CrmSettings.callAnalysis.retentionMonths` | 12 mois | 1 à 12 mois | Suppression | Toujours actif |
-| Journal d'audit (`AuditLog`) | Variable `AUDIT_LOG_RETENTION_DAYS` | 730 jours (24 mois) | 90 à 3650 jours ; 0 = illimité | Expiration par index TTL MongoDB | Actif dès le démarrage |
+| Journal d'audit (`AuditLog`) | Variable `AUDIT_LOG_RETENTION_DAYS` | Aucune expiration tant que la variable est absente ; 730 jours (24 mois) recommandés | 90 à 3650 jours ; 0 ou absente = illimité | Expiration par index TTL MongoDB | Inactif tant que la variable n'est pas définie |
 | Exécutions de règles CRM (`CrmRuleRun`) | Fixe | 90 jours | — | Expiration TTL | Toujours actif |
 | Liste « ne pas contacter » | — | Tant que l'opposition doit être respectée | — | Après suppression de la fiche, seule une empreinte SHA-256 est conservée | — |
 
@@ -30,7 +30,7 @@
 
 Ce rapport ne modifie jamais rien, même en mode réel. La tâche quotidienne `crm.retention_purge` (04:00, heure de Paris) écrit le même rapport dans ses détails d'exécution.
 
-**Journal d'audit.** L'expiration s'applique dès le déploiement : les entrées de plus de 730 jours sont alors supprimées par MongoDB. Pour l'éviter, réglez `AUDIT_LOG_RETENTION_DAYS=0` avant le déploiement.
+**Journal d'audit.** Rien n'expire tant que `AUDIT_LOG_RETENTION_DAYS` n'est pas définie en production. Dès qu'elle l'est (par exemple 730), MongoDB supprime les entrées plus anciennes que cette durée : la suppression est irréversible.
 
 ## Durées proposées et justification
 
