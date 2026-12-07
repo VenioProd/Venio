@@ -307,7 +307,9 @@ export default function Resources() {
                 background:
                   filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 10%, transparent)' : 'transparent',
                 borderColor:
-                  filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)' : 'var(--border-color)',
+                  filterCat === 'all'
+                    ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)'
+                    : 'var(--border-color)',
                 color: filterCat === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
             >
