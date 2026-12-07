@@ -1,5 +1,4 @@
 import fr from './fr'
-import en from './en'
 import type frLazy from './fr/lazy'
 
 export type Locale = 'fr' | 'en'
@@ -7,29 +6,75 @@ export type Locale = 'fr' | 'en'
 export type MessageKey = keyof typeof fr | keyof typeof frLazy
 export type MessageParams = Record<string, string | number>
 
-const locales: Record<Locale, Record<string, string>> = { fr: { ...fr }, en: { ...en } }
+// Découpage par espace et par langue (audit perf F1) : seul le dictionnaire public français est dans le
+// chunk d'entrée. L'anglais public et les dictionnaires privés (admin, espace client, bêta) sont chargés à la
+// demande, et seulement dans la langue active : un visiteur du site public ne télécharge aucun libellé privé.
+const locales: Record<Locale, Record<string, string>> = { fr: { ...fr }, en: {} }
 
-let lazyLoaded = false
-let lazyLoading: Promise<void> | null = null
+type Part = 'public' | 'private'
+const loaded: Record<Locale, Record<Part, boolean>> = {
+  fr: { public: true, private: false },
+  en: { public: false, private: false },
+}
+const loading = new Map<string, Promise<void>>()
 
-export function isLazyLoaded(): boolean {
-  return lazyLoaded
+/** Le dictionnaire public de `locale`, et ses dictionnaires privés si `withPrivate`, sont-ils disponibles ? */
+export function isLocaleReady(locale: Locale, withPrivate: boolean): boolean {
+  return loaded[locale].public && (!withPrivate || loaded[locale].private)
 }
 
-/** Add the admin / client / beta dictionaries to the registry (idempotent). */
-export function registerLazyMessages(frMessages: Record<string, string>, enMessages: Record<string, string>): void {
-  Object.assign(locales.fr, frMessages)
-  Object.assign(locales.en, enMessages)
-  lazyLoaded = true
+/** Ajoute des libellés au registre d'une langue (idempotent). */
+function register(locale: Locale, part: Part, messages: Record<string, string>): void {
+  Object.assign(locales[locale], messages)
+  loaded[locale][part] = true
 }
 
-/** Fetch the private-area dictionaries (own chunk, kept out of the public landing bundle). */
+/** Enregistre le dictionnaire public anglais (tests, préchargement). */
+export function registerPublicMessages(locale: Locale, messages: Record<string, string>): void {
+  register(locale, 'public', messages)
+}
+
+/** Enregistre les dictionnaires privés (admin / client / bêta) des langues fournies. */
+export function registerLazyMessages(frMessages?: Record<string, string>, enMessages?: Record<string, string>): void {
+  if (frMessages) register('fr', 'private', frMessages)
+  if (enMessages) register('en', 'private', enMessages)
+}
+
+/** Vrai quand les dictionnaires privés de la langue active sont chargés. */
+export function isLazyLoaded(locale: Locale = activeLocale): boolean {
+  return loaded[locale].private
+}
+
+// Le public français est déjà dans le registre (import statique ci-dessus).
+const importers: Partial<Record<`${Locale}:${Part}`, () => Promise<{ default: Record<string, string> }>>> = {
+  'en:public': () => import('./en'),
+  'fr:private': () => import('./fr/lazy'),
+  'en:private': () => import('./en/lazy'),
+}
+
+function loadPart(locale: Locale, part: Part): Promise<void> {
+  if (loaded[locale][part]) return Promise.resolve()
+  const key = `${locale}:${part}` as const
+  let pending = loading.get(key)
+  if (!pending) {
+    pending = importers[key]!()
+      .then((module) => register(locale, part, module.default))
+      .finally(() => loading.delete(key))
+    loading.set(key, pending)
+  }
+  return pending
+}
+
+/** Charge le dictionnaire public de `locale` et, si demandé, ses dictionnaires privés (chunks séparés). */
+export function loadMessages(locale: Locale, withPrivate: boolean): Promise<void> {
+  return Promise.all([loadPart(locale, 'public'), withPrivate ? loadPart(locale, 'private') : undefined]).then(
+    () => undefined,
+  )
+}
+
+/** Charge les dictionnaires privés de la langue active (sans paramètre : utilisable tel quel en `beforeAll`). */
 export function loadLazyMessages(): Promise<void> {
-  if (lazyLoaded) return Promise.resolve()
-  lazyLoading ??= Promise.all([import('./fr/lazy'), import('./en/lazy')]).then(([frModule, enModule]) => {
-    registerLazyMessages(frModule.default, enModule.default)
-  })
-  return lazyLoading
+  return loadMessages(activeLocale, true)
 }
 
 /** BCP 47 tags handed to `Intl` for each UI language. */
