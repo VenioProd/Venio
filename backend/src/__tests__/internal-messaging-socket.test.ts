@@ -22,6 +22,7 @@ function fakeSocket() {
   const rooms = new Set<string>()
   const relayed: unknown[][] = []
   const socket = Object.assign(emitter, {
+    rooms,
     join: (room: string) => rooms.add(room),
     leave: (room: string) => rooms.delete(room),
     to: () => ({ emit: (...args: unknown[]) => relayed.push(args) }),
@@ -96,6 +97,31 @@ describe('socket de messagerie interne : charges malformées', () => {
     socket.emit('message:new', { conversationId: CONV, content: 'Bonjour', parentMessage: '' }, ackMsg)
     await flush()
     expect(ackMsg).toHaveBeenCalledWith({ ok: true, message: { _id: 'm1' } })
+  })
+
+  it('ne relaie pas la saisie dans une conversation non rejointe ou refusée (S-16)', async () => {
+    const { socket, relayed } = fakeSocket()
+    socket.emit('typing:start', { conversationId: CONV })
+    socket.emit('typing:stop', { conversationId: CONV })
+    await flush()
+    expect(relayed).toEqual([])
+
+    vi.mocked(canAccessConversation).mockResolvedValueOnce(false)
+    const ack = vi.fn()
+    socket.emit('conversation:join', { conversationId: CONV }, ack)
+    await flush()
+    expect(ack).toHaveBeenCalledWith({ ok: false, error: 'Forbidden' })
+    socket.emit('typing:start', { conversationId: CONV })
+    await flush()
+    expect(relayed).toEqual([])
+
+    socket.emit('conversation:join', { conversationId: CONV }, vi.fn())
+    await flush()
+    socket.emit('typing:stop', { conversationId: CONV })
+    socket.emit('conversation:leave', { conversationId: CONV })
+    socket.emit('typing:start', { conversationId: CONV })
+    await flush()
+    expect(relayed).toEqual([['typing:stop', { conversationId: CONV, userId: 'u1' }]])
   })
 
   it('une erreur du service est renvoyée dans l’accusé, sans rejet non géré', async () => {
