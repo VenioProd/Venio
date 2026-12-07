@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import InboxStream from './InboxStream'
 import { apiFetch } from '../../lib/api'
+import { resetDialogs } from '../ui/dialogs'
 
 vi.mock('../../lib/api')
 
@@ -10,6 +11,7 @@ const mockedFetch = vi.mocked(apiFetch)
 
 beforeEach(() => {
   mockedFetch.mockReset()
+  resetDialogs()
 })
 
 describe('InboxStream', () => {
@@ -129,25 +131,26 @@ describe('InboxStream', () => {
 
     it('annuler la saisie du motif n’envoie pas de rejet', async () => {
       await renderWith(decision)
-      const prompt = vi.spyOn(window, 'prompt').mockReturnValue(null)
       fireEvent.keyDown(window, { key: 'r' })
-      expect(prompt).toHaveBeenCalled()
+      await screen.findByRole('dialog', { name: 'Rejeter la décision' })
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
       await new Promise((resolve) => setTimeout(resolve, 0))
       expect(mockedFetch).not.toHaveBeenCalled()
-      prompt.mockRestore()
     })
 
     it('un motif saisi envoie le rejet avec ce motif', async () => {
       await renderWith(decision)
-      const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Hors budget')
       fireEvent.keyDown(window, { key: 'r' })
+      fireEvent.change(await screen.findByLabelText('Motif du rejet (facultatif)'), {
+        target: { value: 'Hors budget' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Rejeter la décision' }))
       await waitFor(() =>
         expect(mockedFetch).toHaveBeenCalledWith('/api/admin/decisions/d1/reject', {
           method: 'POST',
           body: JSON.stringify({ comment: 'Hors budget' }),
         }),
       )
-      prompt.mockRestore()
     })
 
     it('ignore les raccourcis avec Cmd, Ctrl ou Alt', async () => {

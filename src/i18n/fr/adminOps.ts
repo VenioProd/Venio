@@ -208,6 +208,8 @@ const fr = {
   'adminOps.decisions.loadError': 'Erreur de chargement',
   'adminOps.decisions.commentSaved': 'Commentaire sauvegardé',
   'adminOps.decisions.confirmDelete': 'Supprimer cette décision ?',
+  'adminOps.decisions.deleteTitle': 'Supprimer la décision',
+  'adminOps.decisions.deleteAction': 'Supprimer la décision',
   'adminOps.decisions.title': 'Décisions',
   'adminOps.decisions.subtitle': 'Soumettez une décision à valider ou consultez celles en attente',
   'adminOps.decisions.newDecision': 'Nouvelle décision',

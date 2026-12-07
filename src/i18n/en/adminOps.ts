@@ -207,6 +207,8 @@ const en: Record<keyof typeof fr, string> = {
   'adminOps.decisions.loadError': 'Loading error',
   'adminOps.decisions.commentSaved': 'Comment saved',
   'adminOps.decisions.confirmDelete': 'Delete this decision?',
+  'adminOps.decisions.deleteTitle': 'Delete the decision',
+  'adminOps.decisions.deleteAction': 'Delete the decision',
   'adminOps.decisions.title': 'Decisions',
   'adminOps.decisions.subtitle': 'Submit a decision for approval or review the pending ones',
   'adminOps.decisions.newDecision': 'New decision',

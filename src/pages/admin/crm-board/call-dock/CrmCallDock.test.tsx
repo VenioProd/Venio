@@ -11,6 +11,7 @@ import LeadCallBar from '../LeadCallBar'
 import TeamCallDesk from '../TeamCallDesk'
 import { CallDockStore } from './callDockStore'
 import CrmCallProvider from './CrmCallProvider'
+import { resetDialogs } from '../../../../components/ui/dialogs'
 
 const sdk = vi.hoisted(() => ({ call: null as unknown, connect: null as unknown, devices: 0 }))
 
@@ -141,7 +142,6 @@ async function saveFromDesk() {
 }
 
 describe('Dock d’appel du CRM', () => {
-  let confirm: ReturnType<typeof vi.spyOn>
   beforeEach(() => {
     requests.length = 0
     sdk.devices = 0
@@ -158,7 +158,6 @@ describe('Dock d’appel du CRM', () => {
     call.disconnect = () => call.emit('disconnect')
     sdk.call = call
     sdk.connect = vi.fn(async () => call)
-    confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     installApi()
   })
   afterEach(async () => {
@@ -166,7 +165,7 @@ describe('Dock d’appel du CRM', () => {
     await waitFor(() => expect(softphone.getSnapshot().phase).toBe('idle'))
     softphone.dismiss()
     softphone.retry()
-    confirm.mockRestore()
+    resetDialogs()
     vi.unstubAllGlobals()
   })
 
@@ -192,7 +191,7 @@ describe('Dock d’appel du CRM', () => {
     // Au poste, la ligne appelée est repliée : le dock reprend la main.
     fireEvent.click(screen.getByRole('link', { name: 'Aller au poste' }))
     await deskRow()
-    expect(confirm).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog', { name: 'Appel en cours' })).toBeNull()
     expect(hangups()).toHaveLength(0)
     expect(sdk.devices).toBe(1)
 
@@ -239,7 +238,7 @@ describe('Dock d’appel du CRM', () => {
     renderCrm(new CallDockStore(0))
     await callFromDesk()
     fireEvent.click(screen.getByRole('link', { name: 'Aller aux projets' }))
-    expect(confirm).toHaveBeenCalledTimes(1)
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitter et raccrocher' }))
     await screen.findByText('Projets')
     await waitFor(() => expect(hangups()).toHaveLength(1))
     await waitFor(() => expect(softphone.getSnapshot().phase).toBe('idle'))

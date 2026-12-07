@@ -6,6 +6,8 @@ import InboxCard from './InboxCard'
 import InboxFilters, { InboxFilter } from './InboxFilters'
 import SnoozePopover from './SnoozePopover'
 import { useI18n } from '../../context/I18nContext'
+import { useNotify } from '../../context/ToastContext'
+import { promptDialog } from '../ui/dialogs'
 
 const InboxStream = () => {
   const { t } = useI18n()
@@ -15,6 +17,7 @@ const InboxStream = () => {
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [snoozingId, setSnoozingId] = useState<string | null>(null)
   const navigate = useNavigate()
+  const notify = useNotify()
 
   const fetchInbox = useCallback(async () => {
     setLoading(true)
@@ -55,8 +58,14 @@ const InboxStream = () => {
           })
           break
         case 'reject': {
-          // Annuler la saisie annule le rejet (audit UX-01) : prompt() rend null.
-          const c = window.prompt(t('shared.dash.rejectReasonPrompt'))
+          // Annuler la saisie annule le rejet (audit UX-01) : la boîte rend null.
+          const c = await promptDialog({
+            title: t('shared.dash.rejectTitle'),
+            label: t('shared.dash.rejectReasonPrompt'),
+            multiline: true,
+            allowEmpty: true,
+            confirmLabel: t('shared.dash.rejectAction'),
+          })
           if (c === null) return
           await apiFetch(`/api/admin/decisions/${item.sourceId}/reject`, {
             method: 'POST',
@@ -89,7 +98,7 @@ const InboxStream = () => {
       }
       await fetchInbox()
     } catch (e) {
-      window.alert((e as Error).message || t('common.error'))
+      notify((e as Error).message || t('common.error'), 'error')
     }
   }
 

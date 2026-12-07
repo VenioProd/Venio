@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { alertDialog } from '../components/ui/dialogs'
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
@@ -122,4 +123,21 @@ export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext)
   if (!ctx) throw new Error('useToast must be used within ToastProvider')
   return ctx
+}
+
+/**
+ * Variante tolérante de `useToast` pour les composants aussi rendus hors de
+ * l'application (tests isolés, widgets) : sans fournisseur, les erreurs et
+ * avertissements passent par `alertDialog`, les succès sont ignorés.
+ */
+export function useNotify(): ToastContextValue['showToast'] {
+  const ctx = useContext(ToastContext)
+  return useCallback(
+    (message: string, type: ToastType, durationOrOptions?: number | ToastOptions) => {
+      if (ctx) return ctx.showToast(message, type, durationOrOptions)
+      if (type === 'error' || type === 'warning') void alertDialog(message)
+      return ''
+    },
+    [ctx],
+  )
 }

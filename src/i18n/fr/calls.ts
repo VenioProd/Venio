@@ -45,6 +45,9 @@ const fr = {
   'calls.fallback.UNAVAILABLE':
     'Le service d’appel est injoignable. Le bouton ouvre votre téléphone ; saisissez le résultat à la main.',
   'calls.fallback.retry': 'Réessayer l’appel navigateur',
+  'calls.leaveTitle': 'Appel en cours',
+  'calls.leaveAction': 'Quitter et raccrocher',
+  'calls.leaveStay': 'Rester en ligne',
   'calls.leaveConfirm': 'Un appel est en cours. Quitter cette page le raccrochera. Continuer ?',
   'calls.hangupFirst': 'Raccrochez pour enregistrer ou changer de fiche.',
   'calls.held': 'Fiche retenue : elle ne peut pas être rappelée pour l’instant.',
