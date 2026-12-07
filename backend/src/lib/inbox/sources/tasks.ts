@@ -29,6 +29,7 @@ export async function getTaskItems(userId: string): Promise<InboxItem[]> {
         { kind: 'open' as const, label: 'Ouvrir ⏎', shortcut: 'enter' },
         { kind: 'snooze' as const, label: 'S', shortcut: 's' },
       ],
+      projectId: t.project ? String(t.project) : undefined,
       link: t.project ? APP_PATHS.adminProjectTab(t.project, 'tasks') : APP_PATHS.adminProjectsList(),
     }
   })

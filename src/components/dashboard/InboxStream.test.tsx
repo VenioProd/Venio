@@ -86,4 +86,96 @@ describe('InboxStream', () => {
     fireEvent.keyDown(window, { key: 'ArrowUp' })
     expect(container.querySelector('.ix-card--focused')?.getAttribute('data-id')).toBe('a')
   })
+
+  // Audit UX-01 et parcours A3.
+  describe('actions et raccourcis', () => {
+    const decision = {
+      id: 'decision:d1',
+      type: 'decision',
+      sourceId: 'd1',
+      title: 'Décision',
+      meta: [],
+      urgency: 50,
+      tag: { label: 'URG', color: '#000' },
+      actions: [
+        { kind: 'approve', label: 'A', shortcut: 'a' },
+        { kind: 'reject', label: 'R', shortcut: 'r' },
+      ],
+    }
+    const task = {
+      id: 'task:t1',
+      type: 'task',
+      sourceId: 't1',
+      projectId: 'p1',
+      title: 'Tâche',
+      meta: [],
+      urgency: 40,
+      tag: { label: 'TSK', color: '#000' },
+      actions: [{ kind: 'mark_done', label: 'F', shortcut: 'f' }],
+      link: '/admin/projets/p1?tab=tasks',
+    }
+
+    const renderWith = async (item: typeof decision | typeof task) => {
+      mockedFetch.mockResolvedValue({ items: [item], counts: { all: 1 }, snoozedCount: 0 })
+      render(
+        <MemoryRouter>
+          <InboxStream />
+          <input aria-label="recherche" />
+        </MemoryRouter>,
+      )
+      await waitFor(() => expect(screen.getByText(item.title)).toBeTruthy())
+      mockedFetch.mockClear()
+    }
+
+    it('annuler la saisie du motif n’envoie pas de rejet', async () => {
+      await renderWith(decision)
+      const prompt = vi.spyOn(window, 'prompt').mockReturnValue(null)
+      fireEvent.keyDown(window, { key: 'r' })
+      expect(prompt).toHaveBeenCalled()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(mockedFetch).not.toHaveBeenCalled()
+      prompt.mockRestore()
+    })
+
+    it('un motif saisi envoie le rejet avec ce motif', async () => {
+      await renderWith(decision)
+      const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Hors budget')
+      fireEvent.keyDown(window, { key: 'r' })
+      await waitFor(() =>
+        expect(mockedFetch).toHaveBeenCalledWith('/api/admin/decisions/d1/reject', {
+          method: 'POST',
+          body: JSON.stringify({ comment: 'Hors budget' }),
+        }),
+      )
+      prompt.mockRestore()
+    })
+
+    it('ignore les raccourcis avec Cmd, Ctrl ou Alt', async () => {
+      await renderWith(decision)
+      fireEvent.keyDown(window, { key: 'a', metaKey: true })
+      fireEvent.keyDown(window, { key: 'a', ctrlKey: true })
+      fireEvent.keyDown(window, { key: 'r', metaKey: true })
+      fireEvent.keyDown(window, { key: 'a', altKey: true })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(mockedFetch).not.toHaveBeenCalled()
+    })
+
+    it('ignore les raccourcis pendant une saisie', async () => {
+      await renderWith(decision)
+      fireEvent.keyDown(screen.getByLabelText('recherche'), { key: 'a' })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(mockedFetch).not.toHaveBeenCalled()
+    })
+
+    it('« Terminer » passe la tâche à TERMINE par la route des tâches du projet', async () => {
+      await renderWith(task)
+      fireEvent.keyDown(window, { key: 'f' })
+      await waitFor(() =>
+        expect(mockedFetch).toHaveBeenCalledWith('/api/admin/projects/p1/tasks/t1', {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'TERMINE', progress: 100 }),
+        }),
+      )
+    })
+  })
 })
