@@ -70,6 +70,7 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     lastContactAt: { type: Date, default: null },
     archivedAt: { type: Date, default: null },
+    anonymizedAt: { type: Date, default: null },
     // 2FA fields : jamais lus par défaut, une liste d'administrateurs ne doit pas exposer le second facteur.
     twoFactorSecret: { type: String, default: null, select: false },
     twoFactorEnabled: { type: Boolean, default: false },

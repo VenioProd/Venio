@@ -32,6 +32,8 @@ export interface IUser extends Document {
   healthStatus: HealthStatus
   lastContactAt: Date | null
   archivedAt: Date | null
+  /** Effacement RGPD : identité remplacée, compte désactivé (lib/clientPrivacy.ts). */
+  anonymizedAt?: Date | null
   twoFactorSecret: string | null
   twoFactorEnabled: boolean
   twoFactorRecoveryCodeHashes: string[]
