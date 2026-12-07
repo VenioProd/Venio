@@ -19,4 +19,8 @@ const documentSchema = new mongoose.Schema<IDocument>(
   { timestamps: false },
 )
 
+// Documents d'un projet, du plus récent au plus ancien : fiche projet admin et client (routes/admin/projects/core.ts,
+// routes/projects.ts), coffre client (project $in), API agent (filtre project + tri uploadedAt). Audit perf B5.
+documentSchema.index({ project: 1, uploadedAt: -1 })
+
 export default mongoose.model<IDocument>('Document', documentSchema)

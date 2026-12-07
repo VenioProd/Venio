@@ -62,6 +62,16 @@ const projectSchema = new mongoose.Schema<IProject>(
 
 projectSchema.index({ sourceLead: 1 }, { partialFilterExpression: { sourceLead: { $type: 'objectId' } } })
 
+// Index des requêtes chaudes (audit perf B5) :
+// - projets d'un client, éventuellement par statut : coffre client (routes/client/vault.ts), liste du portail
+//   client (routes/projects.ts, branche { client } du $or), périmètre commercial (adminProjectAccess
+//   readableProjectIds : client $in), santé client et relances (clientHealthScore, crmScheduler : { client, status }) ;
+projectSchema.index({ client: 1, status: 1 })
+// - projets confiés à un membre : accessibleProjectIds, évalué à chaque requête projet d'un admin non SUPER_ADMIN ;
+projectSchema.index({ assignedTo: 1 })
+// - liste admin des projets actifs triée par activité (routes/admin/projects/core.ts : isArchived + tri updatedAt).
+projectSchema.index({ isArchived: 1, updatedAt: -1 })
+
 syncTombstones(projectSchema, 'projects')
 
 export default mongoose.model<IProject>('Project', projectSchema)

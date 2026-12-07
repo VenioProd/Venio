@@ -42,4 +42,9 @@ const taskSchema = new mongoose.Schema<ITask>(
 taskSchema.index({ project: 1, status: 1 })
 taskSchema.index({ project: 1, assignee: 1 })
 
+// Tâches d'une personne par échéance (égalité, puis tri/intervalle) : espace de travail (routes/admin/workspace.ts :
+// assignee + dueDate, tri dueDate), compteurs « mes tâches » (dashboard, workspaceKpis : assignee + status),
+// projets accessibles (adminProjectAccess : Task.distinct('project', { assignee })). Audit perf B5.
+taskSchema.index({ assignee: 1, dueDate: 1 })
+
 export default mongoose.model<ITask>('Task', taskSchema)
