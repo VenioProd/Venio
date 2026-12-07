@@ -54,6 +54,8 @@
 }
 
 .client-shell .portal-container {
+  /* Les halos du conteneur sont masqués dans le shell : pas de contexte isolé. */
+  isolation: auto;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;

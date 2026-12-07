@@ -74,6 +74,7 @@ export const PORTAL_STYLESHEETS = [
   'src/styles/gestion.css',
   'src/styles/notifications.css',
   'src/styles/portail.css',
+  'src/styles/portal-primitives.css',
   'src/styles/project-chat.css',
   'src/styles/task-board.css',
 ] as const

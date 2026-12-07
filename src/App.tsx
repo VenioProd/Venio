@@ -174,6 +174,7 @@ function AppShell() {
   // Seule source de vérité du « on est sur le site public » : thème Monolithe
   // et socle de conversion s'y accrochent tous les deux.
   const isPublicSite = !isPortal && !isPublicQuestionnaire && !isPrivateLinkSpace
+  const isPortalAdmin = location.pathname.startsWith('/admin') || location.pathname.startsWith('/commercial')
 
   const previousPath = useRef(location.pathname)
   useEffect(() => {
@@ -196,11 +197,15 @@ function AppShell() {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-monolithe', isPublicSite)
     document.documentElement.classList.toggle('theme-portail', isPortal)
+    // Variante « admin » des primitives .portal-* (src/styles/portal-primitives.css) :
+    // admin et espace commercial, là où le gabarit admin s'applique.
+    document.documentElement.classList.toggle('portal-admin', isPortalAdmin)
     return () => {
       document.documentElement.classList.remove('theme-monolithe')
       document.documentElement.classList.remove('theme-portail')
+      document.documentElement.classList.remove('portal-admin')
     }
-  }, [isPortal, isPublicSite])
+  }, [isPortal, isPublicSite, isPortalAdmin])
 
   useEffect(() => {
     document.body.classList.add('gpu-off')

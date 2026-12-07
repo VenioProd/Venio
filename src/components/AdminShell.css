@@ -166,6 +166,8 @@ body.admin-system-theme {
 }
 /* ---- Neutralisation du portal-container hérité de ClientPortal.css ---- */
 .admin-shell .portal-container {
+  /* Les halos du conteneur sont masqués dans le shell : pas de contexte isolé. */
+  isolation: auto;
   width: auto !important;
   max-width: none !important;
   margin: 0 !important;
