@@ -52,5 +52,7 @@ export interface IAgentIdempotencyKey extends Document {
   requestHash: string
   responseStatus: number
   responseBody: unknown
+  /** Champs de premier niveau vidés avant stockage car porteurs d'un secret. */
+  redactedFields?: string[]
   createdAt: Date
 }

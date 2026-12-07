@@ -27,6 +27,8 @@ const agentIdempotencyKeySchema = new mongoose.Schema<IAgentIdempotencyKey>(
     requestHash: { type: String, required: true, maxlength: 128 },
     responseStatus: { type: Number, required: true },
     responseBody: { type: mongoose.Schema.Types.Mixed, default: null },
+    // Champs secrets (ex. jeton testeur) remplacés par null avant stockage.
+    redactedFields: { type: [String], default: undefined },
     createdAt: { type: Date, default: Date.now, expires: 86400 },
   },
   { timestamps: false },
