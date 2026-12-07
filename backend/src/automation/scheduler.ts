@@ -88,7 +88,11 @@ async function tick(): Promise<void> {
 
   for (const r of results) {
     if (r.status === 'fulfilled') {
-      const { key, status } = r.value
+      const { key, status, reason } = r.value
+      // Verrou tenu par une exécution en cours ailleurs (autre instance, ou exécution
+      // interrompue dont le bail court encore) : on retentera au prochain passage,
+      // ce qui permet de reprendre une tâche interrompue dans la fenêtre de rattrapage.
+      if (reason === 'LOCK_RUNNING') attemptedOn.delete(key)
       if (status !== 'SKIPPED') {
         logger.info(`[AUTOMATION SCHEDULER] ${key}: ${status}`)
       }
