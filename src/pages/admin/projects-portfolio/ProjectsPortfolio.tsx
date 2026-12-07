@@ -64,11 +64,13 @@ const initials = (name?: string) =>
 export default function ProjectsPortfolio() {
   const { t } = useI18n()
   const { user } = useAuth()
-  const { showToast } = useToast()
+  const { showToast, showUndoToast } = useToast()
   const meId = user?._id
   const [data, setData] = useState<PortfolioOverview | null>(null)
   const [error, setError] = useState(false)
   const [views, setViews] = useState<SavedView[]>([])
+  // Vues retirées de l'affichage le temps de la fenêtre « Annuler ».
+  const [hiddenViewIds, setHiddenViewIds] = useState<Set<string>>(() => new Set())
   const [admins, setAdmins] = useState<Admin[]>([])
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -168,9 +170,28 @@ export default function ProjectsPortfolio() {
       showToast(err instanceof Error ? err.message : t('portfolio.toast.viewNotSaved'), 'error')
     }
   }
-  const deleteView = async (id: string) => {
-    await apiFetch(`/api/admin/projects/views/${id}`, { method: 'DELETE' }).catch(() => {})
-    loadViews()
+  // Suppression différée avec « Annuler » (UX-38) : la vue disparaît tout de suite,
+  // l'appel DELETE ne part qu'à la fin du délai du toast.
+  const deleteView = (view: SavedView) => {
+    const unhide = () =>
+      setHiddenViewIds((prev) => {
+        const next = new Set(prev)
+        next.delete(view._id)
+        return next
+      })
+    setHiddenViewIds((prev) => new Set(prev).add(view._id))
+    showUndoToast(t('portfolio.views.deleted', { name: view.name }), unhide, {
+      onExpire: () => {
+        apiFetch(`/api/admin/projects/views/${view._id}`, { method: 'DELETE' })
+          .catch((err: unknown) =>
+            showToast(err instanceof Error ? err.message : t('portfolio.toast.actionFailed'), 'error'),
+          )
+          .finally(() => {
+            unhide()
+            loadViews()
+          })
+      },
+    })
   }
 
   const toggle = (id: string) =>
@@ -353,29 +374,31 @@ export default function ProjectsPortfolio() {
                   {t(v.labelKey)} <span className="pf-count">{counts[v.id] ?? 0}</span>
                 </button>
               ))}
-              {views.map((v) => (
-                <span key={v._id} className="pf-view-wrap">
-                  <button
-                    type="button"
-                    className="pf-flt"
-                    aria-pressed={sameFilters(filters, { ...EMPTY_FILTERS, ...v.filters })}
-                    onClick={() => setFilters({ ...EMPTY_FILTERS, ...v.filters })}
-                  >
-                    {v.name}
-                    {v.shared ? t('portfolio.views.shared') : ''}
-                  </button>
-                  {v.mine && (
+              {views
+                .filter((v) => !hiddenViewIds.has(v._id))
+                .map((v) => (
+                  <span key={v._id} className="pf-view-wrap">
                     <button
                       type="button"
-                      className="pf-x"
-                      aria-label={t('portfolio.views.deleteAria', { name: v.name })}
-                      onClick={() => deleteView(v._id)}
+                      className="pf-flt"
+                      aria-pressed={sameFilters(filters, { ...EMPTY_FILTERS, ...v.filters })}
+                      onClick={() => setFilters({ ...EMPTY_FILTERS, ...v.filters })}
                     >
-                      ×
+                      {v.name}
+                      {v.shared ? t('portfolio.views.shared') : ''}
                     </button>
-                  )}
-                </span>
-              ))}
+                    {v.mine && (
+                      <button
+                        type="button"
+                        className="pf-x"
+                        aria-label={t('portfolio.views.deleteAria', { name: v.name })}
+                        onClick={() => deleteView(v)}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
               {savingView === null ? (
                 <button type="button" className="pf-flt add" onClick={() => setSavingView('')}>
                   {t('portfolio.views.save')}
