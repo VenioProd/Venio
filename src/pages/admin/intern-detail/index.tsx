@@ -1,6 +1,6 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import '../OrganisationSysteme.css'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useId, useState, useCallback } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { apiFetch, apiUpload } from '../../../lib/api'
 import { useToast } from '../../../context/ToastContext'
@@ -22,6 +22,7 @@ import type { ActivityReport } from '../intern-list/types'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 import DocPreviewModal from '../../../components/DocPreviewModal'
+import Modal from '../../../components/ui/Modal'
 
 interface InternUser {
   _id: string
@@ -79,6 +80,7 @@ const InternDetail = () => {
   const { user } = useAuth()
   const { showToast } = useToast()
   const { t } = useI18n()
+  const fieldId = useId()
   const isSuperAdmin = user?.role === 'SUPER_ADMIN'
   const { confirm, ConfirmDialog } = useConfirm()
 
@@ -289,61 +291,42 @@ const InternDetail = () => {
       )}
 
       {/* Modal commentaire */}
-      {commentModal && (
-        <div className="confirm-modal-overlay" onClick={() => setCommentModal(null)}>
-          <div
-            className="confirm-modal confirm-modal--info"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="confirm-modal__header">
-              <h2 className="confirm-modal__title">{t('intern.comment.title')}</h2>
-              <button
-                className="confirm-modal__close"
-                onClick={() => setCommentModal(null)}
-                type="button"
-                aria-label={t('intern.comment.close')}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            </div>
-            <div className="confirm-modal__body">
-              <div className="ticket-form-field">
-                <label>{t('intern.comment.label')}</label>
-                <textarea
-                  rows={4}
-                  placeholder={t('intern.detail.commentPlaceholder')}
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  autoFocus
-                />
-              </div>
-            </div>
-            <div className="confirm-modal__footer">
-              <button className="confirm-modal__btn confirm-modal__btn--cancel" onClick={() => setCommentModal(null)}>
-                {t('intern.comment.cancel')}
-              </button>
-              <button
-                className="confirm-modal__btn confirm-modal__btn--confirm confirm-modal__btn--info"
-                onClick={handleSubmitComment}
-              >
-                {t('intern.comment.send')}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={Boolean(commentModal)}
+        onClose={() => setCommentModal(null)}
+        title={t('intern.comment.title')}
+        closeLabel={t('intern.comment.close')}
+        closeOnBackdrop={!commentText.trim()}
+        footer={
+          <>
+            <button
+              type="button"
+              className="confirm-modal__btn confirm-modal__btn--cancel"
+              onClick={() => setCommentModal(null)}
+            >
+              {t('intern.comment.cancel')}
+            </button>
+            <button
+              type="button"
+              className="confirm-modal__btn confirm-modal__btn--confirm confirm-modal__btn--info"
+              onClick={handleSubmitComment}
+            >
+              {t('intern.comment.send')}
+            </button>
+          </>
+        }
+      >
+        <div className="ticket-form-field">
+          <label htmlFor="intern-comment-text">{t('intern.comment.label')}</label>
+          <textarea
+            id="intern-comment-text"
+            rows={4}
+            placeholder={t('intern.detail.commentPlaceholder')}
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+          />
         </div>
-      )}
+      </Modal>
 
       {/* Hero */}
       <PageHeader
@@ -538,8 +521,9 @@ const InternDetail = () => {
             <div className="ticket-form">
               <div className="ticket-form-row">
                 <div className="ticket-form-field">
-                  <label>{t('intern.card.fieldType')}</label>
+                  <label htmlFor={`${fieldId}-fieldType`}>{t('intern.card.fieldType')}</label>
                   <select
+                    id={`${fieldId}-fieldType`}
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value as 'STAGIAIRE' | 'ALTERNANT' })}
                     style={{
@@ -557,26 +541,36 @@ const InternDetail = () => {
                   </select>
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('intern.detail.mission')}</label>
-                  <input value={form.poste} onChange={(e) => setForm({ ...form, poste: e.target.value })} />
+                  <label htmlFor={`${fieldId}-mission`}>{t('intern.detail.mission')}</label>
+                  <input
+                    id={`${fieldId}-mission`}
+                    value={form.poste}
+                    onChange={(e) => setForm({ ...form, poste: e.target.value })}
+                  />
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('intern.form.department')}</label>
-                  <input value={form.departement} onChange={(e) => setForm({ ...form, departement: e.target.value })} />
+                  <label htmlFor={`${fieldId}-department`}>{t('intern.form.department')}</label>
+                  <input
+                    id={`${fieldId}-department`}
+                    value={form.departement}
+                    onChange={(e) => setForm({ ...form, departement: e.target.value })}
+                  />
                 </div>
               </div>
               <div className="ticket-form-row">
                 <div className="ticket-form-field">
-                  <label>{t('intern.detail.startDate')}</label>
+                  <label htmlFor={`${fieldId}-startDate`}>{t('intern.detail.startDate')}</label>
                   <input
+                    id={`${fieldId}-startDate`}
                     type="date"
                     value={form.dateDebut}
                     onChange={(e) => setForm({ ...form, dateDebut: e.target.value })}
                   />
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('intern.detail.endDate')}</label>
+                  <label htmlFor={`${fieldId}-endDate`}>{t('intern.detail.endDate')}</label>
                   <input
+                    id={`${fieldId}-endDate`}
                     type="date"
                     value={form.dateFin}
                     onChange={(e) => setForm({ ...form, dateFin: e.target.value })}
@@ -585,8 +579,12 @@ const InternDetail = () => {
               </div>
               <div className="ticket-form-row">
                 <div className="ticket-form-field">
-                  <label>{t('intern.card.fieldTutor')}</label>
-                  <select value={form.tuteur} onChange={(e) => setForm({ ...form, tuteur: e.target.value })}>
+                  <label htmlFor={`${fieldId}-fieldTutor`}>{t('intern.card.fieldTutor')}</label>
+                  <select
+                    id={`${fieldId}-fieldTutor`}
+                    value={form.tuteur}
+                    onChange={(e) => setForm({ ...form, tuteur: e.target.value })}
+                  >
                     <option value="">{t('intern.detail.noTutor')}</option>
                     {admins.map((a) => (
                       <option key={a._id} value={a._id}>
@@ -596,8 +594,12 @@ const InternDetail = () => {
                   </select>
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('intern.detail.status')}</label>
-                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                  <label htmlFor={`${fieldId}-status`}>{t('intern.detail.status')}</label>
+                  <select
+                    id={`${fieldId}-status`}
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  >
                     <option value="ACTIF">{t('intern.status.active')}</option>
                     <option value="TERMINE">{t('intern.status.finished')}</option>
                     <option value="ANNULE">{t('intern.status.cancelled')}</option>
@@ -606,26 +608,50 @@ const InternDetail = () => {
               </div>
               <div className="ticket-form-row">
                 <div className="ticket-form-field">
-                  <label>{t('intern.form.school')}</label>
-                  <input value={form.ecole} onChange={(e) => setForm({ ...form, ecole: e.target.value })} />
+                  <label htmlFor={`${fieldId}-school`}>{t('intern.form.school')}</label>
+                  <input
+                    id={`${fieldId}-school`}
+                    value={form.ecole}
+                    onChange={(e) => setForm({ ...form, ecole: e.target.value })}
+                  />
                 </div>
                 <div className="ticket-form-field">
-                  <label>{t('intern.card.fieldTraining')}</label>
-                  <input value={form.formation} onChange={(e) => setForm({ ...form, formation: e.target.value })} />
+                  <label htmlFor={`${fieldId}-fieldTraining`}>{t('intern.card.fieldTraining')}</label>
+                  <input
+                    id={`${fieldId}-fieldTraining`}
+                    value={form.formation}
+                    onChange={(e) => setForm({ ...form, formation: e.target.value })}
+                  />
                 </div>
               </div>
               <div className="ticket-form-field">
-                <label>{t('intern.form.internalNotes')}</label>
-                <textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+                <label htmlFor={`${fieldId}-internalNotes`}>{t('intern.form.internalNotes')}</label>
+                <textarea
+                  id={`${fieldId}-internalNotes`}
+                  rows={3}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                />
               </div>
               <div className="ticket-form-field">
-                <label>{t('intern.form.presenceDays')}</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                <span
+                  id={`${fieldId}-presenceDays`}
+                  style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}
+                >
+                  {t('intern.form.presenceDays')}
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby={`${fieldId}-presenceDays`}
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}
+                >
                   {INTERN_DAYS.map((jour) => {
                     const checked = form.joursPresence.includes(jour)
                     return (
-                      <label
+                      <button
+                        type="button"
                         key={jour}
+                        aria-pressed={checked}
                         onClick={() => {
                           const next = checked
                             ? form.joursPresence.filter((j) => j !== jour)
@@ -642,14 +668,15 @@ const InternDetail = () => {
                             ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
                             : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
                           border: `1px solid ${checked ? 'var(--primary)' : 'color-mix(in srgb, var(--text-primary) 10%, transparent)'}`,
-                          fontSize: 13,
                           color: checked ? 'var(--primary)' : 'var(--text-secondary)',
                           transition: 'all 0.15s',
                           userSelect: 'none',
+                          font: 'inherit',
+                          fontSize: 13,
                         }}
                       >
                         {t(INTERN_DAY_LABEL_KEYS[jour])}
-                      </label>
+                      </button>
                     )
                   })}
                 </div>
@@ -1203,20 +1230,30 @@ const InternDetail = () => {
             const sCfg = REPORT_STATUS_CONFIG[report.status]
             return (
               <div key={report._id} className="ticket-card" style={{ borderLeft: `3px solid ${sCfg.color}` }}>
-                <div
+                <button
+                  type="button"
                   className="ticket-card-header"
+                  aria-expanded={expanded}
                   onClick={() => setExpandedReport(expanded ? null : report._id)}
-                  style={{ cursor: 'pointer' }}
+                  style={{
+                    cursor: 'pointer',
+                    width: '100%',
+                    border: 'none',
+                    background: 'none',
+                    font: 'inherit',
+                    color: 'inherit',
+                    textAlign: 'left',
+                  }}
                 >
-                  <div style={{ flex: 1 }}>
+                  <span style={{ flex: 1 }}>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{formatDate(report.date)}</span>
                     {report.taches.length > 0 && (
                       <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 10 }}>
                         {t('intern.reports.taskCount', { count: report.taches.length })}
                       </span>
                     )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     {report.attachments.length > 0 && (
                       <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                         {t('intern.detail.fileCount', { count: report.attachments.length })}
@@ -1235,6 +1272,7 @@ const InternDetail = () => {
                       {t(sCfg.labelKey)}
                     </span>
                     <span
+                      aria-hidden="true"
                       style={{
                         color: 'var(--text-muted)',
                         transform: expanded ? 'rotate(180deg)' : 'none',
@@ -1243,8 +1281,8 @@ const InternDetail = () => {
                     >
                       &#9660;
                     </span>
-                  </div>
-                </div>
+                  </span>
+                </button>
                 {expanded && (
                   <div
                     style={{
