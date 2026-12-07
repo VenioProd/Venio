@@ -228,7 +228,7 @@ const DEFAULT_VAT_RATES: VatRateSeed[] = [
     rate: 10,
     collectedAccount: '445710',
     deductibleAccount: '445660',
-    declarationLine: '09',
+    declarationLine: '9B',
     legend: 'Restauration, hôtellerie, transports de voyageurs, etc.',
   },
   {
@@ -237,7 +237,7 @@ const DEFAULT_VAT_RATES: VatRateSeed[] = [
     rate: 5.5,
     collectedAccount: '445710',
     deductibleAccount: '445660',
-    declarationLine: '9B',
+    declarationLine: '09',
     legend: 'Produits de première nécessité, livres, etc.',
   },
   {
@@ -246,7 +246,7 @@ const DEFAULT_VAT_RATES: VatRateSeed[] = [
     rate: 2.1,
     collectedAccount: '445710',
     deductibleAccount: '445660',
-    declarationLine: '9C',
+    declarationLine: 'T6',
     legend: 'Médicaments remboursables, presse, etc.',
   },
   {
