@@ -1,6 +1,13 @@
 import { Router, type Request, type Response } from 'express'
 import auth from '../../middleware/auth.js'
-import { requireAdmin } from '../../middleware/role.js'
+import { requireAdmin, requirePermission } from '../../middleware/role.js'
+import { PERMISSIONS } from '../../lib/permissions.js'
+import AutomationLog from '../../automation/models/AutomationLog.js'
+import AutomationLock from '../../automation/models/AutomationLock.js'
+import { getRunningAutomations } from '../../automation/engine.js'
+import { nextScheduledRun } from '../../automation/nextRun.js'
+import { redactMongoUri } from '../../lib/backup.js'
+import { getBackupState } from '../../lib/dashboard/systemSignals.js'
 import {
   getAllAutomations,
   getAutomation,
@@ -17,6 +24,121 @@ const router = Router()
 
 router.use(auth)
 router.use(requireAdmin)
+// Lecture comme écriture relèvent du hub Système (audit RBAC-05) ; les écritures
+// exigent en plus que le rôle figure dans le permissionsScope du job.
+router.use(requirePermission(PERMISSIONS.MANAGE_ADMINS))
+
+/** Message d'échec affichable : identifiants masqués, longueur bornée. */
+export function safeErrorMessage(message: string | null | undefined): string | null {
+  if (!message) return null
+  const redacted = redactMongoUri(message).replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@"']*@/gi, '$1[REDACTED]@')
+  return redacted.length > 240 ? `${redacted.slice(0, 239)}…` : redacted
+}
+
+interface LastRunRow {
+  _id: string
+  status: string
+  startedAt: Date
+  finishedAt?: Date
+  durationMs?: number
+  errorMessage?: string
+  triggerSource?: string
+}
+
+// GET /api/admin/automations/overview — écran de suivi : dernière exécution,
+// exécution en cours, prochaine exécution prévue et échecs sur 30 jours.
+router.get('/overview', async (req: Request, res: Response) => {
+  try {
+    const now = new Date()
+    const since = new Date(now.getTime() - 30 * 24 * 3600_000)
+    const automations = getAllAutomations()
+    const [settings, lastRuns, stats, runningLocks, backup] = await Promise.all([
+      listAutomationSettings(),
+      AutomationLog.aggregate<LastRunRow>([
+        { $sort: { startedAt: -1 } },
+        {
+          $group: {
+            _id: '$automationKey',
+            status: { $first: '$status' },
+            startedAt: { $first: '$startedAt' },
+            finishedAt: { $first: '$finishedAt' },
+            durationMs: { $first: '$durationMs' },
+            errorMessage: { $first: '$errorMessage' },
+            triggerSource: { $first: '$triggerSource' },
+          },
+        },
+      ]),
+      AutomationLog.aggregate<{ _id: string; total: number; failed: number }>([
+        { $match: { startedAt: { $gte: since } } },
+        {
+          $group: {
+            _id: '$automationKey',
+            total: { $sum: { $cond: [{ $eq: ['$status', 'SKIPPED'] }, 0, 1] } },
+            failed: { $sum: { $cond: [{ $in: ['$status', ['FAILED', 'DEAD_LETTER']] }, 1, 0] } },
+          },
+        },
+      ]),
+      AutomationLock.find({ status: 'RUNNING', expiresAt: { $gt: now } })
+        .select('automationKey createdAt')
+        .lean(),
+      getBackupState(),
+    ])
+    const lastByKey = new Map(lastRuns.map((r) => [r._id, r]))
+    const statsByKey = new Map(stats.map((r) => [r._id, r]))
+    const runningSince = new Map<string, Date>()
+    for (const lock of runningLocks) {
+      const prev = runningSince.get(lock.automationKey)
+      if (!prev || lock.createdAt < prev) runningSince.set(lock.automationKey, lock.createdAt)
+    }
+    const inProcess = new Set(getRunningAutomations().map((r) => r.automationKey))
+
+    const jobs = automations.map((a) => {
+      const enabled = settings.find((x) => x.key === a.key)?.enabled ?? a.defaultEnabled
+      const last = lastByKey.get(a.key)
+      const st = statsByKey.get(a.key)
+      const running = runningSince.has(a.key) || inProcess.has(a.key)
+      return {
+        key: a.key,
+        title: a.title,
+        domain: a.domain,
+        triggerType: a.triggerType,
+        schedule: a.schedule ?? null,
+        enabled,
+        // Lancement manuel : POST /:key/trigger ne l'autorise qu'aux rôles du permissionsScope.
+        canTrigger: a.permissionsScope.includes(req.user!.role),
+        status: running ? 'RUNNING' : (last?.status ?? null),
+        runningSince: runningSince.get(a.key)?.toISOString() ?? null,
+        lastRun: last
+          ? {
+              status: last.status,
+              startedAt: last.startedAt.toISOString(),
+              finishedAt: last.finishedAt ? last.finishedAt.toISOString() : null,
+              durationMs: last.durationMs ?? null,
+              triggerSource: last.triggerSource ?? null,
+              errorMessage: safeErrorMessage(last.errorMessage),
+            }
+          : null,
+        nextRunAt:
+          a.triggerType === 'cron' && enabled ? (nextScheduledRun(a.schedule, now)?.toISOString() ?? null) : null,
+        stats30d: { runs: st?.total ?? 0, failed: st?.failed ?? 0 },
+      }
+    })
+
+    res.json({
+      generatedAt: now.toISOString(),
+      jobs,
+      backup: {
+        lastSuccessAt: backup.lastSuccessAt?.toISOString() ?? null,
+        lastFailureAt: backup.lastFailureAt?.toISOString() ?? null,
+        lastFailureMessage: backup.lastFailureMessage,
+        count: backup.count,
+        running: backup.running,
+      },
+    })
+  } catch {
+    res.status(500).json({ error: 'Lecture des automatisations impossible.', code: 'AUTOMATIONS_OVERVIEW_FAILED' })
+  }
+})
 
 // GET /api/admin/automations — list all automations with settings
 router.get('/', async (_req: Request, res: Response) => {
