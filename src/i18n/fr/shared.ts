@@ -118,6 +118,7 @@ const fr = {
   'shared.notifPrefs.disableAllFor': 'Tout désactiver pour {channel}',
   'shared.notifPrefs.loadError': 'Erreur de chargement',
   'shared.notifPrefs.saveError': 'Erreur de sauvegarde',
+  'shared.notifPrefs.channelUnavailable': 'Canal indisponible pour ce type',
 
   // Types de notification (libellés et descriptions)
   'shared.notifTypes.crmLeadCreatedLabel': 'Nouveau lead',

@@ -1,7 +1,8 @@
 import mongoose from 'mongoose'
 import type { NotificationType } from '../types/enums.js'
+import { CONFIGURABLE_NOTIFICATION_TYPES, type NotificationChannel } from '../lib/notificationRegistry.js'
 
-export type NotificationChannel = 'inApp' | 'push' | 'email'
+export type { NotificationChannel }
 
 export interface ChannelPreferences {
   inApp: boolean
@@ -37,36 +38,11 @@ const notificationPreferencesSchema = new mongoose.Schema(
 
 export default mongoose.model('NotificationPreferences', notificationPreferencesSchema)
 
-export const NOTIFICATION_TYPES: NotificationType[] = [
-  'CRM_LEAD_CREATED',
-  'CRM_LEAD_ASSIGNED',
-  'CRM_LEAD_READY_TO_CLOSE',
-  'LEAD_FOLLOW_UP_DUE',
-  'QUOTE_PROPOSAL_VIEWED',
-  'QUOTE_PROPOSAL_SIGNED',
-  'TASK_ASSIGNED',
-  'TASK_UPDATED',
-  'PROJECT_UPDATE',
-  'DOCUMENT_ADDED',
-  'TICKET_CREATED',
-  'TICKET_REPLY',
-  'INTERNAL_MESSAGE',
-  'PHASE_VALIDATION_REQUESTED',
-  'PHASE_VALIDATED',
-  'PHASE_REVISION_REQUESTED',
-  'CHANGE_REQUEST_CREATED',
-  'CHANGE_REQUEST_REPLY',
-  'CHANGE_REQUEST_QUALIFIED',
-  'CHANGE_REQUEST_QUOTE_SENT',
-  'CHANGE_REQUEST_DELIVERED',
-  'CHANGE_REQUEST_PLANNED',
-  'CLIENT_FILE_UPLOADED',
-  // ── Webhooks sortants ──
-  'WEBHOOK_ENDPOINT_DISABLED',
-  'WEBHOOK_TEST',
-  // ── Beta tests ──
-  'BETA_BLOCKING_FEEDBACK',
-]
+/**
+ * Types réglables dans les préférences : ceux du registre qui ont au moins un
+ * canal réglable (lib/notificationRegistry.ts). Les autres sont toujours délivrés.
+ */
+export const NOTIFICATION_TYPES: NotificationType[] = CONFIGURABLE_NOTIFICATION_TYPES
 
 export function defaultChannelPrefs(): ChannelPreferences {
   return { inApp: true, push: true, email: true }

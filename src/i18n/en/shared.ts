@@ -120,6 +120,7 @@ const en: Record<keyof typeof fr, string> = {
   'shared.notifPrefs.disableAllFor': 'Disable all for {channel}',
   'shared.notifPrefs.loadError': 'Loading error',
   'shared.notifPrefs.saveError': 'Save error',
+  'shared.notifPrefs.channelUnavailable': 'Channel not available for this type',
 
   // Types de notification (libellés et descriptions)
   'shared.notifTypes.crmLeadCreatedLabel': 'New lead',

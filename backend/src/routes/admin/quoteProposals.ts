@@ -375,8 +375,7 @@ router.post(
         if (!changeRequest) {
           createNotification({
             recipient: client._id,
-            // Type déclaré dans le modèle Notification (BILLING_* n'y figure pas).
-            type: 'PROJECT_UPDATE',
+            type: 'QUOTE_PROPOSAL_SENT',
             title: `Devis à signer : ${proposal.title}`,
             message: 'Votre devis est disponible dans votre espace client.',
             link: proposalPath,

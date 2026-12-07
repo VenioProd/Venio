@@ -148,7 +148,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: userId,
-        type: 'DAILY_DIGEST' as never,
+        type: 'DAILY_DIGEST',
         title: `Bonjour ${user.name?.split(' ')[0] || ''} — ${highPriority} urgence(s), ${total} point(s) a traiter`,
         message: summary + (total > 5 ? `\n... et ${total - 5} autre(s)` : ''),
         link: '/admin',

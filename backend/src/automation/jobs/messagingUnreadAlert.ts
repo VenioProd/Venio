@@ -94,7 +94,7 @@ const definition: AutomationDefinition = {
     for (const admin of adminUsers) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'MESSAGE_UNREAD' as never,
+        type: 'MESSAGE_UNREAD',
         title: `${unreadMessages.length} message(s) client non lu(s)`,
         message: summary,
         link: '/admin/messages',

@@ -59,7 +59,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: assigneeId,
-        type: 'CRM_FOLLOWUP' as never,
+        type: 'CRM_FOLLOWUP',
         title: `Relance proposition : ${lead.company || lead.contactName}`,
         message: `La proposition pour "${lead.company || lead.contactName}" a été envoyée il y a ${daysSinceProposal}j. Pensez à relancer le prospect !`,
         link: '/admin/crm',

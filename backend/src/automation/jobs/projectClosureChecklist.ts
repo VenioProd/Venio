@@ -93,7 +93,7 @@ const definition: AutomationDefinition = {
       if (manager) {
         await createNotification({
           recipient: (manager._id as object).toString(),
-          type: 'PROJECT_ALERT' as never,
+          type: 'PROJECT_ALERT',
           title: `Clôture "${project.name}" : ${missing.length} point(s) à régler`,
           message,
           link: `/admin/projets/${projectId}`,
@@ -110,7 +110,7 @@ const definition: AutomationDefinition = {
         if (!recipientsNotified.includes(adminId)) {
           await createNotification({
             recipient: adminId,
-            type: 'PROJECT_ALERT' as never,
+            type: 'PROJECT_ALERT',
             title: `Clôture "${project.name}" : ${missing.length} point(s) à régler`,
             message,
             link: `/admin/projets/${projectId}`,

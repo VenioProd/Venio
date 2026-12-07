@@ -6,6 +6,7 @@ import NotificationPreferences, {
   type NotificationChannel,
 } from '../models/NotificationPreferences.js'
 import type { NotificationType } from '../types/enums.js'
+import { isChannelConfigurable } from './notificationRegistry.js'
 
 /**
  * Cache mémoire simple pour éviter de tirer Mongo à chaque createNotification.
@@ -41,6 +42,8 @@ export async function shouldNotify(
   type: NotificationType,
   channel: NotificationChannel,
 ): Promise<boolean> {
+  // Canal non réglable pour ce type (alerte système, sécurité…) : toujours délivré.
+  if (!isChannelConfigurable(type, channel)) return true
   try {
     const prefs = await getPreferences(userId)
     return prefs[type]?.[channel] !== false

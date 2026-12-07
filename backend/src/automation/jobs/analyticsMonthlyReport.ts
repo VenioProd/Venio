@@ -155,7 +155,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'ANALYTICS_REPORT' as never,
+        type: 'ANALYTICS_REPORT',
         title: `Rapport mensuel — ${monthLabel}`,
         message,
         link: '/admin/analytics',

@@ -55,7 +55,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: recipientId,
-        type: 'BRIEF_REMINDER' as never,
+        type: 'BRIEF_REMINDER',
         title: isOverdue
           ? `Brief en retard : ${brief.titre || projectName}`
           : `Brief deadline proche : ${brief.titre || projectName}`,
@@ -88,7 +88,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: creatorId,
-        type: 'BRIEF_REMINDER' as never,
+        type: 'BRIEF_REMINDER',
         title: `Brief non commencé depuis 48h+`,
         message: `Le brief "${brief.titre || 'Sans titre'}" (${projectName}) est toujours "A_FAIRE" depuis plus de 48h`,
         link: `/admin/briefs/${(brief._id as object).toString()}`,

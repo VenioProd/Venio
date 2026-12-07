@@ -108,7 +108,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: assigneeId,
-        type: 'QUALIOPI_OVERDUE' as never,
+        type: 'QUALIOPI_OVERDUE',
         title: `${items.length} élément(s) Qualiopi en retard`,
         message: summary + (items.length > 5 ? `\n... et ${items.length - 5} autre(s)` : ''),
         link: '/admin/qualiopi',
@@ -132,7 +132,7 @@ const definition: AutomationDefinition = {
       if (!recipientsNotified.includes(adminId)) {
         await createNotification({
           recipient: adminId,
-          type: 'QUALIOPI_OVERDUE' as never,
+          type: 'QUALIOPI_OVERDUE',
           title: `Qualiopi : ${overdueItems.length} élément(s) en retard`,
           message: globalSummary + (overdueItems.length > 8 ? `\n... et ${overdueItems.length - 8} autre(s)` : ''),
           link: '/admin/qualiopi',

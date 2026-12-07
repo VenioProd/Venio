@@ -57,7 +57,7 @@ const definition: AutomationDefinition = {
       // In-app notification
       await createNotification({
         recipient: (assignee._id as object).toString(),
-        type: 'TASK_REMINDER' as never,
+        type: 'TASK_REMINDER',
         title: `Deadline proche : ${task.title}`,
         message: `La tache "${task.title}" (${projectName}) est due le ${dueDate}`,
         link: `/admin/projets/${(task.project as { _id?: unknown })?._id}?tab=tasks`,

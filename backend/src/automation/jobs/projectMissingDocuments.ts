@@ -62,7 +62,7 @@ const definition: AutomationDefinition = {
         const managerId = (manager._id as object).toString()
         await createNotification({
           recipient: managerId,
-          type: 'PROJECT_ALERT' as never,
+          type: 'PROJECT_ALERT',
           title: `Documents manquants : ${project.name}`,
           message,
           link: `/admin/projets/${(project._id as object).toString()}`,
@@ -79,7 +79,7 @@ const definition: AutomationDefinition = {
           const adminId = (admin._id as object).toString()
           await createNotification({
             recipient: adminId,
-            type: 'PROJECT_ALERT' as never,
+            type: 'PROJECT_ALERT',
             title: `Documents manquants : ${project.name}`,
             message,
             link: `/admin/projets/${(project._id as object).toString()}`,

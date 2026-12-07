@@ -101,7 +101,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: admin._id.toString(),
-        type: 'SECURITY_ALERT' as never,
+        type: 'SECURITY_ALERT',
         title: `Alerte sécurité : ${attacks.length} attaque(s) brute force détectée(s)`,
         message: summary,
         link: '/admin/audit',

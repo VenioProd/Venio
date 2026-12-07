@@ -206,6 +206,10 @@
   vertical-align: middle;
 }
 
+.notif-prefs-td--na {
+  color: rgba(255, 255, 255, 0.3);
+}
+
 /* ─── Toggle switch ─── */
 .notif-toggle {
   position: relative;

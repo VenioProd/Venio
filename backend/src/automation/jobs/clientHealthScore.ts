@@ -146,7 +146,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: admin._id.toString(),
-          type: 'CLIENT_HEALTH' as never,
+          type: 'CLIENT_HEALTH',
           title: `${criticalClients.length} client(s) en état critique`,
           message: summary + (criticalClients.length > 5 ? `\n... et ${criticalClients.length - 5} autre(s)` : ''),
           link: APP_PATHS.adminClientAccounts(),

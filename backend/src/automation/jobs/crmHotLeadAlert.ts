@@ -73,7 +73,7 @@ const definition: AutomationDefinition = {
       const leadNames = leads.map((l) => l.company || l.contactName).join(', ')
       await createNotification({
         recipient: userId,
-        type: 'CRM_ALERT' as never,
+        type: 'CRM_ALERT',
         title: `${leads.length} lead(s) chaud(s) sans suivi depuis 48h`,
         message: `Leads en attente : ${leadNames}`,
         link: '/admin/crm',
@@ -91,7 +91,7 @@ const definition: AutomationDefinition = {
       if (!recipientsNotified.includes(adminId)) {
         await createNotification({
           recipient: adminId,
-          type: 'CRM_ALERT' as never,
+          type: 'CRM_ALERT',
           title: `Leads chauds non traités`,
           message: totalSummary,
           link: '/admin/crm',

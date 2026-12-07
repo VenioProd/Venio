@@ -75,7 +75,7 @@ const definition: AutomationDefinition = {
       // In-app notification
       await createNotification({
         recipient: userId,
-        type: 'CRM_FOLLOWUP' as never,
+        type: 'CRM_FOLLOWUP',
         title: `${leads.length} lead(s) inactif(s) depuis ${inactiveDays}j`,
         message: `Leads sans activite : ${leads.map((l) => l.company).join(', ')}`,
         link: '/admin/crm',

@@ -65,7 +65,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: admin._id.toString(),
-        type: 'SECURITY_ALERT' as never,
+        type: 'SECURITY_ALERT',
         title: `${staleTools.length} outil(s) avec credentials non rotatés (${ROTATION_DAYS}j+)`,
         message: summary + (toolList.length > 10 ? `\n... et ${toolList.length - 10} autre(s)` : ''),
         link: '/admin/acces-outils',

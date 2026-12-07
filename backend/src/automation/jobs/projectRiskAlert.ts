@@ -69,7 +69,7 @@ const definition: AutomationDefinition = {
       if (manager) {
         await createNotification({
           recipient: (manager._id as object).toString(),
-          type: 'PROJECT_RISK' as never,
+          type: 'PROJECT_RISK',
           title: `Projet a risque [${riskLevel}] : ${project.name}`,
           message: `${openTasks} taches ouvertes sur ${totalTasks} (${Math.round(completionRate)}% fait) — deadline dans ${daysUntilDeadline}j`,
           link: `/admin/projets/${project._id}`,
@@ -85,7 +85,7 @@ const definition: AutomationDefinition = {
           if (admin._id.toString() !== manager?._id?.toString()) {
             await createNotification({
               recipient: admin._id.toString(),
-              type: 'PROJECT_RISK' as never,
+              type: 'PROJECT_RISK',
               title: `CRITIQUE : "${project.name}" a ${daysUntilDeadline}j de la deadline`,
               message: `Seulement ${Math.round(completionRate)}% complete, ${openTasks} taches restantes`,
               link: `/admin/projets/${project._id}`,

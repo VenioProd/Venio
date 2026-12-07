@@ -71,7 +71,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'QUALIOPI_PROGRESS' as never,
+        type: 'QUALIOPI_PROGRESS',
         title: `Qualiopi : ${globalPct}% complété (${totalCompleted}/${totalIndicators})`,
         message,
         link: '/admin/qualiopi',

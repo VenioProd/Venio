@@ -55,7 +55,7 @@ const definition: AutomationDefinition = {
     // Welcome notification for the new user
     await createNotification({
       recipient: (user._id as object).toString(),
-      type: 'ONBOARDING' as never,
+      type: 'ONBOARDING',
       title: `Bienvenue dans l'équipe Venio, ${userName} !`,
       message: 'Votre compte a été configuré. Consultez le tableau de bord pour commencer.',
       link: '/admin/dashboard',
@@ -73,7 +73,7 @@ const definition: AutomationDefinition = {
     for (const admin of superAdmins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'TEAM_UPDATE' as never,
+        type: 'TEAM_UPDATE',
         title: `Nouveau membre : ${userName} (${userRole})`,
         message: `${userName} a rejoint l'équipe avec le rôle ${userRole}.`,
         link: `/admin/comptes-admin/${userId}`,

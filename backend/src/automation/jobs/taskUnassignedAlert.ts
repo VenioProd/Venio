@@ -88,7 +88,7 @@ const definition: AutomationDefinition = {
       const adminId = (admin._id as object).toString()
       await createNotification({
         recipient: adminId,
-        type: 'TASK_ALERT' as never,
+        type: 'TASK_ALERT',
         title: `${problemTasks.length} tâche(s) sans assigné ou deadline`,
         message,
         link: APP_PATHS.adminProjectsList(),

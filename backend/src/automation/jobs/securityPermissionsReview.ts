@@ -135,7 +135,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: admin._id.toString(),
-          type: 'SECURITY_ALERT' as never,
+          type: 'SECURITY_ALERT',
           title: `Audit permissions : ${errorCount} erreur(s), ${warningCount} avertissement(s)`,
           message: summary + (issues.length > 10 ? `\n... et ${issues.length - 10} autre(s)` : ''),
           link: '/admin/audit',

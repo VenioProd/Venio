@@ -78,7 +78,7 @@ const definition: AutomationDefinition = {
     if (manager?._id) {
       await createNotification({
         recipient: (manager._id as object).toString(),
-        type: 'PROJECT_UPDATE' as never,
+        type: 'PROJECT_UPDATE',
         title: `Espace projet créé : ${project.name}`,
         message: `${createdSections.length} sections ont été créées automatiquement pour le projet "${project.name}"`,
         link: `/admin/projets/${projectId}`,

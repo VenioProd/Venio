@@ -57,7 +57,7 @@ const definition: AutomationDefinition = {
       if (assignee?.email) {
         await createNotification({
           recipient: (assignee._id as object).toString(),
-          type: 'TASK_OVERDUE' as never,
+          type: 'TASK_OVERDUE',
           title: `Tache en retard (${daysOverdue}j) : ${task.title}`,
           message: `La tache "${task.title}" est en retard de ${daysOverdue} jour(s)`,
           link: `/admin/projets/${project?._id}?tab=tasks`,
@@ -77,7 +77,7 @@ const definition: AutomationDefinition = {
           if (manager) {
             await createNotification({
               recipient: managerId,
-              type: 'ESCALATION' as never,
+              type: 'ESCALATION',
               title: `Escalade : "${task.title}" en retard de ${daysOverdue}j`,
               message: `La tache "${task.title}" assignee a ${assignee?.name || 'non assigne'} est en retard de ${daysOverdue} jours`,
               link: `/admin/projets/${project?._id}?tab=tasks`,

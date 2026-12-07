@@ -76,7 +76,7 @@ const definition: AutomationDefinition = {
       if (manager) {
         await createNotification({
           recipient: (manager._id as object).toString(),
-          type: 'PROJECT_ALERT' as never,
+          type: 'PROJECT_ALERT',
           title: `Checklist démarrage : ${missing.length} élément(s) manquant(s)`,
           message,
           link: `/admin/projets/${projectId}`,
@@ -93,7 +93,7 @@ const definition: AutomationDefinition = {
         if (!recipientsNotified.includes(adminId)) {
           await createNotification({
             recipient: adminId,
-            type: 'PROJECT_ALERT' as never,
+            type: 'PROJECT_ALERT',
             title: `Checklist démarrage "${project.name}" : ${missing.length} manquant(s)`,
             message,
             link: `/admin/projets/${projectId}`,

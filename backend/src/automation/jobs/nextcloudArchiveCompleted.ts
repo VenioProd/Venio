@@ -147,7 +147,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: (admin._id as object).toString(),
-          type: 'NEXTCLOUD_ARCHIVE' as never,
+          type: 'NEXTCLOUD_ARCHIVE',
           title: `${movedProjects.length} projet(s) archivé(s) sur Nextcloud`,
           message: summary + (movedProjects.length > 10 ? `\n... et ${movedProjects.length - 10} autre(s)` : ''),
           link: '/admin/projets',

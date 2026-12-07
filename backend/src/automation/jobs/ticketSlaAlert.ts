@@ -106,7 +106,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'TICKET_SLA' as never,
+        type: 'TICKET_SLA',
         title: `${breachedTickets.length} ticket(s) en dépassement SLA`,
         message: summary + (breachedTickets.length > 10 ? `\n... et ${breachedTickets.length - 10} autre(s)` : ''),
         link: '/admin/tickets',
