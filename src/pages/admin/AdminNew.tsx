@@ -10,6 +10,7 @@ import FormField from '../../components/FormField'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import type { ValidationSchema } from '../../hooks/useFormValidation'
 import { getPermissionsForRole, hasPermission, PERMISSIONS } from '../../lib/permissions'
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import {
   ACCESS_MODULES,
   INVITABLE_ROLE_GROUPS,
@@ -56,7 +57,9 @@ const buildSchema = (t: Translate): ValidationSchema<InviteField> => ({
   ],
   password: [
     { type: 'required', message: t('projects.admin.val.passwordRequired') },
-    { type: 'minLength', value: 6, message: t('projects.admin.val.passwordMin') },
+    // Même seuil que le serveur (backend/src/lib/auth/passwordPolicy.ts).
+    { type: 'minLength', value: MIN_PASSWORD_LENGTH, message: t('projects.admin.val.passwordMin') },
+    { type: 'maxLength', value: MAX_PASSWORD_LENGTH, message: t('projects.admin.val.passwordMax') },
   ],
 })
 

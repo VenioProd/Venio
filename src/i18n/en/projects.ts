@@ -394,7 +394,7 @@ const en: Record<keyof typeof fr, string> = {
   'projects.admin.invite.password.generate': 'Generate',
   'projects.admin.invite.password.show': 'Show',
   'projects.admin.invite.password.hide': 'Hide',
-  'projects.admin.invite.password.help': 'At least 6 characters.',
+  'projects.admin.invite.password.help': 'At least 12 characters, no common word or the person’s name.',
   'projects.admin.invite.summary.title': 'Summary',
   'projects.admin.invite.summary.namePlaceholder': 'Member name',
   'projects.admin.invite.summary.emailPlaceholder': 'Email address',
@@ -429,7 +429,8 @@ const en: Record<keyof typeof fr, string> = {
   'projects.admin.val.emailRequired': 'Email is required.',
   'projects.admin.val.emailInvalid': 'Invalid email address.',
   'projects.admin.val.passwordRequired': 'Password is required.',
-  'projects.admin.val.passwordMin': 'Minimum 6 characters.',
+  'projects.admin.val.passwordMin': 'Minimum 12 characters.',
+  'projects.admin.val.passwordMax': 'Maximum 128 characters.',
   'projects.admin.credentialsText':
     'Venio sign-in credentials\n\nEmail: {email}\nPassword: {password}\n\nSign in: {url}',
   'projects.admin.adminAccounts': 'Admin accounts',
