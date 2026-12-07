@@ -22,6 +22,13 @@ WORKDIR /app
 # wget pour le HEALTHCHECK (déjà fourni par alpine via busybox)
 # Pas besoin d'install : `wget` est builtin
 
+# Outils MongoDB (mongodump / mongorestore) pour la sauvegarde planifiée
+# (automation infra.auto_backup, 01:00 heure de Paris) et la restauration.
+# Les archives sont écrites dans BACKUP_DIR, monté sur l'hôte par
+# docker-compose.prod.yml : voir docs/deploiement/GUIDE_CONFIGURATION.md.
+RUN apk add --no-cache mongodb-tools && mkdir -p /app/backups
+ENV BACKUP_DIR=/app/backups
+
 # Copy compiled backend
 COPY --from=backend-build /app/dist ./dist
 COPY backend/package.json backend/package-lock.json ./

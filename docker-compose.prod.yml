@@ -12,6 +12,9 @@ services:
     volumes:
       - /opt/docker/venio-files:/opt/docker/venio-files
       - venio-uploads:/app/uploads
+      # Sauvegardes MongoDB (mongodump --archive --gzip) : sur l'hôte, pour survivre
+      # à la recréation du conteneur et être copiées hors du VPS.
+      - /opt/docker/venio-backups:/app/backups
     # Le HEALTHCHECK est défini dans le Dockerfile ; redondance ici pour `docker compose ps`
     # qui affichera `(healthy)` / `(unhealthy)` à côté du container.
     healthcheck:

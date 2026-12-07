@@ -15,7 +15,7 @@ router.get(
   requirePermission(PERMISSIONS.MANAGE_ADMINS),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      const backups = listBackups()
+      const backups = await listBackups()
       return res.json({ backups })
     } catch (err) {
       return next(err)
@@ -29,11 +29,13 @@ router.post(
   requirePermission(PERMISSIONS.MANAGE_ADMINS),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = createBackup()
+      const result = await createBackup()
       if (!result.success) {
-        return res.status(500).json({ error: result.error || 'Backup failed' })
+        // Message fixe : jamais la sortie de mongodump ni l'URI MongoDB.
+        const status = result.code === 'ALREADY_RUNNING' ? 409 : 500
+        return res.status(status).json({ error: result.error, code: result.code })
       }
-      return res.json({ success: true, path: result.path })
+      return res.json({ success: true, path: result.path, sizeMB: result.sizeMB })
     } catch (err) {
       return next(err)
     }

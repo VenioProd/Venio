@@ -84,10 +84,12 @@ un cleanup démo ou un rollback risqué.
   isolé.
 - Uploads : sauvegarder le volume Docker `venio-uploads` monté sur
   `/app/uploads`. Il contient les fichiers locaux applicatifs.
-- L'endpoint admin de sauvegarde appelle aussi `mongodump`, conserve au plus 7
-  sauvegardes par défaut et dépend d'un binaire disponible dans son processus.
-  Le compose ne monte pas de volume `backups` : ne pas le considérer comme une
-  politique de rétention durable sans configuration complémentaire.
+- La sauvegarde automatique nocturne (`infra.auto_backup`) et l'endpoint admin
+  écrivent des archives `mongodump --archive --gzip` dans `/app/backups`,
+  monté sur `/opt/docker/venio-backups` de l'hôte, et en conservent 7 par
+  défaut. Vérification et restauration :
+  [GUIDE_CONFIGURATION.md](../deploiement/GUIDE_CONFIGURATION.md#sauvegarde-mongodb).
+  Ce dossier reste sur le VPS : le copier hors site.
 
 Avant une restauration, arrêter les écritures, conserver l'état à remplacer,
 restaurer MongoDB et les uploads cohérents, puis relancer et contrôler

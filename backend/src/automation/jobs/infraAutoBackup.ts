@@ -7,10 +7,10 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import { createBackup } from '../../lib/backup.js'
-import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import type { AutomationDefinition, AutomationResult } from '../types.js'
 import logger from '../../lib/logger.js'
 
-const definition: AutomationDefinition = {
+export const definition: AutomationDefinition = {
   key: 'infra.auto_backup',
   title: 'Sauvegarde automatique MongoDB',
   domain: 'infra',
@@ -18,8 +18,12 @@ const definition: AutomationDefinition = {
   schedule: '01:00',
   channels: ['system_log'],
   recipientStrategy: ['super_admins'],
-  retryable: true,
-  maxRetries: 3,
+  // Pas de reprise immédiate : relancer un dump quelques secondes après un échec
+  // (outil absent, disque plein, base injoignable) ne change rien.
+  retryable: false,
+  maxRetries: 0,
+  // Le dump peut durer jusqu'à BACKUP_TIMEOUT_MS (10 min par défaut).
+  runningLeaseMinutes: 45,
   defaultEnabled: true,
   permissionsScope: ['SUPER_ADMIN'],
 
@@ -27,48 +31,39 @@ const definition: AutomationDefinition = {
 
   evaluate: async () => true,
 
-  execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
+  execute: async (): Promise<AutomationResult> => {
     const User = mongoose.model('User')
 
-    const actionsExecuted: string[] = []
-    const recipientsNotified: string[] = []
-
-    const result = createBackup()
+    const result = await createBackup()
 
     if (result.success) {
-      logger.info(`[INFRA BACKUP] Backup created successfully: ${result.path}`)
-      actionsExecuted.push(`backup_success:${result.path}`)
-    } else {
-      logger.error(`[INFRA BACKUP] Backup failed: ${result.error}`)
-      actionsExecuted.push(`backup_failed:${result.error}`)
-
-      // Notify SUPER_ADMINs on failure
-      const admins = await User.find({
-        role: 'SUPER_ADMIN',
-        isActive: { $ne: false },
-      }).select('_id')
-
-      for (const admin of admins) {
-        await createNotification({
-          recipient: (admin._id as object).toString(),
-          type: 'SYSTEM_ALERT' as never,
-          title: 'Echec de la sauvegarde automatique',
-          message: `La sauvegarde automatique a échoué : ${result.error || 'Erreur inconnue'}`,
-          link: '/admin/settings',
-        })
-        recipientsNotified.push((admin._id as object).toString())
+      return {
+        actionsExecuted: [`backup_success:${result.name}`],
+        recipientsNotified: [],
+        details: { success: true, name: result.name, sizeMB: result.sizeMB, durationMs: result.durationMs },
       }
     }
 
-    return {
-      actionsExecuted,
-      recipientsNotified,
-      details: {
-        success: result.success,
-        path: result.path,
-        error: result.error,
-      },
+    // Une sauvegarde manuelle tourne déjà : elle tient lieu de sauvegarde du jour.
+    if (result.code === 'ALREADY_RUNNING') {
+      return { actionsExecuted: ['backup_already_running'], recipientsNotified: [], details: { success: true } }
     }
+
+    // Échec : prévenir les super admins avec un message fixe (jamais la sortie de
+    // mongodump ni l'URI), puis lever pour que l'exécution soit enregistrée en
+    // échec et remonte dans /api/admin/health.
+    const admins = await User.find({ role: 'SUPER_ADMIN', isActive: { $ne: false } }).select('_id')
+    for (const admin of admins) {
+      await createNotification({
+        recipient: (admin._id as object).toString(),
+        type: 'SYSTEM_ALERT' as never,
+        title: 'Échec de la sauvegarde automatique',
+        message: result.error,
+        link: '/admin/settings',
+      })
+    }
+    logger.error({ code: result.code }, '[INFRA BACKUP] Sauvegarde automatique en échec')
+    throw new Error(`BACKUP_FAILED:${result.code}`)
   },
 }
 
