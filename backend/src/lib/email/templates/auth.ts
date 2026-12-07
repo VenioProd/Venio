@@ -140,6 +140,57 @@ export async function sendPasswordResetEmail({
 }
 
 /**
+ * Avertit l'ancienne adresse qu'un changement d'email vient d'être fait sur le
+ * compte (audit S-07) : si ce n'était pas la personne elle-même, c'est la seule
+ * trace qu'elle recevra avant que « mot de passe oublié » parte ailleurs.
+ */
+export async function sendEmailChangedNotice({
+  to,
+  name,
+  newEmail,
+}: {
+  to: string
+  name: string
+  newEmail: string
+}): Promise<EmailResult> {
+  const transporter = getTransporter()
+  if (!transporter) {
+    return { sent: false, error: 'SMTP non configure (SMTP_USER / SMTP_PASS)' }
+  }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
+  const appName = process.env.APP_NAME || 'Venio'
+
+  try {
+    await transporter.sendMail({
+      from: `"${appName}" <${from}>`,
+      to,
+      subject: `[${appName}] Adresse email de votre compte modifiee`,
+      text: [
+        `Bonjour ${name},`,
+        '',
+        `L'adresse email de votre compte ${appName} vient d'etre remplacee par : ${newEmail}`,
+        '',
+        `Les prochains emails, dont les liens de reinitialisation de mot de passe, partiront vers cette nouvelle adresse.`,
+        '',
+        `Si vous n'etes pas a l'origine de ce changement, contactez-nous immediatement en repondant a cet email.`,
+        '',
+        `— L'equipe ${appName}`,
+      ].join('\n'),
+      html: [
+        `<p>Bonjour ${escapeHtml(name)},</p>`,
+        `<p>L'adresse email de votre compte <strong>${escapeHtml(appName)}</strong> vient d'etre remplacee par : <strong>${escapeHtml(newEmail)}</strong></p>`,
+        `<p>Les prochains emails, dont les liens de reinitialisation de mot de passe, partiront vers cette nouvelle adresse.</p>`,
+        `<p style="color: #b91c1c; font-weight: 600;">Si vous n'etes pas a l'origine de ce changement, contactez-nous immediatement en repondant a cet email.</p>`,
+        `<p>— L'equipe ${escapeHtml(appName)}</p>`,
+      ].join(''),
+    })
+    return { sent: true }
+  } catch (err) {
+    return { sent: false, error: (err as Error).message || String(err) }
+  }
+}
+
+/**
  * Envoie un email de bienvenue au nouveau client.
  */
 export async function sendWelcomeEmail({

@@ -1,7 +1,13 @@
 // Re-export all email functions so that existing imports like
 // `import { sendWelcomeEmail } from '../../lib/email.js'` keep working.
 
-export { sendAdminCredentials, sendTestEmail, sendPasswordResetEmail, sendWelcomeEmail } from './templates/auth.js'
+export {
+  sendAdminCredentials,
+  sendEmailChangedNotice,
+  sendTestEmail,
+  sendPasswordResetEmail,
+  sendWelcomeEmail,
+} from './templates/auth.js'
 export { sendInvoiceEmail, sendInvoiceReminderEmail } from './templates/billing.js'
 export {
   sendClientProjectUpdateEmail,

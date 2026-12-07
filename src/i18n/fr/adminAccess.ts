@@ -93,6 +93,8 @@ const fr = {
   'adminAccess.profile.generalHeading': 'Informations generales',
   'adminAccess.profile.fullName': 'Nom complet',
   'adminAccess.profile.email': 'Email',
+  'adminAccess.profile.emailPasswordLabel': "Mot de passe actuel (pour changer d'email)",
+  'adminAccess.profile.emailPasswordHint': "Un avis sera envoyé à l'ancienne adresse.",
   'adminAccess.profile.phone': 'Telephone',
   'adminAccess.profile.website': 'Site web',
   'adminAccess.profile.saving': 'Enregistrement...',

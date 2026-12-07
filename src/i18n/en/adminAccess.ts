@@ -95,6 +95,8 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.profile.generalHeading': 'General information',
   'adminAccess.profile.fullName': 'Full name',
   'adminAccess.profile.email': 'Email',
+  'adminAccess.profile.emailPasswordLabel': 'Current password (to change your email)',
+  'adminAccess.profile.emailPasswordHint': 'A notice will be sent to your previous address.',
   'adminAccess.profile.phone': 'Phone',
   'adminAccess.profile.website': 'Website',
   'adminAccess.profile.saving': 'Saving...',

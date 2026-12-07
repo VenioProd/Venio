@@ -7,7 +7,7 @@ import { body, validationResult } from 'express-validator'
 import User from '../models/User.js'
 import AuditLog from '../models/AuditLog.js'
 import { ADMIN_ROLES, STAFF_ROLES, resolvePermissions } from '../lib/permissions.js'
-import { sendPasswordResetEmail } from '../lib/email.js'
+import { sendEmailChangedNotice, sendPasswordResetEmail } from '../lib/email.js'
 import auth from '../middleware/auth.js'
 import { avatarsDir } from './avatars.js'
 import { requiresMfa } from '../lib/mfa.js'
@@ -38,6 +38,7 @@ import {
 } from '../lib/auth/mfaChallenge.js'
 import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
 import accountSecurityRoutes from './accountSecurity.js'
+import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 
 const avatarStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, avatarsDir),
@@ -264,6 +265,7 @@ router.patch(
   body('isAssociate').not().exists().withMessage('Le statut associé se modifie depuis la gestion des administrateurs'),
   body('name').optional().trim().isLength({ min: 1 }).withMessage('Le nom ne peut pas être vide'),
   body('email').optional().isEmail().withMessage('Email invalide'),
+  body('currentPassword').optional().isString(),
   body('phone').optional().trim(),
   body('companyName').optional().trim(),
   body('website').optional().trim(),
@@ -296,14 +298,34 @@ router.patch(
         return res.status(404).json({ error: 'Utilisateur introuvable' })
       }
 
-      const { name, email, phone, companyName, website, colorTheme } = req.body || {}
-      if (name !== undefined) user.name = name
-      if (email !== undefined) {
-        const newEmail = (email as string).toLowerCase().trim()
+      const { name, email, phone, companyName, website, colorTheme, currentPassword } = req.body || {}
+      // Le formulaire renvoie l'email même inchangé : seul un vrai changement est contrôlé.
+      const previousEmail = user.email
+      const newEmail = email !== undefined ? (email as string).toLowerCase().trim() : previousEmail
+      const emailChanged = newEmail !== previousEmail
+      if (emailChanged) {
+        // L'email permet de reprendre le compte par « mot de passe oublié » (audit S-07) :
+        // ni une session volée, ni une impersonation ne doivent pouvoir le remplacer.
+        if (req.user!.impersonatorId || req.user!.deviceId) {
+          return res.status(403).json({
+            error: "L'adresse email se change depuis le navigateur, en votre nom propre.",
+            code: 'EMAIL_CHANGE_FORBIDDEN',
+          })
+        }
+        if (
+          typeof currentPassword !== 'string' ||
+          !currentPassword ||
+          !(await bcrypt.compare(currentPassword, user.passwordHash))
+        ) {
+          return res
+            .status(400)
+            .json({ error: "Mot de passe actuel requis pour changer d'email", code: 'INVALID_PASSWORD' })
+        }
         const existing = await User.exists({ email: newEmail, _id: { $ne: user._id } })
         if (existing) return res.status(400).json({ error: 'Cet email est déjà utilisé' })
         user.email = newEmail
       }
+      if (name !== undefined) user.name = name
       if (phone !== undefined) user.phone = phone
       if (companyName !== undefined) user.companyName = companyName
       if (website !== undefined) user.website = website
@@ -311,7 +333,30 @@ router.patch(
 
       await user.save()
 
-      const safeUser = await User.findById(user._id).select('-passwordHash')
+      if (emailChanged) {
+        // Un lien de réinitialisation déjà parti vers l'ancienne adresse ne doit plus servir.
+        await invalidatePasswordResetTokens(user._id)
+        await recordAudit({
+          action: 'EMAIL_CHANGED',
+          actor: buildActorFromReq(req),
+          entityType: 'User',
+          entityId: String(user._id),
+          entityRef: newEmail,
+          summary: 'Adresse email du compte modifiée',
+          before: { email: previousEmail },
+          after: { email: newEmail },
+        })
+        try {
+          const sent = await sendEmailChangedNotice({ to: previousEmail, name: user.name, newEmail })
+          if (!sent.sent) logger.warn({ userId: String(user._id) }, 'email change notice not sent')
+        } catch (err) {
+          logger.error({ err, userId: String(user._id) }, 'email change notice failed')
+        }
+      }
+
+      const safeUser = await User.findById(user._id).select(
+        '-passwordHash -twoFactorSecret -twoFactorRecoveryCodeHashes',
+      )
       return res.json({ user: safeUser })
     } catch (err) {
       return next(err)

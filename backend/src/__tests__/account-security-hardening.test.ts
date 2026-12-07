@@ -114,3 +114,65 @@ describe('limite d’essais TOTP en session (S-06)', () => {
       .expect(200)
   })
 })
+
+describe('changement d’email (S-07)', () => {
+  it('refuse sans le mot de passe actuel, ou avec un mauvais', async () => {
+    const { user } = await createUser()
+    const cookie = await cookieFor(String(user._id))
+    const missing = await request(app)
+      .patch('/api/auth/profile')
+      .set('Cookie', cookie)
+      .send({ email: 'nouvelle@example.test' })
+      .expect(400)
+    expect(missing.body.code).toBe('INVALID_PASSWORD')
+    await request(app)
+      .patch('/api/auth/profile')
+      .set('Cookie', cookie)
+      .send({ email: 'nouvelle@example.test', currentPassword: 'mauvais' })
+      .expect(400)
+    expect((await User.findById(user._id))!.email).toBe(user.email)
+    expect(sendEmailChangedNotice).not.toHaveBeenCalled()
+  })
+
+  it('laisse modifier le reste du profil sans mot de passe quand l’email ne change pas', async () => {
+    const { user } = await createUser()
+    await request(app)
+      .patch('/api/auth/profile')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ name: 'Nouveau nom', email: user.email.toUpperCase() })
+      .expect(200)
+    expect((await User.findById(user._id))!.name).toBe('Nouveau nom')
+    expect(sendEmailChangedNotice).not.toHaveBeenCalled()
+  })
+
+  it('refuse pendant une impersonation, même avec le mot de passe', async () => {
+    const { user } = await createUser({ role: 'CLIENT' })
+    const admin = await createUser({ role: 'SUPER_ADMIN' })
+    const res = await request(app)
+      .patch('/api/auth/profile')
+      .set('Cookie', await cookieFor(String(user._id), { impersonatorId: String(admin.user._id) }))
+      .send({ email: 'pirate@example.test', currentPassword: PASSWORD })
+      .expect(403)
+    expect(res.body.code).toBe('EMAIL_CHANGE_FORBIDDEN')
+    expect((await User.findById(user._id))!.email).toBe(user.email)
+  })
+
+  it('change l’email avec le mot de passe, journalise, prévient l’ancienne adresse et invalide les liens de réinitialisation', async () => {
+    const { user } = await createUser()
+    const previous = user.email
+    await issuePasswordResetToken(user._id)
+    const res = await request(app)
+      .patch('/api/auth/profile')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ email: 'Nouvelle@Example.test', currentPassword: PASSWORD })
+      .expect(200)
+    expect(res.body.user.email).toBe('nouvelle@example.test')
+    expect(res.body.user.passwordHash).toBeUndefined()
+    expect(sendEmailChangedNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ to: previous, newEmail: 'nouvelle@example.test' }),
+    )
+    const audit = await AuditLog.findOne({ action: 'EMAIL_CHANGED', userId: user._id }).lean()
+    expect(audit?.metadata).toMatchObject({ before: { email: previous }, after: { email: 'nouvelle@example.test' } })
+    expect(await PasswordResetToken.countDocuments({ userId: user._id, usedAt: null })).toBe(0)
+  })
+})
