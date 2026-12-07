@@ -208,16 +208,24 @@ export function NotesView({
             </div>
           ) : (
             notes.map((n) => (
-              <div
-                key={n._id}
-                className={`edu-note-list-item ${activeId === n._id ? 'active' : ''}`}
-                onClick={async () => {
-                  if (await flush()) setActiveId(n._id)
-                }}
-              >
+              // Note cliquable : le bouton du titre s'étend à tout l'élément (.edu-row-clickable).
+              <div key={n._id} className={`edu-note-list-item edu-row-clickable ${activeId === n._id ? 'active' : ''}`}>
                 <div className="edu-note-list-title">
-                  {n.pinned && <span className="edu-note-list-pin">📌</span>}
-                  {n.title || t('eduA.note.untitled')}
+                  <button
+                    type="button"
+                    className="edu-row-link"
+                    aria-current={activeId === n._id ? 'true' : undefined}
+                    onClick={async () => {
+                      if (await flush()) setActiveId(n._id)
+                    }}
+                  >
+                    {n.pinned && (
+                      <span className="edu-note-list-pin" aria-hidden="true">
+                        📌
+                      </span>
+                    )}
+                    {n.title || t('eduA.note.untitled')}
+                  </button>
                 </div>
                 <div className="edu-note-list-preview">{n.markdown.replace(/[#>*`\-]/g, '').slice(0, 80) || '—'}</div>
                 {n.links.length > 0 && (

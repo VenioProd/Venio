@@ -149,8 +149,13 @@ export function DashboardView({
       />
       {checklist && (
         <div className="edu-form-group" style={{ marginBottom: 20 }}>
-          <label>{t('eduB.dashboard.checklistLabel')}</label>
-          <textarea className="edu-textarea" value={checklist} onChange={(event) => setChecklist(event.target.value)} />
+          <label htmlFor="edu-dashboard-checklist">{t('eduB.dashboard.checklistLabel')}</label>
+          <textarea
+            id="edu-dashboard-checklist"
+            className="edu-textarea"
+            value={checklist}
+            onChange={(event) => setChecklist(event.target.value)}
+          />
         </div>
       )}
       {/* Prochains cours (calendrier Apple) — VENIO-42 + VENIO-44 */}
@@ -450,27 +455,23 @@ export function DashboardView({
         {dashboard.alerts.length > 0 && (
           <div className="edu-alert-list" role="list" aria-label={t('eduB.dashboard.followUpAria')}>
             {dashboard.alerts.map((alert) => (
-              <button
-                key={`${alert.type}-${alert.student._id}`}
-                type="button"
-                className="edu-alert-row"
-                onClick={() => onOpenStudent(alert)}
-                role="listitem"
-              >
-                <span className={`edu-alert-severity ${alert.severity}`} aria-hidden />
-                <span className="edu-alert-main">
-                  <strong>
-                    {[alert.student.firstName, alert.student.lastName.toUpperCase()].filter(Boolean).join(' ') ||
-                      t('eduB.dashboard.unnamedStudent')}
-                  </strong>
-                  <span>{alert.message}</span>
-                </span>
-                <span className="edu-alert-class">
-                  <span className="edu-pill-dot" style={{ background: alert.class.color || 'var(--good)' }} />
-                  {alert.class.name}
-                  {alert.class.school ? ` · ${alert.class.school}` : ''}
-                </span>
-              </button>
+              <div key={`${alert.type}-${alert.student._id}`} role="listitem" className="edu-alert-item">
+                <button type="button" className="edu-alert-row" onClick={() => onOpenStudent(alert)}>
+                  <span className={`edu-alert-severity ${alert.severity}`} aria-hidden />
+                  <span className="edu-alert-main">
+                    <strong>
+                      {[alert.student.firstName, alert.student.lastName.toUpperCase()].filter(Boolean).join(' ') ||
+                        t('eduB.dashboard.unnamedStudent')}
+                    </strong>
+                    <span>{alert.message}</span>
+                  </span>
+                  <span className="edu-alert-class">
+                    <span className="edu-pill-dot" style={{ background: alert.class.color || 'var(--good)' }} />
+                    {alert.class.name}
+                    {alert.class.school ? ` · ${alert.class.school}` : ''}
+                  </span>
+                </button>
+              </div>
             ))}
           </div>
         )}

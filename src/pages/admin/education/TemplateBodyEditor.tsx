@@ -194,6 +194,7 @@ export function TemplateBodyEditor({
                   />
                 </label>
                 <button
+                  type="button"
                   className="edu-btn ghost"
                   aria-label={t('eduA.templates.removeCriterion', { n: index + 1 })}
                   onClick={() =>
@@ -207,7 +208,11 @@ export function TemplateBodyEditor({
                 </button>
               </div>
             ))}
-            <button className="edu-btn ghost" onClick={() => patch('rubric', [...rubric, { label: '', max: 0 }])}>
+            <button
+              type="button"
+              className="edu-btn ghost"
+              onClick={() => patch('rubric', [...rubric, { label: '', max: 0 }])}
+            >
               {t('eduA.templates.addCriterion')}
             </button>
             {rubric.length > 0 && (

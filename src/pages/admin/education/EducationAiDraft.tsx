@@ -130,7 +130,7 @@ export function EducationAiDraftPanel({
   return (
     <section className="edu-ai-draft" aria-label={t(copy.title)}>
       <div className="edu-ai-draft-head">
-        <Sparkles size={15} />
+        <Sparkles size={15} aria-hidden="true" />
         <strong>{t(copy.title)}</strong>
       </div>
       <p>{t('eduD.ai.disclaimer')}</p>
@@ -155,7 +155,7 @@ export function EducationAiDraftPanel({
           disabled={busy || !input.trim()}
           onClick={() => void generate()}
         >
-          <Sparkles size={14} /> {busy ? t('eduD.ai.preparing') : t('eduD.ai.propose')}
+          <Sparkles size={14} aria-hidden="true" /> {busy ? t('eduD.ai.preparing') : t('eduD.ai.propose')}
         </button>
       ) : (
         <div className="edu-ai-draft-result">
