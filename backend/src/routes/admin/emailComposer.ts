@@ -22,25 +22,31 @@ router.use(auth)
 router.use(requireAdmin)
 
 // GET /api/admin/email-composer/recipients — liste des destinataires disponibles
-router.get('/recipients', requireAdmin, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const [admins, clients] = await Promise.all([
-      User.find({
-        role: { $in: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] },
-        isActive: { $ne: false },
-      })
-        .select('name email role tags')
-        .sort({ name: 1 }),
-      User.find({ role: 'CLIENT', isActive: { $ne: false } })
-        .select('name email companyName')
-        .sort({ name: 1 }),
-    ])
-    const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || 'contact@venio.paris'
-    return res.json({ admins, clients, fromEmail })
-  } catch (err) {
-    return next(err)
-  }
-})
+// Noms et e-mails de tous les clients et de l'équipe : même garde que l'envoi.
+router.get(
+  '/recipients',
+  requireAdmin,
+  requireComposerSender,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const [admins, clients] = await Promise.all([
+        User.find({
+          role: { $in: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] },
+          isActive: { $ne: false },
+        })
+          .select('name email role tags')
+          .sort({ name: 1 }),
+        User.find({ role: 'CLIENT', isActive: { $ne: false } })
+          .select('name email companyName')
+          .sort({ name: 1 }),
+      ])
+      const fromEmail = process.env.SMTP_FROM || process.env.SMTP_USER || 'contact@venio.paris'
+      return res.json({ admins, clients, fromEmail })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
 
 // POST /api/admin/email-composer/send — envoi groupé
 router.post(

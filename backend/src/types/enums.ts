@@ -250,6 +250,8 @@ export type AuditAction =
   | 'AGENT_AUTH_FAIL'
   | 'AGENT_API_MUTATION'
   | 'SENSITIVE_ACTION_EXECUTED'
+  // ── Pilotage ──
+  | 'ARROW_PILOTAGE_UPDATE'
   // ── Propositions commerciales ──
   | 'QUOTE_PROPOSAL_VIEWED'
   | 'QUOTE_PROPOSAL_SIGNED'

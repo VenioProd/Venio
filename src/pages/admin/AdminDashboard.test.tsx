@@ -67,4 +67,26 @@ describe('VENIO-102 — cockpit frais et préférences non PII', () => {
       showShortcuts: false,
     })
   })
+
+  it('masque le KPI pipeline quand le serveur le retient (pas de view_crm)', async () => {
+    const renderWith = async (pipelineValue: number | null) => {
+      mockedApiFetch.mockImplementation((path: string) => {
+        if (path === '/api/admin/dashboard') return Promise.resolve({ ...dashboard, pipelineValue })
+        if (path === '/api/admin/internal-projects') return Promise.resolve({ projects: [] })
+        return Promise.resolve({ missions: [] })
+      })
+      const view = render(
+        <MemoryRouter>
+          <AdminDashboard />
+        </MemoryRouter>,
+      )
+      await waitFor(() => expect(screen.getByText('Mode calme')).toBeInTheDocument())
+      return view
+    }
+    const withCrm = await renderWith(12000)
+    expect(screen.getByText('Pipeline')).toBeInTheDocument()
+    withCrm.unmount()
+    await renderWith(null)
+    expect(screen.queryByText('Pipeline')).not.toBeInTheDocument()
+  })
 })

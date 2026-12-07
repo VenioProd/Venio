@@ -73,26 +73,33 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       { $group: { _id: null, total: { $sum: '$billing.amountInvoiced' } } },
     ])
 
+    // Leads chauds et pipeline : données CRM, réservées à view_crm (RH,
+    // COMPTABLE… n'y ont pas accès). Sans la permission, rien n'est lu.
+    const canSeeCrm = await userHasPermission(req, PERMISSIONS.VIEW_CRM)
+
     // Hot leads (CHAUD or TRES_CHAUD, not WON/LOST)
     let hotLeads: any[] = []
     try {
-      hotLeads = await Lead.find({
-        ...teamOnlyCondition(),
-        leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
-        status: { $nin: ['WON', 'LOST'] },
-      })
-        .sort({ updatedAt: -1 })
-        .limit(5)
-        .select('company contactName status leadTemperature budget')
+      if (canSeeCrm)
+        hotLeads = await Lead.find({
+          ...teamOnlyCondition(),
+          leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
+          status: { $nin: ['WON', 'LOST'] },
+        })
+          .sort({ updatedAt: -1 })
+          .limit(5)
+          .select('company contactName status leadTemperature budget')
     } catch {
       // Lead model may not exist in all setups
     }
 
     const [pipelineValue, pendingDecisionCount, staleProjectCount] = await Promise.all([
-      Lead.aggregate([
-        { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
-        { $group: { _id: null, total: { $sum: '$budget' } } },
-      ]).catch(() => []),
+      canSeeCrm
+        ? Lead.aggregate([
+            { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
+            { $group: { _id: null, total: { $sum: '$budget' } } },
+          ]).catch(() => [])
+        : Promise.resolve([]),
       Decision.countDocuments({ status: 'PENDING' }).catch(() => 0),
       Project.countDocuments({
         ...projectScope,
@@ -133,7 +140,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       totalRevenue: canSeeAmounts ? monthlyRevenue[0]?.total || 0 : null,
       // Le pipeline agrège des budgets de leads, pas du facturé : il relève de
       // view_crm et reste visible pour qui travaille les affaires en cours.
-      pipelineValue: pipelineValue[0]?.total || 0,
+      pipelineValue: canSeeCrm ? pipelineValue[0]?.total || 0 : null,
       pendingDecisionCount,
       staleProjectCount,
       hotLeads,
