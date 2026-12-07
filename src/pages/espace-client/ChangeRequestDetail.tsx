@@ -19,6 +19,7 @@ import {
   formatChangeRequestDateTime,
 } from './changeRequestStatus'
 import './ClientPortal.css'
+import NewTabHint from '../../components/ui/NewTabHint'
 
 /** Frise de suivi : « Qualification » agrège l'arbitrage incluse / à chiffrer. */
 const STEPS = [
@@ -176,6 +177,7 @@ const ClientChangeRequestDetail = () => {
               <strong>{t('client.crDetail.pageLabel')}</strong> —{' '}
               <a className="portal-link" href={changeRequest.pageUrl} target="_blank" rel="noopener noreferrer">
                 {changeRequest.pageUrl}
+                <NewTabHint />
               </a>
             </span>
           )}
@@ -191,6 +193,7 @@ const ClientChangeRequestDetail = () => {
                 rel="noopener noreferrer"
               >
                 {file.originalName}
+                <NewTabHint />
               </a>
             ))}
           </div>
@@ -287,6 +290,7 @@ const ClientChangeRequestDetail = () => {
                     rel="noopener noreferrer"
                   >
                     {file.originalName}
+                    <NewTabHint />
                   </a>
                 ))}
               </div>

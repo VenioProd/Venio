@@ -22,6 +22,7 @@ import CallSessionCard from '../admin/crm-today/CallSessionCard'
 import { QUEUE_CATEGORIES, type QueueCategory, type QueueCounts } from '../admin/crm-today/callSession'
 import CallScriptPanel from '../../components/callScriptReport/CallScriptPanel'
 import { useCrmProject } from '../../lib/crmProject'
+import NewTabHint from '../../components/ui/NewTabHint'
 
 const CATEGORY_KEYS = {
   '': 'crmSession.cat.all',
@@ -943,6 +944,7 @@ export function CallDesk({ desk }: { desk: CallDeskApi }) {
                                 {/^https?:\/\//i.test(value) ? (
                                   <a className="commercial-link" href={value} target="_blank" rel="noopener noreferrer">
                                     {value}
+                                    <NewTabHint />
                                   </a>
                                 ) : (
                                   value

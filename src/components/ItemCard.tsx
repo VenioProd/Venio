@@ -2,6 +2,7 @@ import React from 'react'
 import type { ProjectItem } from '../types/project.types'
 import { useI18n } from '../context/I18nContext'
 import type { MessageKey } from '../i18n'
+import NewTabHint from './ui/NewTabHint'
 
 interface ItemCardProps {
   item: ProjectItem
@@ -93,6 +94,7 @@ const ItemCard: React.FC<ItemCardProps> = ({ item, onDownload }) => {
               <line x1="10" y1="14" x2="21" y2="3" />
             </svg>
             {t('shared.itemCard.openLink')}
+            <NewTabHint />
           </a>
         )}
         {item.file && item.isDownloadable && (

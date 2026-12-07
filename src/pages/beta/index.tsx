@@ -17,6 +17,7 @@ import ScenarioCard from './ScenarioCard'
 import ScenarioTable from './ScenarioTable'
 import { pickScenarioToResume, readProgress } from './progress'
 import './BetaTester.css'
+import NewTabHint from '../../components/ui/NewTabHint'
 
 export default function BetaTesterSpace() {
   const { t } = useI18n()
@@ -117,6 +118,7 @@ export default function BetaTesterSpace() {
           {session.campaign.targetUrl && (
             <a className="bt-btn bt-btn-primary" href={session.campaign.targetUrl} target="_blank" rel="noreferrer">
               <ExternalLink size={14} aria-hidden /> {t('beta.tester.openSite')}
+              <NewTabHint />
             </a>
           )}
           <div className="bt-progress" role="status">

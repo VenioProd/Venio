@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { serviceOffers } from '../content/serviceOffers'
 import { useI18n } from '../context/I18nContext'
 import './Footer.css'
+import NewTabHint from './ui/NewTabHint'
 
 const Footer = () => {
   const { t } = useI18n()
@@ -49,12 +50,15 @@ const Footer = () => {
             <h4>{t('pubHome.footer.externalPoles')}</h4>
             <a href="https://creatio.paris" target="_blank" rel="noopener noreferrer">
               Creatio
+              <NewTabHint />
             </a>
             <a href="https://decisio.paris" target="_blank" rel="noopener noreferrer">
               Decisio
+              <NewTabHint />
             </a>
             <a href="https://formatio.paris" target="_blank" rel="noopener noreferrer">
               Formatio
+              <NewTabHint />
             </a>
           </div>
 
@@ -62,6 +66,7 @@ const Footer = () => {
             <h4>{t('pubHome.footer.social')}</h4>
             <a href="https://instagram.com/venio.paris" target="_blank" rel="noopener noreferrer">
               Instagram
+              <NewTabHint />
             </a>
             <a href="mailto:contact@venio.paris">{t('pubHome.footer.email')}</a>
           </div>
