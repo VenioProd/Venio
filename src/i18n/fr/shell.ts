@@ -210,6 +210,10 @@ const fr = {
   'shell.theme.toLight': 'Passer en mode clair',
   'shell.theme.toDark': 'Passer en mode sombre',
   'shell.theme.accentTitle': "Couleur d'accent",
+  'shell.theme.displayHeading': 'Affichage',
+  'shell.theme.displayHint':
+    'La couleur d’accent colore les boutons, liens et repères de votre espace. Elle suit votre compte d’un appareil à l’autre.',
+  'shell.theme.accentSaveError': 'La couleur n’a pas pu être enregistrée. Réessayez.',
   'shell.accent.sky': 'Bleu Venio',
   'shell.accent.indigo': 'Indigo',
   'shell.accent.violet': 'Violet',

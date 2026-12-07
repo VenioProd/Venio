@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import LanguageSelect from '../../components/LanguageSelect'
+import { ColorThemePicker } from '../../components/ColorThemePicker'
 import { apiFetch, apiUpload } from '../../lib/api'
 import NotificationSettings from '../../components/NotificationSettings'
 import NotificationPreferencesPanel from '../../components/NotificationPreferencesPanel'
@@ -352,6 +353,14 @@ const ClientProfile = () => {
           {t('client.profile.languageHint')}
         </p>
         <LanguageSelect />
+      </div>
+
+      <div className="portal-card" style={{ marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '18px', marginBottom: '8px' }}>{t('shell.theme.displayHeading')}</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 16px' }}>
+          {t('shell.theme.displayHint')}
+        </p>
+        <ColorThemePicker />
       </div>
 
       <div style={{ marginBottom: '24px' }}>

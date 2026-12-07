@@ -212,6 +212,10 @@ const en: Record<keyof typeof fr, string> = {
   'shell.theme.toLight': 'Switch to light mode',
   'shell.theme.toDark': 'Switch to dark mode',
   'shell.theme.accentTitle': 'Accent color',
+  'shell.theme.displayHeading': 'Display',
+  'shell.theme.displayHint':
+    'The accent colour tints the buttons, links and highlights of your space. It follows your account across devices.',
+  'shell.theme.accentSaveError': 'The colour could not be saved. Please try again.',
   'shell.accent.sky': 'Venio blue',
   'shell.accent.indigo': 'Indigo',
   'shell.accent.violet': 'Violet',
