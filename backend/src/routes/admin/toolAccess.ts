@@ -4,7 +4,7 @@ import { requireAdmin, requirePermission } from '../../middleware/role.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
 import ToolAccess from '../../models/ToolAccess.js'
 import AuditLog from '../../models/AuditLog.js'
-import { encrypt, decrypt, requireEncryptionConfigured, looksEncrypted } from '../../lib/crypto.js'
+import { openToolPassword, sealToolPassword } from '../../lib/security/toolAccessSecret.js'
 import { notifyInternalAdmins } from '../../lib/notifyHelpers.js'
 import { sensitiveAction } from '../../lib/security/sensitiveActions.js'
 
@@ -12,18 +12,9 @@ const router = express.Router()
 router.use(auth)
 router.use(requireAdmin)
 
-function encryptPassword(plain: string): string {
-  requireEncryptionConfigured()
-  return encrypt(plain)
-}
-
-function decryptPassword(stored: string): string {
-  requireEncryptionConfigured()
-  if (!looksEncrypted(stored)) {
-    throw new Error('This credential must be rotated before it can be revealed')
-  }
-  return decrypt(stored)
-}
+// Chiffrement partagé avec l'API agent (lib/security/toolAccessSecret.ts).
+const encryptPassword = sealToolPassword
+const decryptPassword = openToolPassword
 
 function sanitizeTool(tool: any): any {
   const obj = tool.toObject ? tool.toObject() : { ...tool }

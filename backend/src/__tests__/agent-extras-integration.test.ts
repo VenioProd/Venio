@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest'
 import request from 'supertest'
 import type { Express } from 'express'
 import bcrypt from 'bcryptjs'
@@ -8,6 +8,8 @@ import User from '../models/User.js'
 import Project from '../models/Project.js'
 import Lead from '../models/Lead.js'
 import BillingDocument from '../models/BillingDocument.js'
+import ToolAccess from '../models/ToolAccess.js'
+import { decrypt } from '../lib/crypto.js'
 
 /**
  * Tests d'intégration smoke pour le lot 8 (modules secondaires) :
@@ -42,6 +44,13 @@ beforeEach(async () => {
 // ───────────────────────────────────────────────────────────────────────────
 
 describe('Agent ToolAccess / password masking', () => {
+  beforeEach(() => {
+    vi.stubEnv('ENCRYPTION_KEY', 'c'.repeat(64))
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('creates + lists tools without exposing plain password', async () => {
     const { plainSecret } = await createAgentTokenInDb(['read:toolaccess', 'write:toolaccess'])
     const res = await request(app)
@@ -66,6 +75,34 @@ describe('Agent ToolAccess / password masking', () => {
       .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
       .send({ password: 'rotated' })
     expect(u.body.lastRotatedAt).toBeTruthy()
+    // Rotation chiffrée comme la création (audit S-09).
+    const stored = (await ToolAccess.findById(c.body._id).lean())!.password
+    expect(stored).not.toBe('rotated')
+    expect(decrypt(stored)).toBe('rotated')
+  })
+
+  it('chiffre le mot de passe créé par un agent, comme depuis l’admin (S-09)', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['write:toolaccess'])
+    const res = await request(app)
+      .post('/api/v1/agent/tool-access')
+      .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({ name: 'Coffre', login: 'u', password: 'secret-pwd' })
+    expect(res.status).toBe(201)
+    const stored = (await ToolAccess.findById(res.body._id).lean())!.password
+    expect(stored).not.toContain('secret-pwd')
+    expect(decrypt(stored)).toBe('secret-pwd')
+  })
+
+  it('refuse d’écrire un mot de passe sans clé de chiffrement plutôt que de le stocker en clair', async () => {
+    vi.stubEnv('ENCRYPTION_KEY', '')
+    const { plainSecret } = await createAgentTokenInDb(['write:toolaccess'])
+    const res = await request(app)
+      .post('/api/v1/agent/tool-access')
+      .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({ name: 'Coffre', login: 'u', password: 'secret-pwd' })
+    expect(res.status).toBe(503)
+    expect(res.body.code).toBe('ENCRYPTION_NOT_CONFIGURED')
+    expect(await ToolAccess.countDocuments()).toBe(0)
   })
 })
 
