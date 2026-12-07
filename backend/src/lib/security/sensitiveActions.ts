@@ -182,7 +182,9 @@ async function satisfiesStepUp(policy: SensitiveActionPolicy, req: Request, res:
 
   const code = req.body?.totpCode
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) {
-    res.status(403).json({ error: 'MFA_STEP_UP_REQUIRED', message: 'Un code MFA récent est requis.' })
+    res
+      .status(403)
+      .json({ error: 'MFA_STEP_UP_REQUIRED', code: 'MFA_STEP_UP_REQUIRED', message: 'Un code MFA récent est requis.' })
     return false
   }
   const user = await User.findById(req.user!.id).select('email twoFactorEnabled +twoFactorSecret').lean()

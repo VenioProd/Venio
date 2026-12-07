@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import dotenv from 'dotenv'
 import QualiopiQuestionnaire from '../models/QualiopiQuestionnaire.js'
+import { refuseInProduction } from './productionGuard.js'
 
 dotenv.config()
 
@@ -246,6 +247,8 @@ const YES_NO_MAYBE = ['Oui', 'Oui', 'Oui', 'Oui', 'Oui', 'Oui', 'Oui', 'Non', 'P
 async function seed() {
   const uri = process.env.MONGODB_URI
   if (!uri) throw new Error('MONGODB_URI required')
+
+  refuseInProduction('seedQuestionnaires')
 
   await mongoose.connect(uri)
   console.log('Connected to MongoDB')

@@ -7,6 +7,7 @@ import User from '../../models/User.js'
 import Project from '../../models/Project.js'
 import { createNotification } from '../../lib/notifications.js'
 import { sendBriefAssignedEmail } from '../../lib/email.js'
+import { sendServerError } from '../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth)
@@ -33,8 +34,8 @@ router.get('/', async (req: Request, res: Response) => {
       .sort({ createdAt: -1 })
 
     res.json(briefs)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -53,8 +54,8 @@ router.get('/:id', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Brief introuvable' })
     }
     res.json(brief)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -138,8 +139,8 @@ router.post('/', async (req: Request, res: Response) => {
     await brief.populate('project', 'name')
 
     res.status(201).json(brief)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -219,8 +220,8 @@ router.patch('/:id', async (req: Request, res: Response) => {
     }
 
     res.json(brief)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -232,8 +233,8 @@ router.delete('/:id', async (req: Request, res: Response) => {
 
     await MissionBrief.findByIdAndDelete(req.params.id)
     res.json({ ok: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 

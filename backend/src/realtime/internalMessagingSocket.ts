@@ -109,13 +109,21 @@ export function registerMessagingHandlers(io: Server, socket: Socket, user: JwtP
     }
   })
 
+  // Indicateur de saisie relayé seulement dans une conversation que ce socket a
+  // rejointe, donc dont l'accès a été vérifié à `conversation:join` (audit S-16) :
+  // sinon tout compte pouvait l'émettre dans n'importe quelle conversation dont il
+  // connaissait l'identifiant. Aucun accès base à chaque frappe.
+  const joined = (conversationId: string) => socket.rooms.has(`conversation:${conversationId}`)
+
   on(socket, 'typing:start', conversationPayload, ({ conversationId }) => {
+    if (!joined(conversationId)) return
     socket
       .to(`conversation:${conversationId}`)
       .emit('typing:start', { conversationId, userId: user.id, name: user.name })
   })
 
   on(socket, 'typing:stop', conversationPayload, ({ conversationId }) => {
+    if (!joined(conversationId)) return
     socket.to(`conversation:${conversationId}`).emit('typing:stop', { conversationId, userId: user.id })
   })
 

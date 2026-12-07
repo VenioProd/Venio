@@ -4,6 +4,7 @@ import { requireAdmin, requirePermission } from '../../middleware/role.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import ArrowPilotage from '../../models/ArrowPilotage.js'
+import { sendServerError } from '../../lib/observability.js'
 
 const router = Router()
 
@@ -55,12 +56,12 @@ function sanitizeLines(value: unknown): string[] {
 }
 
 // GET /api/admin/arrow-pilotage
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   try {
     const pilotage = await getOrCreatePilotage()
     res.json(pilotage)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -97,7 +98,7 @@ router.patch('/', requirePermission(PERMISSIONS.EDIT_PROJECTS), async (req: Requ
 
     res.json(pilotage)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 

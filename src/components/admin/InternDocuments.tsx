@@ -3,8 +3,10 @@ import { apiFetch } from '../../lib/api'
 import { exportToCsv } from '../../lib/exportCsv'
 import DocPreviewModal from '../DocPreviewModal'
 import { useI18n } from '../../context/I18nContext'
+import { useNotify } from '../../context/ToastContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
+import { errorMessage } from '../../lib/errorMessage'
 
 interface DocItem {
   _id: string
@@ -88,6 +90,7 @@ interface InternOption {
 }
 
 export default function InternDocuments() {
+  const notify = useNotify()
   const { t } = useI18n()
   const [documents, setDocuments] = useState<DocItem[]>([])
   const [stats, setStats] = useState<DocStats | null>(null)
@@ -109,12 +112,12 @@ export default function InternDocuments() {
       const data = await apiFetch<{ documents: DocItem[]; stats: DocStats }>(`/api/admin/interns/documents?${params}`)
       setDocuments(data.documents)
       setStats(data.stats)
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     } finally {
       setLoading(false)
     }
-  }, [filterIntern, filterType, sortBy])
+  }, [filterIntern, filterType, notify, sortBy])
 
   useEffect(() => {
     loadDocs()

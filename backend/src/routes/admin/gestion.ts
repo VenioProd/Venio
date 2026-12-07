@@ -6,6 +6,7 @@ import { PERMISSIONS } from '../../lib/permissions.js'
 import Task from '../../models/Task.js'
 import User from '../../models/User.js'
 import MissionBrief from '../../models/MissionBrief.js'
+import { sendServerError } from '../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth)
@@ -31,8 +32,8 @@ router.get('/tasks-all', requirePermission(PERMISSIONS.VIEW_PROJECTS), async (re
       .sort({ createdAt: -1 })
 
     res.json({ tasks })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -219,8 +220,8 @@ router.get('/kpi', requirePermission(PERMISSIONS.VIEW_PROJECTS), async (req: Req
       admins,
       briefStats,
     })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 

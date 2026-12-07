@@ -2,6 +2,7 @@ import express from 'express'
 import type Stripe from 'stripe'
 import { getStripeClient, requireStripe } from '../lib/stripe/client.js'
 import { processStripeEvent } from '../lib/stripe/events.js'
+import { sendServerError } from '../lib/observability.js'
 
 const router = express.Router()
 router.post('/webhook', requireStripe, express.raw({ type: 'application/json', limit: '1mb' }), async (req, res) => {
@@ -17,8 +18,8 @@ router.post('/webhook', requireStripe, express.raw({ type: 'application/json', l
   try {
     await processStripeEvent(event)
     res.json({ received: true })
-  } catch {
-    res.status(500).json({ error: 'Traitement Stripe temporairement indisponible.' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Traitement Stripe temporairement indisponible.' })
   }
 })
 export default router

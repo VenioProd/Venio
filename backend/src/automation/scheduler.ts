@@ -5,6 +5,7 @@
 import { getCronAutomations } from './registry.js'
 import { runAutomation, buildContext } from './engine.js'
 import logger from '../lib/logger.js'
+import { reportJobFailure } from '../lib/observability.js'
 import { parisDateKey, parisParts } from './jobs/crmParisTime.js'
 
 let intervalId: ReturnType<typeof setInterval> | null = null
@@ -114,7 +115,7 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<void> {
     }),
   )
 
-  for (const r of results) {
+  for (const [index, r] of results.entries()) {
     if (r.status === 'fulfilled') {
       const { key, status, reason } = r.value
       // Verrou tenu par une exécution en cours ailleurs (autre instance, ou exécution
@@ -126,7 +127,7 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<void> {
       }
     } else {
       lastFailureAt = new Date().toISOString()
-      logger.error({ data: r.reason }, `[AUTOMATION SCHEDULER] Unhandled error:`)
+      reportJobFailure(dueJobs[index]!.key, r.reason)
     }
   }
 }
@@ -142,11 +143,11 @@ export function startAutomationScheduler(): void {
 
   logger.info('[AUTOMATION SCHEDULER] Starting (check every 60s)')
   intervalId = setInterval(() => {
-    runSchedulerTick().catch((err) => logger.error({ data: err }, '[AUTOMATION SCHEDULER] Tick error:'))
+    runSchedulerTick().catch((err) => reportJobFailure('automation.scheduler', err))
   }, CHECK_INTERVAL_MS)
 
   // Run once immediately
-  runSchedulerTick().catch((err) => logger.error({ data: err }, '[AUTOMATION SCHEDULER] Initial tick error:'))
+  runSchedulerTick().catch((err) => reportJobFailure('automation.scheduler', err))
 }
 
 /**

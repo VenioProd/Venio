@@ -1,4 +1,5 @@
 import express, { type Express } from 'express'
+import mongoose from 'mongoose'
 import AgentToken from '../../models/AgentToken.js'
 import { generateAgentToken } from '../../lib/agent/tokens.js'
 import { requestIdMiddleware } from '../../routes/agent/_middleware/errors.js'
@@ -24,6 +25,10 @@ export async function createTestApp(): Promise<Express> {
   // Même chaîne de parsing que la production : les tests de contrat couvrent
   // ainsi aussi les erreurs JSON 400/413 normalisées par l'API agent.
   app.use('/api/v1/agent', requestIdMiddleware, agentJsonBodyParser, agentRoutes)
+  // Mongoose bâtit les index en arrière-plan : sans cette attente, le premier
+  // test d'un fichier pouvait passer avant l'index unique (vue CRM en double
+  // acceptée) et échouer au hasard.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()))
   return app
 }
 

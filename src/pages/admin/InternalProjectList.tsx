@@ -22,6 +22,7 @@ import { InternalProjectListProvider } from './internal-project-list/Context'
 import ProjectsTab from './internal-project-list/ProjectsTab'
 import { useMissions } from './internal-project-list/useMissions'
 import { MISSION_STATUS_KEYS, PROJECT_FILTER_STATUS_KEYS } from './internal-project-list/labels'
+import { errorMessage } from '../../lib/errorMessage'
 
 const ENTITIES = ['Venio', 'Creatio', 'Decisio', 'Formatio', 'Arrow']
 const POLES = ['Dev', 'Design', 'Marketing', 'Communication', 'Commercial', 'Direction', 'RH', 'Formation']
@@ -186,12 +187,12 @@ export default function InternalProjectList() {
       if (filterEntity !== 'all') params.set('entity', filterEntity)
       const data = await apiFetch<{ projects: Project[] }>(`/api/admin/internal-projects?${params}`)
       setProjects(data.projects || [])
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     } finally {
       setLoading(false)
     }
-  }, [filterStatus, filterEntity])
+  }, [filterStatus, filterEntity, showToast])
 
   useEffect(() => {
     load()

@@ -16,6 +16,17 @@ import { canUseMobileApp } from '../lib/mobileAuth.js'
 import { resolvePermissions } from '../lib/permissions.js'
 import { hasProjectAccess } from '../lib/adminProjectAccess.js'
 
+// Coût bcrypt plafonné à 4 pendant ce test : le script hache dix mots de passe
+// au coût 12 en bcryptjs (JS pur), ce qui dépassait le délai du test quand la
+// machine est chargée. Le script lui-même garde son coût de production.
+vi.mock('bcryptjs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('bcryptjs')>()
+  const real = actual.default
+  const hash = ((value: string, rounds: number | string) =>
+    real.hash(value, typeof rounds === 'number' ? Math.min(rounds, 4) : rounds)) as typeof real.hash
+  return { ...actual, hash, default: { ...real, hash } }
+})
+
 let uri: string
 let directory: string
 let credentialsPath: string

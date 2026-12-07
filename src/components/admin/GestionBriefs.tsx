@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { fetchBriefs, createBrief, updateBrief, deleteBrief } from '../../services/gestion'
 import { apiFetch } from '../../lib/api'
 import { useConfirm } from '../../hooks/useConfirm'
+import { useNotify } from '../../context/ToastContext'
 import type { MissionBrief, BriefStatus } from '../../types/brief.types'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
+import { errorMessage } from '../../lib/errorMessage'
 
 const STATUS_CONFIG: Record<BriefStatus, { labelKey: MessageKey; color: string }> = {
   A_FAIRE: { labelKey: 'compA.briefs.status.todo', color: '#64748b' },
@@ -67,8 +69,20 @@ export default function GestionBriefs({ projects, user }: Props) {
   const [form, setForm] = useState({ ...emptyForm })
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const { confirm, ConfirmDialog } = useConfirm()
+  const notify = useNotify()
 
   const isSuperAdmin = user?.role === 'SUPER_ADMIN'
+
+  const loadBriefs = useCallback(async () => {
+    setLoading(true)
+    try {
+      const data = await fetchBriefs()
+      setBriefs(data)
+    } catch (err) {
+      notify(errorMessage(err), 'error')
+    }
+    setLoading(false)
+  }, [notify])
 
   useEffect(() => {
     loadBriefs()
@@ -77,18 +91,7 @@ export default function GestionBriefs({ projects, user }: Props) {
         setAdmins(Array.isArray(res) ? res : res.admins || [])
       })
       .catch(() => {})
-  }, [])
-
-  const loadBriefs = async () => {
-    setLoading(true)
-    try {
-      const data = await fetchBriefs()
-      setBriefs(data)
-    } catch {
-      /* */
-    }
-    setLoading(false)
-  }
+  }, [loadBriefs])
 
   const handleSubmit = async () => {
     if (!form.project || !form.destinataire || !form.intitule || !form.deadline) return
@@ -97,8 +100,8 @@ export default function GestionBriefs({ projects, user }: Props) {
       setForm({ ...emptyForm })
       setShowForm(false)
       await loadBriefs()
-    } catch {
-      /* */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
   }
 
@@ -109,8 +112,8 @@ export default function GestionBriefs({ projects, user }: Props) {
     try {
       await updateBrief(briefId, { statut })
       await loadBriefs()
-    } catch {
-      /* */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
   }
 
@@ -119,8 +122,8 @@ export default function GestionBriefs({ projects, user }: Props) {
       await updateBrief(briefId, { commentaires: commentText })
       setEditingComment(null)
       await loadBriefs()
-    } catch {
-      /* */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
   }
 
@@ -129,8 +132,8 @@ export default function GestionBriefs({ projects, user }: Props) {
     try {
       await deleteBrief(briefId)
       await loadBriefs()
-    } catch {
-      /* */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
   }
 

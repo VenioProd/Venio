@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import bcrypt from 'bcryptjs'
 import express from 'express'
 import request from 'supertest'
@@ -6,6 +6,7 @@ import { TOTP } from 'otpauth'
 import authRoutes from '../routes/auth.js'
 import mobileAuthRoutes from '../routes/mobileAuth.js'
 import auth from '../middleware/auth.js'
+import requireMfa from '../middleware/mfa.js'
 import User from '../models/User.js'
 import AuditLog from '../models/AuditLog.js'
 import MobileDevice from '../models/MobileDevice.js'
@@ -20,6 +21,7 @@ app.use('/api/auth/mobile', mobileAuthRoutes)
 app.use('/api/auth', authRoutes)
 app.get('/api/admin/crm/leads', auth, (req, res) => res.json({ userId: req.user!.id, deviceId: req.user!.deviceId }))
 app.get('/api/admin/users', auth, (_req, res) => res.json({ ok: true }))
+app.post('/api/admin/billing/sensitive', auth, requireMfa, (_req, res) => res.json({ ok: true }))
 
 const PASSWORD = 'mobile-password'
 const DEVICE = { name: 'iPhone de Camille', platform: 'ios', installationId: 'install-0001' }
@@ -100,7 +102,8 @@ describe('auth native', () => {
     await request(app).post('/api/auth/mobile/refresh').send({ refreshToken: second.refreshToken }).expect(401)
     const device = await MobileDevice.findById(first.device.id).lean()
     expect(device?.revokedReason).toBe('REFRESH_REUSE')
-    expect(await AuditLog.countDocuments({ action: 'MOBILE_REFRESH_REUSE' })).toBe(1)
+    // Journal d'audit écrit sans attente (fire-and-forget) : on attend son écriture.
+    await vi.waitFor(async () => expect(await AuditLog.countDocuments({ action: 'MOBILE_REFRESH_REUSE' })).toBe(1))
   })
 
   it('ne survit pas à un changement de mot de passe ni de droits', async () => {
@@ -234,5 +237,77 @@ describe('auth native', () => {
     await request(app).post('/api/auth/mobile/logout').send({ refreshToken: again.refreshToken }).expect(204)
     await asBearer(again.accessToken).expect(401)
     await request(app).post('/api/auth/mobile/logout').send({ refreshToken: 'vnm_rt_inconnu' }).expect(204)
+  })
+
+  describe('élévation MFA native', () => {
+    function sensitive(token: string) {
+      return request(app).post('/api/admin/billing/sensitive').set('Authorization', `Bearer ${token}`)
+    }
+    function stepUp(token: string, body: Record<string, unknown>) {
+      return request(app).post('/api/auth/mobile/step-up').set('Authorization', `Bearer ${token}`).send(body)
+    }
+
+    it('remplace un access token non élevé et le refresh conserve l’élévation', async () => {
+      const { codes, hashes } = await createRecoveryCodes(2)
+      await createUser({
+        role: 'ADMIN',
+        twoFactorEnabled: true,
+        twoFactorSecret: createTotpSecret(),
+        twoFactorRecoveryCodeHashes: hashes,
+      })
+      const first = (await login(DEVICE, { recoveryCode: codes[0] }).expect(200)).body
+      // Connexion vieille de plus de 15 min : l'élévation a expiré.
+      await MobileDevice.updateOne(
+        { _id: first.device.id },
+        { $set: { mfaVerifiedAt: new Date(Date.now() - 16 * 60_000) } },
+      )
+      const stale = (
+        await request(app).post('/api/auth/mobile/refresh').send({ refreshToken: first.refreshToken }).expect(200)
+      ).body
+      const refused = await sensitive(stale.accessToken).expect(403)
+      expect(refused.body).toMatchObject({ error: 'MFA_STEP_UP_REQUIRED', code: 'MFA_STEP_UP_REQUIRED' })
+
+      const wrong = await stepUp(stale.accessToken, { code: '000000' }).expect(403)
+      expect(wrong.body.code).toBe('MFA_STEP_UP_INVALID')
+
+      const elevated = (await stepUp(stale.accessToken, { recoveryCode: codes[1] }).expect(200)).body
+      expect(elevated.accessToken).toMatch(/^vnm_at_/)
+      expect(elevated).not.toHaveProperty('refreshToken')
+      await sensitive(elevated.accessToken).expect(200)
+      await asBearer(stale.accessToken).expect(401)
+      // Journal d'audit écrit sans attente (fire-and-forget) : on attend son écriture.
+      await vi.waitFor(async () => expect(await AuditLog.countDocuments({ action: 'MFA_STEP_UP' })).toBe(1))
+      // Un pour la connexion, un pour l'élévation.
+      // Journal d'audit écrit sans attente (fire-and-forget) : on attend son écriture.
+      await vi.waitFor(async () => expect(await AuditLog.countDocuments({ action: 'MFA_RECOVERY_CODE_USED' })).toBe(2))
+
+      const next = (
+        await request(app).post('/api/auth/mobile/refresh').send({ refreshToken: stale.refreshToken }).expect(200)
+      ).body
+      await sensitive(next.accessToken).expect(200)
+    })
+
+    it('accepte un code TOTP et refuse les sessions navigateur ou sans MFA', async () => {
+      const secret = createTotpSecret()
+      const user = await createUser({ role: 'ADMIN', twoFactorEnabled: true, twoFactorSecret: secret })
+      const loginAt = Date.now()
+      const { accessToken } = (await login(DEVICE, { totpCode: generateTotp(secret, loginAt) }).expect(200)).body
+      // Le code de la connexion ne se rejoue pas ; celui du pas suivant reste dans la tolérance d'un pas.
+      await stepUp(accessToken, { code: generateTotp(secret, loginAt) }).expect(403)
+      const ok = (await stepUp(accessToken, { code: generateTotp(secret, loginAt + 30_000) }).expect(200)).body
+      await sensitive(ok.accessToken).expect(200)
+
+      const { token: browser } = await createSession(String(user._id))
+      const viaCookie = await request(app)
+        .post('/api/auth/mobile/step-up')
+        .set('Cookie', `venio_session=${browser}`)
+        .send({ code: '123456' })
+        .expect(400)
+      expect(viaCookie.body.code).toBe('DEVICE_SESSION_REQUIRED')
+
+      await User.updateOne({ _id: user._id }, { $set: { twoFactorEnabled: false } })
+      const plain = (await login({ ...DEVICE, installationId: 'install-0003' }).expect(200)).body
+      expect((await stepUp(plain.accessToken, { code: '123456' }).expect(400)).body.code).toBe('MFA_NOT_CONFIGURED')
+    })
   })
 })

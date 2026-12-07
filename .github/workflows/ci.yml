@@ -38,7 +38,7 @@ jobs:
 
       # Plafond d'avertissements : il ne doit que baisser. Le réduire à chaque nettoyage.
       - name: Lint
-        run: npm run lint -- --max-warnings 769
+        run: npm run lint -- --max-warnings 765
 
       - name: Format
         run: npm run format:check
@@ -46,7 +46,8 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Marge pour l'instrumentation de couverture (suite backend sérialisée).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -67,8 +68,18 @@ jobs:
       - name: Run frontend tests
         run: npm run test:frontend
 
-      - name: Run backend tests
-        run: npm run test:backend
+      # Suite complète avec couverture des modules financiers (facturation, TVA,
+      # numérotation) : échoue sous les seuils de backend/vitest.config.ts.
+      - name: Run backend tests (+ couverture finance)
+        run: npm --prefix backend run test:coverage
+
+      - name: Upload finance coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-finance-coverage
+          path: backend/coverage
+          if-no-files-found: ignore
 
   public-site-recipe:
     name: Public site recipe (SEO + a11y + perf + responsive)
@@ -122,8 +133,8 @@ jobs:
   connected-crm:
     name: Connected CRM smoke test
     runs-on: ubuntu-latest
-    # Jamais encore exécuté en CI : non bloquant tant qu'il n'a pas fait ses preuves.
-    continue-on-error: true
+    # Bloquant : 5 passages sur 5 en local sur une machine chargée, sans relance
+    # (Playwright en accorde une). Base en mémoire, aucun service externe.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

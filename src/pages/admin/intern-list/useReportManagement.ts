@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 import { translate } from '../../../i18n'
 import { apiFetch, apiUpload } from '../../../lib/api'
+import { useNotify } from '../../../context/ToastContext'
 import type { ActivityReport, Intern } from './types'
+import { errorMessage } from '../../../lib/errorMessage'
 
 interface ConfirmOptions {
   message: string
@@ -15,6 +17,7 @@ interface UseReportManagementOptions {
 }
 
 export function useReportManagement({ confirm, isAdmin }: UseReportManagementOptions) {
+  const notify = useNotify()
   const [reports, setReports] = useState<ActivityReport[]>([])
   const [myReports, setMyReports] = useState<ActivityReport[]>([])
   const [myIntern, setMyIntern] = useState<Intern | null>(null)
@@ -38,10 +41,10 @@ export function useReportManagement({ confirm, isAdmin }: UseReportManagementOpt
     try {
       const data = await apiFetch<ActivityReport[]>('/api/admin/interns/reports/all')
       setReports(data)
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
-  }, [])
+  }, [notify])
 
   const loadMyReports = useCallback(async () => {
     try {
@@ -70,12 +73,12 @@ export function useReportManagement({ confirm, isAdmin }: UseReportManagementOpt
       setShowReportForm(false)
       loadMyReports()
       if (isAdmin) loadReports()
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     } finally {
       setSubmittingReport(false)
     }
-  }, [isAdmin, loadMyReports, loadReports, reportFiles, reportForm])
+  }, [isAdmin, loadMyReports, loadReports, notify, reportFiles, reportForm])
 
   const handleValidateReport = useCallback(
     async (reportId: string, status: string, commentaire?: string) => {
@@ -85,11 +88,11 @@ export function useReportManagement({ confirm, isAdmin }: UseReportManagementOpt
         if (commentaire !== undefined) formData.append('commentaireAdmin', commentaire)
         await apiUpload(`/api/admin/interns/reports/${reportId}`, formData, { method: 'PATCH' })
         loadReports()
-      } catch {
-        /* silent */
+      } catch (err) {
+        notify(errorMessage(err), 'error')
       }
     },
-    [loadReports],
+    [loadReports, notify],
   )
 
   const handleSubmitComment = useCallback(async () => {
@@ -111,11 +114,11 @@ export function useReportManagement({ confirm, isAdmin }: UseReportManagementOpt
         await apiFetch(`/api/admin/interns/reports/${reportId}`, { method: 'DELETE' })
         loadMyReports()
         if (isAdmin) loadReports()
-      } catch {
-        /* silent */
+      } catch (err) {
+        notify(errorMessage(err), 'error')
       }
     },
-    [confirm, isAdmin, loadMyReports, loadReports],
+    [confirm, isAdmin, loadMyReports, loadReports, notify],
   )
 
   return {

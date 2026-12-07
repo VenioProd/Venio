@@ -3,6 +3,7 @@ import { translate } from '../../../i18n'
 import { apiFetch } from '../../../lib/api'
 import { useToast } from '../../../context/ToastContext'
 import { createEmptyInternForm, internFormFromIntern, type AdminUser, type Intern, type InternFormData } from './types'
+import { errorMessage } from '../../../lib/errorMessage'
 
 interface ConfirmOptions {
   message: string
@@ -29,12 +30,12 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
     try {
       const data = await apiFetch<Intern[]>('/api/admin/interns')
       setInterns(data)
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [showToast])
 
   const loadAdmins = useCallback(async () => {
     try {
@@ -112,11 +113,11 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
           body: JSON.stringify({ status }),
         })
         loadInterns()
-      } catch {
-        /* silent */
+      } catch (err) {
+        showToast(errorMessage(err), 'error')
       }
     },
-    [loadInterns],
+    [loadInterns, showToast],
   )
 
   const handleTypeChange = useCallback(
@@ -127,11 +128,12 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
           method: 'PATCH',
           body: JSON.stringify({ type }),
         })
-      } catch {
+      } catch (err) {
+        showToast(errorMessage(err), 'error')
         loadInterns()
       }
     },
-    [loadInterns],
+    [loadInterns, showToast],
   )
 
   const handleDeleteIntern = useCallback(
@@ -145,11 +147,11 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
       try {
         await apiFetch(`/api/admin/interns/${internId}`, { method: 'DELETE' })
         loadInterns()
-      } catch {
-        /* silent */
+      } catch (err) {
+        showToast(errorMessage(err), 'error')
       }
     },
-    [confirm, loadInterns],
+    [confirm, loadInterns, showToast],
   )
 
   const handleResendCredentials = useCallback(

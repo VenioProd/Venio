@@ -8,7 +8,7 @@ import { createExecutionLog } from './models/AutomationLog.js'
 import { acquireLock, finishLock, releaseRunningLocks, DEFAULT_RUNNING_LEASE_MINUTES } from './idempotency.js'
 import AutomationLock from './models/AutomationLock.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult, ExecutionStatus } from './types.js'
-import logger from '../lib/logger.js'
+import { reportJobFailure } from '../lib/observability.js'
 import { parisParts, parisWeekKey } from './jobs/crmParisTime.js'
 
 export interface AutomationRunOutcome {
@@ -179,7 +179,8 @@ async function executeWithLock(
         retryCount,
       })
 
-      logger.error(`[AUTOMATION] ${definition.key} ${finalStatus}: ${errorMessage}`)
+      // Journal + Sentry, étiqueté par le nom de la tâche (aucune donnée de contexte).
+      reportJobFailure(definition.key, err)
       return { status: finalStatus, error: errorMessage }
     }
 

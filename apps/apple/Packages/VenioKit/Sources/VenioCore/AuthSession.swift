@@ -13,6 +13,10 @@ public actor AuthSession {
     private var authenticating = false
     private var refreshTask: (id: UUID, task: Task<Void, any Error>)?
     private var refreshAllowedAt = Date.distantPast
+    private var stepUpPrompt: StepUpPrompt?
+    private var stepUpTask: (id: UUID, task: Task<Bool, any Error>)?
+    static let stepUpPath = "/api/auth/mobile/step-up"
+    private static let stepUpAttempts = 3
     private var observers: [UUID: AsyncStream<SessionState>.Continuation] = [:]
     public private(set) var state: SessionState = .signedOut
 
@@ -119,17 +123,79 @@ public actor AuthSession {
         return request
     }
 
+    /// Écran de saisie du second facteur. Sans lui (extensions, widgets), un refus
+    /// `MFA_STEP_UP_REQUIRED` est rendu tel quel à l'appelant.
+    public func setStepUpPrompt(_ prompt: StepUpPrompt?) { stepUpPrompt = prompt }
+
     public func send(_ request: URLRequest, scope expected: SessionIdentity? = nil) async throws -> (Data, HTTPURLResponse) {
         guard request.url?.scheme == baseURL.scheme, request.url?.host == baseURL.host,
               request.url?.port == baseURL.port else { throw VenioAPIError(code: "INVALID_URL") }
         let scope = try identity()
         if let expected, scope.id != expected.id { throw VenioAPIError(code: "SIGNED_OUT") }
+        let first = try await authorized(request, scope: scope)
+        // Action sensible plus de 15 min après la connexion de l'appareil (compte 2FA) :
+        // on demande le code, on élève l'access token, puis on rejoue la requête une fois.
+        guard Self.requiresStepUp(first.data, first.response), request.url?.path != Self.stepUpPath else {
+            return (first.data, first.response)
+        }
+        guard try await elevate(refused: first.token, scope: scope) else { return (first.data, first.response) }
+        try check(scope)
+        let replay = try await authorized(request, scope: scope)
+        return (replay.data, replay.response)
+    }
+
+    static func requiresStepUp(_ data: Data, _ response: HTTPURLResponse) -> Bool {
+        response.statusCode == 403 && HTTPFailure(data: data, response: response).code == "MFA_STEP_UP_REQUIRED"
+    }
+
+    /// Une seule saisie pour toutes les requêtes refusées en même temps ; une requête
+    /// refusée avec un jeton déjà remplacé depuis est simplement rejouée.
+    private func elevate(refused: String, scope: SessionIdentity) async throws -> Bool {
+        if let stepUpTask { return try await stepUpTask.task.value }
+        if stored?.tokens.accessToken != refused { return true }
+        guard let prompt = stepUpPrompt else { return false }
+        let id = UUID()
+        let task = Task { try await self.performStepUp(prompt: prompt, scope: scope) }
+        stepUpTask = (id, task)
+        defer { if stepUpTask?.id == id { stepUpTask = nil } }
+        return try await task.value
+    }
+    private func performStepUp(prompt: StepUpPrompt, scope: SessionIdentity) async throws -> Bool {
+        struct Body: Encodable { var code: String?; var recoveryCode: String? }
+        struct Elevated: Decodable { var accessToken: String; var accessTokenExpiresAt: Date }
+        for attempt in 0..<Self.stepUpAttempts {
+            guard let credential = await prompt(attempt > 0) else { return false }
+            try check(scope)
+            try Task.checkCancellation()
+            let body = switch credential {
+            case .totp(let code): Body(code: code.filter { !$0.isWhitespace })
+            case .recovery(let code): Body(recoveryCode: code.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            let (data, response, _) = try await authorized(
+                request(path: Self.stepUpPath, method: "POST", body: ServerCoding.encoder().encode(body)), scope: scope)
+            if response.statusCode == 403, HTTPFailure(data: data, response: response).code == "MFA_STEP_UP_INVALID" { continue }
+            try HTTPFailure.check(data, response)
+            let elevated = try ServerCoding.decoder().decode(Elevated.self, from: data)
+            try check(scope)
+            // Le refresh token ne change pas : seul l'access token, désormais élevé, est remplacé.
+            guard var updated = stored else { throw VenioAPIError(code: "SIGNED_OUT") }
+            updated.tokens.accessToken = elevated.accessToken
+            updated.tokens.accessTokenExpiresAt = elevated.accessTokenExpiresAt
+            try tokenStore.save(updated)
+            stored = updated
+            return true
+        }
+        throw LoginFailure.secondFactor
+    }
+
+    /// Envoie avec l'access token courant (rotation unique sur 401) et indique le jeton de la réponse rendue.
+    private func authorized(_ request: URLRequest, scope: SessionIdentity) async throws -> (data: Data, response: HTTPURLResponse, token: String) {
         guard let refused = stored?.tokens.accessToken else { throw VenioAPIError(code: "SIGNED_OUT") }
         var authorized = request
         authorized.setValue("Bearer " + refused, forHTTPHeaderField: "Authorization")
         let first = try await transport.send(authorized)
         try check(scope)
-        guard first.1.statusCode == 401 else { return first }
+        guard first.1.statusCode == 401 else { return (first.0, first.1, refused) }
         if stored?.tokens.accessToken == refused { try await refresh() }
         try check(scope)
         guard let access = stored?.tokens.accessToken else { throw VenioAPIError(code: "SIGNED_OUT") }
@@ -140,7 +206,7 @@ public actor AuthSession {
             try await disconnect(discardWrites: false)
             throw VenioAPIError(code: "SIGNED_OUT")
         }
-        return replay
+        return (replay.0, replay.1, access)
     }
 
     private func check(_ scope: SessionIdentity) throws {
@@ -239,6 +305,8 @@ public actor AuthSession {
         loggingOut = false
         refreshTask?.task.cancel()
         refreshTask = nil
+        stepUpTask?.task.cancel()
+        stepUpTask = nil
         publish(.signedOut)
         var failure: (any Error)?
         do { try tokenStore.clear() } catch { failure = error }

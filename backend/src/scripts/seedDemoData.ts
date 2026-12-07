@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
 import Lead from '../models/Lead.js'
+import { refuseInProduction } from './productionGuard.js'
 
 dotenv.config()
 
@@ -217,6 +218,7 @@ const demoLeads: DemoLead[] = [
 ]
 
 async function seed(): Promise<void> {
+  refuseInProduction('seedDemoData')
   await mongoose.connect(MONGO_URI!)
 
   const existingDemoUsers = await User.find({ email: new RegExp(`@${demoDomain}$`) })

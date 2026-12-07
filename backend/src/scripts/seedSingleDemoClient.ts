@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
+import { refuseInProduction } from './productionGuard.js'
 
 dotenv.config()
 
@@ -137,6 +138,7 @@ const sampleProjects = [
 ]
 
 async function seedSingleClient(): Promise<void> {
+  refuseInProduction('seedSingleDemoClient')
   await mongoose.connect(MONGO_URI!)
 
   const existing = await User.findOne({ email: demoClient.email })

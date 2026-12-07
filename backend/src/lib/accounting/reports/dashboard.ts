@@ -166,7 +166,6 @@ export async function getAccountingDashboard(params: DashboardParams = {}): Prom
     const ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))
     const mStart = startOfMonth(ref)
     const mEnd = endOfMonth(ref)
-    // eslint-disable-next-line no-await-in-loop
     const monthBal = await computeAccountBalances({
       from: mStart,
       to: mEnd,

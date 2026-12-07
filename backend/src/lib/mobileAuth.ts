@@ -42,18 +42,27 @@ export async function issueDeviceTokens(device: {
     expiresAt: refreshTokenExpiresAt,
   })
 
-  const access = await createSession(String(device.userId), {
-    deviceId: String(device._id),
-    mfaVerifiedAt: device.mfaVerifiedAt ?? undefined,
-    ttlMs: ACCESS_TOKEN_TTL_MS,
-    tokenPrefix: ACCESS_TOKEN_PREFIX,
-  })
+  const access = await issueAccessToken(device)
   return {
     accessToken: access.token,
     accessTokenExpiresAt: access.expiresAt,
     refreshToken,
     refreshTokenExpiresAt,
   }
+}
+
+/** Émet un access token seul (élévation MFA) : le refresh token en cours reste valable. */
+export async function issueAccessToken(device: {
+  _id: Types.ObjectId
+  userId: Types.ObjectId
+  mfaVerifiedAt: Date | null
+}): Promise<{ token: string; expiresAt: Date }> {
+  return createSession(String(device.userId), {
+    deviceId: String(device._id),
+    mfaVerifiedAt: device.mfaVerifiedAt ?? undefined,
+    ttlMs: ACCESS_TOKEN_TTL_MS,
+    tokenPrefix: ACCESS_TOKEN_PREFIX,
+  })
 }
 
 /**

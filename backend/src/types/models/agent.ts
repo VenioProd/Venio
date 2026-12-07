@@ -50,7 +50,8 @@ export interface IAgentIdempotencyKey extends Document {
   method: string
   path: string
   requestHash: string
-  responseStatus: number
+  /** null : réservée, requête d'origine encore en cours. */
+  responseStatus: number | null
   responseBody: unknown
   /** Champs de premier niveau vidés avant stockage car porteurs d'un secret. */
   redactedFields?: string[]

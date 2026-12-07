@@ -10,11 +10,15 @@ import {
   canUseMobileApp,
   DEVICE_MAX_LIFETIME_MS,
   findDeviceIdByRefreshToken,
+  issueAccessToken,
   issueDeviceTokens,
   revokeDevice,
   rotateRefreshToken,
   serializeDevice,
 } from '../lib/mobileAuth.js'
+import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
+import { revokeSession } from '../lib/session.js'
+import { secondFactorLimiter } from '../lib/security/secondFactorLimiter.js'
 
 const router = express.Router()
 
@@ -167,6 +171,60 @@ router.post(
     }
   },
 )
+
+// POST /api/auth/mobile/step-up — élévation MFA de l'app native. Les actions
+// sensibles exigent un second facteur de moins de 15 min (MFA_STEP_UP_REQUIRED) ;
+// la route navigateur /api/admin/2fa/step-up pose un cookie et reste fermée au
+// Bearer. Ici, le code renouvelle la date de vérification de l'appareil (les
+// access tokens émis au refresh la reprennent) et remplace l'access token
+// courant ; le refresh token ne change pas.
+// Code faux : 403 MFA_STEP_UP_INVALID et non 401, que l'app interprète comme
+// un access token expiré.
+router.post('/step-up', auth, ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const deviceId = req.user!.deviceId
+    if (!deviceId) {
+      return res.status(400).json({ error: "Réservé à l'app native.", code: 'DEVICE_SESSION_REQUIRED' })
+    }
+    const user = await loadTwoFactorUser(req.user!.id)
+    if (!user?.twoFactorEnabled || !user.twoFactorSecret) {
+      return res.status(400).json({ error: 'MFA non configurée', code: 'MFA_NOT_CONFIGURED' })
+    }
+    const { code, recoveryCode } = req.body ?? {}
+    const factor = await verifySecondFactor(user, {
+      code: typeof code === 'string' ? code : undefined,
+      recoveryCode: typeof recoveryCode === 'string' ? recoveryCode : undefined,
+    })
+    if (!factor.ok) return res.status(403).json({ error: 'Code MFA invalide', code: 'MFA_STEP_UP_INVALID' })
+
+    const now = new Date()
+    const device = await MobileDevice.findOneAndUpdate(
+      { _id: deviceId, userId: user._id, revokedAt: null, expiresAt: { $gt: now } },
+      { $set: { mfaVerifiedAt: now, lastSeenAt: now, lastIp: requestIp(req) } },
+      { new: true },
+    ).lean()
+    if (!device) {
+      return res
+        .status(401)
+        .json({ error: 'Session expirée, veuillez vous reconnecter.', code: 'INVALID_ACCESS_TOKEN' })
+    }
+    // L'ancien access token, non élevé, ne survit pas à l'élévation.
+    const bearer = /^Bearer ([A-Za-z0-9_-]+)$/.exec(String(req.headers.authorization ?? '').trim())?.[1] ?? null
+    await revokeSession(bearer)
+    const access = await issueAccessToken(device)
+    if (factor.method === 'recovery') {
+      audit(req, 'MFA_RECOVERY_CODE_USED', user._id, user.email, { deviceId: String(device._id) })
+    }
+    audit(req, 'MFA_STEP_UP', user._id, user.email, { deviceId: String(device._id) })
+    return res.json({
+      accessToken: access.token,
+      accessTokenExpiresAt: access.expiresAt,
+      mfaVerifiedAt: now.getTime(),
+    })
+  } catch (err) {
+    return next(err)
+  }
+})
 
 // Appareils connectés : accessibles depuis le navigateur comme depuis l'app.
 router.get('/devices', auth, async (req: Request, res: Response, next: NextFunction) => {

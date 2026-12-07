@@ -366,16 +366,20 @@ describe('Fiches projets — accès démo', () => {
       .send({ password: 'Nouveau-9' })
       .expect(200)
     await request(app).delete(`${base}/${sheet._id}/demo-accesses/${accessId}`).expect(200)
-    const actions = (
-      await AuditLog.find({ action: /DEMO_ACCESS/ })
-        .sort({ createdAt: 1 })
-        .lean()
-    ).map((a) => a.action)
-    expect(actions).toEqual([
-      'PROJECT_SHEET_DEMO_ACCESS_CREATE',
-      'PROJECT_SHEET_DEMO_ACCESS_UPDATE',
-      'PROJECT_SHEET_DEMO_ACCESS_DELETE',
-    ])
+    // La route répond avant d'écrire son audit : on attend l'écriture au lieu de
+    // lire aussitôt (échec aléatoire sous charge, l'entrée DELETE manquait).
+    await vi.waitFor(async () => {
+      const actions = (
+        await AuditLog.find({ action: /DEMO_ACCESS/ })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean()
+      ).map((a) => a.action)
+      expect(actions).toEqual([
+        'PROJECT_SHEET_DEMO_ACCESS_CREATE',
+        'PROJECT_SHEET_DEMO_ACCESS_UPDATE',
+        'PROJECT_SHEET_DEMO_ACCESS_DELETE',
+      ])
+    })
     const update = await AuditLog.findOne({ action: 'PROJECT_SHEET_DEMO_ACCESS_UPDATE' }).lean()
     expect(update?.metadata.fields).toEqual(['password'])
     const all = JSON.stringify(await AuditLog.find({}).lean())

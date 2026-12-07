@@ -38,6 +38,9 @@ public struct SessionRootView: View {
         .overlay(alignment: .top) {
             if session.commercial != nil, let key = session.errorKey { MobileErrorView(key: key).padding().venioCard() }
         }
+        .sheet(item: Binding(get: { session.stepUp.request }, set: { if $0 == nil { session.stepUp.cancel() } })) { request in
+            StepUpSheet(model: session.stepUp, retry: request.retry)
+        }
         .environment(\.venioSession, session)
         .background { ThemedBackground() }
         .task { await session.start() }

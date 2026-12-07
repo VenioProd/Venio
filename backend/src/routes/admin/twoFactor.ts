@@ -13,7 +13,7 @@ import {
   verifySecondFactor,
 } from '../../lib/auth/twoFactor.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
-import { securityPagePath } from '../accountSecurity.js'
+import { passwordMatches, securityPagePath } from '../accountSecurity.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { revokeSession, readSessionCookie, setSessionCookie } from '../../lib/session.js'
 import { secondFactorLimiter } from '../../lib/security/secondFactorLimiter.js'
@@ -107,13 +107,19 @@ router.post(
   },
 )
 
-// POST /api/admin/2fa/disable — Disable 2FA
+// POST /api/admin/2fa/disable { password, code } — Disable 2FA
+// Le mot de passe est exigé en plus du code : une session volée avec un code
+// TOTP observé ne suffit pas à retirer le second facteur (même règle que
+// /api/auth/2fa/disable).
 router.post('/disable', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
 
-    const { code } = req.body || {}
+    const { code, password } = req.body || {}
+    if (!(await passwordMatches(user.passwordHash, password))) {
+      return res.status(400).json({ error: 'Mot de passe incorrect', code: 'INVALID_PASSWORD' })
+    }
     if (!user.twoFactorSecret || !(await verifySecondFactor(user, { code })).ok) {
       return res.status(400).json({ error: 'Un code MFA valide est requis pour désactiver la MFA' })
     }

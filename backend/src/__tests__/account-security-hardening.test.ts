@@ -115,6 +115,45 @@ describe('limite d’essais TOTP en session (S-06)', () => {
   })
 })
 
+describe('désactivation de la 2FA admin', () => {
+  it('exige le mot de passe en plus d’un code valide', async () => {
+    const { user, secret } = await createUser({ twoFactor: true })
+    const cookie = await cookieFor(String(user._id))
+
+    const missing = await request(app)
+      .post('/api/admin/2fa/disable')
+      .set('Cookie', cookie)
+      .send({ code: generateTotp(secret) })
+      .expect(400)
+    expect(missing.body.code).toBe('INVALID_PASSWORD')
+    const wrong = await request(app)
+      .post('/api/admin/2fa/disable')
+      .set('Cookie', cookie)
+      .send({ password: 'pas-le-bon-mot-de-passe', code: generateTotp(secret) })
+      .expect(400)
+    expect(wrong.body.code).toBe('INVALID_PASSWORD')
+    expect((await User.findById(user._id))!.twoFactorEnabled).toBe(true)
+
+    // Les deux refus n'ont pas consommé le pas TOTP : le même code reste valable.
+    await request(app)
+      .post('/api/admin/2fa/disable')
+      .set('Cookie', cookie)
+      .send({ password: PASSWORD, code: generateTotp(secret) })
+      .expect(200, { enabled: false })
+    expect((await User.findById(user._id))!.twoFactorEnabled).toBe(false)
+  })
+
+  it('refuse un mot de passe correct sans code valide', async () => {
+    const { user } = await createUser({ twoFactor: true })
+    await request(app)
+      .post('/api/admin/2fa/disable')
+      .set('Cookie', await cookieFor(String(user._id)))
+      .send({ password: PASSWORD, code: '000000' })
+      .expect(400)
+    expect((await User.findById(user._id))!.twoFactorEnabled).toBe(true)
+  })
+})
+
 describe('changement d’email (S-07)', () => {
   it('refuse sans le mot de passe actuel, ou avec un mauvais', async () => {
     const { user } = await createUser()
