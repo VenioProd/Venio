@@ -2,9 +2,14 @@ import React from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import type { SectionProps } from './types'
 import { AUTOMATION_CATEGORIES } from './constants'
+import { parseSoftwareOptions } from './QualificationSection'
+
+/** Un motif par ligne : mêmes règles que les logiciels (libellés courts, sans doublon). */
+export const parseLostReasons = (text: string) => parseSoftwareOptions(text).slice(0, 30)
 
 const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSetting }) => {
   const { t } = useI18n()
+  const lostReasons: string[] = Array.isArray(settings.lostReasons) ? settings.lostReasons : []
 
   return (
     <section className="crm-settings-section">
@@ -105,6 +110,24 @@ const StatusSection: React.FC<SectionProps> = ({ settings, canManage, updateSett
           />
           <span className="crm-toggle-slider" />
         </label>
+      </div>
+
+      <div className="crm-settings-item crm-settings-item--stacked">
+        <div className="crm-settings-item-info">
+          <h3 id="crm-settings-lost-reasons">{t('crm.settings.status.lostReasons')}</h3>
+          <p>{t('crm.settings.status.lostReasonsDesc')}</p>
+        </div>
+        <textarea
+          aria-labelledby="crm-settings-lost-reasons"
+          rows={6}
+          key={lostReasons.join('\n')}
+          defaultValue={lostReasons.join('\n')}
+          disabled={!canManage}
+          onBlur={(e) => {
+            const next = parseLostReasons(e.target.value)
+            if (next.length && next.join('\n') !== lostReasons.join('\n')) void updateSetting('lostReasons', next)
+          }}
+        />
       </div>
     </section>
   )

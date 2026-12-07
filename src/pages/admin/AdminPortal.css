@@ -2335,6 +2335,15 @@ a.portal-button {
   min-width: 0;
 }
 
+.crm-settings-subheading {
+  margin: 24px 0 8px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .crm-settings-section-header {
   display: flex;
   align-items: center;

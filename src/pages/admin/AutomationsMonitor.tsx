@@ -195,6 +195,39 @@ export default function AutomationsMonitor() {
     }
   }
 
+  // Activer ou couper une tâche planifiée : PATCH /:key/settings, réservé aux
+  // rôles du permissionsScope (les mêmes que pour le lancement manuel).
+  async function toggleEnabled(job: AutomationJob) {
+    if (job.enabled) {
+      const ok = await confirm({
+        title: t('adminOps.automations.disableTitle'),
+        message: t('adminOps.automations.disableConfirm', { title: job.title }),
+        confirmLabel: t('adminOps.automations.disable'),
+        variant: 'warning',
+      })
+      if (!ok) return
+    }
+    setBusy(`toggle:${job.key}`)
+    setNotice(null)
+    setError(null)
+    try {
+      await apiFetch(`/api/admin/automations/${encodeURIComponent(job.key)}/settings`, {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: !job.enabled }),
+      })
+      setNotice(
+        t(job.enabled ? 'adminOps.automations.disabledDone' : 'adminOps.automations.enabledDone', {
+          title: job.title,
+        }),
+      )
+      await load()
+    } catch (err) {
+      setError(errorText(err, t('adminOps.automations.toggleError')))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   async function runBackup() {
     const ok = await confirm({
       title: t('adminOps.automations.backupNow'),
@@ -415,7 +448,20 @@ export default function AutomationsMonitor() {
                           })}
                         </span>
                       </td>
-                      <td style={cell}>
+                      <td style={{ ...cell, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {job.canTrigger && (
+                          <button
+                            className="portal-button secondary"
+                            onClick={() => void toggleEnabled(job)}
+                            disabled={busy !== null}
+                            aria-label={t(
+                              job.enabled ? 'adminOps.automations.disableAria' : 'adminOps.automations.enableAria',
+                              { title: job.title },
+                            )}
+                          >
+                            {job.enabled ? t('adminOps.automations.disable') : t('adminOps.automations.enable')}
+                          </button>
+                        )}
                         {job.canTrigger && job.enabled && (
                           <button
                             className="portal-button secondary"

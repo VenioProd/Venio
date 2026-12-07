@@ -43,6 +43,7 @@ import adminBillingRoutes from './routes/admin/billing.js'
 import adminQuoteProposalRoutes from './routes/admin/quoteProposals.js'
 import adminCrmRoutes from './routes/admin/crm.js'
 import adminCrmExtrasRoutes from './routes/admin/crmExtras.js'
+import adminCrmSettingsAuditRoutes from './routes/admin/crmSettingsAudit.js'
 import adminCrmSuppressionRoutes from './routes/admin/crmSuppression.js'
 import adminCallScriptReportRoutes from './routes/admin/callScriptReports.js'
 import adminCallDeskRoutes from './routes/admin/callDesk.js'
@@ -387,6 +388,8 @@ app.use('/api/admin/sales-targets', adminSalesTargetRoutes)
 app.use('/api/admin/crm/suppression', adminCrmSuppressionRoutes)
 // Rapports hebdomadaires des scripts d'appel (vague 4, lot K).
 app.use('/api/admin/crm/script-reports', adminCallScriptReportRoutes)
+// Validation complémentaire et journal d'audit des réglages CRM, avant la route qui les écrit.
+app.use('/api/admin/crm/settings', adminCrmSettingsAuditRoutes)
 app.use('/api/admin/crm', adminCrmExtrasRoutes)
 app.use('/api/admin/crm', adminCrmRoutes)
 // Transcription en direct (lot J) : flux SSE de l'auteur de l'appel, avant les routeurs du poste d'appel.

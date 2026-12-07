@@ -26,6 +26,8 @@ import {
 } from './settings-sections/integrations-modals'
 import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
+import { isValidBic, isValidIban } from '../../../lib/iban'
+import type { ICompanyIban } from '../../../types/accounting'
 
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]+$/
 
@@ -64,6 +66,15 @@ interface NewYearForm {
   label: string
   startDate: string
   endDate: string
+}
+
+const EMPTY_IBAN: ICompanyIban = { label: '', iban: '', bic: '', bankName: '', isDefault: false }
+
+/** Erreur de saisie d'un compte, avant l'envoi (le serveur refait le même contrôle). */
+function ibanError(entry: ICompanyIban, t: (key: MessageKey) => string): string | null {
+  if (!isValidIban(entry.iban || '')) return t('accVat.settings.ibanInvalid')
+  if (entry.bic && !isValidBic(entry.bic)) return t('accVat.settings.bicInvalid')
+  return null
 }
 
 const AccountingSettings = () => {
@@ -200,9 +211,14 @@ const AccountingSettings = () => {
   async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!settings) return
-    setSaving(true)
     setError('')
     setSuccess('')
+    const invalid = (settings.ibanList || []).map((entry) => ibanError(entry, t)).find(Boolean)
+    if (invalid) {
+      setError(invalid)
+      return
+    }
+    setSaving(true)
     try {
       const updated = await updateAccountingSettings(settings)
       setSettings(updated)
@@ -420,6 +436,165 @@ const AccountingSettings = () => {
             />
           </div>
         </div>
+
+        <h2 style={{ marginTop: 28 }}>{t('accVat.settings.contactHeading')}</h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: 0 }}>
+          {t('accVat.settings.contactHint')}
+        </p>
+        <div className="accounting-form">
+          <div className="accounting-form-field">
+            <label htmlFor="company-contact-email">{t('accVat.settings.contactEmail')}</label>
+            <input
+              id="company-contact-email"
+              type="email"
+              className="portal-input"
+              value={settings.contactEmail || ''}
+              onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+              disabled={!canManage}
+            />
+          </div>
+          <div className="accounting-form-field">
+            <label htmlFor="company-contact-phone">{t('accVat.settings.contactPhone')}</label>
+            <input
+              id="company-contact-phone"
+              type="tel"
+              className="portal-input"
+              value={settings.contactPhone || ''}
+              onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+              disabled={!canManage}
+            />
+          </div>
+          <div className="accounting-form-field">
+            <label htmlFor="company-website">{t('accVat.settings.website')}</label>
+            <input
+              id="company-website"
+              type="url"
+              className="portal-input"
+              placeholder="https://"
+              value={settings.website || ''}
+              onChange={(e) => setSettings({ ...settings, website: e.target.value })}
+              disabled={!canManage}
+            />
+          </div>
+        </div>
+
+        <h2 style={{ marginTop: 28 }}>{t('accVat.settings.bankHeading')}</h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: 0 }}>
+          {t('accVat.settings.bankHint')}
+        </p>
+        {(settings.ibanList || []).length === 0 && (
+          <p className="accounting-empty" style={{ padding: '8px 0' }}>
+            {t('accVat.settings.bankEmpty')}
+          </p>
+        )}
+        {(settings.ibanList || []).map((entry, index) => {
+          const update = (patch: Partial<ICompanyIban>) =>
+            setSettings({
+              ...settings,
+              ibanList: (settings.ibanList || []).map((item, i) =>
+                i === index ? { ...item, ...patch } : patch.isDefault ? { ...item, isDefault: false } : item,
+              ),
+            })
+          const problem = entry.iban ? ibanError(entry, t) : null
+          return (
+            <fieldset key={index} className="accounting-form" style={{ border: 0, padding: 0, marginBottom: 12 }}>
+              <legend style={{ gridColumn: '1 / -1', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                {t('accVat.settings.bankAccountN', { n: index + 1 })}
+              </legend>
+              <div className="accounting-form-field">
+                <label htmlFor={`iban-label-${index}`}>{t('accVat.settings.bankLabel')}</label>
+                <input
+                  id={`iban-label-${index}`}
+                  className="portal-input"
+                  value={entry.label || ''}
+                  onChange={(e) => update({ label: e.target.value })}
+                  disabled={!canManage}
+                />
+              </div>
+              <div className="accounting-form-field">
+                <label htmlFor={`iban-bank-${index}`}>{t('accVat.settings.bankName')}</label>
+                <input
+                  id={`iban-bank-${index}`}
+                  className="portal-input"
+                  value={entry.bankName || ''}
+                  onChange={(e) => update({ bankName: e.target.value })}
+                  disabled={!canManage}
+                />
+              </div>
+              <div className="accounting-form-field">
+                <label htmlFor={`iban-iban-${index}`}>IBAN</label>
+                <input
+                  id={`iban-iban-${index}`}
+                  className="portal-input"
+                  value={entry.iban || ''}
+                  placeholder="FR76 …"
+                  aria-invalid={problem ? true : undefined}
+                  aria-describedby={problem ? `iban-error-${index}` : undefined}
+                  onChange={(e) => update({ iban: e.target.value })}
+                  disabled={!canManage}
+                />
+                {problem && (
+                  <small id={`iban-error-${index}`} role="alert" style={{ color: 'var(--critical)' }}>
+                    {problem}
+                  </small>
+                )}
+              </div>
+              <div className="accounting-form-field">
+                <label htmlFor={`iban-bic-${index}`}>BIC</label>
+                <input
+                  id={`iban-bic-${index}`}
+                  className="portal-input"
+                  value={entry.bic || ''}
+                  onChange={(e) => update({ bic: e.target.value })}
+                  disabled={!canManage}
+                />
+              </div>
+              <div className="accounting-form-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="radio"
+                    name="default-iban"
+                    checked={Boolean(entry.isDefault)}
+                    onChange={() => update({ isDefault: true })}
+                    disabled={!canManage}
+                  />
+                  {t('accVat.settings.bankDefault')}
+                </label>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="portal-button secondary"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        ibanList: (settings.ibanList || []).filter((_, i) => i !== index),
+                      })
+                    }
+                  >
+                    {t('accVat.settings.bankRemove')}
+                  </button>
+                )}
+              </div>
+            </fieldset>
+          )
+        })}
+        {canManage && (settings.ibanList || []).length < 5 && (
+          <button
+            type="button"
+            className="portal-button secondary"
+            onClick={() =>
+              setSettings({
+                ...settings,
+                ibanList: [
+                  ...(settings.ibanList || []),
+                  { ...EMPTY_IBAN, isDefault: (settings.ibanList || []).length === 0 },
+                ],
+              })
+            }
+          >
+            {t('accVat.settings.bankAdd')}
+          </button>
+        )}
 
         <h2 style={{ marginTop: 28 }}>{t('accVat.settings.taxHeading')}</h2>
         <div className="accounting-form">
