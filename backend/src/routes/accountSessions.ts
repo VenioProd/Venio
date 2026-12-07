@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import mongoose from 'mongoose'
 import AuthSession, { hashSessionToken } from '../models/AuthSession.js'
 import auth from '../middleware/auth.js'
-import { readSessionCookie } from '../lib/session.js'
+import { readSessionCookie, revokeSessionsById } from '../lib/session.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 
 /**
@@ -74,7 +74,7 @@ router.delete('/:id', auth, async (req: Request, res: Response, next: NextFuncti
         .status(400)
         .json({ error: 'Pour fermer cette session, utilisez la déconnexion', code: 'CURRENT_SESSION' })
     }
-    await AuthSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: new Date() } })
+    await revokeSessionsById([session._id])
     await audit(req, 'Session navigateur fermée', { sessionId: String(session._id), scope: 'one' })
     return res.status(204).send()
   } catch (err) {
@@ -86,11 +86,13 @@ router.delete('/:id', auth, async (req: Request, res: Response, next: NextFuncti
 router.post('/revoke-others', auth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const current = currentTokenHash(req)
-    const result = await AuthSession.updateMany(
-      { ...activeWebSessions(req.user!.id), ...(current ? { tokenHash: { $ne: current } } : {}) },
-      { $set: { revokedAt: new Date() } },
-    )
-    const revoked = result.modifiedCount ?? 0
+    const others = await AuthSession.find({
+      ...activeWebSessions(req.user!.id),
+      ...(current ? { tokenHash: { $ne: current } } : {}),
+    })
+      .select('_id')
+      .lean()
+    const revoked = await revokeSessionsById(others.map((session) => session._id))
     if (revoked > 0) await audit(req, `${revoked} session(s) navigateur fermée(s)`, { scope: 'others', count: revoked })
     return res.json({ revoked })
   } catch (err) {

@@ -28,6 +28,13 @@ export function acquireRealtimeSocket(): Socket {
       transports: ['websocket', 'polling'],
       withCredentials: true,
     })
+    // Le serveur coupe les sockets d'une session révoquée (audit S-16). Une
+    // session renouvelée (ex. après activation de la 2FA) doit retrouver le temps
+    // réel : on retente une poignée de main, que le serveur refusera si le
+    // cookie n'est plus valide.
+    shared.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') shared?.connect()
+    })
   }
   refs += 1
   return shared

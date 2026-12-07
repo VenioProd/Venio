@@ -6,6 +6,7 @@ import MobileDevice from '../models/MobileDevice.js'
 import MobileRefreshToken from '../models/MobileRefreshToken.js'
 import type { AuthAccountSnapshot, JwtPayload } from '../types/express.js'
 import { AUTH_ACCOUNT_FIELDS, toAuthAccountSnapshot } from './authAccount.js'
+import { disconnectSessionSockets, disconnectUserSockets } from '../realtime/ioSingleton.js'
 
 export const SESSION_COOKIE = 'venio_session'
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -108,15 +109,30 @@ export function clearSessionCookie(res: Response): void {
   res.clearCookie(SESSION_COOKIE, cookieOptions())
 }
 
+/** Révoque une session et ferme les sockets temps réel ouverts avec elle (audit S-16). */
 export async function revokeSession(token: string | null): Promise<void> {
   if (!token) return
-  await AuthSession.updateOne(
+  const session = await AuthSession.findOneAndUpdate(
     { tokenHash: hashSessionToken(token), revokedAt: null },
     { $set: { revokedAt: new Date() } },
   )
+    .select('_id')
+    .lean()
+  if (session) disconnectSessionSockets([session._id])
 }
 
-/** Révoque tout : sessions navigateur, appareils natifs et leurs refresh tokens. */
+/** Révoque des sessions navigateur par identifiant et ferme leurs sockets. Rend le nombre révoqué. */
+export async function revokeSessionsById(ids: unknown[]): Promise<number> {
+  if (!ids.length) return 0
+  const result = await AuthSession.updateMany(
+    { _id: { $in: ids }, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  )
+  disconnectSessionSockets(ids)
+  return result.modifiedCount ?? 0
+}
+
+/** Révoque tout : sessions navigateur, appareils natifs et leurs refresh tokens, sockets compris. */
 export async function revokeUserSessions(userId: string): Promise<void> {
   const now = new Date()
   await MobileDevice.updateMany(
@@ -125,6 +141,7 @@ export async function revokeUserSessions(userId: string): Promise<void> {
   )
   await MobileRefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: now } })
   await AuthSession.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: now } })
+  disconnectUserSockets(userId)
 }
 
 /**
@@ -142,7 +159,7 @@ export async function authenticateSession(
 export async function authenticateSessionWithAccount(
   token: string,
   transport: 'cookie' | 'bearer' = 'cookie',
-): Promise<{ payload: JwtPayload; account: AuthAccountSnapshot } | null> {
+): Promise<{ payload: JwtPayload; account: AuthAccountSnapshot; sessionId: string } | null> {
   const session = await AuthSession.findOne({
     tokenHash: hashSessionToken(token),
     revokedAt: null,
@@ -190,5 +207,5 @@ export async function authenticateSessionWithAccount(
     deviceId: session.deviceId ? String(session.deviceId) : undefined,
     crmEntities: user.crmEntities?.length ? [...user.crmEntities] : undefined,
   }
-  return { payload, account: toAuthAccountSnapshot(payload.id, user) }
+  return { payload, account: toAuthAccountSnapshot(payload.id, user), sessionId: String(session._id) }
 }
