@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import type { ProjectDocumentsTabProps } from './types'
 import { useI18n } from '../../../context/I18nContext'
+import { usePendingSubmit } from '../../../hooks/usePendingSubmit'
 import type { MessageKey } from '../../../i18n'
 import { formatDate } from '../../../i18n/format'
 import {
@@ -30,6 +31,7 @@ const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({
   projectId,
 }) => {
   const { t } = useI18n()
+  const upload = usePendingSubmit(onUpload)
   const getDocumentTypeLabel = (type: string): string =>
     DOCUMENT_TYPE_LABEL_KEYS[type] ? t(DOCUMENT_TYPE_LABEL_KEYS[type]) : type
   const [clientFiles, setClientFiles] = useState<AdminProjectClientFile[]>([])
@@ -46,7 +48,7 @@ const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({
       <div className="admin-form-section">
         <h2>{t('projects.documents.uploadHeading')}</h2>
         {canEditProjects ? (
-          <form className="portal-list" onSubmit={onUpload}>
+          <form className="portal-list" onSubmit={upload.onSubmit}>
             <select className="portal-input" name="type" required>
               <option value="">{t('projects.documents.typePlaceholder')}</option>
               <option value="DEVIS">{t('projects.documents.docTypeQuote')}</option>
@@ -54,7 +56,12 @@ const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({
               <option value="FICHIER_PROJET">{t('projects.documents.docTypeProjectFile')}</option>
             </select>
             <input className="portal-input" type="file" name="file" required style={{ padding: '8px 14px' }} />
-            <button className="portal-button" type="submit">
+            <button
+              className="portal-button"
+              type="submit"
+              disabled={upload.pending}
+              aria-busy={upload.pending || undefined}
+            >
               {t('projects.documents.upload')}
             </button>
           </form>

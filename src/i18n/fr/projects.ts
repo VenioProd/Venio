@@ -61,6 +61,11 @@ const fr = {
   'projects.form.template.subtitle': "Pre-remplir a partir d'un modele existant",
   'projects.form.template.none': '-- Aucun template (formulaire vide) --',
   'projects.form.submit': '✨ Créer le projet',
+  'projects.form.submitting': 'Création en cours…',
+  'projects.form.template.overwriteTitle': 'Appliquer le modèle',
+  'projects.form.template.overwriteMessage':
+    'Le modèle « {name} » va remplacer la description, le budget, les types et les étiquettes déjà saisis.',
+  'projects.form.template.overwriteAction': 'Remplacer par le modèle',
   'projects.form.cancel': 'Annuler',
   'projects.status.inProgress': 'En cours',
   'projects.status.onHold': 'En attente',

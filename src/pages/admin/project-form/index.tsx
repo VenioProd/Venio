@@ -10,6 +10,8 @@ import type { ProjectTemplate } from '../../../types/template.types'
 import { fetchTemplates } from '../../../services/templates'
 import { useI18n } from '../../../context/I18nContext'
 import CustomSelect from '../../../components/admin/CustomSelect'
+import { confirmDialog } from '../../../components/ui/dialogs'
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
 import type { ProjectFormData } from './types'
 import ProjectInfoSection from './ProjectInfoSection'
 import ProjectDatesSection from './ProjectDatesSection'
@@ -55,6 +57,11 @@ const ProjectForm = () => {
   const [templates, setTemplates] = useState<ProjectTemplate[]>([])
   const [admins, setAdmins] = useState<AdminUser[]>([])
   const [error, setError] = useState<string>('')
+  const [submitting, setSubmitting] = useState(false)
+  // Saisie protégée (UX-04) : comparée à l'état initial du formulaire.
+  const [initialForm] = useState(() => JSON.stringify(form))
+  const dirty = JSON.stringify(form) !== initialForm
+  const { markSaved } = useUnsavedChanges(dirty && !submitting)
 
   useEffect(() => {
     const load = async () => {
@@ -74,9 +81,25 @@ const ProjectForm = () => {
     load()
   }, [t])
 
-  const applyTemplate = (templateId: string) => {
+  const applyTemplate = async (templateId: string) => {
     const tpl = templates.find((x) => x._id === templateId)
     if (!tpl) return
+    // Le modèle remplace description, budget, types et étiquettes : pas d'écrasement silencieux (UX-15).
+    const overwrites =
+      (tpl.description && form.description.trim() && tpl.description !== form.description) ||
+      (tpl.budget?.amount && form.budget.amount !== '') ||
+      (tpl.serviceTypes.length > 0 && form.serviceTypes.length > 0) ||
+      (tpl.deliverableTypes.length > 0 && form.deliverableTypes.length > 0) ||
+      (tpl.tags.length > 0 && form.tags.length > 0)
+    if (overwrites) {
+      const confirmed = await confirmDialog({
+        title: t('projects.form.template.overwriteTitle'),
+        message: t('projects.form.template.overwriteMessage', { name: tpl.name }),
+        confirmLabel: t('projects.form.template.overwriteAction'),
+        variant: 'warning',
+      })
+      if (!confirmed) return
+    }
     // Mémorisé pour que le backend instancie defaultPhases à la création.
     setSelectedTemplateId(templateId)
     setForm((prev) => ({
@@ -130,6 +153,9 @@ const ProjectForm = () => {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    // Double clic ou réseau lent : une seule création (UX-15).
+    if (submitting) return
+    setSubmitting(true)
     setError('')
     try {
       const payload = {
@@ -175,9 +201,11 @@ const ProjectForm = () => {
         method: 'POST',
         body: JSON.stringify(payload),
       })
+      markSaved()
       navigate(`/admin/projets/${data.project._id}`)
     } catch (err: unknown) {
       setError((err as Error).message || t('projects.form.createError'))
+      setSubmitting(false)
     }
   }
 
@@ -204,7 +232,7 @@ const ProjectForm = () => {
                 className="portal-input"
                 value=""
                 onChange={(v) => {
-                  if (v) applyTemplate(v)
+                  if (v) void applyTemplate(v)
                 }}
                 options={[
                   { value: '', label: t('projects.form.template.none') },
@@ -242,7 +270,7 @@ const ProjectForm = () => {
         </div>
 
         {error && (
-          <div className="admin-error" style={{ marginTop: 24 }}>
+          <div className="admin-error" role="alert" style={{ marginTop: 24 }}>
             {error}
           </div>
         )}
@@ -250,8 +278,8 @@ const ProjectForm = () => {
         {/* Submit Section */}
         <div className="project-form-submit">
           <div className="admin-button-group" style={{ justifyContent: 'center' }}>
-            <button className="portal-button" type="submit">
-              {t('projects.form.submit')}
+            <button className="portal-button" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+              {submitting ? t('projects.form.submitting') : t('projects.form.submit')}
             </button>
             <Link className="portal-button secondary" to="/admin">
               {t('projects.form.cancel')}
