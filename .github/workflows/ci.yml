@@ -46,7 +46,8 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Marge pour l'instrumentation de couverture (suite backend sérialisée).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -67,8 +68,18 @@ jobs:
       - name: Run frontend tests
         run: npm run test:frontend
 
-      - name: Run backend tests
-        run: npm run test:backend
+      # Suite complète avec couverture des modules financiers (facturation, TVA,
+      # numérotation) : échoue sous les seuils de backend/vitest.config.ts.
+      - name: Run backend tests (+ couverture finance)
+        run: npm --prefix backend run test:coverage
+
+      - name: Upload finance coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-finance-coverage
+          path: backend/coverage
+          if-no-files-found: ignore
 
   public-site-recipe:
     name: Public site recipe (SEO + a11y + perf + responsive)
