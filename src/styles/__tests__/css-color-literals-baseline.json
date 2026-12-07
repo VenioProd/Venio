@@ -26,7 +26,7 @@
   "src/components/qualification/QualificationForm.css": 20,
   "src/components/systeme/mockups/mockups.css": 61,
   "src/components/systeme/systeme.css": 52,
-  "src/index.css": 70,
+  "src/index.css": 67,
   "src/pages/CGU.css": 6,
   "src/pages/Home.css": 1,
   "src/pages/Legal.css": 6,
@@ -42,7 +42,7 @@
   "src/pages/admin/crm-board/crmPrivacy.css": 1,
   "src/pages/admin/crm-board/rich/rich.css": 20,
   "src/pages/admin/dev-workspace/IdeasBox.css": 1,
-  "src/pages/admin/education/EducationWorkspace.css": 5,
+  "src/pages/admin/education/EducationWorkspace.css": 4,
   "src/pages/admin/intern-list/MemberWizard.css": 1,
   "src/pages/admin/projects-portfolio/ProjectsPortfolio.css": 5,
   "src/pages/commercial/CommercialSpace.css": 1,
@@ -55,6 +55,5 @@
   "src/styles/monolithe-pages.css": 2,
   "src/styles/notifications.css": 17,
   "src/styles/refonte-pages.css": 3,
-  "src/styles/systeme.css": 27,
-  "src/styles/task-board.css": 1
+  "src/styles/systeme.css": 27
 }

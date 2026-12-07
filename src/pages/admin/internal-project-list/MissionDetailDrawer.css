@@ -8,12 +8,19 @@
    case à cocher et bouton « Valider » restent au-dessus. */
 .mdd-step-head {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: 9px var(--sp-3);
+  cursor: pointer;
 }
 .mdd-step-toggle {
   padding: 0;
   border: none;
   background: none;
   font: inherit;
+  font-size: var(--fs-base);
+  flex: 1;
   text-align: left;
   cursor: pointer;
 }
@@ -25,4 +32,619 @@
 .mdd-step-head > :not(.mdd-step-toggle) {
   position: relative;
   z-index: 1;
+}
+
+/* ── Sections ────────────────────────────────────────────────
+   Contrôles (boutons, champs) : la charte Portail stylise les champs à (0,4,1)
+   (`html.theme-portail input:not(…):not(…):not(…)`) et impose un rayon au focus
+   clavier à (0,3,1). Leurs règles passent par le corps du tiroir
+   (`:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body …`,
+   au moins (0,5,0)) pour garder la priorité qu'avait l'attribut style. */
+.mdd-section {
+  padding: 18px var(--sp-6);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.mdd-section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3-5);
+}
+.mdd-section__icon {
+  font-size: var(--fs-md);
+}
+.mdd-section__title {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-secondary);
+}
+.mdd-count-badge {
+  font-size: var(--fs-xs);
+  padding: 1px 7px;
+  border-radius: var(--r-md);
+}
+.mdd-count-badge--critical {
+  background: color-mix(in srgb, var(--critical) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 30%, transparent);
+  color: var(--critical);
+}
+.mdd-count-badge--good {
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 20%, transparent);
+  color: var(--good);
+}
+.mdd-count-badge--primary {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  color: var(--primary);
+}
+.mdd-empty {
+  font-size: var(--fs-base);
+  color: color-mix(in srgb, var(--text-secondary) 30%, transparent);
+  margin: 0;
+}
+.mdd-empty--spaced {
+  margin: 0 0 var(--sp-2-5);
+}
+
+/* ── En-tête du tiroir ───────────────────────────────────── */
+.mdd-header {
+  padding: 22px var(--sp-6) 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, transparent) 0%, transparent 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.mdd-header__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.mdd-header__main {
+  flex: 1;
+  min-width: 0;
+}
+.mdd-header__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  margin-bottom: var(--sp-2);
+  flex-wrap: wrap;
+}
+.mdd-entity-tag {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  color: var(--primary);
+}
+.mdd-header__dot {
+  font-size: var(--fs-sm);
+  color: color-mix(in srgb, var(--text-secondary) 50%, transparent);
+}
+.mdd-header__project {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.mdd-overdue-tag {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) 7px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--critical) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 30%, transparent);
+  color: var(--critical);
+}
+.mdd-header__title {
+  font-size: 19px;
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  margin: 0 0 var(--sp-2);
+  line-height: 1.3;
+}
+.mdd-header__desc {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+.mdd-header__status {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3-5);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mdd-status-pill {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-status-switch {
+  padding: var(--sp-1) var(--sp-2-5);
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+}
+.mdd-header__due {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+}
+
+/* ── Progression globale ─────────────────────────────────── */
+.mdd-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.mdd-progress__track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  overflow: hidden;
+}
+.mdd-progress__fill {
+  height: 100%;
+  border-radius: var(--r-sm);
+  transition: width 0.4s;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-progress__input {
+  width: 52px;
+  font-size: 15px;
+  font-weight: var(--fw-bold);
+  padding: 3px var(--sp-1-5);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  text-align: center;
+}
+.mdd-progress__unit {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+.mdd-progress__counts {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-top: var(--sp-1-5);
+}
+
+/* ── Progression individuelle ────────────────────────────── */
+.mdd-members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2-5);
+}
+.mdd-member {
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.mdd-member__body {
+  padding: var(--sp-3) var(--sp-3-5);
+}
+.mdd-member__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 9px;
+}
+.mdd-member__avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+.mdd-member__name {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  flex: 1;
+}
+.mdd-me-tag {
+  font-size: var(--fs-2xs);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-radius: var(--r-md);
+  padding: 1px var(--sp-1-5);
+}
+.mdd-blocked-tag {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--critical) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 35%, transparent);
+  color: var(--critical);
+  font-weight: var(--fw-semibold);
+}
+.mdd-member__status {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-md);
+}
+.mdd-behind-tag {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  color: var(--warning);
+}
+.mdd-member__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 7px;
+}
+.mdd-member__track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-hair);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  overflow: hidden;
+}
+.mdd-member__fill {
+  height: 100%;
+  border-radius: var(--r-hair);
+  transition: width 0.3s;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-member__input {
+  width: 44px;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  padding: var(--sp-0-5) var(--sp-1);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  text-align: center;
+}
+.mdd-member__pct {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  min-width: 28px;
+  text-align: right;
+}
+.mdd-unit-sm {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.mdd-member__counts {
+  display: flex;
+  gap: var(--sp-2-5);
+  flex-wrap: wrap;
+}
+.mdd-count-chip {
+  font-size: var(--fs-xs);
+  border-radius: var(--r-sm);
+  padding: var(--sp-0-5) 7px;
+}
+.mdd-count-chip--neutral {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.mdd-member__empty {
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--text-secondary) 35%, transparent);
+  font-style: italic;
+}
+.mdd-member__actions {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-member__status-btn {
+  padding: 3px 9px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-member__status-btn--push {
+  margin-left: auto;
+}
+.mdd-member__blocker {
+  padding: var(--sp-2) var(--sp-3-5) var(--sp-3);
+  border-top: 1px solid color-mix(in srgb, var(--critical) 15%, transparent);
+  background: color-mix(in srgb, var(--critical) 3%, transparent);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body textarea.mdd-member__reason {
+  width: 100%;
+  font-size: var(--fs-sm);
+  padding: var(--sp-1-5) 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--critical) 20%, transparent);
+  background: color-mix(in srgb, var(--critical) 6%, transparent);
+  color: var(--critical);
+  resize: vertical;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.mdd-member__reason-text {
+  font-size: var(--fs-sm);
+  color: var(--critical);
+  margin: 0;
+  line-height: 1.5;
+}
+.mdd-member__reason-empty {
+  font-size: var(--fs-sm);
+  color: color-mix(in srgb, var(--critical) 50%, transparent);
+  margin: 0;
+  font-style: italic;
+}
+
+/* ── Étapes ──────────────────────────────────────────────── */
+.mdd-step {
+  margin-bottom: var(--sp-1-5);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-check {
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-check--good {
+  accent-color: var(--good);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-check--primary {
+  accent-color: var(--primary);
+  margin-top: var(--sp-0-5);
+}
+.mdd-assignee-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.mdd-assignee-avatar--sm {
+  width: 16px;
+  height: 16px;
+}
+.mdd-step__note-icon {
+  font-size: var(--fs-2xs);
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+.mdd-pending-tag {
+  font-size: var(--fs-2xs);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
+  border-radius: var(--r-md);
+  padding: 1px var(--sp-1-5);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-validate-btn {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+  color: var(--good);
+  cursor: pointer;
+}
+.mdd-step__chevron {
+  font-size: var(--fs-2xs);
+  color: var(--text-secondary);
+  opacity: 0.5;
+  transition: transform 0.2s;
+  display: inline-block;
+}
+.mdd-step__details {
+  padding: 0 var(--sp-3) var(--sp-2-5);
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body textarea.mdd-step__notes {
+  width: 100%;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  padding: 7px var(--sp-2-5);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  color: var(--text-primary);
+  resize: vertical;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+/* ── Ajout d'étape ou de livrable ────────────────────────── */
+.mdd-composer {
+  margin-top: var(--sp-2-5);
+}
+.mdd-composer--tight {
+  margin-top: var(--sp-2);
+}
+.mdd-assign-row {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mdd-assign-row__label {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-assign-btn {
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-assign-btn--person {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.mdd-assign-btn__avatar {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-secondary) 10%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: var(--fw-bold);
+}
+.mdd-composer__row {
+  display: flex;
+  gap: var(--sp-1-5);
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-composer__input {
+  font-size: var(--fs-base);
+  padding: var(--sp-1-5) var(--sp-2-5);
+  flex: 1;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-add-btn {
+  padding: var(--sp-1-5) var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+  font-size: 15px;
+  cursor: pointer;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-composer__desc {
+  font-size: var(--fs-sm);
+  padding: 5px var(--sp-2-5);
+  width: 100%;
+  margin-top: 5px;
+  box-sizing: border-box;
+}
+
+/* ── Livrables ───────────────────────────────────────────── */
+.mdd-deliv {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2-5);
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-2-5) var(--sp-3);
+  border-radius: var(--r-md);
+}
+.mdd-deliv__main {
+  flex: 1;
+  min-width: 0;
+}
+.mdd-deliv__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+.mdd-deliv__title {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+}
+.mdd-deliv__desc {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  margin: 3px 0 0;
+  line-height: 1.4;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-remove-btn {
+  font-size: var(--fs-2xs);
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--critical) 20%, transparent);
+  background: color-mix(in srgb, var(--critical) 5%, transparent);
+  color: var(--critical);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-remove-btn--file {
+  font-size: var(--fs-xs);
+  padding: 3px 7px;
+}
+
+/* ── Fichiers ────────────────────────────────────────────── */
+.mdd-files {
+  margin-bottom: var(--sp-2-5);
+}
+.mdd-file {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1-5);
+  padding: var(--sp-2) var(--sp-2-5);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.mdd-file__icon {
+  flex-shrink: 0;
+}
+.mdd-file__name {
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mdd-file__size {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-file__open {
+  font-size: var(--fs-xs);
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mdd-upload {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-upload__input {
+  display: none;
+}
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body .mdd-upload__btn {
+  font-size: var(--fs-base);
+  padding: 7px var(--sp-3-5);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 18%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+
+/* ── Échéance ────────────────────────────────────────────── */
+:root .ui-drawer.mission-detail-drawer .mission-detail-drawer__body input.mdd-deadline-input {
+  font-size: var(--fs-base);
+  padding: var(--sp-1-5) var(--sp-2-5);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
 }

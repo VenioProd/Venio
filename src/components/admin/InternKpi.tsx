@@ -5,6 +5,7 @@ import { exportToCsv } from '../../lib/exportCsv'
 import { loadJsPdf } from '../../lib/loadPdf'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
+import './InternKpi.css'
 
 interface InternKpiData {
   intern: {
@@ -255,7 +256,9 @@ export default function InternKpi() {
 
   if (loading)
     return (
-      <p style={{ color: 'rgba(255,255,255,0.4)', textAlign: 'center', padding: 40 }}>{t('compA.internKpi.loading')}</p>
+      <p className="intern-kpi__empty" style={{ color: 'rgba(255,255,255,0.4)' }}>
+        {t('compA.internKpi.loading')}
+      </p>
     )
 
   // Stats globales
@@ -268,51 +271,31 @@ export default function InternKpi() {
   const alertCount = data.filter((d) => d.kpis.daysSinceLastReport !== null && d.kpis.daysSinceLastReport > 3).length
 
   return (
-    <div style={{ marginTop: 16 }}>
+    <div className="intern-kpi">
       {/* Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 16,
-          flexWrap: 'wrap',
-          gap: 10,
-        }}
-      >
-        <div style={{ display: 'flex', gap: 8 }}>
+      <div className="intern-kpi__toolbar">
+        <div className="intern-kpi__btn-group">
           {['ACTIF', 'TERMINE', ''].map((s) => (
             <button
               key={s || 'all'}
               onClick={() => setFilterStatus(s)}
+              className="intern-kpi__filter"
               style={{
-                padding: '6px 14px',
-                borderRadius: 6,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                border: 'none',
                 background: filterStatus === s ? 'var(--primary)' : 'rgba(255,255,255,0.06)',
                 color: filterStatus === s ? '#fff' : 'rgba(255,255,255,0.5)',
-                transition: 'all 0.2s',
               }}
             >
               {filterLabel(s)}
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="intern-kpi__btn-group">
           <button
             onClick={handleExportCsv}
+            className="intern-kpi__export"
             style={{
-              padding: '8px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
               border: '1px solid rgba(14, 165, 233, 0.3)',
               background: 'rgba(14, 165, 233, 0.08)',
-              color: 'var(--primary)',
             }}
           >
             <svg
@@ -322,7 +305,7 @@ export default function InternKpi() {
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
-              style={{ marginRight: 6, verticalAlign: -2 }}
+              className="intern-kpi__export-icon"
             >
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
@@ -332,15 +315,10 @@ export default function InternKpi() {
           </button>
           <button
             onClick={handleExportPdf}
+            className="intern-kpi__export"
             style={{
-              padding: '8px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
               border: '1px solid rgba(14, 165, 233, 0.3)',
               background: 'rgba(14, 165, 233, 0.08)',
-              color: 'var(--primary)',
             }}
           >
             <svg
@@ -350,7 +328,7 @@ export default function InternKpi() {
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
-              style={{ marginRight: 6, verticalAlign: -2 }}
+              className="intern-kpi__export-icon"
             >
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
@@ -362,47 +340,54 @@ export default function InternKpi() {
       </div>
 
       {/* Stats globales */}
-      <div className="ticket-stats" style={{ marginBottom: 20 }}>
+      <div className="ticket-stats intern-kpi__stats">
         <div className="ticket-stat-card">
-          <span style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 22 }}>{totalInterns}</span>
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{t('compA.internKpi.statInterns')}</span>
+          <span className="intern-kpi__stat-value intern-kpi__stat-value--primary">{totalInterns}</span>
+          <span className="intern-kpi__stat-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            {t('compA.internKpi.statInterns')}
+          </span>
         </div>
         <div className="ticket-stat-card">
-          <span style={{ color: '#22c55e', fontWeight: 700, fontSize: 22 }}>{totalReportsAll}</span>
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{t('compA.internKpi.csvReports')}</span>
+          <span className="intern-kpi__stat-value" style={{ color: '#22c55e' }}>
+            {totalReportsAll}
+          </span>
+          <span className="intern-kpi__stat-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            {t('compA.internKpi.csvReports')}
+          </span>
         </div>
         <div className="ticket-stat-card">
-          <span style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 22 }}>{avgValidation}%</span>
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{t('compA.internKpi.statAvgValidation')}</span>
+          <span className="intern-kpi__stat-value intern-kpi__stat-value--primary">{avgValidation}%</span>
+          <span className="intern-kpi__stat-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            {t('compA.internKpi.statAvgValidation')}
+          </span>
         </div>
         <div className="ticket-stat-card">
-          <span style={{ color: '#f59e0b', fontWeight: 700, fontSize: 22 }}>{avgRegularite}%</span>
-          <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{t('compA.internKpi.statAvgRegularity')}</span>
+          <span className="intern-kpi__stat-value" style={{ color: '#f59e0b' }}>
+            {avgRegularite}%
+          </span>
+          <span className="intern-kpi__stat-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            {t('compA.internKpi.statAvgRegularity')}
+          </span>
         </div>
         {alertCount > 0 && (
           <div className="ticket-stat-card" style={{ borderColor: '#ef4444' }}>
-            <span style={{ color: '#ef4444', fontWeight: 700, fontSize: 22 }}>{alertCount}</span>
-            <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{t('compA.internKpi.statAlerts')}</span>
+            <span className="intern-kpi__stat-value" style={{ color: '#ef4444' }}>
+              {alertCount}
+            </span>
+            <span className="intern-kpi__stat-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
+              {t('compA.internKpi.statAlerts')}
+            </span>
           </div>
         )}
       </div>
 
       {/* Graphique comparatif */}
       {data.length > 0 && (
-        <div className="portal-card" style={{ marginBottom: 20, padding: '20px 24px' }}>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'rgba(255,255,255,0.4)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 16,
-            }}
-          >
+        <div className="portal-card intern-kpi__chart">
+          <div className="intern-kpi__chart-title" style={{ color: 'rgba(255,255,255,0.4)' }}>
             {t('compA.internKpi.compareView')}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="intern-kpi__chart-list">
             {data.map((d) => {
               const colors = ['#0ea5e9', '#9b9b9b', '#ffffff', '#0284c7', '#6e6e6e', '#0ea5e9']
               const avatarColor = colors[d.intern.name.charCodeAt(0) % colors.length]
@@ -410,124 +395,61 @@ export default function InternKpi() {
                 d.kpis.validationRate >= 80 ? '#22c55e' : d.kpis.validationRate >= 50 ? '#f59e0b' : '#ef4444'
               const regColor = d.kpis.regularite >= 70 ? '#22c55e' : d.kpis.regularite >= 40 ? '#f59e0b' : '#ef4444'
               return (
-                <div
-                  key={d.intern._id}
-                  style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: 12, alignItems: 'center' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div key={d.intern._id} className="intern-kpi__chart-row">
+                  <div className="intern-kpi__chart-ident">
                     <div
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: '50%',
-                        background: avatarColor + '22',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: avatarColor,
-                        fontWeight: 700,
-                        fontSize: 11,
-                        flexShrink: 0,
-                      }}
+                      className="intern-kpi__avatar intern-kpi__avatar--sm"
+                      style={{ background: avatarColor + '22', color: avatarColor }}
                     >
                       {d.intern.name.charAt(0).toUpperCase()}
                     </div>
-                    <span
-                      style={{
-                        color: 'rgba(255,255,255,0.8)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
+                    <span className="intern-kpi__chart-name" style={{ color: 'rgba(255,255,255,0.8)' }}>
                       {d.intern.name.split(' ')[0]}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="intern-kpi__bars">
                     {/* Validation */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, width: 60, flexShrink: 0 }}>
+                    <div className="intern-kpi__bar-row">
+                      <span className="intern-kpi__bar-label" style={{ color: 'rgba(255,255,255,0.3)' }}>
                         {t('compA.internKpi.barValidation')}
                       </span>
-                      <div
-                        style={{
-                          flex: 1,
-                          height: 6,
-                          borderRadius: 3,
-                          background: 'rgba(255,255,255,0.06)',
-                          overflow: 'hidden',
-                        }}
-                      >
+                      <div className="intern-kpi__bar-track" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div
-                          style={{
-                            height: '100%',
-                            width: `${d.kpis.validationRate}%`,
-                            background: valColor,
-                            borderRadius: 3,
-                            transition: 'width 0.4s ease',
-                          }}
+                          className="intern-kpi__bar-fill"
+                          style={{ width: `${d.kpis.validationRate}%`, background: valColor }}
                         />
                       </div>
-                      <span style={{ color: valColor, fontSize: 11, fontWeight: 700, width: 32, textAlign: 'right' }}>
+                      <span className="intern-kpi__bar-value intern-kpi__bar-value--strong" style={{ color: valColor }}>
                         {d.kpis.validationRate}%
                       </span>
                     </div>
                     {/* Régularité */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, width: 60, flexShrink: 0 }}>
+                    <div className="intern-kpi__bar-row">
+                      <span className="intern-kpi__bar-label" style={{ color: 'rgba(255,255,255,0.3)' }}>
                         {t('compA.internKpi.barRegularity')}
                       </span>
-                      <div
-                        style={{
-                          flex: 1,
-                          height: 6,
-                          borderRadius: 3,
-                          background: 'rgba(255,255,255,0.06)',
-                          overflow: 'hidden',
-                        }}
-                      >
+                      <div className="intern-kpi__bar-track" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div
-                          style={{
-                            height: '100%',
-                            width: `${d.kpis.regularite}%`,
-                            background: regColor,
-                            borderRadius: 3,
-                            transition: 'width 0.4s ease',
-                          }}
+                          className="intern-kpi__bar-fill"
+                          style={{ width: `${d.kpis.regularite}%`, background: regColor }}
                         />
                       </div>
-                      <span style={{ color: regColor, fontSize: 11, fontWeight: 700, width: 32, textAlign: 'right' }}>
+                      <span className="intern-kpi__bar-value intern-kpi__bar-value--strong" style={{ color: regColor }}>
                         {d.kpis.regularite}%
                       </span>
                     </div>
                     {/* Progression stage */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, width: 60, flexShrink: 0 }}>
+                    <div className="intern-kpi__bar-row">
+                      <span className="intern-kpi__bar-label" style={{ color: 'rgba(255,255,255,0.3)' }}>
                         {t('compA.internKpi.barInternship')}
                       </span>
-                      <div
-                        style={{
-                          flex: 1,
-                          height: 6,
-                          borderRadius: 3,
-                          background: 'rgba(255,255,255,0.06)',
-                          overflow: 'hidden',
-                        }}
-                      >
+                      <div className="intern-kpi__bar-track" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div
-                          style={{
-                            height: '100%',
-                            width: `${d.kpis.progress}%`,
-                            background: avatarColor,
-                            borderRadius: 3,
-                            opacity: 0.7,
-                            transition: 'width 0.4s ease',
-                          }}
+                          className="intern-kpi__bar-fill intern-kpi__bar-fill--faded"
+                          style={{ width: `${d.kpis.progress}%`, background: avatarColor }}
                         />
                       </div>
-                      <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, width: 32, textAlign: 'right' }}>
+                      <span className="intern-kpi__bar-value" style={{ color: 'rgba(255,255,255,0.4)' }}>
                         {d.kpis.progress}%
                       </span>
                     </div>
@@ -541,10 +463,12 @@ export default function InternKpi() {
 
       {/* Tableau KPI par stagiaire */}
       {data.length === 0 ? (
-        <p style={{ color: 'rgba(255,255,255,0.4)', textAlign: 'center', padding: 40 }}>{t('compA.internKpi.empty')}</p>
+        <p className="intern-kpi__empty" style={{ color: 'rgba(255,255,255,0.4)' }}>
+          {t('compA.internKpi.empty')}
+        </p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div className="intern-kpi__table-wrap">
+          <table className="intern-kpi__table">
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                 {(
@@ -561,18 +485,7 @@ export default function InternKpi() {
                     'compA.internKpi.thProgress',
                   ] as const
                 ).map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '10px 8px',
-                      textAlign: 'left',
-                      color: 'rgba(255,255,255,0.5)',
-                      fontWeight: 600,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
-                    }}
-                  >
+                  <th key={h} className="intern-kpi__th" style={{ color: 'rgba(255,255,255,0.5)' }}>
                     {t(h)}
                   </th>
                 ))}
@@ -601,66 +514,54 @@ export default function InternKpi() {
                       if (!(event.target as HTMLElement).closest('button, a, input, label'))
                         setExpandedIntern(isExpanded ? null : d.intern._id)
                     }}
-                    style={{
-                      borderBottom: '1px solid rgba(255,255,255,0.04)',
-                      cursor: 'pointer',
-                      transition: 'background 0.15s',
-                    }}
+                    className="intern-kpi__row"
+                    style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
-                    <td style={{ padding: '12px 8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <td className="intern-kpi__td">
+                      <div className="intern-kpi__name-cell">
                         <div
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            background: avatarColor + '22',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: avatarColor,
-                            fontWeight: 700,
-                            fontSize: 13,
-                            flexShrink: 0,
-                          }}
+                          className="intern-kpi__avatar intern-kpi__avatar--md"
+                          style={{ background: avatarColor + '22', color: avatarColor }}
                         >
                           {d.intern.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
                           <button
                             type="button"
-                            className="a11y-inline-btn"
+                            className="a11y-inline-btn intern-kpi__name-btn"
                             aria-expanded={isExpanded}
                             onClick={() => setExpandedIntern(isExpanded ? null : d.intern._id)}
-                            style={{ display: 'block', color: '#fff', fontWeight: 600, textAlign: 'left' }}
+                            style={{ color: '#fff' }}
                           >
                             {d.intern.name}
                           </button>
-                          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11 }}>{d.intern.email}</div>
+                          <div className="intern-kpi__email" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                            {d.intern.email}
+                          </div>
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: '12px 8px', color: 'rgba(255,255,255,0.7)' }}>{d.intern.poste}</td>
-                    <td style={{ padding: '12px 8px', color: '#fff', fontWeight: 600 }}>{k.totalReports}</td>
-                    <td style={{ padding: '12px 8px', color: '#22c55e', fontWeight: 600 }}>{k.validated}</td>
+                    <td className="intern-kpi__td" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                      {d.intern.poste}
+                    </td>
+                    <td className="intern-kpi__td intern-kpi__td--strong" style={{ color: '#fff' }}>
+                      {k.totalReports}
+                    </td>
+                    <td className="intern-kpi__td intern-kpi__td--strong" style={{ color: '#22c55e' }}>
+                      {k.validated}
+                    </td>
                     <td
-                      style={{
-                        padding: '12px 8px',
-                        color: k.pending > 0 ? '#f59e0b' : 'rgba(255,255,255,0.3)',
-                        fontWeight: 600,
-                      }}
+                      className="intern-kpi__td intern-kpi__td--strong"
+                      style={{ color: k.pending > 0 ? '#f59e0b' : 'rgba(255,255,255,0.3)' }}
                     >
                       {k.pending}
                     </td>
-                    <td style={{ padding: '12px 8px' }}>
+                    <td className="intern-kpi__td">
                       <span
+                        className="intern-kpi__badge"
                         style={{
-                          padding: '2px 8px',
-                          borderRadius: 4,
-                          fontSize: 11,
-                          fontWeight: 700,
                           background:
                             (k.validationRate >= 80 ? '#22c55e' : k.validationRate >= 50 ? '#f59e0b' : '#ef4444') +
                             '22',
@@ -670,98 +571,75 @@ export default function InternKpi() {
                         {k.validationRate}%
                       </span>
                     </td>
-                    <td style={{ padding: '12px 8px', color: 'rgba(255,255,255,0.7)' }}>{k.totalTaches}</td>
-                    <td style={{ padding: '12px 8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <td className="intern-kpi__td" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                      {k.totalTaches}
+                    </td>
+                    <td className="intern-kpi__td">
+                      <div className="intern-kpi__mini">
                         <div
-                          style={{
-                            width: 40,
-                            height: 4,
-                            borderRadius: 2,
-                            background: 'rgba(255,255,255,0.06)',
-                            overflow: 'hidden',
-                          }}
+                          className="intern-kpi__mini-track intern-kpi__mini-track--regularity"
+                          style={{ background: 'rgba(255,255,255,0.06)' }}
                         >
                           <div
+                            className="intern-kpi__mini-fill"
                             style={{
-                              height: '100%',
                               width: `${k.regularite}%`,
-                              borderRadius: 2,
                               background: k.regularite >= 70 ? '#22c55e' : k.regularite >= 40 ? '#f59e0b' : '#ef4444',
                             }}
                           />
                         </div>
                         <span
+                          className="intern-kpi__mini-value intern-kpi__mini-value--strong"
                           style={{
                             color: k.regularite >= 70 ? '#22c55e' : k.regularite >= 40 ? '#f59e0b' : '#ef4444',
-                            fontSize: 11,
-                            fontWeight: 600,
                           }}
                         >
                           {k.regularite}%
                         </span>
                       </div>
                     </td>
-                    <td style={{ padding: '12px 8px' }}>
+                    <td className="intern-kpi__td">
                       {alertLevel === 'danger' && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 4,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: '#ef444422',
-                            color: '#ef4444',
-                          }}
-                        >
+                        <span className="intern-kpi__badge" style={{ background: '#ef444422', color: '#ef4444' }}>
                           {t('compA.internKpi.daysShort', { n: k.daysSinceLastReport ?? 0 })}
                         </span>
                       )}
                       {alertLevel === 'warning' && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 4,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: '#f59e0b22',
-                            color: '#f59e0b',
-                          }}
-                        >
+                        <span className="intern-kpi__badge" style={{ background: '#f59e0b22', color: '#f59e0b' }}>
                           {t('compA.internKpi.daysShort', { n: k.daysSinceLastReport ?? 0 })}
                         </span>
                       )}
                       {alertLevel === 'ok' && (
-                        <span style={{ color: '#22c55e', fontSize: 12 }}>
+                        <span className="intern-kpi__last-report" style={{ color: '#22c55e' }}>
                           {k.daysSinceLastReport === 0
                             ? t('compA.internKpi.today')
                             : t('compA.internKpi.daysShort', { n: k.daysSinceLastReport ?? 0 })}
                         </span>
                       )}
-                      {alertLevel === 'none' && <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>—</span>}
+                      {alertLevel === 'none' && (
+                        <span className="intern-kpi__last-report" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                          —
+                        </span>
+                      )}
                     </td>
-                    <td style={{ padding: '12px 8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <td className="intern-kpi__td">
+                      <div className="intern-kpi__mini">
                         <div
-                          style={{
-                            width: 50,
-                            height: 4,
-                            borderRadius: 2,
-                            background: 'rgba(255,255,255,0.06)',
-                            overflow: 'hidden',
-                          }}
+                          className="intern-kpi__mini-track intern-kpi__mini-track--progress"
+                          style={{ background: 'rgba(255,255,255,0.06)' }}
                         >
                           <div
+                            className="intern-kpi__mini-fill"
                             style={{
-                              height: '100%',
                               width: `${k.progress}%`,
-                              borderRadius: 2,
                               background:
                                 k.progress >= 90 ? '#ef4444' : k.progress >= 70 ? '#f59e0b' : 'var(--primary)',
                             }}
                           />
                         </div>
-                        <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11 }}>{k.progress}%</span>
+                        <span className="intern-kpi__mini-value" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                          {k.progress}%
+                        </span>
                       </div>
                     </td>
                   </tr>
@@ -776,17 +654,10 @@ export default function InternKpi() {
               const d = data.find((x) => x.intern._id === expandedIntern)
               if (!d) return null
               return (
-                <div className="portal-card" style={{ marginTop: 8, marginBottom: 16 }}>
-                  <div style={{ padding: '16px 20px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 12,
-                      }}
-                    >
-                      <h4 style={{ margin: 0, color: 'var(--primary)', fontSize: 14 }}>
+                <div className="portal-card intern-kpi__detail">
+                  <div className="intern-kpi__detail-body">
+                    <div className="intern-kpi__detail-header">
+                      <h4 className="intern-kpi__detail-title">
                         {t('compA.internKpi.weeklyDetail', { name: d.intern.name })}
                       </h4>
                       <button
@@ -794,15 +665,10 @@ export default function InternKpi() {
                           e.stopPropagation()
                           navigate(`/admin/stagiaires/${d.intern._id}`)
                         }}
+                        className="intern-kpi__profile-btn"
                         style={{
-                          padding: '4px 12px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
                           border: '1px solid rgba(14, 165, 233, 0.3)',
                           background: 'rgba(14, 165, 233, 0.08)',
-                          color: 'var(--primary)',
                         }}
                       >
                         {t('compA.internKpi.viewProfile')}
@@ -810,52 +676,35 @@ export default function InternKpi() {
                     </div>
 
                     {/* Infos rapides */}
-                    <div style={{ display: 'flex', gap: 20, marginBottom: 14, flexWrap: 'wrap' }}>
-                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
+                    <div className="intern-kpi__infos">
+                      <span className="intern-kpi__info" style={{ color: 'rgba(255,255,255,0.5)' }}>
                         {t('compA.internKpi.internshipRange', {
                           start: fmtDate(d.intern.dateDebut),
                           end: fmtDate(d.intern.dateFin),
                         })}
                       </span>
                       {d.intern.tuteur && (
-                        <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
+                        <span className="intern-kpi__info" style={{ color: 'rgba(255,255,255,0.5)' }}>
                           {t('compA.internKpi.pdfTutor', { name: d.intern.tuteur })}
                         </span>
                       )}
-                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
+                      <span className="intern-kpi__info" style={{ color: 'rgba(255,255,255,0.5)' }}>
                         {t('compA.internKpi.attachedFiles', { n: d.kpis.totalAttachments })}
                       </span>
                     </div>
 
                     {/* Barres hebdomadaires */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+                    <div className="intern-kpi__weeks">
                       {d.weeks.map((w, i) => {
                         const maxReports = Math.max(1, ...d.weeks.map((wk) => wk.reports))
                         const barHeight = w.reports > 0 ? Math.max(20, (w.reports / maxReports) * 80) : 4
                         return (
-                          <div
-                            key={i}
-                            style={{
-                              textAlign: 'center',
-                              padding: '12px 8px',
-                              borderRadius: 8,
-                              background: 'rgba(255,255,255,0.02)',
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems: 'flex-end',
-                                height: 80,
-                                marginBottom: 8,
-                              }}
-                            >
+                          <div key={i} className="intern-kpi__week" style={{ background: 'rgba(255,255,255,0.02)' }}>
+                            <div className="intern-kpi__week-chart">
                               <div
+                                className="intern-kpi__week-bar"
                                 style={{
-                                  width: 28,
                                   height: barHeight,
-                                  borderRadius: '4px 4px 0 0',
                                   background:
                                     w.reports === 0
                                       ? 'rgba(255,255,255,0.06)'
@@ -866,18 +715,19 @@ export default function InternKpi() {
                                     w.reports > 0
                                       ? `1px solid ${w.validated === w.reports ? '#22c55e' : '#0ea5e9'}`
                                       : 'none',
-                                  transition: 'height 0.3s',
                                 }}
                               />
                             </div>
-                            <div style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>{w.reports}</div>
-                            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10 }}>
+                            <div className="intern-kpi__week-count" style={{ color: '#fff' }}>
+                              {w.reports}
+                            </div>
+                            <div className="intern-kpi__week-label" style={{ color: 'rgba(255,255,255,0.4)' }}>
                               {t('compA.internKpi.reportsLabel')}
                             </div>
-                            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 2 }}>
+                            <div className="intern-kpi__week-tasks" style={{ color: 'rgba(255,255,255,0.35)' }}>
                               {t('compA.internKpi.tasksCount', { n: w.taches })}
                             </div>
-                            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 9, marginTop: 4 }}>
+                            <div className="intern-kpi__week-name" style={{ color: 'rgba(255,255,255,0.3)' }}>
                               {w.weekLabel}
                             </div>
                           </div>

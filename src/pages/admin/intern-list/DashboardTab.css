@@ -1,0 +1,326 @@
+/* Onglet « Tableau de bord » des stagiaires (DashboardTab.tsx).
+   Anciens styles inline statiques, à valeur calculée identique.
+   Les cartes combinent `.portal-card` et leur classe pour primer sur les
+   règles du portail (`:where(html.portal-admin) .portal-card`…). */
+
+/* ── Cartes de section ─────────────────────────────────────────── */
+.portal-card.intern-dashboard__panel {
+  margin-top: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+
+.portal-card.intern-dashboard__panel--clip {
+  overflow: hidden;
+}
+
+.intern-dashboard__panel-header {
+  padding: var(--sp-3-5) var(--sp-5);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.intern-dashboard__panel-header--split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.intern-dashboard__section-title {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+}
+
+.intern-dashboard__section-hint {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin-left: var(--sp-2-5);
+}
+
+.intern-dashboard__send-btn {
+  padding: 7px var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--primary);
+  color: var(--text-primary);
+  border: none;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+/* ── Résultat de l'envoi manuel ────────────────────────────────── */
+.intern-dashboard__result {
+  padding: var(--sp-2-5) var(--sp-5);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+  font-size: var(--fs-base);
+}
+
+.intern-dashboard__result-count {
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__result-details {
+  color: var(--text-muted);
+  margin-left: var(--sp-2-5);
+  font-size: var(--fs-xs);
+}
+
+.intern-dashboard__no-activity {
+  padding: var(--sp-5);
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+.intern-dashboard__empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: var(--sp-10);
+}
+
+/* ── Tableaux ──────────────────────────────────────────────────── */
+.intern-dashboard__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.intern-dashboard__thead-row {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.intern-dashboard__th {
+  padding: var(--sp-2) var(--sp-4);
+  text-align: left;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__th--plain {
+  letter-spacing: normal;
+}
+
+.intern-dashboard__row {
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.intern-dashboard__row--link {
+  cursor: pointer;
+}
+
+.intern-dashboard__cell {
+  padding: var(--sp-2-5) var(--sp-4);
+}
+
+.intern-dashboard__cell--soft {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.intern-dashboard__cell--strong {
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__cell--recipients {
+  max-width: 280px;
+}
+
+.intern-dashboard__status {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+.intern-dashboard__name-btn {
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-base);
+}
+
+.intern-dashboard__type-tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px var(--sp-1-5);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__days {
+  display: flex;
+  gap: 3px;
+}
+
+.intern-dashboard__day {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  padding: var(--sp-0-5) var(--sp-1);
+  border-radius: var(--r-sm);
+}
+
+.intern-dashboard__since {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__since-date {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* ── Cartes détaillées ─────────────────────────────────────────── */
+.intern-dashboard__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--sp-4);
+}
+
+.portal-card.intern-dashboard__card {
+  cursor: pointer;
+  transition: transform var(--dur-fast);
+}
+
+.intern-dashboard__card-body {
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.intern-dashboard__card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3-5);
+}
+
+.intern-dashboard__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-lg);
+  flex-shrink: 0;
+}
+
+.intern-dashboard__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.intern-dashboard__identity-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.intern-dashboard__card-name {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  font-size: 15px;
+}
+
+.intern-dashboard__card-type {
+  padding: 1px 7px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+}
+
+.intern-dashboard__card-role {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.intern-dashboard__alert {
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+}
+
+.intern-dashboard__alert--danger {
+  background: color-mix(in srgb, var(--critical) 13.33%, transparent);
+  color: var(--critical);
+}
+
+.intern-dashboard__alert--warning {
+  background: color-mix(in srgb, var(--warning) 13.33%, transparent);
+  color: var(--warning);
+}
+
+.intern-dashboard__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.intern-dashboard__stat {
+  text-align: center;
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.intern-dashboard__stat-value {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-xl);
+}
+
+.intern-dashboard__stat-value--primary {
+  color: var(--primary);
+}
+
+.intern-dashboard__stat-value--good {
+  color: var(--good);
+}
+
+.intern-dashboard__stat-label {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.intern-dashboard__progress-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--sp-1);
+}
+
+.intern-dashboard__progress-label {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.intern-dashboard__progress-remaining {
+  font-size: var(--fs-xs);
+}
+
+.intern-dashboard__progress-track {
+  height: 4px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.intern-dashboard__progress-fill {
+  height: 100%;
+  border-radius: var(--r-sm);
+  transition: width 0.5s;
+}
+
+.intern-dashboard__last-activity {
+  margin-top: var(--sp-2-5);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Reprend `.lot-c-page [style*='grid-template-columns: 1fr 1fr']`
+   (OrganisationSysteme.css), qui visait ce bloc quand il était en ligne. */
+@media (max-width: 640px) {
+  .lot-c-page .intern-dashboard__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@
 import { useI18n } from '../../../context/I18nContext'
 import { formatDate } from '../../../i18n/format'
 import { useInternalProjectListCtx } from './Context'
+import './ArrowTab.css'
 
 export default function ArrowTab() {
   const { t } = useI18n()
@@ -29,42 +30,15 @@ export default function ArrowTab() {
     setFilterStatus,
   } = useInternalProjectListCtx()
   return (
-    <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div
-        className="portal-card"
-        style={{
-          border: '1px solid color-mix(in srgb, var(--primary) 18%, transparent)',
-          background:
-            'linear-gradient(135deg, color-mix(in srgb, var(--primary) 8%, transparent), color-mix(in srgb, var(--primary) 4%, transparent))',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            gap: 18,
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-          }}
-        >
-          <div style={{ maxWidth: 680 }}>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'none',
-                letterSpacing: 'normal',
-                color: 'var(--primary)',
-              }}
-            >
-              {t('projA.arrow.eyebrow')}
-            </span>
-            <h2 style={{ margin: '6px 0 8px', fontSize: 22, color: 'var(--text-primary)' }}>Arrow</h2>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.6 }}>
-              {t('projA.arrow.intro')}
-            </p>
+    <div className="arrow-tab">
+      <div className="portal-card arrow-tab__hero">
+        <div className="arrow-tab__hero-row">
+          <div className="arrow-tab__intro">
+            <span className="arrow-tab__eyebrow">{t('projA.arrow.eyebrow')}</span>
+            <h2 className="arrow-tab__title">Arrow</h2>
+            <p className="arrow-tab__intro-text">{t('projA.arrow.intro')}</p>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="arrow-tab__actions">
             <button
               className="portal-button secondary"
               type="button"
@@ -112,7 +86,7 @@ export default function ArrowTab() {
           <button
             key={card.id}
             type="button"
-            className="portal-card"
+            className="portal-card arrow-tab__kpi"
             onClick={() => {
               if (card.id === 'active') {
                 setFilterEntity('Arrow')
@@ -128,138 +102,64 @@ export default function ArrowTab() {
               }
               setViewTab('missions')
             }}
-            style={{
-              padding: 16,
-              textAlign: 'left',
-              border: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-              cursor: 'pointer',
-            }}
           >
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 28, lineHeight: 1, fontWeight: 800, color: card.color }}>{card.value}</div>
-            <div
-              style={{
-                fontSize: 11,
-                color: 'color-mix(in srgb, var(--text-secondary) 45%, transparent)',
-                marginTop: 8,
-              }}
-            >
-              {t('projA.arrow.clickToOpen')}
+            <div className="arrow-tab__kpi-label">{card.label}</div>
+            <div className="arrow-tab__kpi-value" style={{ color: card.color }}>
+              {card.value}
             </div>
+            <div className="arrow-tab__kpi-hint">{t('projA.arrow.clickToOpen')}</div>
           </button>
         ))}
       </div>
 
       <div className="production-arrow-columns">
         <div className="portal-card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-              alignItems: 'center',
-              marginBottom: 14,
-            }}
-          >
+          <div className="arrow-tab__section-head">
             <div>
-              <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)' }}>
-                {t('projA.pilot.section.goals')}
-              </h3>
-              <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>
-                {t('projA.arrow.goalsHint')}
-              </p>
+              <h3 className="arrow-tab__section-title">{t('projA.pilot.section.goals')}</h3>
+              <p className="arrow-tab__section-hint">{t('projA.arrow.goalsHint')}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => openArrowSectionEditor('goals')}
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--primary)',
-                border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                borderRadius: 'var(--r-md)',
-                padding: '5px 9px',
-                cursor: 'pointer',
-              }}
-            >
+            <button type="button" onClick={() => openArrowSectionEditor('goals')} className="arrow-tab__edit-btn">
               {t('projA.arrow.editAverage', { progress: arrowAverageProgress })}
             </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="arrow-tab__stack">
             {arrowPilotage.goals.map((goal: any, index: number) => (
               <button
                 key={`${goal}-${index}`}
                 type="button"
                 onClick={() => openArrowSectionEditor('goals')}
+                className="arrow-tab__goal"
                 style={{
-                  display: 'flex',
-                  gap: 10,
-                  alignItems: 'flex-start',
-                  padding: '10px 12px',
-                  borderRadius: 'var(--r-md)',
                   background:
                     index === 0
                       ? 'color-mix(in srgb, var(--primary) 8%, transparent)'
                       : 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
                   border: `1px solid ${index === 0 ? 'color-mix(in srgb, var(--primary) 22%, transparent)' : 'color-mix(in srgb, var(--text-primary) 6%, transparent)'}`,
-                  cursor: 'pointer',
-                  textAlign: 'left',
                 }}
               >
                 <span
+                  className="arrow-tab__goal-index"
                   style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 'var(--r-sm)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
                     background:
                       index === 0
                         ? 'color-mix(in srgb, var(--primary) 14%, transparent)'
                         : 'color-mix(in srgb, var(--text-secondary) 8%, transparent)',
                     color: index === 0 ? 'var(--primary)' : 'var(--text-secondary)',
-                    fontSize: 12,
-                    fontWeight: 700,
                   }}
                 >
                   {index + 1}
                 </span>
-                <span style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.45 }}>{goal}</span>
+                <span className="arrow-tab__goal-text">{goal}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div className="portal-card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-              alignItems: 'center',
-              marginBottom: 14,
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)' }}>
-              {t('projA.pilot.section.scorecard')}
-            </h3>
-            <button
-              type="button"
-              onClick={() => openArrowSectionEditor('scorecard')}
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--primary)',
-                border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                borderRadius: 'var(--r-md)',
-                padding: '5px 9px',
-                cursor: 'pointer',
-              }}
-            >
+          <div className="arrow-tab__section-head">
+            <h3 className="arrow-tab__section-title">{t('projA.pilot.section.scorecard')}</h3>
+            <button type="button" onClick={() => openArrowSectionEditor('scorecard')} className="arrow-tab__edit-btn">
               {t('common.edit')}
             </button>
           </div>
@@ -276,31 +176,12 @@ export default function ArrowTab() {
                       ? setViewTab('missions')
                       : openArrowSectionEditor('scorecard')
                 }
-                style={{
-                  width: '100%',
-                  borderTop: 0,
-                  borderLeft: 0,
-                  borderRight: 0,
-                  background: 'none',
-                  color: 'inherit',
-                  font: 'inherit',
-                  textAlign: 'left',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '9px 0',
-                  borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
-                  cursor: 'pointer',
-                }}
+                className="arrow-tab__score-row"
               >
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{label}</span>
+                <span className="arrow-tab__muted">{label}</span>
                 <span
+                  className="arrow-tab__score-badge"
                   style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 'var(--r-md)',
                     color: state ? 'var(--good)' : 'var(--warning)',
                     background: state
                       ? 'color-mix(in srgb, var(--good) 10%, transparent)'
@@ -317,24 +198,16 @@ export default function ArrowTab() {
       </div>
 
       <div className="portal-card">
-        <div
-          style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginBottom: 14 }}
-        >
+        <div className="arrow-tab__section-head">
           <div>
-            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)' }}>{t('projA.arrow.progressTitle')}</h3>
-            <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>
-              {t('projA.arrow.progressHint')}
-            </p>
+            <h3 className="arrow-tab__section-title">{t('projA.arrow.progressTitle')}</h3>
+            <p className="arrow-tab__section-hint">{t('projA.arrow.progressHint')}</p>
           </div>
-          {missionsLoading && (
-            <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{t('common.loading')}</span>
-          )}
+          {missionsLoading && <span className="arrow-tab__muted">{t('common.loading')}</span>}
         </div>
         {arrowMissions.length === 0 ? (
-          <div style={{ padding: '26px 0', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 12px' }}>
-              {t('projA.arrow.noMission')}
-            </p>
+          <div className="arrow-tab__empty">
+            <p className="arrow-tab__empty-text">{t('projA.arrow.noMission')}</p>
             <button className="portal-button" type="button" onClick={() => setShowMissionForm(true)}>
               {t('projA.arrow.createFirstMission')}
             </button>
@@ -342,91 +215,38 @@ export default function ArrowTab() {
         ) : (
           <div className="production-arrow-cadence">
             {arrowMissionsByStatus.map((column) => (
-              <div
-                key={column.value}
-                style={{
-                  borderRadius: 'var(--r-md)',
-                  border: '1px solid color-mix(in srgb, var(--text-primary) 7%, transparent)',
-                  background: 'color-mix(in srgb, var(--text-primary) 2%, transparent)',
-                  padding: 12,
-                }}
-              >
-                <div
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}
-                >
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textTransform: 'none',
-                      letterSpacing: 'normal',
-                      color: column.color,
-                    }}
-                  >
+              <div key={column.value} className="arrow-tab__column">
+                <div className="arrow-tab__column-head">
+                  <span className="arrow-tab__column-label" style={{ color: column.color }}>
                     {column.label}
                   </span>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{column.missions.length}</span>
+                  <span className="arrow-tab__meta">{column.missions.length}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="arrow-tab__stack">
                   {column.missions.slice(0, 4).map((m: any) => (
                     <button
                       key={m._id}
                       type="button"
                       onClick={() => setSelectedMission(m._id)}
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '10px 11px',
-                        borderRadius: 'var(--r-md)',
-                        border: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                        background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                        cursor: 'pointer',
-                      }}
+                      className="arrow-tab__mission"
                     >
-                      <span
-                        style={{
-                          display: 'block',
-                          fontSize: 13,
-                          color: 'var(--text-primary)',
-                          fontWeight: 600,
-                          marginBottom: 5,
-                        }}
-                      >
-                        {m.title}
-                      </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          style={{
-                            flex: 1,
-                            height: 4,
-                            borderRadius: 'var(--r-hair)',
-                            background: 'color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                            overflow: 'hidden',
-                          }}
-                        >
+                      <span className="arrow-tab__mission-title">{m.title}</span>
+                      <span className="arrow-tab__progress-row">
+                        <span className="arrow-tab__progress-track">
                           <span
+                            className="arrow-tab__progress-fill"
                             style={{
-                              display: 'block',
-                              height: '100%',
                               width: `${m.progress ?? 0}%`,
                               background: column.color,
                             }}
                           />
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{m.progress ?? 0}%</span>
+                        <span className="arrow-tab__micro">{m.progress ?? 0}%</span>
                       </span>
                     </button>
                   ))}
                   {column.missions.length === 0 && (
-                    <span
-                      style={{
-                        fontSize: 13,
-                        color: 'color-mix(in srgb, var(--text-secondary) 35%, transparent)',
-                        padding: '8px 0',
-                      }}
-                    >
-                      {t('projA.arrow.emptyColumn')}
-                    </span>
+                    <span className="arrow-tab__column-empty">{t('projA.arrow.emptyColumn')}</span>
                   )}
                 </div>
               </div>
@@ -437,11 +257,9 @@ export default function ArrowTab() {
 
       <div className="production-arrow-columns">
         <div className="portal-card">
-          <h3 style={{ margin: '0 0 14px', fontSize: 16, color: 'var(--text-primary)' }}>
-            {t('projA.arrow.nextActions')}
-          </h3>
+          <h3 className="arrow-tab__section-title arrow-tab__section-title--spaced">{t('projA.arrow.nextActions')}</h3>
           {arrowUpcomingMissions.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>{t('projA.arrow.noDatedAction')}</p>
+            <p className="arrow-tab__empty-line">{t('projA.arrow.noDatedAction')}</p>
           ) : (
             arrowUpcomingMissions.map((m) => {
               const isOverdue = m.dueDate && new Date(m.dueDate) < new Date()
@@ -450,34 +268,15 @@ export default function ArrowTab() {
                   key={m._id}
                   type="button"
                   onClick={() => setSelectedMission(m._id)}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    alignItems: 'center',
-                    padding: '10px 0',
-                    border: 0,
-                    borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
+                  className="arrow-tab__upcoming"
                 >
                   <span>
-                    <span style={{ display: 'block', fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
-                      {m.title}
-                    </span>
-                    <span style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                      {m.internalProject?.name}
-                    </span>
+                    <span className="arrow-tab__upcoming-title">{m.title}</span>
+                    <span className="arrow-tab__upcoming-sub">{m.internalProject?.name}</span>
                   </span>
                   <span
-                    style={{
-                      fontSize: 12,
-                      color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)',
-                      whiteSpace: 'nowrap',
-                    }}
+                    className="arrow-tab__due"
+                    style={{ color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)' }}
                   >
                     {m.dueDate ? formatDate(m.dueDate) : t('projA.common.noDate')}
                   </span>
@@ -488,60 +287,26 @@ export default function ArrowTab() {
         </div>
 
         <div className="portal-card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-              alignItems: 'center',
-              marginBottom: 14,
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)' }}>
-              {t('projA.pilot.section.decisions')}
-            </h3>
-            <button
-              type="button"
-              onClick={() => openArrowSectionEditor('decisions')}
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--primary)',
-                border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                borderRadius: 'var(--r-md)',
-                padding: '5px 9px',
-                cursor: 'pointer',
-              }}
-            >
+          <div className="arrow-tab__section-head">
+            <h3 className="arrow-tab__section-title">{t('projA.pilot.section.decisions')}</h3>
+            <button type="button" onClick={() => openArrowSectionEditor('decisions')} className="arrow-tab__edit-btn">
               {t('common.edit')}
             </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="arrow-tab__stack arrow-tab__stack--loose">
             {arrowDecisions.map((item: any, index: number) => (
               <button
                 key={`${item.title}-${index}`}
                 type="button"
                 onClick={() => openArrowSectionEditor('decisions')}
-                style={{
-                  padding: '11px 12px',
-                  borderRadius: 'var(--r-md)',
-                  background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className="arrow-tab__decision"
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 5 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>{item.title}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{item.date}</span>
+                <div className="arrow-tab__decision-head">
+                  <span className="arrow-tab__accent-label">{item.title}</span>
+                  <span className="arrow-tab__micro">{item.date}</span>
                 </div>
-                <p style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.45 }}>
-                  {item.decision}
-                </p>
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                  {t('projA.arrow.owner', { owner: item.owner })}
-                </span>
+                <p className="arrow-tab__decision-text">{item.decision}</p>
+                <span className="arrow-tab__micro">{t('projA.arrow.owner', { owner: item.owner })}</span>
               </button>
             ))}
           </div>
@@ -549,24 +314,9 @@ export default function ArrowTab() {
       </div>
 
       <div className="portal-card">
-        <div
-          style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginBottom: 10 }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)' }}>{t('projA.pilot.section.cadence')}</h3>
-          <button
-            type="button"
-            onClick={() => openArrowSectionEditor('cadence')}
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--primary)',
-              border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-              background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-              borderRadius: 'var(--r-md)',
-              padding: '5px 9px',
-              cursor: 'pointer',
-            }}
-          >
+        <div className="arrow-tab__section-head arrow-tab__section-head--tight">
+          <h3 className="arrow-tab__section-title">{t('projA.pilot.section.cadence')}</h3>
+          <button type="button" onClick={() => openArrowSectionEditor('cadence')} className="arrow-tab__edit-btn">
             {t('common.edit')}
           </button>
         </div>
@@ -576,19 +326,10 @@ export default function ArrowTab() {
               key={`${item.title}-${index}`}
               type="button"
               onClick={() => openArrowSectionEditor('cadence')}
-              style={{
-                padding: 12,
-                borderRadius: 'var(--r-md)',
-                background: 'color-mix(in srgb, var(--text-primary) 2.5%, transparent)',
-                border: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
+              className="arrow-tab__cadence-item"
             >
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)', marginBottom: 5 }}>
-                {item.title}
-              </div>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>{item.text}</div>
+              <div className="arrow-tab__cadence-title">{item.title}</div>
+              <div className="arrow-tab__cadence-text">{item.text}</div>
             </button>
           ))}
         </div>

@@ -19,6 +19,28 @@ Ce plan chiffre les deux chantiers laissés hors du lot « nettoyage CSS et fond
 | Propriétés les plus fréquentes | `color` 1 496, `fontSize` 1 188, `margin*` 1 170, `border*` 829, `display` 692, `padding*` 666, `gap` 521, `background` 514, `fontWeight` 380 |
 | Modules les plus chargés | comptabilité 464, éducation 337, projets internes (liste 270, détail 223), stagiaires (liste 188, détail 125), détail projet 132, `InternKpi.tsx` 95 |
 
+### Avancement (tranche 5C, 2026-12-07)
+
+Les dix fichiers admin les plus chargés ont été migrés vers des feuilles co-localisées, préfixées par module et écrites avec les jetons (aucun littéral couleur : le contrat `cssTokenContract.test.ts` les couvre). Restent inline : les valeurs dynamiques, et les couleurs littérales sans jeton strictement équivalent (blancs translucides, couleurs d'état redéfinies par `portail.css`).
+
+| Fichier | Avant | Après | Feuille |
+| --- | --- | --- | --- |
+| `intern-detail/index.tsx` | 126 | 13 | `InternDetail.css` |
+| `internal-project-list/MissionDetailDrawer.tsx` | 107 | 24 | `MissionDetailDrawer.css` (étendue) |
+| `components/admin/InternKpi.tsx` | 95 | 61 | `InternKpi.css` |
+| `project-detail/ProjectDetailsTab.tsx` | 73 | 0 | `ProjectDetailsTab.css` |
+| `internal-project-detail/MissionsTab.tsx` | 70 | 20 | `MissionsTab.css` |
+| `intern-list/DashboardTab.tsx` | 68 | 13 | `DashboardTab.css` |
+| `internal-project-list/ArrowTab.tsx` | 66 | 7 | `ArrowTab.css` |
+| `DecisionsList.tsx` | 66 | 7 | `DecisionsList.css` |
+| `EmailComposer.tsx` | 61 | 9 | `EmailComposer.css` |
+| `AdminEdit.tsx` | 59 | 5 | `AdminEdit.css` |
+| **Total** | **791** | **159** | |
+
+Compteur global : 3 274 occurrences avant la tranche (dont admin 2 740, composants 313), 2 642 après (admin 2 142, composants 279, espace client 159) dans 257 fichiers TSX. Modules après la tranche : comptabilité 449, éducation 295, projets internes (liste 126, détail 173), stagiaires (liste 133, détail 13), détail projet 59.
+
+Piège relevé : `OrganisationSysteme.css` cible des styles inline par sélecteur d'attribut (`.lot-c-page [style*='grid-template-columns: 1fr 1fr']`, repli en une colonne sous 640 px). Une grille passée en classe perd ce repli : il faut le reproduire dans la feuille du module (fait pour `intern-detail` et `DashboardTab`). Chercher `[style*=` avant chaque lot.
+
 Un style inline dynamique (largeur calculée, couleur venant d'une donnée, `--var` posée en ligne) est légitime : il reste. La cible est le style statique — couleur, taille, espacement, bordure — qui contourne les jetons et le thème clair.
 
 ### Règle d'arrêt
@@ -73,7 +95,7 @@ Total : 13 à 16 jours-personne. Chaque étape se valide par captures d'écran c
 
 | Compteur | Valeur au 2026-12-07 | Cible |
 | --- | --- | --- |
-| `style={{` | 3 351 | < 900 (dynamiques seulement) |
+| `style={{` | 3 351 (2 642 après la tranche 5C) | < 900 (dynamiques seulement) |
 | `!important` dans `portail.css` | 127 | 0 (fichier supprimé) |
 | Valeurs `z-index` distinctes hors jetons et hors plage locale 0–10 | 0 après ce lot | 0 |
-| Littéraux couleur dans les feuilles assainies | figés par `cssTokenContract.test.ts` | décroissant |
+| Littéraux couleur dans les feuilles assainies | figés par `cssTokenContract.test.ts` (791 après la tranche 5C, contre 796) | décroissant |

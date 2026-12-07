@@ -5,6 +5,7 @@ import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
 import { formatDate } from '../../../i18n/format'
 import MissionForm from './MissionForm'
+import './MissionsTab.css'
 import { MSC, MSBg, MSBo, MSL_KEYS, type Mission, type MissionFormState, type Project } from './types'
 
 type MissionView = 'cards' | 'table'
@@ -63,30 +64,12 @@ export default function MissionsTab({
 }: MissionsTabProps) {
   const { t } = useI18n()
   return (
-    <div className="portal-card" style={{ marginTop: 16 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
-      >
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-          {t('projB.tab.title', { count: missions.length })}
-        </h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div className="portal-card ipd-missions">
+      <div className="ipd-missions__head">
+        <h2 className="ipd-missions__title">{t('projB.tab.title', { count: missions.length })}</h2>
+        <div className="ipd-missions__toolbar">
           {/* Toggle vue Tableau / Cartes */}
-          <div
-            style={{
-              display: 'flex',
-              borderRadius: 'var(--r-md)',
-              border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-              overflow: 'hidden',
-            }}
-          >
+          <div className="ipd-missions__view-toggle">
             {(
               [
                 ['table', 'projB.tab.viewTable'],
@@ -97,18 +80,10 @@ export default function MissionsTab({
                 key={v}
                 type="button"
                 onClick={() => setMissionView(v)}
+                className="ipd-missions__view-btn"
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '5px 11px',
-                  border: 'none',
                   background: missionView === v ? 'color-mix(in srgb, var(--primary) 14%, transparent)' : 'transparent',
                   color: missionView === v ? 'var(--primary)' : 'var(--text-secondary)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all .15s',
                 }}
               >
                 {v === 'table' ? (
@@ -131,23 +106,7 @@ export default function MissionsTab({
             ))}
           </div>
           {isAdminRole && (
-            <button
-              type="button"
-              onClick={() => setShowMissionForm((f) => !f)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '5px 12px',
-                borderRadius: 'var(--r-md)',
-                border: '1px solid color-mix(in srgb, var(--good) 35%, transparent)',
-                background: 'color-mix(in srgb, var(--good) 8%, transparent)',
-                color: 'var(--good)',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
+            <button type="button" onClick={() => setShowMissionForm((f) => !f)} className="ipd-missions__new-btn">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
@@ -170,17 +129,17 @@ export default function MissionsTab({
       )}
 
       {missionsLoading ? (
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('common.loading')}</p>
+        <p className="ipd-missions__loading">{t('common.loading')}</p>
       ) : missions.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-          <div style={{ fontSize: 32, marginBottom: 10, opacity: 0.4 }}>◎</div>
+        <div className="ipd-missions__empty">
+          <div className="ipd-missions__empty-icon">◎</div>
           {t('projB.tab.empty')}
         </div>
       ) : (
         <div>
           {/* Barre de filtres */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <div className="ipd-missions__filters">
+            <div className="ipd-missions__status-filters">
               {(
                 [
                   ['ALL', 'projB.tab.filterAll'],
@@ -196,12 +155,8 @@ export default function MissionsTab({
                     key={v}
                     type="button"
                     onClick={() => setFilterStatus(v)}
+                    className="ipd-missions__status-btn"
                     style={{
-                      padding: '4px 11px',
-                      borderRadius: 'var(--r-lg)',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
                       border: `1px solid ${active ? (v === 'ALL' ? 'color-mix(in srgb, var(--text-secondary) 40%, transparent)' : MSBo[v]) : 'color-mix(in srgb, var(--text-primary) 8%, transparent)'}`,
                       background: active
                         ? v === 'ALL'
@@ -209,7 +164,6 @@ export default function MissionsTab({
                           : MSBg[v]
                         : 'transparent',
                       color: active ? col : 'var(--text-secondary)',
-                      transition: 'all .15s',
                     }}
                   >
                     {t(labelKey)}
@@ -220,15 +174,7 @@ export default function MissionsTab({
             <select
               value={filterAssignee}
               onChange={(e) => setFilterAssignee(e.target.value)}
-              style={{
-                padding: '5px 10px',
-                borderRadius: 'var(--r-md)',
-                fontSize: 12,
-                border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-                background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
+              className="ipd-missions__assignee"
             >
               <option value="ALL">{t('projB.tab.allMembers')}</option>
               {project.members.map((mem) => (
@@ -237,28 +183,19 @@ export default function MissionsTab({
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 'auto' }}>
+            <span className="ipd-missions__count">
               {t('projB.tab.shownCount', { shown: displayMissions.length, count: missions.length })}
             </span>
           </div>
 
           {displayMissions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--text-secondary)', fontSize: 13 }}>
-              {t('projB.tab.noMatch')}
-            </div>
+            <div className="ipd-missions__no-match">{t('projB.tab.noMatch')}</div>
           ) : missionView === 'table' ? (
             /* ─── Vue tableau (façon Monday) ─── */
-            <div
-              className="production-table-scroll"
-              style={{
-                overflowX: 'auto',
-                borderRadius: 'var(--r-md)',
-                border: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-              }}
-            >
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <div className="production-table-scroll ipd-missions__table-wrap">
+              <table className="ipd-missions__table">
                 <thead>
-                  <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
+                  <tr className="ipd-missions__thead-row">
                     {(
                       [
                         ['title', 'projB.tab.colMission'],
@@ -271,64 +208,23 @@ export default function MissionsTab({
                       <th
                         key={key}
                         onClick={() => toggleSort(key)}
-                        style={{
-                          textAlign: 'left',
-                          padding: '10px 14px',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          textTransform: 'none',
-                          letterSpacing: 'normal',
-                          color: sortKey === key ? 'var(--primary)' : 'var(--text-secondary)',
-                          cursor: 'pointer',
-                          userSelect: 'none',
-                          whiteSpace: 'nowrap',
-                          borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                        }}
+                        className="ipd-missions__th ipd-missions__th--sortable"
+                        style={{ color: sortKey === key ? 'var(--primary)' : 'var(--text-secondary)' }}
                       >
                         {t(labelKey)}
                         {sortArrow(key)}
                       </th>
                     ))}
-                    <th
-                      style={{
-                        textAlign: 'left',
-                        padding: '10px 14px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        textTransform: 'none',
-                        letterSpacing: 'normal',
-                        color: 'var(--text-secondary)',
-                        whiteSpace: 'nowrap',
-                        borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                      }}
-                    >
-                      {t('projB.tab.colDeliverables')}
-                    </th>
+                    <th className="ipd-missions__th">{t('projB.tab.colDeliverables')}</th>
                     <th
                       onClick={() => toggleSort('dueDate')}
-                      style={{
-                        textAlign: 'left',
-                        padding: '10px 14px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        textTransform: 'none',
-                        letterSpacing: 'normal',
-                        color: sortKey === 'dueDate' ? 'var(--primary)' : 'var(--text-secondary)',
-                        cursor: 'pointer',
-                        userSelect: 'none',
-                        whiteSpace: 'nowrap',
-                        borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                      }}
+                      className="ipd-missions__th ipd-missions__th--sortable"
+                      style={{ color: sortKey === 'dueDate' ? 'var(--primary)' : 'var(--text-secondary)' }}
                     >
                       {t('projB.tab.colDeadline')}
                       {sortArrow('dueDate')}
                     </th>
-                    <th
-                      style={{
-                        width: 28,
-                        borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                      }}
-                    ></th>
+                    <th className="ipd-missions__th-toggle"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -348,8 +244,8 @@ export default function MissionsTab({
                             if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, label'))
                               setSelectedMission(isExpanded ? null : m._id)
                           }}
+                          className="ipd-missions__row"
                           style={{
-                            cursor: 'pointer',
                             borderBottom: isExpanded
                               ? 'none'
                               : '1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
@@ -358,67 +254,29 @@ export default function MissionsTab({
                               : isOverdue
                                 ? 'color-mix(in srgb, var(--critical) 4%, transparent)'
                                 : 'transparent',
-                            transition: 'background .12s',
                           }}
                         >
-                          <td style={{ padding: '10px 14px', maxWidth: 320 }}>
+                          <td className="ipd-missions__td ipd-missions__td--title">
                             <button
                               type="button"
-                              className="a11y-inline-btn"
                               aria-expanded={isExpanded}
                               onClick={() => setSelectedMission(isExpanded ? null : m._id)}
-                              style={{
-                                display: 'block',
-                                maxWidth: '100%',
-                                textAlign: 'left',
-                                fontWeight: 600,
-                                color: 'var(--text-primary)',
-                                marginBottom: m.description ? 2 : 0,
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
+                              className="a11y-inline-btn ipd-missions__row-title"
+                              style={{ marginBottom: m.description ? 2 : 0 }}
                             >
                               {m.title}
                             </button>
-                            {m.description && (
-                              <div
-                                style={{
-                                  fontSize: 11,
-                                  color: 'var(--text-secondary)',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                  maxWidth: 300,
-                                }}
-                              >
-                                {m.description}
-                              </div>
-                            )}
+                            {m.description && <div className="ipd-missions__row-desc">{m.description}</div>}
                             {reviewingSteps > 0 && (
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  marginTop: 3,
-                                  fontSize: 10,
-                                  padding: '1px 6px',
-                                  borderRadius: 'var(--r-sm)',
-                                  background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
-                                  border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
-                                  color: 'var(--warning)',
-                                }}
-                              >
+                              <span className="ipd-missions__review-tag">
                                 {t('projB.mission.inReview', { count: reviewingSteps })}
                               </span>
                             )}
                           </td>
-                          <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                          <td className="ipd-missions__td ipd-missions__td--nowrap">
                             <span
+                              className="ipd-missions__status-badge"
                               style={{
-                                fontSize: 11,
-                                fontWeight: 600,
-                                padding: '2px 9px',
-                                borderRadius: 'var(--r-md)',
                                 color: MSC[m.status],
                                 background: MSBg[m.status],
                                 border: `1px solid ${MSBo[m.status]}`,
@@ -427,108 +285,67 @@ export default function MissionsTab({
                               {t(MSL_KEYS[m.status])}
                             </span>
                           </td>
-                          <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                          <td className="ipd-missions__td ipd-missions__td--nowrap">
                             {(m.assignedTo || []).length === 0 ? (
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  color: 'color-mix(in srgb, var(--text-secondary) 40%, transparent)',
-                                }}
-                              >
-                                —
-                              </span>
+                              <span className="ipd-missions__none">—</span>
                             ) : (
-                              <div style={{ display: 'flex', alignItems: 'center' }}>
+                              <div className="ipd-missions__avatars">
                                 {(m.assignedTo || []).slice(0, 4).map((a, i) => (
                                   <div
                                     key={a._id}
                                     title={a.name}
-                                    style={{
-                                      width: 24,
-                                      height: 24,
-                                      borderRadius: '50%',
-                                      background: 'color-mix(in srgb, var(--text-secondary) 18%, transparent)',
-                                      border: '1.5px solid var(--bg-secondary, var(--bg-secondary))',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      fontSize: 10,
-                                      fontWeight: 700,
-                                      color: 'var(--text-secondary)',
-                                      marginLeft: i === 0 ? 0 : -7,
-                                    }}
+                                    className="ipd-missions__avatar"
+                                    style={{ marginLeft: i === 0 ? 0 : -7 }}
                                   >
                                     {a.name[0]?.toUpperCase()}
                                   </div>
                                 ))}
                                 {(m.assignedTo || []).length > 4 && (
-                                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginLeft: 5 }}>
-                                    +{(m.assignedTo || []).length - 4}
-                                  </span>
+                                  <span className="ipd-missions__avatars-more">+{(m.assignedTo || []).length - 4}</span>
                                 )}
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: '10px 14px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 120 }}>
-                              <div
-                                style={{
-                                  flex: 1,
-                                  height: 6,
-                                  borderRadius: 'var(--r-hair)',
-                                  background: 'color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                                }}
-                              >
+                          <td className="ipd-missions__td">
+                            <div className="ipd-missions__progress">
+                              <div className="ipd-missions__track">
                                 <div
+                                  className="ipd-missions__fill"
                                   style={{
-                                    height: '100%',
-                                    borderRadius: 'var(--r-hair)',
                                     background: m.progress === 100 ? 'var(--good)' : 'var(--primary)',
                                     width: `${m.progress ?? 0}%`,
-                                    transition: 'width .3s',
                                   }}
                                 />
                               </div>
                               <span
-                                style={{
-                                  fontSize: 12,
-                                  fontWeight: 700,
-                                  color: m.progress === 100 ? 'var(--good)' : 'var(--primary)',
-                                  minWidth: 32,
-                                  textAlign: 'right',
-                                }}
+                                className="ipd-missions__pct ipd-missions__pct--table"
+                                style={{ color: m.progress === 100 ? 'var(--good)' : 'var(--primary)' }}
                               >
                                 {m.progress ?? 0}%
                               </span>
                             </div>
                           </td>
                           <td
+                            className="ipd-missions__td ipd-missions__td--nowrap ipd-missions__td--small"
                             style={{
-                              padding: '10px 14px',
-                              whiteSpace: 'nowrap',
                               color:
                                 totalSteps > 0 && doneSteps === totalSteps ? 'var(--good)' : 'var(--text-secondary)',
-                              fontSize: 12,
                             }}
                           >
                             {totalSteps > 0 ? `${doneSteps}/${totalSteps}` : '—'}
                           </td>
                           <td
+                            className="ipd-missions__td ipd-missions__td--nowrap ipd-missions__td--small"
                             style={{
-                              padding: '10px 14px',
-                              whiteSpace: 'nowrap',
                               color:
                                 delivTotal > 0 && delivDone === delivTotal ? 'var(--primary)' : 'var(--text-secondary)',
-                              fontSize: 12,
                             }}
                           >
                             {delivTotal > 0 ? `${delivDone}/${delivTotal}` : '—'}
                           </td>
                           <td
+                            className="ipd-missions__td ipd-missions__td--nowrap ipd-missions__td--small"
                             style={{
-                              padding: '10px 14px',
-                              whiteSpace: 'nowrap',
-                              fontSize: 12,
                               color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)',
                               fontWeight: isOverdue ? 600 : 400,
                             }}
@@ -542,33 +359,18 @@ export default function MissionsTab({
                               '—'
                             )}
                           </td>
-                          <td
-                            style={{
-                              padding: '10px 8px',
-                              textAlign: 'center',
-                              color: 'var(--primary)',
-                              opacity: 0.5,
-                            }}
-                          >
+                          <td className="ipd-missions__td ipd-missions__td--chevron">
                             <span
-                              style={{
-                                display: 'inline-block',
-                                transform: isExpanded ? 'rotate(90deg)' : 'none',
-                                transition: 'transform .2s',
-                              }}
+                              className="ipd-missions__chevron"
+                              style={{ transform: isExpanded ? 'rotate(90deg)' : 'none' }}
                             >
                               ›
                             </span>
                           </td>
                         </tr>
                         {isExpanded && (
-                          <tr
-                            style={{
-                              borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
-                              background: 'color-mix(in srgb, var(--primary) 4%, transparent)',
-                            }}
-                          >
-                            <td colSpan={8} style={{ padding: 0 }}>
+                          <tr className="ipd-missions__detail-row">
+                            <td colSpan={8} className="ipd-missions__td ipd-missions__td--flush">
                               {renderMissionDetail(m)}
                             </td>
                           </tr>
@@ -592,48 +394,26 @@ export default function MissionsTab({
                 return (
                   <div
                     key={m._id}
+                    className="ipd-missions__card"
                     style={{
-                      marginBottom: 10,
-                      borderRadius: 'var(--r-md)',
-                      background: 'color-mix(in srgb, var(--text-primary) 2%, transparent)',
                       border: `1px solid ${isExpanded ? 'color-mix(in srgb, var(--primary) 20%, transparent)' : 'color-mix(in srgb, var(--text-primary) 6%, transparent)'}`,
-                      overflow: 'hidden',
-                      transition: 'border-color .15s',
                     }}
                   >
                     {/* Mission header row */}
                     {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
                     <div
-                      style={{
-                        padding: '12px 16px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 12,
-                        justifyContent: 'space-between',
-                      }}
+                      className="ipd-missions__card-head"
                       onClick={(event) => {
                         // Confort souris : le titre est un bouton natif aria-expanded (A11Y-02).
                         if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, label'))
                           setSelectedMission(isExpanded ? null : m._id)
                       }}
                     >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: 6,
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
-                            marginBottom: 5,
-                          }}
-                        >
+                      <div className="ipd-missions__card-main">
+                        <div className="ipd-missions__card-tags">
                           <span
+                            className="ipd-missions__status-badge ipd-missions__status-badge--compact"
                             style={{
-                              fontSize: 11,
-                              fontWeight: 600,
-                              padding: '2px 8px',
-                              borderRadius: 'var(--r-md)',
                               color: MSC[m.status],
                               background: MSBg[m.status],
                               border: `1px solid ${MSBo[m.status]}`,
@@ -642,36 +422,19 @@ export default function MissionsTab({
                             {t(MSL_KEYS[m.status])}
                           </span>
                           {isOverdue && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                padding: '2px 7px',
-                                borderRadius: 'var(--r-sm)',
-                                background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
-                                border: '1px solid color-mix(in srgb, var(--critical) 30%, transparent)',
-                                color: 'var(--critical)',
-                              }}
-                            >
+                            <span className="ipd-missions__flag ipd-missions__flag--late">
                               {t('projB.mission.late')}
                             </span>
                           )}
                           {reviewingSteps > 0 && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                padding: '2px 7px',
-                                borderRadius: 'var(--r-sm)',
-                                background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
-                                border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
-                                color: 'var(--warning)',
-                              }}
-                            >
+                            <span className="ipd-missions__flag ipd-missions__flag--review">
                               {t('projB.mission.inReview', { count: reviewingSteps })}
                             </span>
                           )}
                           {m.dueDate && (
                             <span
-                              style={{ fontSize: 11, color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)' }}
+                              className="ipd-missions__card-due"
+                              style={{ color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)' }}
                             >
                               · {formatDate(m.dueDate)}
                             </span>
@@ -679,117 +442,52 @@ export default function MissionsTab({
                         </div>
                         <button
                           type="button"
-                          className="a11y-inline-btn"
+                          className="a11y-inline-btn ipd-missions__card-title"
                           aria-expanded={isExpanded}
                           onClick={() => setSelectedMission(isExpanded ? null : m._id)}
-                          style={{
-                            display: 'block',
-                            textAlign: 'left',
-                            fontWeight: 600,
-                            fontSize: 14,
-                            color: 'var(--text-primary)',
-                            marginBottom: 3,
-                          }}
                         >
                           {m.title}
                         </button>
-                        {m.description && (
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                            {m.description}
-                          </div>
-                        )}
+                        {m.description && <div className="ipd-missions__card-desc">{m.description}</div>}
                         {/* Assignees */}
                         {(m.assignedTo || []).length > 0 && (
-                          <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                          <div className="ipd-missions__chips">
                             {(m.assignedTo || []).map((a) => (
-                              <div
-                                key={a._id}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '2px 7px',
-                                  borderRadius: 'var(--r-md)',
-                                  background: 'color-mix(in srgb, var(--text-secondary) 8%, transparent)',
-                                  border: '1px solid color-mix(in srgb, var(--text-secondary) 15%, transparent)',
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: 14,
-                                    height: 14,
-                                    borderRadius: '50%',
-                                    background: 'color-mix(in srgb, var(--text-secondary) 20%, transparent)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: 8,
-                                    fontWeight: 700,
-                                    color: 'var(--text-secondary)',
-                                  }}
-                                >
-                                  {a.name[0]?.toUpperCase()}
-                                </div>
-                                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{a.name}</span>
+                              <div key={a._id} className="ipd-missions__chip">
+                                <div className="ipd-missions__chip-avatar">{a.name[0]?.toUpperCase()}</div>
+                                <span className="ipd-missions__muted-xs">{a.name}</span>
                               </div>
                             ))}
                           </div>
                         )}
                       </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'flex-end',
-                          gap: 6,
-                          flexShrink: 0,
-                        }}
-                      >
+                      <div className="ipd-missions__card-side">
                         {/* Mini progress */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <div
-                            style={{
-                              width: 60,
-                              height: 4,
-                              borderRadius: 'var(--r-hair)',
-                              background: 'color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                            }}
-                          >
+                        <div className="ipd-missions__mini-progress">
+                          <div className="ipd-missions__mini-track">
                             <div
+                              className="ipd-missions__fill"
                               style={{
-                                height: '100%',
-                                borderRadius: 'var(--r-hair)',
                                 background: m.progress === 100 ? 'var(--good)' : 'var(--primary)',
                                 width: `${m.progress ?? 0}%`,
-                                transition: 'width .3s',
                               }}
                             />
                           </div>
                           <span
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 700,
-                              color: m.progress === 100 ? 'var(--good)' : 'var(--primary)',
-                              minWidth: 26,
-                            }}
+                            className="ipd-missions__pct ipd-missions__pct--card"
+                            style={{ color: m.progress === 100 ? 'var(--good)' : 'var(--primary)' }}
                           >
                             {m.progress ?? 0}%
                           </span>
                         </div>
                         {totalSteps > 0 && (
-                          <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                          <span className="ipd-missions__muted-xs">
                             {t('projB.mission.stepsCount', { done: doneSteps, total: totalSteps })}
                           </span>
                         )}
                         <span
-                          style={{
-                            fontSize: 11,
-                            color: 'var(--primary)',
-                            opacity: 0.5,
-                            transform: isExpanded ? 'rotate(90deg)' : 'none',
-                            transition: 'transform .2s',
-                            display: 'inline-block',
-                          }}
+                          className="ipd-missions__chevron ipd-missions__chevron--card"
+                          style={{ transform: isExpanded ? 'rotate(90deg)' : 'none' }}
                         >
                           ›
                         </span>
@@ -804,11 +502,8 @@ export default function MissionsTab({
             </div>
           )}
 
-          <div style={{ marginTop: 10, textAlign: 'right' }}>
-            <Link
-              to="/admin/projets/clients?view=missions"
-              style={{ fontSize: 12, color: 'var(--primary)', textDecoration: 'none' }}
-            >
+          <div className="ipd-missions__footer">
+            <Link to="/admin/projets/clients?view=missions" className="ipd-missions__see-all">
               {t('projB.tab.seeAll')}
             </Link>
           </div>

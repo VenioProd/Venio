@@ -1,0 +1,387 @@
+/* Compositeur d'e-mails (src/pages/admin/EmailComposer.tsx).
+   Styles statiques sortis de l'inline. Chaque règle est portée par
+   .email-composer-page pour passer devant les classes partagées
+   (.ticket-form-field, .ticket-back-btn, .portal-card…) comme le faisait
+   le style inline. Les teintes qui dépendent de l'état restent inline. */
+
+/* ── En-tête ── */
+.email-composer-page .email-composer__count-emphasis {
+  color: var(--primary);
+}
+
+.email-composer-page .email-composer__recipient-count {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+
+.email-composer-page .email-composer__spinner {
+  animation: spin 1s linear infinite;
+}
+
+/* ── Cartes ──
+   .portal-card.x : passe devant « html.theme-portail :is(.portal-card…) » (0,2,1)
+   et « .pilotage-page .portal-card » des media queries. */
+.email-composer-page .portal-card.email-composer__recipients-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.email-composer-page .portal-card.email-composer__card {
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.email-composer-page .portal-card.email-composer__card--compact {
+  padding: var(--sp-4) var(--sp-6);
+}
+
+/* ── Panneau destinataires ── */
+.email-composer-page .email-composer__panel-header {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.email-composer-page .email-composer__panel-title {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+  color: var(--ink-body);
+}
+
+.email-composer-page .email-composer__selected-badge {
+  border-radius: var(--r-pill);
+  padding: var(--sp-0-5) var(--sp-2-5);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+
+.email-composer-page .email-composer__panel-body {
+  padding: var(--sp-3-5) var(--sp-4);
+}
+
+.email-composer-page .email-composer__search-field {
+  margin-bottom: var(--sp-2-5);
+}
+
+.email-composer-page .email-composer__select-all-wrap {
+  margin-bottom: var(--sp-3-5);
+}
+
+/* Boutons à rayon : « … .email-composer-grid button.x » (0,3,2) passe devant le
+   focus-visible de portail.css (0,3,1), qui imposerait --r-sm au focus clavier. */
+html .email-composer-page .email-composer-grid button.email-composer__select-all {
+  width: 100%;
+  padding: 7px 0;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(var(--primary-rgb), 0.25);
+  background: rgba(var(--primary-rgb), 0.06);
+  color: var(--primary-light);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  transition: all var(--dur-fast);
+}
+
+.email-composer-page .email-composer__empty {
+  color: var(--ink-ghost);
+  font-size: var(--fs-base);
+  padding: var(--sp-2) 0;
+}
+
+.email-composer-page .email-composer__recipient-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: var(--sp-3-5);
+}
+
+html .email-composer-page .email-composer-grid button.email-composer__recipient {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: 9px var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--dur-fast);
+  width: 100%;
+}
+
+.email-composer-page .email-composer__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  transition: all var(--dur-fast);
+}
+
+.email-composer-page .email-composer__recipient-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.email-composer-page .email-composer__recipient-name {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+
+.email-composer-page .email-composer__intern-tag {
+  font-size: var(--fs-2xs);
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  color: var(--primary);
+  padding: 1px 5px;
+  border-radius: var(--r-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.email-composer-page .email-composer__recipient-email {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.email-composer-page .email-composer__check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--dur-fast);
+}
+
+/* ── Adresse externe ── */
+.email-composer-page .email-composer__external {
+  border-top: 1px solid var(--border-color);
+  padding-top: var(--sp-3);
+}
+
+.email-composer-page .email-composer__external-label {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--sp-1-5);
+  font-weight: var(--fw-semibold);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.email-composer-page .email-composer__external-row {
+  display: flex;
+  gap: var(--sp-1-5);
+}
+
+.email-composer-page .email-composer__external-field {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+html .email-composer-page .email-composer-grid button.email-composer__add-btn {
+  padding: var(--sp-2-5) var(--sp-3-5);
+  border-radius: var(--r-md);
+  border: none;
+  background: rgba(var(--primary-rgb), 0.15);
+  color: var(--primary-light);
+  cursor: pointer;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+.email-composer-page .email-composer__custom-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: var(--sp-2);
+}
+
+.email-composer-page .email-composer__custom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(var(--primary-rgb), 0.1);
+  border: 1px solid rgba(var(--primary-rgb), 0.25);
+  font-size: var(--fs-xs);
+  color: var(--primary-light);
+}
+
+.email-composer-page .email-composer__custom-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 0;
+  line-height: 1;
+  font-size: var(--fs-md);
+  display: flex;
+}
+
+/* ── Panneau rédaction ── */
+.email-composer-page .email-composer__compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.email-composer-page .email-composer__field-flush {
+  margin-bottom: 0;
+}
+
+.email-composer-page .email-composer__subject-input {
+  font-size: 15px;
+  font-weight: var(--fw-medium);
+}
+
+.email-composer-page .email-composer__body-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-2-5);
+}
+
+.email-composer-page .email-composer__body-label {
+  font-size: var(--fs-sm);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-secondary);
+  font-weight: var(--fw-semibold);
+}
+
+.email-composer-page .email-composer__preview-toggle {
+  margin-bottom: 0;
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) var(--sp-3);
+}
+
+.email-composer-page .email-composer__preview {
+  min-height: 200px;
+  padding: 18px var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--bg-secondary);
+  border: 1px solid rgba(var(--primary-rgb), 0.15);
+  font-size: var(--fs-md);
+  color: var(--ink-soft);
+  line-height: 1.8;
+}
+
+.email-composer-page .email-composer__preview-line {
+  margin: 0 0 var(--sp-2-5) 0;
+}
+
+.email-composer-page .email-composer__preview-empty {
+  color: var(--ink-whisper);
+  font-style: italic;
+}
+
+.email-composer-page .email-composer__preview-cta-wrap {
+  margin-top: var(--sp-4);
+}
+
+.email-composer-page .email-composer__preview-cta {
+  display: inline-block;
+  padding: var(--sp-2-5) 22px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--primary), var(--primary));
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-base);
+}
+
+.email-composer-page .email-composer__body-textarea {
+  min-height: 200px;
+  font-size: var(--fs-md);
+  line-height: 1.7;
+}
+
+/* ── Bouton CTA optionnel ── */
+.email-composer-page .email-composer__cta-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  cursor: pointer;
+}
+
+.email-composer-page .email-composer__cta-checkbox {
+  accent-color: var(--primary);
+  width: 14px;
+  height: 14px;
+}
+
+.email-composer-page .email-composer__cta-toggle-text {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+  font-weight: var(--fw-medium);
+}
+
+.email-composer-page .email-composer__cta-row {
+  margin-top: var(--sp-3-5);
+  margin-bottom: 0;
+}
+
+/* ── Résultats ── */
+.email-composer-page .email-composer__results-title {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+  margin-bottom: var(--sp-3);
+  color: var(--ink-body);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.email-composer-page .email-composer__results-ok {
+  margin-left: auto;
+  font-size: var(--fs-base);
+  color: var(--good);
+  font-weight: var(--fw-semibold);
+}
+
+.email-composer-page .email-composer__results-ko {
+  font-size: var(--fs-base);
+  color: var(--critical);
+  font-weight: var(--fw-semibold);
+}
+
+.email-composer-page .email-composer__results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.email-composer-page .email-composer__result {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: 7px var(--sp-3);
+  border-radius: var(--r-md);
+}
+
+.email-composer-page .email-composer__result-icon {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.email-composer-page .email-composer__result-email {
+  flex: 1;
+  font-size: var(--fs-base);
+}
+
+.email-composer-page .email-composer__result-error {
+  color: var(--critical);
+  font-size: var(--fs-xs);
+}

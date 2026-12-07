@@ -16,6 +16,7 @@ import PasswordInput from '../../components/auth/PasswordInput'
 import { CRM_ENTITIES } from './crm-board/constants'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
+import './AdminEdit.css'
 
 const ROLE_LABEL_KEYS: Record<string, MessageKey> = {
   SUPER_ADMIN: 'projects.admin.role.superAdmin',
@@ -271,20 +272,7 @@ const AdminEdit = () => {
               {admin?.title ||
                 (admin?.role && ROLE_LABEL_KEYS[admin.role] ? t(ROLE_LABEL_KEYS[admin.role]) : admin?.role)}
               {admin?.tags?.includes('STAGIAIRE') && (
-                <span
-                  style={{
-                    marginLeft: 8,
-                    padding: '2px 8px',
-                    borderRadius: 'var(--r-sm)',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--primary) 40%, transparent)',
-                    color: 'var(--primary)',
-                  }}
-                >
-                  {t('projects.admin.internBadge')}
-                </span>
+                <span className="admin-edit__intern-badge">{t('projects.admin.internBadge')}</span>
               )}
             </>
           }
@@ -296,58 +284,25 @@ const AdminEdit = () => {
         />
       </div>
 
-      {error && (
-        <div className="admin-error" style={{ marginTop: 24 }}>
-          {error}
-        </div>
-      )}
+      {error && <div className="admin-error admin-edit__spaced">{error}</div>}
 
       {savedPassword && admin && (
-        <div className="portal-card" style={{ marginTop: 24 }}>
-          <div style={{ padding: '8px 0' }}>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16, fontSize: 14 }}>
-              {t('projects.admin.passwordUpdated', { name: admin.name })}
-            </p>
-            <div
-              style={{
-                background: 'var(--bg-tertiary)',
-                borderRadius: 'var(--r-md)',
-                padding: 20,
-                border: '1px solid var(--border-color)',
-                marginBottom: 16,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('projects.admin.email')}</span>
-                <span
-                  style={{
-                    color: 'var(--text-primary)',
-                    fontWeight: 600,
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 14,
-                  }}
-                >
-                  {admin.email}
-                </span>
+        <div className="portal-card admin-edit__spaced">
+          <div className="admin-edit__creds">
+            <p className="admin-edit__creds-intro">{t('projects.admin.passwordUpdated', { name: admin.name })}</p>
+            <div className="admin-edit__creds-box">
+              <div className="admin-edit__creds-row admin-edit__creds-row--first">
+                <span className="admin-edit__creds-key">{t('projects.admin.email')}</span>
+                <span className="admin-edit__creds-value">{admin.email}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('projects.admin.password')}</span>
-                <span
-                  style={{
-                    color: 'var(--text-primary)',
-                    fontWeight: 600,
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 14,
-                  }}
-                >
-                  {savedPassword}
-                </span>
+              <div className="admin-edit__creds-row">
+                <span className="admin-edit__creds-key">{t('projects.admin.password')}</span>
+                <span className="admin-edit__creds-value">{savedPassword}</span>
               </div>
             </div>
             <button
-              className="portal-button"
+              className="portal-button admin-edit__copy-btn"
               type="button"
-              style={{ width: '100%' }}
               onClick={async () => {
                 const text = t('projects.admin.credentialsText', {
                   email: admin.email,
@@ -365,13 +320,10 @@ const AdminEdit = () => {
         </div>
       )}
 
-      <div className="portal-card" style={{ marginTop: 24 }}>
+      <div className="portal-card admin-edit__spaced">
         <form className="portal-list" onSubmit={handleSubmit}>
           <div>
-            <label
-              htmlFor="admin-edit-admin-full-name"
-              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
-            >
+            <label htmlFor="admin-edit-admin-full-name" className="admin-edit__label">
               {t('projects.admin.fullName')}
             </label>
             <input
@@ -384,12 +336,9 @@ const AdminEdit = () => {
             />
           </div>
           <div>
-            <label
-              htmlFor="admin-edit-admin-title"
-              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
-            >
+            <label htmlFor="admin-edit-admin-title" className="admin-edit__label">
               {t('projects.admin.titleLabel')}{' '}
-              <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{t('projects.admin.titleHint')}</span>
+              <span className="admin-edit__label-hint">{t('projects.admin.titleHint')}</span>
             </label>
             <input
               id="admin-edit-admin-title"
@@ -400,10 +349,7 @@ const AdminEdit = () => {
             />
           </div>
           <div>
-            <label
-              id="admin-edit-admin-role-label"
-              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
-            >
+            <label id="admin-edit-admin-role-label" className="admin-edit__label">
               {t('projects.admin.roleLabel')}
             </label>
             <CustomSelect
@@ -425,16 +371,7 @@ const AdminEdit = () => {
             />
           </div>
           <div>
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-                fontSize: 13,
-                color: 'var(--text-primary)',
-              }}
-            >
+            <label className="admin-edit__check">
               <input
                 type="checkbox"
                 checked={form.isAssociate}
@@ -442,43 +379,22 @@ const AdminEdit = () => {
               />
               {t('projects.admin.associate')}
             </label>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-              {t('projects.admin.associateHelp')}
-            </p>
+            <p className="admin-edit__help">{t('projects.admin.associateHelp')}</p>
           </div>
           {isSuperAdmin && form.role !== 'SUPER_ADMIN' && (
             <div>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  color: 'var(--text-primary)',
-                }}
-              >
+              <label className="admin-edit__check">
                 <input type="checkbox" checked={customMode} onChange={handleToggleCustom} />
                 {t('projects.admin.customizePerms')}
               </label>
               {customMode ? (
-                <div style={{ marginTop: 12 }}>
-                  <div style={{ fontSize: 12, letterSpacing: 'normal', color: 'var(--text-muted)', marginBottom: 8 }}>
+                <div className="admin-edit__perms">
+                  <div className="admin-edit__perms-title admin-edit__perms-title--spaced">
                     {t('projects.admin.customPerms')}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 16px' }}>
+                  <div className="admin-edit__perms-grid">
                     {allPermissions.map((perm) => (
-                      <label
-                        key={perm}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          cursor: 'pointer',
-                          fontSize: 13,
-                          color: 'var(--text-primary)',
-                        }}
-                      >
+                      <label key={perm} className="admin-edit__check">
                         <input
                           type="checkbox"
                           checked={customPermissions.includes(perm)}
@@ -490,11 +406,9 @@ const AdminEdit = () => {
                   </div>
                 </div>
               ) : (
-                <div style={{ marginTop: 12 }}>
-                  <div style={{ fontSize: 12, letterSpacing: 'normal', color: 'var(--text-muted)' }}>
-                    {t('projects.admin.defaultPerms')}
-                  </div>
-                  <ul style={{ marginTop: 8, paddingLeft: 18, color: 'var(--text-secondary)', fontSize: 13 }}>
+                <div className="admin-edit__perms">
+                  <div className="admin-edit__perms-title">{t('projects.admin.defaultPerms')}</div>
+                  <ul className="admin-edit__perms-list">
                     {roleDefaults.map((perm) => (
                       <li key={perm}>{PERMISSION_LABEL_KEYS[perm] ? t(PERMISSION_LABEL_KEYS[perm]) : perm}</li>
                     ))}
@@ -504,16 +418,11 @@ const AdminEdit = () => {
             </div>
           )}
           {isSuperAdmin && form.role !== 'SUPER_ADMIN' && (
-            <fieldset style={{ border: 'none', padding: 0, margin: 0 }} aria-describedby="admin-crm-entities-help">
-              <legend style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 8 }}>
-                {t('crmSuppression.entities.title')}
-              </legend>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+            <fieldset className="admin-edit__fieldset" aria-describedby="admin-crm-entities-help">
+              <legend className="admin-edit__legend">{t('crmSuppression.entities.title')}</legend>
+              <div className="admin-edit__entities">
                 {CRM_ENTITIES.map((entity) => (
-                  <label
-                    key={entity.key}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}
-                  >
+                  <label key={entity.key} className="admin-edit__entity">
                     <input
                       type="checkbox"
                       checked={crmEntities.includes(entity.key)}
@@ -527,44 +436,30 @@ const AdminEdit = () => {
                   </label>
                 ))}
               </div>
-              <p id="admin-crm-entities-help" style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+              <p id="admin-crm-entities-help" className="admin-edit__help">
                 {t('crmSuppression.entities.help')}
               </p>
             </fieldset>
           )}
           {/* Section Stagiaire */}
           {isSuperAdmin && (
-            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    cursor: 'pointer',
-                    fontSize: 14,
-                    color: 'var(--text-primary)',
-                  }}
-                >
+            <div className="admin-edit__team">
+              <div className="admin-edit__team-head">
+                <label className="admin-edit__team-toggle">
                   <input type="checkbox" checked={isStagiaire} onChange={(e) => setIsStagiaire(e.target.checked)} />
-                  <span style={{ fontWeight: 600 }}>{t('projects.admin.teamMember')}</span>
+                  <span className="admin-edit__strong">{t('projects.admin.teamMember')}</span>
                 </label>
                 {isStagiaire && (
                   <div
                     role="radiogroup"
                     aria-label={t('projects.admin.contractType')}
-                    style={{ display: 'flex', gap: 6 }}
+                    className="admin-edit__contract-types"
                   >
                     {(['STAGIAIRE', 'ALTERNANT'] as const).map((kind) => (
                       <label
                         key={kind}
-                        className="a11y-choice"
+                        className="a11y-choice admin-edit__contract-type"
                         style={{
-                          cursor: 'pointer',
-                          padding: '3px 10px',
-                          borderRadius: 'var(--r-sm)',
-                          fontSize: 11,
-                          fontWeight: 600,
                           background:
                             internForm.type === kind
                               ? kind === 'ALTERNANT'
@@ -578,7 +473,6 @@ const AdminEdit = () => {
                                 ? 'var(--text-secondary)'
                                 : 'var(--primary)'
                               : 'var(--text-muted)',
-                          userSelect: 'none',
                         }}
                       >
                         <input
@@ -596,20 +490,10 @@ const AdminEdit = () => {
                 )}
               </div>
               {isStagiaire && (
-                <div
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    borderRadius: 'var(--r-md)',
-                    padding: 16,
-                    border: '1px solid var(--border-color)',
-                  }}
-                >
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="admin-edit__intern-box">
+                  <div className="admin-edit__intern-grid">
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-position"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-position" className="admin-edit__intern-label">
                         {t('projects.admin.position')}
                       </label>
                       <input
@@ -621,10 +505,7 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-department"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-department" className="admin-edit__intern-label">
                         {t('projects.admin.department')}
                       </label>
                       <input
@@ -636,10 +517,7 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-start-date"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-start-date" className="admin-edit__intern-label">
                         {t('projects.admin.startDate')}
                       </label>
                       <input
@@ -651,10 +529,7 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-end-date"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-end-date" className="admin-edit__intern-label">
                         {t('projects.admin.endDate')}
                       </label>
                       <input
@@ -666,10 +541,7 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-tutor"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-tutor" className="admin-edit__intern-label">
                         {t('projects.admin.tutor')}
                       </label>
                       <select
@@ -689,10 +561,7 @@ const AdminEdit = () => {
                       </select>
                     </div>
                     <div>
-                      <label
-                        htmlFor="admin-edit-admin-school"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                      <label htmlFor="admin-edit-admin-school" className="admin-edit__intern-label">
                         {t('projects.admin.school')}
                       </label>
                       <input
@@ -703,11 +572,8 @@ const AdminEdit = () => {
                         onChange={(e) => setInternForm({ ...internForm, ecole: e.target.value })}
                       />
                     </div>
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label
-                        htmlFor="admin-edit-admin-training"
-                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
-                      >
+                    <div className="admin-edit__full-row">
+                      <label htmlFor="admin-edit-admin-training" className="admin-edit__intern-label">
                         {t('projects.admin.training')}
                       </label>
                       <input
@@ -718,36 +584,26 @@ const AdminEdit = () => {
                         onChange={(e) => setInternForm({ ...internForm, formation: e.target.value })}
                       />
                     </div>
-                    <div style={{ gridColumn: 'span 2' }}>
+                    <div className="admin-edit__full-row">
                       <span
                         id="admin-edit-presence-days"
-                        style={{ display: 'block', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)' }}
+                        className="admin-edit__intern-label admin-edit__intern-label--loose"
                       >
                         {t('projects.admin.presenceDays')}
                       </span>
-                      <div
-                        role="group"
-                        aria-labelledby="admin-edit-presence-days"
-                        style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
-                      >
+                      <div role="group" aria-labelledby="admin-edit-presence-days" className="admin-edit__days">
                         {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((jour) => {
                           const checked = internForm.joursPresence.includes(jour)
                           return (
                             <label
                               key={jour}
-                              className="a11y-choice"
+                              className="a11y-choice admin-edit__day"
                               style={{
-                                cursor: 'pointer',
-                                padding: '5px 12px',
-                                borderRadius: 'var(--r-sm)',
                                 background: checked
                                   ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
                                   : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
                                 border: `1px solid ${checked ? 'var(--primary)' : 'color-mix(in srgb, var(--text-primary) 10%, transparent)'}`,
-                                fontSize: 13,
                                 color: checked ? 'var(--primary)' : 'var(--text-secondary)',
-                                userSelect: 'none',
-                                transition: 'all 0.15s',
                               }}
                             >
                               <input
@@ -767,17 +623,8 @@ const AdminEdit = () => {
                         })}
                       </div>
                     </div>
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label
-                        className="a11y-choice"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10,
-                          cursor: 'pointer',
-                          userSelect: 'none',
-                        }}
-                      >
+                    <div className="admin-edit__full-row">
+                      <label className="a11y-choice admin-edit__switch">
                         <input
                           type="checkbox"
                           role="switch"
@@ -787,34 +634,21 @@ const AdminEdit = () => {
                         />
                         <div
                           aria-hidden="true"
+                          className="admin-edit__switch-track"
                           style={{
-                            width: 36,
-                            height: 20,
-                            borderRadius: 'var(--r-md)',
                             background: internForm.inclureEquipe
                               ? 'var(--primary)'
                               : 'color-mix(in srgb, var(--text-primary) 10%, transparent)',
-                            position: 'relative',
-                            transition: 'background 0.2s',
-                            flexShrink: 0,
                           }}
                         >
                           <div
-                            style={{
-                              position: 'absolute',
-                              top: 2,
-                              left: internForm.inclureEquipe ? 18 : 2,
-                              width: 16,
-                              height: 16,
-                              borderRadius: '50%',
-                              background: 'var(--text-primary)',
-                              transition: 'left 0.2s',
-                            }}
+                            className="admin-edit__switch-knob"
+                            style={{ left: internForm.inclureEquipe ? 18 : 2 }}
                           />
                         </div>
                         <span
+                          className="admin-edit__switch-text"
                           style={{
-                            fontSize: 13,
                             color: internForm.inclureEquipe ? 'var(--text-primary)' : 'var(--text-muted)',
                           }}
                         >
@@ -829,10 +663,7 @@ const AdminEdit = () => {
           )}
 
           <div>
-            <label
-              htmlFor="admin-edit-admin-new-password"
-              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
-            >
+            <label htmlFor="admin-edit-admin-new-password" className="admin-edit__label">
               {t('projects.admin.newPassword')}
             </label>
             <PasswordInput

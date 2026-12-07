@@ -1,0 +1,367 @@
+/* ═══════════════════════════════════════════
+   InternKpi — tableau de bord KPI des stagiaires
+   Anciens styles inline statiques, à valeur identique. Les couleurs
+   littérales (blancs translucides, statuts figés) et les valeurs calculées
+   restent inline dans le composant.
+   Les sélecteurs sont préfixés par `.intern-kpi` pour primer sur les règles
+   d'élément du portail (comme le faisait le style inline).
+   ═══════════════════════════════════════════ */
+
+.intern-kpi {
+  margin-top: var(--sp-4);
+}
+
+/* Chargement et liste vide : rendus hors de la racine. */
+.intern-kpi__empty {
+  text-align: center;
+  padding: var(--sp-10);
+}
+
+/* ── Barre d'outils ── */
+.intern-kpi .intern-kpi__toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+  gap: var(--sp-2-5);
+}
+
+.intern-kpi .intern-kpi__btn-group {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.intern-kpi .intern-kpi__filter {
+  padding: var(--sp-1-5) var(--sp-3-5);
+  border-radius: 6px;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  border: none;
+  transition: all var(--dur-base);
+}
+
+.intern-kpi .intern-kpi__export {
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 8px;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.intern-kpi .intern-kpi__export-icon {
+  margin-right: var(--sp-1-5);
+  vertical-align: -2px;
+}
+
+/* ── Statistiques globales ── */
+.intern-kpi .ticket-stats.intern-kpi__stats {
+  margin-bottom: var(--sp-5);
+}
+
+.intern-kpi .intern-kpi__stat-value {
+  font-weight: var(--fw-bold);
+  font-size: 22px;
+}
+
+.intern-kpi .intern-kpi__stat-value--primary {
+  color: var(--primary);
+}
+
+.intern-kpi .intern-kpi__stat-label {
+  font-size: var(--fs-sm);
+}
+
+/* ── Graphique comparatif ── */
+/* :root porte la spécificité au-dessus de
+   `html.theme-portail .lot-c-page :is(.portal-card, …)` (padding en mobile). */
+:root .intern-kpi .portal-card.intern-kpi__chart {
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.intern-kpi .intern-kpi__chart-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--sp-4);
+}
+
+.intern-kpi .intern-kpi__chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3-5);
+}
+
+.intern-kpi .intern-kpi__chart-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.intern-kpi .intern-kpi__chart-ident {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.intern-kpi .intern-kpi__avatar {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+.intern-kpi .intern-kpi__avatar--sm {
+  width: 26px;
+  height: 26px;
+  font-size: var(--fs-xs);
+}
+
+.intern-kpi .intern-kpi__avatar--md {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-base);
+}
+
+.intern-kpi .intern-kpi__chart-name {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intern-kpi .intern-kpi__bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.intern-kpi .intern-kpi__bar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.intern-kpi .intern-kpi__bar-label {
+  font-size: var(--fs-2xs);
+  width: 60px;
+  flex-shrink: 0;
+}
+
+.intern-kpi .intern-kpi__bar-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.intern-kpi .intern-kpi__bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width var(--dur-slower) ease;
+}
+
+.intern-kpi .intern-kpi__bar-fill--faded {
+  opacity: 0.7;
+}
+
+.intern-kpi .intern-kpi__bar-value {
+  font-size: var(--fs-xs);
+  width: 32px;
+  text-align: right;
+}
+
+.intern-kpi .intern-kpi__bar-value--strong {
+  font-weight: var(--fw-bold);
+}
+
+/* ── Tableau par stagiaire ── */
+.intern-kpi .intern-kpi__table-wrap {
+  overflow-x: auto;
+}
+
+.intern-kpi .intern-kpi__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+}
+
+/* Trois classes : prime sur `html.theme-portail :is(…, th, …)` qui annule
+   la casse et l'interlettrage. */
+.intern-kpi .intern-kpi__table .intern-kpi__th {
+  padding: var(--sp-2-5) var(--sp-2);
+  text-align: left;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.intern-kpi .intern-kpi__row {
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.intern-kpi .intern-kpi__td {
+  padding: var(--sp-3) var(--sp-2);
+}
+
+.intern-kpi .intern-kpi__td--strong {
+  font-weight: var(--fw-semibold);
+}
+
+.intern-kpi .intern-kpi__name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+}
+
+.intern-kpi .intern-kpi__name-btn {
+  display: block;
+  font-weight: var(--fw-semibold);
+  text-align: left;
+}
+
+.intern-kpi .intern-kpi__email {
+  font-size: var(--fs-xs);
+}
+
+.intern-kpi .intern-kpi__badge {
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: 4px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+.intern-kpi .intern-kpi__mini {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+
+.intern-kpi .intern-kpi__mini-track {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.intern-kpi .intern-kpi__mini-track--regularity {
+  width: 40px;
+}
+
+.intern-kpi .intern-kpi__mini-track--progress {
+  width: 50px;
+}
+
+.intern-kpi .intern-kpi__mini-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+
+.intern-kpi .intern-kpi__mini-value {
+  font-size: var(--fs-xs);
+}
+
+.intern-kpi .intern-kpi__mini-value--strong {
+  font-weight: var(--fw-semibold);
+}
+
+.intern-kpi .intern-kpi__last-report {
+  font-size: var(--fs-sm);
+}
+
+/* ── Détail hebdomadaire ── */
+:root .intern-kpi .portal-card.intern-kpi__detail {
+  margin-top: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.intern-kpi .intern-kpi__detail-body {
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.intern-kpi .intern-kpi__detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+
+.intern-kpi .intern-kpi__detail-title {
+  margin: 0;
+  color: var(--primary);
+  font-size: var(--fs-md);
+}
+
+.intern-kpi .intern-kpi__profile-btn {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: 6px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.intern-kpi .intern-kpi__infos {
+  display: flex;
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-3-5);
+  flex-wrap: wrap;
+}
+
+.intern-kpi .intern-kpi__info {
+  font-size: var(--fs-sm);
+}
+
+.intern-kpi .intern-kpi__weeks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2-5);
+}
+
+.intern-kpi .intern-kpi__week {
+  text-align: center;
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: 8px;
+}
+
+.intern-kpi .intern-kpi__week-chart {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 80px;
+  margin-bottom: var(--sp-2);
+}
+
+.intern-kpi .intern-kpi__week-bar {
+  width: 28px;
+  border-radius: 4px 4px 0 0;
+  transition: height var(--dur-slow);
+}
+
+.intern-kpi .intern-kpi__week-count {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-lg);
+}
+
+.intern-kpi .intern-kpi__week-label {
+  font-size: var(--fs-2xs);
+}
+
+.intern-kpi .intern-kpi__week-tasks {
+  font-size: var(--fs-2xs);
+  margin-top: var(--sp-0-5);
+}
+
+.intern-kpi .intern-kpi__week-name {
+  font-size: 9px;
+  margin-top: var(--sp-1);
+}

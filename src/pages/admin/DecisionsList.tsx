@@ -16,6 +16,7 @@ import { useBulkRunner, type BulkResult } from '../../components/admin/ui/useBul
 import { useMultiSelect } from '../../components/admin/ui/useMultiSelect'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
+import './DecisionsList.css'
 
 type DecisionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'IMPROVEMENT'
 type DecisionCategory = 'BUDGET' | 'EMBAUCHE' | 'PROJET' | 'PARTENARIAT' | 'AUTRE'
@@ -119,77 +120,24 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
         <button
           type="button"
           onClick={() => forceDownload(preview.objectUrl, preview.name)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 12px',
-            background: 'var(--border-color)',
-            border: '1px solid var(--line-strong)',
-            borderRadius: 'var(--r-md)',
-            cursor: 'pointer',
-            color: 'var(--text-secondary)',
-            fontSize: 13,
-          }}
+          className="decisions-list__download"
         >
           {t('adminOps.decisions.download')}
         </button>
       }
     >
-      <div
-        style={{
-          flex: 1,
-          overflow: 'auto',
-          background: 'var(--bg-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: 0,
-        }}
-      >
-        {isImage && (
-          <img
-            src={preview.objectUrl}
-            alt={preview.name}
-            style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', display: 'block' }}
-          />
-        )}
-        {isPdf && (
-          <iframe
-            src={preview.objectUrl}
-            title={preview.name}
-            style={{ width: '100%', height: '80vh', border: 'none', display: 'block' }}
-          />
-        )}
-        {isVideo && (
-          <video src={preview.objectUrl} controls style={{ maxWidth: '100%', maxHeight: '80vh', display: 'block' }} />
-        )}
+      <div className="decisions-list__preview-body">
+        {isImage && <img src={preview.objectUrl} alt={preview.name} className="decisions-list__preview-img" />}
+        {isPdf && <iframe src={preview.objectUrl} title={preview.name} className="decisions-list__preview-frame" />}
+        {isVideo && <video src={preview.objectUrl} controls className="decisions-list__preview-video" />}
         {!isImage && !isPdf && !isVideo && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 16,
-              padding: 48,
-              background: 'var(--bg-card, var(--surface-raised))',
-            }}
-          >
-            <Paperclip size={48} style={{ color: 'var(--text-muted)' }} />
-            <p style={{ color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>{preview.name}</p>
+          <div className="decisions-list__preview-fallback">
+            <Paperclip size={48} className="decisions-list__preview-icon" />
+            <p className="decisions-list__preview-name">{preview.name}</p>
             <button
               type="button"
               onClick={() => forceDownload(preview.objectUrl, preview.name)}
-              style={{
-                padding: '10px 24px',
-                background: 'var(--primary)',
-                color: 'var(--text-primary)',
-                border: 'none',
-                borderRadius: 'var(--r-md)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: 14,
-              }}
+              className="decisions-list__preview-download"
             >
               {t('adminOps.decisions.download')}
             </button>
@@ -466,7 +414,7 @@ export default function DecisionsList() {
         actions={
           <div className="admin-quick-actions">
             <button type="button" className="portal-button" onClick={() => setShowCreate(true)}>
-              <Plus size={14} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+              <Plus size={14} className="decisions-list__icon-lead" />
               {t('adminOps.decisions.newDecision')}
             </button>
           </div>
@@ -474,13 +422,12 @@ export default function DecisionsList() {
       />
 
       {/* Onglets */}
-      <div style={{ display: 'flex', gap: 6, marginTop: 18, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div className="decisions-list__tabs">
         {TABS.map((tabDef) => (
           <button
             key={tabDef.key}
             type="button"
-            className={tab === tabDef.key ? 'portal-button' : 'portal-button secondary'}
-            style={{ padding: '6px 14px', fontSize: 13 }}
+            className={`${tab === tabDef.key ? 'portal-button' : 'portal-button secondary'} decisions-list__tab`}
             onClick={() => setTab(tabDef.key)}
           >
             {t(tabDef.label)}
@@ -491,15 +438,15 @@ export default function DecisionsList() {
       {!loading && !error && <QuickSelect select={select} filters={quickFilters} total={selectable.length} />}
 
       {loading ? (
-        <p style={{ color: 'var(--text-muted)' }}>{t('adminOps.decisions.loading')}</p>
+        <p className="decisions-list__muted">{t('adminOps.decisions.loading')}</p>
       ) : error ? (
-        <p style={{ color: 'var(--critical)' }}>{error}</p>
+        <p className="decisions-list__error">{error}</p>
       ) : decisions.length === 0 ? (
-        <div className="admin-stat-card" style={{ textAlign: 'center', padding: 32 }}>
-          <p style={{ color: 'var(--text-muted)', margin: 0 }}>{t('adminOps.decisions.empty')}</p>
+        <div className="admin-stat-card decisions-list__empty">
+          <p className="decisions-list__empty-text">{t('adminOps.decisions.empty')}</p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="decisions-list__list">
           {decisions.map((d) => {
             const expanded = expandedId === d._id
             const submitterId = getSubmitterId(d)
@@ -512,55 +459,28 @@ export default function DecisionsList() {
                   {canBulk(d) && <RowCheckbox id={d._id} name={d.title} select={select} />}
                   <span
                     title={d.priority in PRIORITY_LABEL_KEYS ? t(PRIORITY_LABEL_KEYS[d.priority]) : d.priority}
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: PRIORITY_COLORS[d.priority],
-                      marginTop: 6,
-                      flexShrink: 0,
-                    }}
+                    className="decisions-list__priority-dot"
+                    style={{ background: PRIORITY_COLORS[d.priority] }}
                   />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'baseline',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <strong style={{ fontSize: 14 }}>{d.title}</strong>
+                  <div className="decisions-list__body">
+                    <div className="decisions-list__head">
+                      <strong className="decisions-list__title">{d.title}</strong>
                       <span className="admin-badge">
                         {d.category in CATEGORY_LABEL_KEYS ? t(CATEGORY_LABEL_KEYS[d.category]) : d.category}
                       </span>
                     </div>
-                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '6px 0' }}>
+                    <p className="decisions-list__desc">
                       {!expanded && d.description.length > 200 ? d.description.slice(0, 200) + '…' : d.description}
                     </p>
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: 12,
-                        fontSize: 11,
-                        color: 'var(--text-muted)',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <div className="decisions-list__meta">
+                      <span className="decisions-list__meta-item">
                         <User size={11} /> {d.submittedByName}
                       </span>
                       <span>{formatDate(d.createdAt)}</span>
                       {deadlineDate && (
                         <span
-                          style={{
-                            color: overdue ? 'var(--critical)' : undefined,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
+                          className="decisions-list__meta-item"
+                          style={{ color: overdue ? 'var(--critical)' : undefined }}
                         >
                           <Calendar size={11} />
                           {t('adminOps.decisions.deadline', { date: formatDate(deadlineDate) })}
@@ -569,17 +489,7 @@ export default function DecisionsList() {
                       <button
                         type="button"
                         onClick={() => setExpandedId(expanded ? null : d._id)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--primary)',
-                          cursor: 'pointer',
-                          padding: 0,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 2,
-                          fontSize: 11,
-                        }}
+                        className="decisions-list__toggle"
                       >
                         {expanded ? (
                           <>
@@ -594,45 +504,17 @@ export default function DecisionsList() {
                     </div>
 
                     {expanded && (
-                      <div
-                        style={{
-                          marginTop: 12,
-                          paddingTop: 12,
-                          borderTop: '1px solid var(--border-color)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 10,
-                          fontSize: 13,
-                        }}
-                      >
+                      <div className="decisions-list__details">
                         {d.context && (
                           <div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 4,
-                              }}
-                            >
-                              {t('adminOps.decisions.contextLabel')}
-                            </div>
-                            <div style={{ color: 'var(--text-muted)' }}>{d.context}</div>
+                            <div className="decisions-list__label">{t('adminOps.decisions.contextLabel')}</div>
+                            <div className="decisions-list__muted">{d.context}</div>
                           </div>
                         )}
                         {d.options && d.options.length > 0 && (
                           <div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 4,
-                              }}
-                            >
-                              {t('adminOps.decisions.optionsLabel')}
-                            </div>
-                            <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-muted)' }}>
+                            <div className="decisions-list__label">{t('adminOps.decisions.optionsLabel')}</div>
+                            <ul className="decisions-list__options">
                               {d.options.map((opt, i) => (
                                 <li key={i}>{opt}</li>
                               ))}
@@ -641,45 +523,17 @@ export default function DecisionsList() {
                         )}
                         {d.recommendation && (
                           <div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 4,
-                              }}
-                            >
-                              {t('adminOps.decisions.recommendationLabel')}
-                            </div>
-                            <div style={{ color: 'var(--text-muted)' }}>{d.recommendation}</div>
+                            <div className="decisions-list__label">{t('adminOps.decisions.recommendationLabel')}</div>
+                            <div className="decisions-list__muted">{d.recommendation}</div>
                           </div>
                         )}
                         {/* Destinataires */}
                         {d.recipients && d.recipients.length > 0 && (
                           <div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 4,
-                              }}
-                            >
-                              {t('adminOps.decisions.recipientsLabel')}
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            <div className="decisions-list__label">{t('adminOps.decisions.recipientsLabel')}</div>
+                            <div className="decisions-list__chips">
                               {d.recipients.map((r) => (
-                                <span
-                                  key={typeof r === 'string' ? r : r._id}
-                                  style={{
-                                    fontSize: 12,
-                                    padding: '2px 8px',
-                                    borderRadius: 'var(--r-lg)',
-                                    background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
-                                    color: 'var(--primary)',
-                                    border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                                  }}
-                                >
+                                <span key={typeof r === 'string' ? r : r._id} className="decisions-list__recipient">
                                   {typeof r === 'string' ? r : r.name || r.email}
                                 </span>
                               ))}
@@ -689,76 +543,32 @@ export default function DecisionsList() {
                         {/* Pièces jointes */}
                         {d.attachments && d.attachments.length > 0 && (
                           <div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 4,
-                              }}
-                            >
-                              <Paperclip size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                            <div className="decisions-list__label">
+                              <Paperclip size={10} className="decisions-list__icon-lead" />
                               {t('adminOps.decisions.attachmentsLabel')}
                             </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <div className="decisions-list__attachments">
                               {d.attachments.map((a, idx) => (
                                 <button
                                   key={idx}
                                   type="button"
                                   onClick={() => openPreview(d._id, idx, a.originalName, a.mimeType)}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    fontSize: 12,
-                                    background: 'var(--bg-card)',
-                                    border: '1px solid var(--border-color)',
-                                    borderRadius: 'var(--r-sm)',
-                                    padding: '4px 8px',
-                                    cursor: 'pointer',
-                                    color: 'var(--primary)',
-                                    textAlign: 'left',
-                                  }}
+                                  className="decisions-list__attachment"
                                 >
                                   <Paperclip size={12} />
-                                  <span
-                                    style={{
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      whiteSpace: 'nowrap',
-                                      maxWidth: 180,
-                                    }}
-                                  >
-                                    {a.originalName}
-                                  </span>
+                                  <span className="decisions-list__attachment-name">{a.originalName}</span>
                                   {a.size > 0 && (
-                                    <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>
-                                      {formatFileSize(a.size)}
-                                    </span>
+                                    <span className="decisions-list__attachment-size">{formatFileSize(a.size)}</span>
                                   )}
-                                  <span style={{ color: 'var(--text-muted)', fontSize: 11, marginLeft: 2 }}>👁</span>
+                                  <span className="decisions-list__attachment-eye">👁</span>
                                 </button>
                               ))}
                             </div>
                           </div>
                         )}
                         {d.status === 'PENDING' && (
-                          <div
-                            style={{
-                              padding: 10,
-                              borderRadius: 'var(--r-md)',
-                              background: 'var(--bg-card)',
-                              border: '1px solid var(--border-color)',
-                            }}
-                          >
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: 'var(--text-muted)',
-                                marginBottom: 6,
-                              }}
-                            >
+                          <div className="decisions-list__comment-box">
+                            <div className="decisions-list__label decisions-list__label--loose">
                               {t('adminOps.decisions.decisionCommentLabel')}
                             </div>
                             {isSuperAdmin ? (
@@ -774,23 +584,11 @@ export default function DecisionsList() {
                                   maxLength={2000}
                                   placeholder={t('adminOps.decisions.commentPlaceholder')}
                                 />
-                                <div
-                                  style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                    marginTop: 8,
-                                    flexWrap: 'wrap',
-                                  }}
-                                >
-                                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                    {t('adminOps.decisions.commentHint')}
-                                  </span>
+                                <div className="decisions-list__comment-footer">
+                                  <span className="decisions-list__hint">{t('adminOps.decisions.commentHint')}</span>
                                   <button
                                     type="button"
-                                    className="portal-button secondary"
-                                    style={{ padding: '5px 10px', fontSize: 12 }}
+                                    className="portal-button secondary decisions-list__save"
                                     disabled={savingCommentId === d._id}
                                     onClick={() => handleSaveComment(d._id)}
                                   >
@@ -801,31 +599,21 @@ export default function DecisionsList() {
                                 </div>
                               </>
                             ) : d.decisionComment ? (
-                              <div style={{ color: 'var(--text-muted)' }}>« {d.decisionComment} »</div>
+                              <div className="decisions-list__muted">« {d.decisionComment} »</div>
                             ) : (
-                              <div style={{ color: 'var(--text-muted)' }}>{t('adminOps.decisions.noComment')}</div>
+                              <div className="decisions-list__muted">{t('adminOps.decisions.noComment')}</div>
                             )}
                           </div>
                         )}
                         {d.status !== 'PENDING' && (
                           <div
-                            style={{
-                              padding: 10,
-                              borderRadius: 'var(--r-md)',
-                              background: STATUS_META[d.status].background,
-                            }}
+                            className="decisions-list__verdict"
+                            style={{ background: STATUS_META[d.status].background }}
                           >
-                            <div
-                              style={{
-                                fontSize: 11,
-                                textTransform: 'none',
-                                color: STATUS_META[d.status].color,
-                                marginBottom: 4,
-                              }}
-                            >
+                            <div className="decisions-list__label" style={{ color: STATUS_META[d.status].color }}>
                               {t(STATUS_META[d.status].label)}
                             </div>
-                            <div style={{ fontSize: 12 }}>
+                            <div className="decisions-list__verdict-text">
                               {t('adminOps.decisions.decidedBy', { name: '\u0000' })
                                 .split('\u0000')
                                 .flatMap((part, i) =>
@@ -834,9 +622,7 @@ export default function DecisionsList() {
                               {d.decidedAt && t('adminOps.decisions.decidedOn', { date: formatDate(d.decidedAt) })}
                             </div>
                             {d.decisionComment && (
-                              <div style={{ marginTop: 6, fontSize: 13, color: 'var(--text-muted)' }}>
-                                « {d.decisionComment} »
-                              </div>
+                              <div className="decisions-list__verdict-comment">« {d.decisionComment} »</div>
                             )}
                           </div>
                         )}
@@ -844,52 +630,37 @@ export default function DecisionsList() {
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
+                  <div className="decisions-list__actions">
                     {isSuperAdmin && d.status === 'PENDING' && (
                       <>
                         <button
                           type="button"
-                          className="portal-button"
-                          style={{
-                            background: 'var(--good)',
-                            borderColor: 'var(--good)',
-                            padding: '6px 12px',
-                            fontSize: 12,
-                          }}
+                          className="portal-button decisions-list__action"
+                          style={{ background: 'var(--good)', borderColor: 'var(--good)' }}
                           disabled={actingId === d._id}
                           onClick={() => handleApprove(d._id)}
                         >
-                          <Check size={12} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                          <Check size={12} className="decisions-list__icon-action" />
                           {t('adminOps.decisions.approve')}
                         </button>
                         <button
                           type="button"
-                          className="portal-button secondary"
-                          style={{
-                            padding: '6px 12px',
-                            fontSize: 12,
-                            color: 'var(--warning)',
-                            borderColor: 'var(--warning)',
-                          }}
+                          className="portal-button secondary decisions-list__action"
+                          style={{ color: 'var(--warning)', borderColor: 'var(--warning)' }}
                           disabled={actingId === d._id}
                           onClick={() => handleImprove(d._id)}
                         >
-                          <MessageSquare size={12} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                          <MessageSquare size={12} className="decisions-list__icon-action" />
                           {t('adminOps.decisions.statusImprovement')}
                         </button>
                         <button
                           type="button"
-                          className="portal-button secondary"
-                          style={{
-                            padding: '6px 12px',
-                            fontSize: 12,
-                            color: 'var(--critical)',
-                            borderColor: 'var(--critical)',
-                          }}
+                          className="portal-button secondary decisions-list__action"
+                          style={{ color: 'var(--critical)', borderColor: 'var(--critical)' }}
                           disabled={actingId === d._id}
                           onClick={() => handleReject(d._id)}
                         >
-                          <X size={12} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                          <X size={12} className="decisions-list__icon-action" />
                           {t('adminOps.decisions.reject')}
                         </button>
                       </>
@@ -897,12 +668,11 @@ export default function DecisionsList() {
                     {isOwner && d.status === 'PENDING' && (
                       <button
                         type="button"
-                        className="portal-button secondary"
-                        style={{ padding: '6px 12px', fontSize: 12 }}
+                        className="portal-button secondary decisions-list__action"
                         disabled={actingId === d._id}
                         onClick={() => handleDelete(d._id)}
                       >
-                        <Trash2 size={12} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                        <Trash2 size={12} className="decisions-list__icon-action" />
                         {t('common.delete')}
                       </button>
                     )}
@@ -1032,7 +802,7 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
         </>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="decisions-list__form">
         <div className="dm-field">
           <label className="dm-label" htmlFor={`${fieldId}-title`}>
             {t('adminOps.decisions.titleLabel')}
@@ -1165,7 +935,7 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
           </span>
           <div className="dm-chips" role="group" aria-labelledby={`${fieldId}-recipients`}>
             {allUsers.length === 0 ? (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('adminOps.decisions.loading')}</span>
+              <span className="decisions-list__users-loading">{t('adminOps.decisions.loading')}</span>
             ) : (
               allUsers.map((u) => {
                 const sel = selectedRecipients.some((r) => r._id === u._id)
@@ -1193,7 +963,7 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
             ref={fileInputRef}
             type="file"
             multiple
-            style={{ display: 'none' }}
+            className="decisions-list__file-input"
             tabIndex={-1}
             aria-hidden="true"
             onChange={(e) => {

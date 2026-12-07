@@ -1,0 +1,350 @@
+/* Onglet Arrow de la liste des projets internes.
+   Les cartes `.portal-card` reçoivent des règles de thème jusqu'à (0,3,1)
+   (`html.theme-portail .production-page :is(.portal-card, …)`) : les
+   surcharges de carte passent donc par `:root .arrow-tab .portal-card.…` (0,4,0).
+   De même, le focus clavier du portail impose `border-radius: var(--r-sm)`
+   à (0,3,1) ; les boutons arrondis gardent leur rayon via la règle en fin de
+   feuille. */
+
+.arrow-tab {
+  margin-top: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── En-tête ─────────────────────────────────────────────── */
+:root .arrow-tab .portal-card.arrow-tab__hero {
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 8%, transparent),
+    color-mix(in srgb, var(--primary) 4%, transparent)
+  );
+}
+.arrow-tab__hero-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.arrow-tab__intro {
+  max-width: 680px;
+}
+.arrow-tab__eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--primary);
+}
+.arrow-tab__title {
+  margin: 6px 0 8px;
+  font-size: 22px;
+  color: var(--text-primary);
+}
+.arrow-tab__intro-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+.arrow-tab__actions {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* ── Indicateurs ─────────────────────────────────────────── */
+:root .arrow-tab .portal-card.arrow-tab__kpi {
+  padding: var(--sp-4);
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  cursor: pointer;
+}
+.arrow-tab__kpi-label {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-1-5);
+}
+.arrow-tab__kpi-value {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: var(--fw-heavy);
+}
+.arrow-tab__kpi-hint {
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+  margin-top: var(--sp-2);
+}
+
+/* ── Sections ────────────────────────────────────────────── */
+.arrow-tab__section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  align-items: center;
+  margin-bottom: var(--sp-3-5);
+}
+.arrow-tab__section-head--tight {
+  margin-bottom: var(--sp-2-5);
+}
+.arrow-tab__section-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--text-primary);
+}
+.arrow-tab__section-title--spaced {
+  margin: 0 0 var(--sp-3-5);
+}
+.arrow-tab__section-hint {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+}
+.arrow-tab__edit-btn {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  border-radius: var(--r-md);
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.arrow-tab__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.arrow-tab__stack--loose {
+  gap: var(--sp-2-5);
+}
+.arrow-tab__muted {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+.arrow-tab__empty-line {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+  margin: 0;
+}
+.arrow-tab__meta {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.arrow-tab__micro {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+/* ── Objectifs ───────────────────────────────────────────── */
+.arrow-tab__goal {
+  display: flex;
+  gap: var(--sp-2-5);
+  align-items: flex-start;
+  padding: var(--sp-2-5) var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  text-align: left;
+}
+.arrow-tab__goal-index {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.arrow-tab__goal-text {
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+/* ── Tableau de bord ─────────────────────────────────────── */
+.arrow-tab__score-row {
+  width: 100%;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2-5);
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
+  cursor: pointer;
+}
+.arrow-tab__score-badge {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-md);
+}
+
+/* ── Avancement par statut ───────────────────────────────── */
+.arrow-tab__empty {
+  padding: 26px 0;
+  text-align: center;
+}
+.arrow-tab__empty-text {
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  margin: 0 0 var(--sp-3);
+}
+.arrow-tab__column {
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  padding: var(--sp-3);
+}
+.arrow-tab__column-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-2-5);
+}
+.arrow-tab__column-label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.arrow-tab__mission {
+  width: 100%;
+  text-align: left;
+  padding: var(--sp-2-5) 11px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  cursor: pointer;
+}
+.arrow-tab__mission-title {
+  display: block;
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  margin-bottom: 5px;
+}
+.arrow-tab__progress-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.arrow-tab__progress-track {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--r-hair);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  overflow: hidden;
+}
+.arrow-tab__progress-fill {
+  display: block;
+  height: 100%;
+}
+.arrow-tab__column-empty {
+  font-size: var(--fs-base);
+  color: color-mix(in srgb, var(--text-secondary) 35%, transparent);
+  padding: var(--sp-2) 0;
+}
+
+/* ── Prochaines actions ──────────────────────────────────── */
+.arrow-tab__upcoming {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-2-5) 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.arrow-tab__upcoming-title {
+  display: block;
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+}
+.arrow-tab__upcoming-sub {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-top: var(--sp-0-5);
+}
+.arrow-tab__due {
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+/* ── Décisions ───────────────────────────────────────────── */
+.arrow-tab__decision {
+  padding: 11px var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+  cursor: pointer;
+  text-align: left;
+}
+.arrow-tab__decision-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2-5);
+  margin-bottom: 5px;
+}
+.arrow-tab__accent-label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+}
+.arrow-tab__decision-text {
+  margin: 0 0 var(--sp-1-5);
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+/* ── Cadence ─────────────────────────────────────────────── */
+.arrow-tab__cadence-item {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+  cursor: pointer;
+  text-align: left;
+}
+.arrow-tab__cadence-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  margin-bottom: 5px;
+}
+.arrow-tab__cadence-text {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Le rayon posé en ligne primait sur celui du focus clavier du portail. */
+:root
+  .arrow-tab
+  :is(
+    .arrow-tab__edit-btn,
+    .arrow-tab__goal,
+    .arrow-tab__mission,
+    .arrow-tab__decision,
+    .arrow-tab__cadence-item
+  ):focus-visible {
+  border-radius: var(--r-md);
+}
