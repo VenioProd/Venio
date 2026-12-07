@@ -113,3 +113,65 @@ describe("création d'un membre de l'équipe", () => {
     expect(res.body.user).toMatchObject({ role: 'COMMERCIAL_EXTERNE', isAssociate: false })
   })
 })
+
+describe('rang des comptes : un admin délégué ne touche pas au super admin', () => {
+  async function delegatedAdmin(role = 'ADMIN') {
+    const user = await User.create({
+      name: `Délégué ${role}`,
+      email: `delegue-${role.toLowerCase()}@example.test`,
+      passwordHash: 'unused',
+      role,
+      grantedPermissions: ['manage_admins'],
+    })
+    return { user, cookie: `venio_session=${(await createSession(String(user._id))).token}` }
+  }
+  const superAdmin = () => User.findOne({ role: 'SUPER_ADMIN' }).lean()
+
+  it('refuse de changer le mot de passe, le nom ou le rôle du super admin', async () => {
+    const { cookie } = await delegatedAdmin()
+    const sa = await superAdmin()
+    for (const body of [{ password: 'Kx7-trampoline-Qv' }, { name: 'Pirate' }, { role: 'VIEWER' }]) {
+      const res = await request(app).patch(`/api/admin/admins/${sa!._id}`).set('Cookie', cookie).send(body)
+      expect(res.status, JSON.stringify(body)).toBe(403)
+      expect(res.body.code).toBe('ROLE_RANK_FORBIDDEN')
+    }
+    const after = await superAdmin()
+    expect(after).toMatchObject({ name: 'Raphael', role: 'SUPER_ADMIN', passwordHash: 'unused' })
+  })
+
+  it('refuse de supprimer un super admin ou de lui envoyer des identifiants', async () => {
+    await User.create({ name: 'Second', email: 'second@example.test', passwordHash: 'unused', role: 'SUPER_ADMIN' })
+    const { cookie } = await delegatedAdmin()
+    const sa = await superAdmin()
+    expect((await request(app).delete(`/api/admin/admins/${sa!._id}`).set('Cookie', cookie)).status).toBe(403)
+    const sent = await request(app)
+      .post(`/api/admin/admins/${sa!._id}/send-credentials`)
+      .set('Cookie', cookie)
+      .send({ password: 'x' })
+    expect(sent.status).toBe(403)
+    expect(await User.countDocuments({ role: 'SUPER_ADMIN' })).toBe(2)
+  })
+
+  it('un compte ne s’élève jamais au-dessus de son rang, ni lui-même ni un autre', async () => {
+    const { user, cookie } = await delegatedAdmin('MANAGER')
+    const viewer = await User.create({ name: 'V', email: 'v@example.test', passwordHash: 'unused', role: 'VIEWER' })
+    const patch = (id: unknown, body: object) =>
+      request(app).patch(`/api/admin/admins/${id}`).set('Cookie', cookie).send(body)
+    expect((await patch(viewer._id, { role: 'ADMIN' })).status).toBe(403)
+    expect((await patch(user._id, { role: 'ADMIN' })).status).toBe(403)
+    expect((await create(cookie, { name: 'Nouvel admin', email: 'na@example.test', role: 'ADMIN' })).status).toBe(403)
+    expect((await User.findById(viewer._id).lean())!.role).toBe('VIEWER')
+    expect((await User.findById(user._id).lean())!.role).toBe('MANAGER')
+  })
+
+  it('agit sur un compte de rang inférieur ou égal', async () => {
+    const { cookie } = await delegatedAdmin()
+    const peer = await User.create({ name: 'Pair', email: 'pair@example.test', passwordHash: 'unused', role: 'ADMIN' })
+    const viewer = await User.create({ name: 'V', email: 'v@example.test', passwordHash: 'unused', role: 'VIEWER' })
+    const patch = (id: unknown, body: object) =>
+      request(app).patch(`/api/admin/admins/${id}`).set('Cookie', cookie).send(body)
+    expect((await patch(peer._id, { name: 'Pair renommé' })).status).toBe(200)
+    expect((await patch(viewer._id, { role: 'COMMERCIAL' })).status).toBe(200)
+    expect((await request(app).delete(`/api/admin/admins/${viewer._id}`).set('Cookie', cookie)).status).toBe(200)
+  })
+})
