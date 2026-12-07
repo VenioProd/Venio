@@ -136,7 +136,7 @@ it('messagerie détectée : raccroché aussitôt, résultat messagerie suggéré
   // Audio conservé 30 jours : l'enregistrement est actif même sans transcription configurée.
   const settings = await CrmSettings.getSettings()
   await CrmSettings.updateSettings({
-    callRecording: { ...settings.toObject().callRecording, keepAudioDays: 30 },
+    callRecording: { ...settings.callRecording, keepAudioDays: 30 },
   } as never)
   const item = await lead('Alpha', '+33611111111')
   const callId = String((await launch(item._id)).body.callId)
@@ -188,7 +188,7 @@ it('humain détecté : rien ne coupe ; détection coupée dans les réglages : p
 
   const settings = await CrmSettings.getSettings()
   const telephony = {
-    ...settings.toObject().telephony,
+    ...settings.telephony,
     dialer: { voicemailDetection: false, previewDelaySec: 0, powerDelaySec: 5 },
   }
   validateCallAiSettings({ telephony })
@@ -205,7 +205,7 @@ it('humain détecté : rien ne coupe ; détection coupée dans les réglages : p
 it('power dialer bloqué vers les États-Unis (+1 hors Canada) ; aperçu et clic permis', async () => {
   // Lot P : Canada et États-Unis sont fermés par défaut ; ouverts ici pour isoler la garde du power dialer.
   const settings = await CrmSettings.getSettings()
-  const telephony = settings.toObject().telephony
+  const telephony = settings.telephony
   await CrmSettings.updateSettings({
     telephony: {
       ...telephony,

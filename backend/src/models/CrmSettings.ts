@@ -22,7 +22,7 @@ export const DEFAULT_SOFTWARE_OPTIONS = [
   'MyScol',
   '360Learning',
   'Autre',
-] as const
+]
 
 export const DEFAULT_RECORDING_NOTICE =
   'Cet appel est enregistré et transcrit pour le suivi de votre demande. Vous pouvez vous y opposer à tout moment.'
@@ -409,15 +409,97 @@ const crmSettingsSchema = new mongoose.Schema<ICrmSettings, CrmSettingsModel>(
   { timestamps: true },
 )
 
-/**
- * Get the singleton settings document, creating it if it doesn't exist
- */
-crmSettingsSchema.statics.getSettings = async function () {
-  let settings = await this.findOne()
-  if (!settings) {
-    settings = await this.create({})
+// ─────────────────────────────────────────────────────────────
+// Cache mémoire des réglages (audit perf B7).
+//
+// getSettings() est appelé par ~60 chemins (routes CRM, poste d'appel,
+// planificateur chaque minute) : il relisait et hydratait à chaque fois un
+// document au schéma de ~400 lignes. Les lectures passent désormais par un
+// cache court (une seule instance web en production), invalidé par toute
+// écriture faite via Mongoose sur cette collection (hooks ci-dessous).
+// Chaque appel reçoit sa propre copie : un appelant qui modifie l'objet ne
+// touche ni le cache ni les autres appelants.
+// ─────────────────────────────────────────────────────────────
+
+const DEFAULT_CACHE_TTL_MS = 30_000
+
+function cacheTtlMs(): number {
+  const raw = process.env.CRM_SETTINGS_CACHE_TTL_MS
+  if (raw !== undefined && raw !== '') {
+    const value = Number(raw)
+    return Number.isFinite(value) && value >= 0 ? value : DEFAULT_CACHE_TTL_MS
   }
-  return settings
+  // Les tests écrivent souvent la collection sans passer par Mongoose
+  // (clearDb) : pas de cache par défaut, sauf s'ils l'activent explicitement.
+  return process.env.NODE_ENV === 'test' ? 0 : DEFAULT_CACHE_TTL_MS
+}
+
+type SettingsObject = Record<string, unknown>
+
+let cached: { value: SettingsObject; expiresAt: number } | null = null
+/** Incrémenté à chaque écriture : une lecture commencée avant n'alimente pas le cache. */
+let generation = 0
+let inflight: { generation: number; promise: Promise<SettingsObject> } | null = null
+
+/** Vide le cache (écriture hors Mongoose, tests). */
+export function invalidateCrmSettingsCache(): void {
+  generation += 1
+  cached = null
+  inflight = null
+}
+
+/** Copie profonde des objets et tableaux ; ObjectId et autres valeurs immuables sont partagés. */
+function cloneSettings<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => cloneSettings(item)) as T
+  if (value instanceof Date) return new Date(value.getTime()) as T
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: SettingsObject = {}
+    for (const [key, item] of Object.entries(value)) out[key] = cloneSettings(item)
+    return out as T
+  }
+  return value
+}
+
+async function readSettings(model: CrmSettingsModel): Promise<SettingsObject> {
+  let raw: SettingsObject | null = await model.findOne().lean<SettingsObject>()
+  if (!raw) {
+    try {
+      raw = (await model.create({})).toObject() as unknown as SettingsObject
+    } catch (err) {
+      // Deux premières lectures simultanées : l'autre a créé le document.
+      raw = await model.findOne().lean<SettingsObject>()
+      if (!raw) throw err
+    }
+  }
+  // lean() ne pose pas les valeurs par défaut des champs ajoutés au schéma
+  // après la création du document : on les applique ici, une fois par lecture
+  // en base, et non à chaque appel.
+  return model.hydrate(raw).toObject() as unknown as SettingsObject
+}
+
+/**
+ * Réglages du CRM (document unique, créé au besoin), en lecture seule : un
+ * objet simple, pas un document Mongoose. Pour écrire : updateSettings ou une
+ * mise à jour Mongoose de la collection (qui invalide le cache).
+ */
+crmSettingsSchema.statics.getSettings = async function (this: CrmSettingsModel) {
+  const ttl = cacheTtlMs()
+  if (ttl > 0 && cached && cached.expiresAt > Date.now()) return cloneSettings(cached.value)
+
+  if (!inflight || inflight.generation !== generation) {
+    const startedAt = generation
+    const promise = readSettings(this).then((value) => {
+      if (ttl > 0 && startedAt === generation) cached = { value, expiresAt: Date.now() + ttl }
+      return value
+    })
+    inflight = { generation: startedAt, promise }
+    promise
+      .finally(() => {
+        if (inflight?.promise === promise) inflight = null
+      })
+      .catch(() => {})
+  }
+  return cloneSettings(await inflight.promise)
 }
 
 /**
@@ -427,5 +509,45 @@ crmSettingsSchema.statics.updateSettings = async function (updates: Partial<ICrm
   const settings = await this.findOneAndUpdate({}, { $set: updates }, { upsert: true, new: true, runValidators: true })
   return settings
 }
+
+// Toute écriture Mongoose sur la collection invalide le cache, avant (une
+// lecture concurrente ne remettra pas l'ancienne valeur) et après.
+const WRITE_QUERIES: Array<
+  | 'updateOne'
+  | 'updateMany'
+  | 'findOneAndUpdate'
+  | 'findOneAndReplace'
+  | 'findOneAndDelete'
+  | 'replaceOne'
+  | 'deleteOne'
+  | 'deleteMany'
+> = [
+  'updateOne',
+  'updateMany',
+  'findOneAndUpdate',
+  'findOneAndReplace',
+  'findOneAndDelete',
+  'replaceOne',
+  'deleteOne',
+  'deleteMany',
+]
+crmSettingsSchema.pre(WRITE_QUERIES, { document: false, query: true }, function () {
+  invalidateCrmSettingsCache()
+})
+crmSettingsSchema.post(WRITE_QUERIES, { document: false, query: true }, function () {
+  invalidateCrmSettingsCache()
+})
+crmSettingsSchema.pre(['save', 'deleteOne'], { document: true, query: false }, function () {
+  invalidateCrmSettingsCache()
+})
+crmSettingsSchema.post(['save', 'deleteOne'], { document: true, query: false }, function () {
+  invalidateCrmSettingsCache()
+})
+crmSettingsSchema.pre('insertMany', function () {
+  invalidateCrmSettingsCache()
+})
+crmSettingsSchema.post('insertMany', function () {
+  invalidateCrmSettingsCache()
+})
 
 export default mongoose.model<ICrmSettings, CrmSettingsModel>('CrmSettings', crmSettingsSchema)

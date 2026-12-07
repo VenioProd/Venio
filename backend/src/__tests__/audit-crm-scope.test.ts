@@ -188,11 +188,11 @@ it('5 — isole une liste importée puis la rend à l’équipe après passage a
   const lead = (await Lead.findOne({ company: 'Salon' }))!
   expect(lead.entity).toBe('ARROW')
   await Lead.updateOne({ _id: lead._id }, { nextActionAt: new Date(Date.now() - 86400_000), score: 90 })
-  const settings = await CrmSettings.getSettings()
-  settings.defaultCloserId = new mongoose.Types.ObjectId(ids.com)
-  settings.escalationEnabled = true
-  settings.escalationAction = 'REASSIGN'
-  await settings.save()
+  await CrmSettings.updateSettings({
+    defaultCloserId: new mongoose.Types.ObjectId(ids.com),
+    escalationEnabled: true,
+    escalationAction: 'REASSIGN',
+  } as never)
   const assertVisible = async (count: number) => {
     const pipeline = await request(app).get('/crm/pipeline').expect(200)
     expect(pipeline.body.columns.flatMap((c: { leads: unknown[] }) => c.leads)).toHaveLength(count)
@@ -221,11 +221,11 @@ it('5 — isole une liste importée puis la rend à l’équipe après passage a
 })
 
 it('6 — applique le service aux créations externes, appels transactionnels et réattributions', async () => {
-  const settings = await CrmSettings.getSettings()
-  settings.activityLogging = true
-  settings.scoringEnabled = true
-  settings.lostReasons = ['Budget']
-  await settings.save()
+  const settings = await CrmSettings.updateSettings({
+    activityLogging: true,
+    scoringEnabled: true,
+    lostReasons: ['Budget'],
+  })
   act('rep', 'COMMERCIAL_EXTERNE')
   const created = await request(app)
     .post('/commercial/leads')

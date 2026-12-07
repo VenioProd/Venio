@@ -391,7 +391,7 @@ it('mise en relation : autre identité, auteur désactivé, sans droit d’appel
   const fiche = await teamLead(com, '+33611111111')
   // Cinq lancements sur le même numéro : le plafond n'est pas l'objet de ce test.
   const settings = await CrmSettings.getSettings()
-  await CrmSettings.updateSettings({ telephony: { ...settings.toObject().telephony, attemptCapPerDay: 10 } } as never)
+  await CrmSettings.updateSettings({ telephony: { ...settings.telephony, attemptCapPerDay: 10 } } as never)
   const connect = async (from: string, callId: string) => (await voice(callId, from)).text
   // Les appels restent ouverts d'un cas à l'autre : la ligne unique (lot I) n'est pas l'objet de ce test.
   const callOf = async () => {
@@ -486,7 +486,7 @@ it('opposition par numéro, plage horaire et plafond s’appliquent à l’équi
   vi.setSystemTime(TUESDAY_10H)
 
   const settings = await CrmSettings.getSettings()
-  await CrmSettings.updateSettings({ telephony: { ...settings.toObject().telephony, attemptCapPerDay: 1 } } as never)
+  await CrmSettings.updateSettings({ telephony: { ...settings.telephony, attemptCapPerDay: 1 } } as never)
   // L'externe a déjà appelé ce numéro aujourd'hui : le plafond vaut pour tous.
   const listed = await repListLead('+33644444444')
   expect((await launch(rep, listed._id, 'rep')).status).toBe(201)

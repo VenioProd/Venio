@@ -74,7 +74,7 @@ const voice = (callId: string, callSid: string) =>
 const queueCheck = async (company: string) =>
   (await get('/calls/queue')).body.leads.find((item: { company: string }) => item.company === company)?.callCheck
 const openCountries = async (codes: string[], defaultCallerId = true) => {
-  const telephony = (await CrmSettings.getSettings()).toObject().telephony
+  const telephony = (await CrmSettings.getSettings()).telephony
   await CrmSettings.updateSettings({
     telephony: {
       ...telephony,
@@ -264,7 +264,7 @@ it('mode pont : portable vérifié, confirmation par 1, mêmes gardes, rien du n
   // Audio conservé : l'enregistrement et l'annonce sont actifs sans transcription configurée.
   const settings = await CrmSettings.getSettings()
   await CrmSettings.updateSettings({
-    callRecording: { ...settings.toObject().callRecording, keepAudioDays: 30 },
+    callRecording: { ...settings.callRecording, keepAudioDays: 30 },
   } as never)
   // Activer sans portable vérifié : refusé.
   expect(
