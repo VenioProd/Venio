@@ -4,6 +4,7 @@ import { buildActorFromReq, recordAudit } from '../audit/auditHelpers.js'
 import { verifyTotp } from '../mfa.js'
 import { notifySuperAdmins } from '../notifyHelpers.js'
 import { requireRecentMfaStepUp } from '../../middleware/mfa.js'
+import { passSecondFactorLimiter } from './secondFactorLimiter.js'
 
 export const SENSITIVE_ACTION_CONFIRMATION_HEADER = 'x-venio-confirm'
 
@@ -176,6 +177,8 @@ export const SENSITIVE_ACTIONS: Record<SensitiveActionId, SensitiveActionPolicy>
 async function satisfiesStepUp(policy: SensitiveActionPolicy, req: Request, res: Response): Promise<boolean> {
   if (policy.stepUp === 'NONE') return true
   if (policy.stepUp === 'SESSION') return requireRecentMfaStepUp(req, res)
+  // Code TOTP saisi à chaque action : mêmes limites d'essais que l'élévation (audit S-06).
+  if (!(await passSecondFactorLimiter(req, res))) return false
 
   const code = req.body?.totpCode
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) {

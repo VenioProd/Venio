@@ -88,3 +88,29 @@ describe('élévation MFA sans MFA_ENABLED (S-05)', () => {
     await request(app).post('/api/admin/sensitive').set('Cookie', elevated).expect(200)
   })
 })
+
+describe('limite d’essais TOTP en session (S-06)', () => {
+  it('bloque l’élévation après trop de codes invalides, même avec un code valide ensuite', async () => {
+    const { user, secret } = await createUser({ twoFactor: true })
+    const cookie = await cookieFor(String(user._id))
+    for (let i = 0; i < SECOND_FACTOR_MAX_FAILURES_PER_USER; i += 1) {
+      await request(app).post('/api/admin/2fa/step-up').set('Cookie', cookie).send({ code: '000000' }).expect(401)
+    }
+    const limited = await request(app)
+      .post('/api/admin/2fa/step-up')
+      .set('Cookie', cookie)
+      .send({ code: generateTotp(secret) })
+      .expect(429)
+    expect(limited.body.code).toBe('SECOND_FACTOR_RATE_LIMITED')
+
+    // Le compteur est par compte : la désactivation est bloquée elle aussi.
+    await request(app).post('/api/admin/2fa/disable').set('Cookie', cookie).send({ code: '000000' }).expect(429)
+    // Un autre compte n'est pas touché.
+    const other = await createUser({ twoFactor: true })
+    await request(app)
+      .post('/api/admin/2fa/step-up')
+      .set('Cookie', await cookieFor(String(other.user._id)))
+      .send({ code: generateTotp(other.secret) })
+      .expect(200)
+  })
+})
