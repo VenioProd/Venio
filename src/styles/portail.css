@@ -57,6 +57,8 @@ html.theme-portail[data-theme] {
   --text-decorative: #646b80;
   --border-color: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.14);
+  /* Bordure des champs : ≥ 3:1 sur le fond (WCAG 1.4.11, audit A11Y-14). */
+  --field-border: rgba(255, 255, 255, 0.38);
   --border-strong: var(--line-strong);
   --ink-strong: var(--text-primary);
   --ink-body: var(--text-primary);
@@ -189,10 +191,14 @@ html.theme-portail[data-theme='light'] {
   --text-decorative: #8a90a3;
   --border-color: rgba(15, 20, 45, 0.1);
   --line-strong: rgba(15, 20, 45, 0.18);
-  --primary-rgb: 2, 132, 199;
+  --field-border: rgba(15, 20, 45, 0.5);
+  /* Primaire assombri (ex-#0284c7) : ≥ 4,5:1 sur le fond, sur blanc et sous texte blanc (A11Y-13). */
+  --primary-rgb: 2, 110, 165;
   --primary-light-rgb: 2, 132, 199;
   --primary-dark-rgb: 3, 105, 161;
   --primary-fg: #ffffff;
+  /* Anneau de focus ≥ 3:1 sur fond clair (ex-55 % : 2,05:1, A11Y-14). */
+  --accent-ring: rgba(var(--primary-rgb), 0.72);
   --pill-bg: var(--text-primary);
   --pill-tx: #ffffff;
   --good: #047857;
@@ -469,7 +475,7 @@ html.theme-portail input:not([type='checkbox']):not([type='radio']):not([type='r
 html.theme-portail select,
 html.theme-portail textarea {
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--field-border);
   color: var(--text-primary);
   font-family: var(--font-body);
 }
