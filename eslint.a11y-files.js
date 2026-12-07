@@ -1,8 +1,8 @@
 // Fichiers soumis aux règles jsx-a11y en erreur (voir eslint.config.js).
 // Chaque fichier corrigé lors du chantier accessibilité y est ajouté : une régression
 // (clic sur div sans clavier, champ sans libellé, bouton-icône sans nom…) casse le lint.
-// Hors liste, faute de correction complète : GestionGantt (glisser sans alternative),
-// AttachmentLightbox et DecisionsList (vidéos/audios téléversés sans sous-titres).
+// Hors liste, faute de correction complète : AttachmentLightbox et DecisionsList
+// (vidéos/audios téléversés sans sous-titres).
 export const A11Y_STRICT_FILES = [
   // Primitives
   'src/components/ui/**/*.tsx',
@@ -18,6 +18,7 @@ export const A11Y_STRICT_FILES = [
   'src/components/admin/CustomSelect.tsx',
   'src/components/admin/FileDropZone.tsx',
   'src/components/admin/GestionBriefs.tsx',
+  'src/components/admin/GestionGantt.tsx',
   'src/components/admin/GestionKanban.tsx',
   'src/components/admin/GestionTable.tsx',
   'src/components/admin/InteractionTimeline/EmailComposer.tsx',

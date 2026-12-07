@@ -3,6 +3,9 @@ import type { Task } from '../../types/task.types'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
+import { CalendarRange } from 'lucide-react'
+import MenuButton from '../ui/MenuButton'
+import { announce } from '../../lib/announce'
 
 const PRIORITY_COLORS: Record<string, string> = {
   BASSE: '#64748b',
@@ -19,6 +22,13 @@ const STATUS_LABEL_KEYS: Record<string, MessageKey> = {
   VALIDE: 'compA.taskStatus.valid',
   NON_VALIDE: 'compA.taskStatus.invalid',
   A_MODIFIER: 'compA.taskStatus.toEdit',
+}
+
+const PRIORITY_LABEL_KEYS: Record<string, MessageKey> = {
+  BASSE: 'compA.priority.low',
+  NORMALE: 'compA.priority.normal',
+  HAUTE: 'compA.priority.high',
+  URGENTE: 'compA.priority.urgent',
 }
 
 type ViewMode = 'day' | 'week' | 'month'
@@ -251,6 +261,30 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
     [dragState, colWidth, ganttTasks, onUpdate, getProjectId],
   )
 
+  /**
+   * Alternative clavier et pointeur simple au glisser des barres (WCAG 2.1.1, 2.5.7) :
+   * décaler la tâche ou modifier son échéance d'un jour, puis annoncer les nouvelles dates.
+   */
+  const shiftTask = async (task: (typeof ganttTasks)[0], startDelta: number, endDelta: number) => {
+    const newStart = addDays(task._start, startDelta)
+    const newEnd = addDays(task._end, endDelta)
+    if (newEnd <= newStart) return
+    await onUpdate(
+      getProjectId(task),
+      task._id,
+      startDelta === 0
+        ? { dueDate: newEnd.toISOString() }
+        : { startDate: newStart.toISOString(), dueDate: newEnd.toISOString() },
+    )
+    announce(
+      t('compA.gantt.shifted', {
+        name: task.title,
+        start: formatDateShort(newStart),
+        end: formatDateShort(newEnd),
+      }),
+    )
+  }
+
   const today = startOfDay(new Date())
 
   if (loading) return <div className="gestion-loading">{t('common.loading')}</div>
@@ -293,7 +327,12 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
           <p>{t('compA.gantt.empty')}</p>
         </div>
       ) : (
-        <div className="gantt-container" onMouseUp={handleMouseUp} onMouseLeave={() => setDragState(null)}>
+        <div
+          className="gantt-container"
+          role="presentation"
+          onMouseUp={handleMouseUp}
+          onMouseLeave={() => setDragState(null)}
+        >
           {/* Left panel: task list */}
           <div className="gantt-list">
             <div className="gantt-list-header" style={{ height: 52 }}>
@@ -303,21 +342,58 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
             {ganttTasks.map((task) => (
               <div key={task._id} className="gantt-list-row" style={{ height: rowHeight }}>
                 <div className="gantt-list-name">
-                  <span className="gantt-list-dot" style={{ background: PRIORITY_COLORS[task.priority] }} />
+                  <span
+                    className="gantt-list-dot"
+                    style={{ background: PRIORITY_COLORS[task.priority] }}
+                    aria-hidden="true"
+                  />
                   <div className="gantt-list-text">
                     <span className="gantt-list-title">{task.title}</span>
                     <span className="gantt-list-project">{getProjectName(task)}</span>
+                    <span className="sr-only">
+                      {t('compA.gKanban.priority', {
+                        priority: PRIORITY_LABEL_KEYS[task.priority]
+                          ? t(PRIORITY_LABEL_KEYS[task.priority])
+                          : task.priority,
+                      })}
+                    </span>
                   </div>
                 </div>
                 <div className="gantt-list-dates">
                   {formatDateShort(task._start)} → {formatDateShort(task._end)}
                 </div>
+                {!readOnly && (
+                  <MenuButton
+                    label={t('compA.gantt.adjust', { name: task.title })}
+                    title={t('compA.gantt.adjust', { name: task.title })}
+                    triggerClassName="ui-menu-trigger"
+                    align="end"
+                    items={[
+                      {
+                        id: 'earlier',
+                        label: t('compA.gantt.earlier'),
+                        onSelect: () => void shiftTask(task, -1, -1),
+                      },
+                      { id: 'later', label: t('compA.gantt.later'), onSelect: () => void shiftTask(task, 1, 1) },
+                      { id: 'extend', label: t('compA.gantt.extend'), onSelect: () => void shiftTask(task, 0, 1) },
+                      {
+                        id: 'shorten',
+                        label: t('compA.gantt.shorten'),
+                        onSelect: () => void shiftTask(task, 0, -1),
+                        disabled: diffDays(task._start, task._end) <= 1,
+                      },
+                    ]}
+                  >
+                    <CalendarRange size={14} aria-hidden="true" />
+                  </MenuButton>
+                )}
               </div>
             ))}
           </div>
 
           {/* Right panel: chart */}
-          <div className="gantt-chart-scroll">
+          {/* Vue graphique au pointeur ; la liste ci-contre en donne l'équivalent accessible. */}
+          <div className="gantt-chart-scroll" aria-hidden="true">
             <div className="gantt-chart" style={{ width: chartWidth, minHeight: ganttTasks.length * rowHeight + 52 }}>
               {/* Column headers */}
               <div className="gantt-col-headers" style={{ height: 52 }}>
@@ -374,6 +450,7 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
                     style={{ top: 52 + idx * rowHeight, height: rowHeight }}
                   >
                     <div
+                      aria-hidden="true"
                       className={`gantt-bar ${dragState?.taskId === task._id ? 'gantt-bar-dragging' : ''}`}
                       style={{ left, width }}
                       onMouseDown={
@@ -404,6 +481,7 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
                       {/* Resize handle */}
                       {!readOnly && (
                         <div
+                          aria-hidden="true"
                           className="gantt-bar-handle"
                           onMouseDown={(e) => {
                             e.stopPropagation()
