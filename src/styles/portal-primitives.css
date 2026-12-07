@@ -62,8 +62,15 @@
 input.portal-input[type='date'],
 input.portal-input[type='datetime-local'] {
   color-scheme: dark;
-  padding-right: 40px;
   position: relative;
+}
+
+/* La marge de l'icône doit passer devant « html.theme-portail .portal-input »
+   (AdminPortal.css, même spécificité mais chargé après) : le préfixe html
+   reproduit l'ancien ordre, où ClientPortal.css, chargé en dernier, gagnait. */
+html input.portal-input[type='date'],
+html input.portal-input[type='datetime-local'] {
+  padding-right: 40px;
 }
 
 input.portal-input[type='date']::-webkit-calendar-picker-indicator,
