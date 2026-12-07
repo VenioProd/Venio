@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Outlet, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../../App'
 import { apiFetch } from '../../../lib/api'
 import { getCommandPaletteItems } from '../../../lib/adminNavigation'
@@ -34,6 +34,11 @@ vi.mock('../crm-settings', async () => {
 })
 vi.mock('./automations', () => ({ default: () => <p>Automatisations chargées</p> }))
 vi.mock('./TeamCallDesk', () => ({ default: () => <p>File d’appels chargée</p> }))
+// Écrans qui lisent des données réelles : remplacés comme les autres, sinon ils
+// plantent sur la réponse vide de l'API mockée dès qu'ils finissent de charger.
+vi.mock('../analytics/crm', () => ({ default: () => <p>Pilotage chargé</p> }))
+vi.mock('../analytics/crm/ForecastSection', () => ({ default: () => <p>Prévisions chargées</p> }))
+vi.mock('../ClientAccountList', () => ({ default: () => <p>Comptes chargés</p> }))
 
 const SUPER_ADMIN = { _id: 'admin', name: 'Admin', role: 'SUPER_ADMIN', permissions: [] } as unknown as User
 const viewer = (granted: string[], denied: string[] = []) =>
@@ -69,6 +74,14 @@ const momentNames = () =>
     .getAllByRole('link')
     .map((link) => link.querySelector('.crm-ui-moment__label')?.textContent)
 const subtabs = (moment: string) => screen.getByRole('navigation', { name: `Sections de ${moment}` })
+
+// Les écrans du CRM sont chargés à la demande (React.lazy). Sous charge, la
+// première transformation de ces modules dépassait le délai de findBy* (1 s)
+// et le premier test échouait au hasard. On les charge une fois ici : les
+// import() de lazy se résolvent ensuite depuis le cache de modules.
+beforeAll(async () => {
+  await Promise.all([import('../hubs/CrmHub'), import('../crm-plan/CrmPlan')])
+}, 30_000)
 
 beforeEach(() => {
   localStorage.setItem('crm.navOpen', '1')
