@@ -1073,7 +1073,11 @@ router.post(
         return res.status(400).json({ error: 'Only WON leads can be converted to clients' })
       }
       const alreadyLinked = Boolean(lead.clientAccountId)
-      const linked = await ensureClientForWonLead(lead, req.user!.id, settings.activityLogging)
+      // Sans adresse e-mail valide, la conversion exige le choix explicite « sans accès à l'espace client ».
+      const withoutPortalAccess = req.body?.withoutPortalAccess === true
+      const linked = await ensureClientForWonLead(lead, req.user!.id, settings.activityLogging, {
+        withoutPortalAccess,
+      })
       // Le compte est relu sans ses secrets : le document chargé porte le hash
       // du mot de passe et le second facteur.
       const client = await User.findById(linked._id)
@@ -1081,6 +1085,9 @@ router.post(
         .lean()
       return res.status(alreadyLinked ? 200 : 201).json({ client, lead })
     } catch (err) {
+      const coded = err as { status?: number; code?: string; message?: string }
+      if (coded.code === 'CLIENT_EMAIL_REQUIRED' || coded.code === 'CLIENT_EMAIL_CONFLICT')
+        return res.status(coded.status ?? 400).json({ error: coded.message, code: coded.code })
       return next(err)
     }
   },

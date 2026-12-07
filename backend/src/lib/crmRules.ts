@@ -8,7 +8,7 @@ import { INTERACTION_BODY_MAX_LENGTH, INTERACTION_SUBJECT_MAX_LENGTH } from '../
 import CrmRuleRun, { type IRunStep } from '../models/CrmRuleRun.js'
 import { ADMIN_ROLES, hasPermissionResolved, PERMISSIONS } from './permissions.js'
 import { getRoundRobinAssignee } from './crmAutomations.js'
-import { ensureClientForWonLead, ensureProjectForWonLead } from './crmClientConversion.js'
+import { ensureClientForWonLead, ensureProjectForWonLead, isValidClientEmail } from './crmClientConversion.js'
 import { createNotification } from './notifications.js'
 import { sendBulkEmail } from './email/send.js'
 import { logInteraction } from './interactions.js'
@@ -344,6 +344,8 @@ async function runAction(action: IRuleAction, rule: ICrmRule, lead: LeadDoc, ctx
     case 'CREATE_CLIENT': {
       if (lead.status !== 'WON') return skip('Le lead n’est pas gagné')
       if (lead.clientAccountId) return skip('Compte client déjà lié')
+      // Une règle ne crée jamais de compte sans adresse : c'est une décision humaine (conversion sans accès).
+      if (!isValidClientEmail(lead.contactEmail)) return skip('Le lead n’a pas d’adresse e-mail valide')
       if (sim) return ok('Créerait le compte client')
       const client = await ensureClientForWonLead(lead, null, true)
       return client ? ok('Compte client créé', { clientId: String(client._id) }) : skip('Compte client non créé')
