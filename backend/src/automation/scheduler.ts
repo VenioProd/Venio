@@ -59,19 +59,43 @@ export function shouldRunNow(schedule: string | undefined, now: Date): boolean {
   return false
 }
 
+/** Horaire à heure fixe (« 08:00 », « monday:08:00 ») : une tentative par jour suffit. */
+function isFixedTime(schedule: string | undefined): boolean {
+  return !!schedule && /^(?:(?:daily )|(?:[a-z]+:))?\d{2}:\d{2}$/i.test(schedule)
+}
+
+// Tâches en cours dans ce processus : une tâche encore en cours n'est pas
+// relancée par le passage suivant (un passage peut durer plus de 60 s, ou
+// une tâche « toutes les minutes » déborder sur la minute suivante).
+const runningJobs = new Set<string>()
+
+/** Clés des tâches planifiées en cours d'exécution dans ce processus. */
+export function getRunningScheduledJobs(): string[] {
+  return [...runningJobs]
+}
+
 /**
  * Run all cron automations that are scheduled for the current time.
+ * Exporté pour les tests ; en production, appelé chaque minute par startAutomationScheduler.
  */
-async function tick(): Promise<void> {
+export async function runSchedulerTick(now: Date = new Date()): Promise<void> {
   lastTickAt = new Date().toISOString()
-  const now = new Date()
   const cronJobs = getCronAutomations()
 
-  // La fenêtre de rattrapage dure deux heures : chaque tâche n'est tentée qu'une fois par jour
-  // dans ce processus ; le verrou en base couvre les redémarrages.
+  // La fenêtre de rattrapage dure deux heures : chaque tâche à heure fixe n'est tentée
+  // qu'une fois par jour dans ce processus ; le verrou en base couvre les redémarrages.
+  // Les expressions « toutes les N minutes » sont tentées à chaque passage dû.
   const day = parisDateKey(now)
-  const dueJobs = cronJobs.filter((job) => shouldRunNow(job.schedule, now) && attemptedOn.get(job.key) !== day)
-  for (const job of dueJobs) attemptedOn.set(job.key, day)
+  const dueJobs = cronJobs.filter(
+    (job) =>
+      shouldRunNow(job.schedule, now) &&
+      !runningJobs.has(job.key) &&
+      !(isFixedTime(job.schedule) && attemptedOn.get(job.key) === day),
+  )
+  for (const job of dueJobs) {
+    runningJobs.add(job.key)
+    if (isFixedTime(job.schedule)) attemptedOn.set(job.key, day)
+  }
 
   if (dueJobs.length === 0) return
 
@@ -80,9 +104,13 @@ async function tick(): Promise<void> {
   // Run all due jobs concurrently
   const results = await Promise.allSettled(
     dueJobs.map(async (job) => {
-      const ctx = buildContext()
-      const result = await runAutomation(job, ctx)
-      return { key: job.key, ...result }
+      try {
+        const ctx = buildContext()
+        const result = await runAutomation(job, ctx)
+        return { key: job.key, ...result }
+      } finally {
+        runningJobs.delete(job.key)
+      }
     }),
   )
 
@@ -113,10 +141,12 @@ export function startAutomationScheduler(): void {
   }
 
   logger.info('[AUTOMATION SCHEDULER] Starting (check every 60s)')
-  intervalId = setInterval(tick, CHECK_INTERVAL_MS)
+  intervalId = setInterval(() => {
+    runSchedulerTick().catch((err) => logger.error({ data: err }, '[AUTOMATION SCHEDULER] Tick error:'))
+  }, CHECK_INTERVAL_MS)
 
   // Run once immediately
-  tick().catch((err) => logger.error({ data: err }, '[AUTOMATION SCHEDULER] Initial tick error:'))
+  runSchedulerTick().catch((err) => logger.error({ data: err }, '[AUTOMATION SCHEDULER] Initial tick error:'))
 }
 
 /**
