@@ -202,7 +202,9 @@ app.use(
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             imgSrc: ["'self'", 'data:', 'blob:'],
             connectSrc: ["'self'", ...(sentryIngest ? [sentryIngest] : []), ...telephonyCsp.connectSrc],
-            ...(telephonyCsp.mediaSrc.length ? { mediaSrc: ["'self'", ...telephonyCsp.mediaSrc] } : {}),
+            // blob: : aperçu des vidéos et audios téléversés ; data: : pistes de sous-titres
+            // WebVTT jointes (AccessibleMedia). Plus Twilio quand la téléphonie est configurée.
+            mediaSrc: ["'self'", 'blob:', 'data:', ...telephonyCsp.mediaSrc],
             frameSrc: ["'self'", 'blob:'],
             objectSrc: ["'none'"],
             baseUri: ["'self'"],

@@ -6,6 +6,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { confirmDialog } from '../../components/ui/dialogs'
 import Modal from '../../components/ui/Modal'
+import AccessibleMedia from '../../components/ui/AccessibleMedia'
+import { findCaptionsSibling } from '../../lib/webvtt'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
@@ -77,6 +79,8 @@ interface FilePreview {
   objectUrl: string
   name: string
   mimeType: string
+  /** Sous-titres WebVTT joints à la décision sous le même nom (« video.vtt »). */
+  captions?: string | null
 }
 
 async function fetchDecisionBlob(
@@ -107,6 +111,7 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
   const isImage = preview.mimeType?.startsWith('image/')
   const isPdf = preview.mimeType === 'application/pdf'
   const isVideo = preview.mimeType?.startsWith('video/')
+  const isAudio = preview.mimeType?.startsWith('audio/')
 
   // Modal fournit rôle, titre relié, Échap, piège et restitution du focus (A11Y-03, A11Y-08).
   return (
@@ -161,10 +166,16 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
             style={{ width: '100%', height: '80vh', border: 'none', display: 'block' }}
           />
         )}
-        {isVideo && (
-          <video src={preview.objectUrl} controls style={{ maxWidth: '100%', maxHeight: '80vh', display: 'block' }} />
+        {(isVideo || isAudio) && (
+          <AccessibleMedia
+            kind={isVideo ? 'video' : 'audio'}
+            src={preview.objectUrl}
+            title={preview.name}
+            captions={preview.captions}
+            style={{ maxWidth: '100%', maxHeight: '70vh', display: 'block' }}
+          />
         )}
-        {!isImage && !isPdf && !isVideo && (
+        {!isImage && !isPdf && !isVideo && !isAudio && (
           <div
             style={{
               display: 'flex',
@@ -281,16 +292,32 @@ export default function DecisionsList() {
   const [preview, setPreview] = useState<FilePreview | null>(null)
   const previewUrlRef = useRef<string | null>(null)
 
-  const openPreview = async (decisionId: string, index: number, name: string, mimeType: string) => {
+  const openPreview = async (
+    decisionId: string,
+    index: number,
+    name: string,
+    mimeType: string,
+    attachments: { originalName: string }[] = [],
+  ) => {
     const result = await fetchDecisionBlob(decisionId, index)
     if (result.error || !result.blob) {
       showToast(result.error ?? t('common.error'), 'error')
       return
     }
+    // Vidéo ou audio : sous-titres WebVTT joints sous le même nom, s'il y en a.
+    let captions: string | null = null
+    const captionsIndex =
+      /^(video|audio)\//.test(mimeType) && attachments[index]
+        ? findCaptionsSibling(attachments[index], attachments)
+        : -1
+    if (captionsIndex >= 0) {
+      const vtt = await fetchDecisionBlob(decisionId, captionsIndex)
+      captions = vtt.blob ? await vtt.blob.text() : null
+    }
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     const url = URL.createObjectURL(result.blob)
     previewUrlRef.current = url
-    setPreview({ objectUrl: url, name, mimeType })
+    setPreview({ objectUrl: url, name, mimeType, captions })
   }
 
   const closePreview = () => {
@@ -705,7 +732,7 @@ export default function DecisionsList() {
                                 <button
                                   key={idx}
                                   type="button"
-                                  onClick={() => openPreview(d._id, idx, a.originalName, a.mimeType)}
+                                  onClick={() => openPreview(d._id, idx, a.originalName, a.mimeType, d.attachments)}
                                   style={{
                                     display: 'flex',
                                     alignItems: 'center',
