@@ -197,6 +197,8 @@ function ModalSurface({
   )
 
   const surface = (
+    // Fond de la modale : le clic n'est qu'un confort souris, Échap est géré au niveau du document.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       className={`confirm-modal-overlay ui-modal-overlay${isDrawer ? ' ui-drawer-overlay' : ''}`}
       onMouseDown={onBackdropMouseDown}

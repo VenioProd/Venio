@@ -93,6 +93,8 @@ const AdminShellInner = ({
           <span className="admin-shell-mobile-title">{pageTitle}</span>
           <div className="admin-shell-top-actions">
             {quickActions.length > 0 && (
+              // Échap referme le menu natif <details> et rend le focus au <summary>.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
               <details
                 className="admin-shell-create"
                 onKeyDown={(event) => {

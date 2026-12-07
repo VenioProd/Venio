@@ -5,6 +5,8 @@ import reactHooksPlugin from 'eslint-plugin-react-hooks'
 import reactRefreshPlugin from 'eslint-plugin-react-refresh'
 import prettierConfig from 'eslint-config-prettier'
 import globals from 'globals'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
+import { A11Y_STRICT_FILES } from './eslint.a11y-files.js'
 
 export default tseslint.config(
   {
@@ -88,6 +90,42 @@ export default tseslint.config(
       'prefer-const': 'warn',
       // Dialogues natifs bannis : confirmDialog / alertDialog / promptDialog (audit UX-03).
       'no-alert': 'error',
+    },
+  },
+
+  // Accessibilité (audit 2026-12-07, RGAA 4.1 / WCAG 2.2 AA) : règles principales de
+  // jsx-a11y en ERREUR sur les fichiers déjà corrigés (liste dans eslint.a11y-files.js).
+  // Pas d'activation globale en avertissement : le dépôt en compterait plusieurs centaines
+  // et la CI plafonne les avertissements (--max-warnings). Ajouter chaque fichier corrigé
+  // à la liste pour empêcher la régression.
+  {
+    files: A11Y_STRICT_FILES,
+    plugins: { 'jsx-a11y': jsxA11y },
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      'jsx-a11y/label-has-associated-control': ['error', { assert: 'either', depth: 3 }],
+      'jsx-a11y/control-has-associated-label': [
+        'error',
+        {
+          ignoreElements: ['audio', 'canvas', 'embed', 'input', 'textarea', 'tr', 'video', 'th', 'td', 'option'],
+          ignoreRoles: [
+            'grid',
+            'listbox',
+            'menu',
+            'menubar',
+            'radiogroup',
+            'row',
+            'tablist',
+            'toolbar',
+            'tree',
+            'treegrid',
+          ],
+          includeRoles: ['alert', 'dialog'],
+          depth: 4,
+        },
+      ],
+      // Autofocus volontaire dans les dialogues et champs de recherche : géré par Modal.
+      'jsx-a11y/no-autofocus': 'off',
     },
   },
 
