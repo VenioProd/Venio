@@ -8,7 +8,7 @@ export {
   sendPasswordResetEmail,
   sendWelcomeEmail,
 } from './templates/auth.js'
-export { sendInvoiceEmail, sendInvoiceReminderEmail } from './templates/billing.js'
+export { sendInvoiceEmail, sendInvoiceReminderEmail, sendQuoteAvailableEmail } from './templates/billing.js'
 export {
   sendClientProjectUpdateEmail,
   sendProjectStatusEmail,

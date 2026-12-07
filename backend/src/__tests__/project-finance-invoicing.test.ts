@@ -21,12 +21,15 @@ import CompanySettings from '../models/CompanySettings.js'
 import AuditLog from '../models/AuditLog.js'
 import { createSaleEntryFromBilling } from '../lib/accounting/billingToEntry.js'
 import { generateBillingPdf } from '../lib/pdfBilling.js'
-import { sendInvoiceEmail } from '../lib/email.js'
+import { sendInvoiceEmail, sendQuoteAvailableEmail } from '../lib/email.js'
 import { createNotification } from '../lib/notifications.js'
 import { buildFacturXMinimum } from '../lib/facturx.js'
 
 vi.mock('../lib/pdfBilling.js', () => ({ generateBillingPdf: vi.fn().mockResolvedValue('/unused.pdf') }))
-vi.mock('../lib/email.js', () => ({ sendInvoiceEmail: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('../lib/email.js', () => ({
+  sendInvoiceEmail: vi.fn().mockResolvedValue(undefined),
+  sendQuoteAvailableEmail: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('../lib/notifications.js', () => ({ createNotification: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../lib/notifyHelpers.js', () => ({ notifySuperAdmins: vi.fn().mockResolvedValue(undefined) }))
 
@@ -389,6 +392,8 @@ it('envoie au payeur sans notifier le client et refuse un tiers sans e-mail avan
   await request(app).post(`/billing/${opco._id}/generate-pdf`).set('Cookie', cookie).expect(200)
   await request(app).post(`/billing/${opco._id}/send`).set('Cookie', cookie).expect(200)
   expect(vi.mocked(sendInvoiceEmail).mock.calls[0]![0].to).toBe('opco@example.test')
+  // Un payeur tiers n'a pas d'espace client : pas de lien vers celui-ci.
+  expect(vi.mocked(sendInvoiceEmail).mock.calls[0]![0].downloadUrl).toBeUndefined()
   expect(createNotification).not.toHaveBeenCalled()
   const sent = (await BillingDocument.findById(opco._id))!
   sent.payer!.billingContact.email = ''
@@ -396,4 +401,36 @@ it('envoie au payeur sans notifier le client et refuse un tiers sans e-mail avan
   const sentAt = sent.sentAt
   await request(app).post(`/billing/${opco._id}/send`).set('Cookie', cookie).expect(400)
   expect((await BillingDocument.findById(opco._id))!.sentAt).toEqual(sentAt)
+})
+
+it('envoie au client un devis avec un lien vers la facturation de son espace, jamais sous /admin (audit P1, P5)', async () => {
+  const quote = await BillingDocument.create({
+    type: 'QUOTE',
+    number: 'DEV-1',
+    project: projectId,
+    client: clientId,
+    createdBy: adminId,
+    status: 'DRAFT',
+    total: 1200,
+  })
+  await request(app).post(`/billing/${quote._id}/send`).set('Cookie', cookie).expect(200)
+  expect(sendQuoteAvailableEmail).toHaveBeenCalledTimes(1)
+  const email = vi.mocked(sendQuoteAvailableEmail).mock.calls[0]![0]
+  expect(email.to).toBe('client@example.test')
+  expect(email.viewUrl).toMatch(new RegExp(`/espace-client/projets/${projectId}/facturation$`))
+  expect(vi.mocked(createNotification).mock.calls[0]![0].link).toBe(`/espace-client/projets/${projectId}/facturation`)
+
+  const invoice = await BillingDocument.create({
+    type: 'INVOICE',
+    number: 'FAC-9',
+    project: projectId,
+    client: clientId,
+    createdBy: adminId,
+    status: 'ISSUED',
+    total: 1200,
+  })
+  await request(app).post(`/billing/${invoice._id}/send`).set('Cookie', cookie).expect(200)
+  const sent = vi.mocked(sendInvoiceEmail).mock.calls[0]![0]
+  expect(sent.downloadUrl).toMatch(new RegExp(`/espace-client/projets/${projectId}/facturation$`))
+  expect(sent.downloadUrl).not.toContain('/admin')
 })
