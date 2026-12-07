@@ -6,6 +6,10 @@ services:
         VENIO_BUILD_SHA: ${VENIO_BUILD_SHA:-unknown}
     container_name: venio-app
     restart: unless-stopped
+    # tini en PID 1 : SIGTERM parvient à Node, qui s'arrête proprement (lib/shutdown.ts,
+    # 30 s au plus via SHUTDOWN_TIMEOUT_MS) avant le SIGKILL de Docker.
+    init: true
+    stop_grace_period: 45s
     network_mode: host
     env_file:
       - .env

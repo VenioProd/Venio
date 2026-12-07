@@ -65,6 +65,14 @@ docker compose -f docker-compose.prod.yml up -d --build
 curl -fsS http://localhost:3000/api/health
 ```
 
+Le compose active `init: true` et laisse 45 s au conteneur pour s'arrêter
+(`stop_grace_period`). À la réception de `SIGTERM`, le serveur cesse
+d'accepter des connexions, arrête les planificateurs, ferme socket.io, laisse
+finir les requêtes et tâches en cours (30 s au plus, `SHUTDOWN_TIMEOUT_MS`),
+puis ferme MongoDB. Une tâche planifiée interrompue au-delà de ce délai est
+reprise au démarrage suivant (verrou `RUNNING` libéré, ou repris à l'échéance
+de son bail).
+
 ## Sauvegarde MongoDB
 
 L'image de production contient `mongodump` et `mongorestore`
