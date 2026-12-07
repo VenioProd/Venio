@@ -2338,10 +2338,8 @@ a.portal-button {
 .crm-settings-subheading {
   margin: 24px 0 8px;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .crm-settings-section-header {
