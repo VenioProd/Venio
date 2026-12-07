@@ -347,6 +347,7 @@ export default function MissionParticipants({
                         >
                           {canEdit ? (
                             <textarea
+                              aria-label={t('projB.detail.blockPlaceholder')}
                               defaultValue={p.blockedReason || ''}
                               key={`br-${p._id}-${p.blockedReason}`}
                               onBlur={(e) =>

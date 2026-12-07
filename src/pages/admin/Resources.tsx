@@ -286,6 +286,7 @@ export default function Resources() {
         {/* Filters */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
           <input
+            aria-label={t('adminTech.resources.searchPlaceholder')}
             className="portal-input"
             placeholder={t('adminTech.resources.searchPlaceholder')}
             value={search}
@@ -346,8 +347,11 @@ export default function Resources() {
           <form onSubmit={handleUpload}>
             <div className="production-form-grid">
               <div>
-                <label className="portal-label">{t('adminTech.resources.nameLabel')}</label>
+                <label htmlFor="resources-resources-name" className="portal-label">
+                  {t('adminTech.resources.nameLabel')}
+                </label>
                 <input
+                  id="resources-resources-name"
                   className="portal-input"
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -355,8 +359,11 @@ export default function Resources() {
                 />
               </div>
               <div>
-                <label className="portal-label">{t('adminTech.resources.categoryLabel')}</label>
+                <label htmlFor="resources-resources-category" className="portal-label">
+                  {t('adminTech.resources.categoryLabel')}
+                </label>
                 <select
+                  id="resources-resources-category"
                   className="portal-input"
                   value={form.category}
                   onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
@@ -369,8 +376,11 @@ export default function Resources() {
                 </select>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <label className="portal-label">{t('adminTech.resources.descriptionLabel')}</label>
+                <label htmlFor="resources-resources-description" className="portal-label">
+                  {t('adminTech.resources.descriptionLabel')}
+                </label>
                 <input
+                  id="resources-resources-description"
                   className="portal-input"
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -378,8 +388,11 @@ export default function Resources() {
                 />
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <label className="portal-label">{t('adminTech.resources.fileLabel')}</label>
+                <label htmlFor="resources-resources-file" className="portal-label">
+                  {t('adminTech.resources.fileLabel')}
+                </label>
                 <input
+                  id="resources-resources-file"
                   ref={fileRef}
                   type="file"
                   style={{ display: 'none' }}

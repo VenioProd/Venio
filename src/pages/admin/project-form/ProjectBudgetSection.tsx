@@ -28,6 +28,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
               inputMode="decimal"
               placeholder="0,00"
               value={form.budget.amount !== '' && form.budget.amount != null ? formatCurrency(form.budget.amount) : ''}
+              aria-label={t('projects.form.a11y.budgetAmount')}
               onChange={(e) => {
                 const parsed = parseCurrency(e.target.value)
                 setForm({ ...form, budget: { ...form.budget, amount: parsed === '' ? '' : parsed } })
@@ -37,6 +38,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
             <CustomSelect
               className="portal-input"
               value={form.budget.currency}
+              aria-label={t('projects.form.a11y.budgetCurrency')}
               onChange={(v) => setForm({ ...form, budget: { ...form.budget, currency: v } })}
               options={[
                 { value: 'EUR', label: 'EUR €' },
@@ -48,6 +50,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
           <input
             className="portal-input"
             placeholder={t('projects.form.budget.notePlaceholder')}
+            aria-label={t('projects.form.a11y.budgetNote')}
             value={form.budget.note}
             onChange={(e) => setForm({ ...form, budget: { ...form.budget, note: e.target.value } })}
             style={{ marginTop: 8 }}
@@ -65,6 +68,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
               type="text"
               inputMode="decimal"
               placeholder="0,00"
+              aria-label={t('projects.form.a11y.invoicedAmount')}
               value={
                 form.billing.amountInvoiced !== '' && form.billing.amountInvoiced != null
                   ? formatCurrency(form.billing.amountInvoiced)
@@ -79,6 +83,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
             <CustomSelect
               className="portal-input"
               value={form.billing.billingStatus}
+              aria-label={t('projects.form.a11y.billingStatus')}
               onChange={(v) => setForm({ ...form, billing: { ...form.billing, billingStatus: v } })}
               options={[
                 { value: 'NON_FACTURE', label: t('projects.form.budget.notBilled') },
@@ -90,6 +95,7 @@ const ProjectBudgetSection: React.FC<ProjectBudgetSectionProps> = ({ form, setFo
           <input
             className="portal-input"
             placeholder={t('projects.form.budget.quoteRefPlaceholder')}
+            aria-label={t('projects.form.a11y.quoteRef')}
             value={form.billing.quoteReference}
             onChange={(e) => setForm({ ...form, billing: { ...form.billing, quoteReference: e.target.value } })}
             style={{ marginTop: 8 }}

@@ -46,8 +46,9 @@ export default function InfoTab({ source, infoForm, setInfoForm, onSave, saving 
 
         <div className="accounting-form">
           <div className="accounting-form-field full">
-            <label>{t('accVat.src.description')}</label>
+            <label htmlFor="info-tab-src-description">{t('accVat.src.description')}</label>
             <textarea
+              id="info-tab-src-description"
               className="portal-input"
               rows={2}
               value={infoForm.description}
@@ -81,8 +82,9 @@ export default function InfoTab({ source, infoForm, setInfoForm, onSave, saving 
             </span>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.rateLimit')}</label>
+            <label htmlFor="info-tab-src-rate-limit">{t('accVat.src.rateLimit')}</label>
             <input
+              id="info-tab-src-rate-limit"
               type="number"
               min="1"
               className="portal-input"
@@ -91,40 +93,45 @@ export default function InfoTab({ source, infoForm, setInfoForm, onSave, saving 
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.defaultJournal')}</label>
+            <label htmlFor="info-tab-src-default-journal">{t('accVat.src.defaultJournal')}</label>
             <input
+              id="info-tab-src-default-journal"
               className="portal-input"
               value={infoForm.defaultJournalCode}
               onChange={(e) => setInfoForm({ ...infoForm, defaultJournalCode: e.target.value.toUpperCase() })}
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.customerAccount')}</label>
+            <label htmlFor="info-tab-src-customer-account">{t('accVat.src.customerAccount')}</label>
             <input
+              id="info-tab-src-customer-account"
               className="portal-input"
               value={infoForm.defaultCustomerAccount}
               onChange={(e) => setInfoForm({ ...infoForm, defaultCustomerAccount: e.target.value })}
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.revenueAccount')}</label>
+            <label htmlFor="info-tab-src-revenue-account">{t('accVat.src.revenueAccount')}</label>
             <input
+              id="info-tab-src-revenue-account"
               className="portal-input"
               value={infoForm.defaultRevenueAccount}
               onChange={(e) => setInfoForm({ ...infoForm, defaultRevenueAccount: e.target.value })}
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.expenseAccount')}</label>
+            <label htmlFor="info-tab-src-expense-account">{t('accVat.src.expenseAccount')}</label>
             <input
+              id="info-tab-src-expense-account"
               className="portal-input"
               value={infoForm.defaultExpenseAccount}
               onChange={(e) => setInfoForm({ ...infoForm, defaultExpenseAccount: e.target.value })}
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.src.bankAccount')}</label>
+            <label htmlFor="info-tab-src-bank-account">{t('accVat.src.bankAccount')}</label>
             <input
+              id="info-tab-src-bank-account"
               className="portal-input"
               value={infoForm.defaultBankAccount}
               onChange={(e) => setInfoForm({ ...infoForm, defaultBankAccount: e.target.value })}

@@ -26,6 +26,7 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
             disabled={!canManage}
           />
           <span className="crm-toggle-slider" />
+          <span className="sr-only">{t('crm.settings.scoring.enable')}</span>
         </label>
       </div>
 
@@ -36,8 +37,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
           <div className="crm-settings-weight-group">
             <span className="crm-settings-weight-label">{t('crm.col.budget')}</span>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.budgetHigh')}</label>
+              <label htmlFor="scoring-section-scoring-budget-high">{t('crm.settings.scoring.budgetHigh')}</label>
               <input
+                id="scoring-section-scoring-budget-high"
                 type="number"
                 min="0"
                 max="100"
@@ -47,8 +49,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.budgetMedium')}</label>
+              <label htmlFor="scoring-section-scoring-budget-medium">{t('crm.settings.scoring.budgetMedium')}</label>
               <input
+                id="scoring-section-scoring-budget-medium"
                 type="number"
                 min="0"
                 max="100"
@@ -58,8 +61,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.budgetLow')}</label>
+              <label htmlFor="scoring-section-scoring-budget-low">{t('crm.settings.scoring.budgetLow')}</label>
               <input
+                id="scoring-section-scoring-budget-low"
                 type="number"
                 min="0"
                 max="100"
@@ -73,8 +77,11 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
           <div className="crm-settings-weight-group">
             <span className="crm-settings-weight-label">{t('crm.col.source')}</span>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.sourceReferral')}</label>
+              <label htmlFor="scoring-section-scoring-source-referral">
+                {t('crm.settings.scoring.sourceReferral')}
+              </label>
               <input
+                id="scoring-section-scoring-source-referral"
                 type="number"
                 min="0"
                 max="100"
@@ -86,8 +93,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.sourceAds')}</label>
+              <label htmlFor="scoring-section-scoring-source-ads">{t('crm.settings.scoring.sourceAds')}</label>
               <input
+                id="scoring-section-scoring-source-ads"
                 type="number"
                 min="0"
                 max="100"
@@ -97,8 +105,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.source.other')}</label>
+              <label htmlFor="scoring-section-source-other">{t('crm.source.other')}</label>
               <input
+                id="scoring-section-source-other"
                 type="number"
                 min="0"
                 max="100"
@@ -112,8 +121,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
           <div className="crm-settings-weight-group">
             <span className="crm-settings-weight-label">{t('crm.col.priority')}</span>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.priority.urgent')}</label>
+              <label htmlFor="scoring-section-priority-urgent">{t('crm.priority.urgent')}</label>
               <input
+                id="scoring-section-priority-urgent"
                 type="number"
                 min="0"
                 max="100"
@@ -125,8 +135,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.priority.high')}</label>
+              <label htmlFor="scoring-section-priority-high">{t('crm.priority.high')}</label>
               <input
+                id="scoring-section-priority-high"
                 type="number"
                 min="0"
                 max="100"
@@ -136,8 +147,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.priority.normal')}</label>
+              <label htmlFor="scoring-section-priority-normal">{t('crm.priority.normal')}</label>
               <input
+                id="scoring-section-priority-normal"
                 type="number"
                 min="0"
                 max="100"
@@ -153,8 +165,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
           <div className="crm-settings-weight-group">
             <span className="crm-settings-weight-label">{t('crm.col.contact')}</span>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.hasEmail')}</label>
+              <label htmlFor="scoring-section-scoring-has-email">{t('crm.settings.scoring.hasEmail')}</label>
               <input
+                id="scoring-section-scoring-has-email"
                 type="number"
                 min="0"
                 max="100"
@@ -164,8 +177,9 @@ const ScoringSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               />
             </div>
             <div className="crm-settings-weight-row">
-              <label>{t('crm.settings.scoring.hasPhone')}</label>
+              <label htmlFor="scoring-section-scoring-has-phone">{t('crm.settings.scoring.hasPhone')}</label>
               <input
+                id="scoring-section-scoring-has-phone"
                 type="number"
                 min="0"
                 max="100"

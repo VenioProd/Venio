@@ -248,6 +248,7 @@ export default function MissionDeliverables({
               )}
               <div style={{ display: 'flex', gap: 5 }}>
                 <input
+                  aria-label={t('projB.detail.deliverablePlaceholder')}
                   className="portal-input"
                   value={deliverableInputs[mission._id]?.title || ''}
                   onChange={(e) =>
@@ -283,6 +284,7 @@ export default function MissionDeliverables({
                 </button>
               </div>
               <input
+                aria-label={t('projB.detail.deliverableDescriptionPlaceholder')}
                 className="portal-input"
                 value={deliverableInputs[mission._id]?.description || ''}
                 onChange={(e) =>

@@ -308,14 +308,30 @@ const QualiopiQuestionnaires = () => {
               }}
               onClick={() => setShowCreationLinks(!showCreationLinks)}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
               {t('compA.qualiopi.creationLink')}
             </button>
             <button className="qq-create-btn" onClick={openCreate}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
@@ -364,6 +380,7 @@ const QualiopiQuestionnaires = () => {
 
             <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
               <input
+                aria-label={t('compA.qualiopi.labelPlaceholder')}
                 style={{
                   flex: 1,
                   padding: '8px 12px',
@@ -380,7 +397,15 @@ const QualiopiQuestionnaires = () => {
                 placeholder={t('compA.qualiopi.labelPlaceholder')}
               />
               <button className="qq-create-btn" onClick={generateCreationLink} style={{ whiteSpace: 'nowrap' }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -550,16 +575,18 @@ const QualiopiQuestionnaires = () => {
 
         <div className="qq-form">
           <div className="qq-field">
-            <label>{t('compA.taskBoard.fTitle')}</label>
+            <label htmlFor="qualiopi-questionnaires-task-board-f-title">{t('compA.taskBoard.fTitle')}</label>
             <input
+              id="qualiopi-questionnaires-task-board-f-title"
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
               placeholder={t('compA.qualiopi.titlePlaceholder')}
             />
           </div>
           <div className="qq-field">
-            <label>{t('compA.qualiopi.descriptionLabel')}</label>
+            <label htmlFor="qualiopi-questionnaires-qualiopi-description">{t('compA.qualiopi.descriptionLabel')}</label>
             <textarea
+              id="qualiopi-questionnaires-qualiopi-description"
               value={formDesc}
               onChange={(e) => setFormDesc(e.target.value)}
               placeholder={t('compA.qualiopi.descriptionPlaceholder')}
@@ -591,9 +618,9 @@ const QualiopiQuestionnaires = () => {
                 {formQuestions.length > 1 && (
                   <button
                     type="button"
-                    aria-label={t('a11y.removeItem', { name: `Q${i + 1}` })}
                     className="qq-remove-q"
                     onClick={() => removeQuestion(i)}
+                    aria-label={t('compA.qualiopi.removeQuestionN', { n: i + 1 })}
                   >
                     <svg
                       aria-hidden="true"
@@ -610,6 +637,7 @@ const QualiopiQuestionnaires = () => {
                 )}
               </div>
               <input
+                aria-label={t('compA.qualiopi.questionPlaceholder')}
                 className="qq-question-label"
                 value={q.label}
                 onChange={(e) => updateQuestion(i, { label: e.target.value })}
@@ -620,6 +648,7 @@ const QualiopiQuestionnaires = () => {
                   {q.options.map((opt, oi) => (
                     <div key={oi} className="qq-option-row">
                       <input
+                        aria-label={t('compA.qualiopi.optionPlaceholder', { n: oi + 1 })}
                         value={opt}
                         onChange={(e) => {
                           const newOpts = [...q.options]
@@ -627,7 +656,6 @@ const QualiopiQuestionnaires = () => {
                           updateQuestion(i, { options: newOpts })
                         }}
                         placeholder={t('compA.qualiopi.optionPlaceholder', { n: oi + 1 })}
-                        aria-label={t('compA.qualiopi.optionPlaceholder', { n: oi + 1 })}
                       />
                       <button
                         type="button"
@@ -764,7 +792,15 @@ const QualiopiQuestionnaires = () => {
                       onClick={() => downloadPdf(selected._id, r._id, r.respondentName)}
                       title={t('compA.qualiopi.downloadPdf')}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
                         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
                         <polyline points="7 10 12 15 17 10" />
                         <line x1="12" y1="15" x2="12" y2="3" />

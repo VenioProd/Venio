@@ -36,11 +36,12 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
       <div className="portal-list">
         <div className="project-form-grid">
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label htmlFor="project-dates-section-dates-start" className="project-form-label">
               <span className="project-form-label-icon">🚀</span>
               {t('projects.form.dates.start')}
             </label>
             <input
+              id="project-dates-section-dates-start"
               className="portal-input"
               type="date"
               value={form.startDate}
@@ -49,11 +50,12 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
           </div>
 
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label htmlFor="project-dates-section-dates-planned-end" className="project-form-label">
               <span className="project-form-label-icon">🎯</span>
               {t('projects.form.dates.plannedEnd')}
             </label>
             <input
+              id="project-dates-section-dates-planned-end"
               className="portal-input"
               type="date"
               value={form.endDate}
@@ -62,11 +64,12 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
           </div>
 
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label htmlFor="project-dates-section-dates-actual-delivery" className="project-form-label">
               <span className="project-form-label-icon">✅</span>
               {t('projects.form.dates.actualDelivery')}
             </label>
             <input
+              id="project-dates-section-dates-actual-delivery"
               className="portal-input"
               type="date"
               value={form.deliveredAt}
@@ -85,6 +88,7 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
               <input
                 className="portal-input"
                 placeholder={t('projects.form.dates.milestonePlaceholder')}
+                aria-label={t('projects.form.a11y.deadlineLabel', { n: i + 1 })}
                 value={d.label}
                 onChange={(e) => updateDeadline(i, 'label', e.target.value)}
                 style={{ flex: 1, margin: 0 }}
@@ -93,6 +97,7 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
                 className="portal-input"
                 type="datetime-local"
                 value={deadlineDueAtDisplay(d.dueAt)}
+                aria-label={t('projects.form.a11y.deadlineDate', { n: i + 1 })}
                 onChange={(e) => updateDeadline(i, 'dueAt', e.target.value || '')}
                 style={{ width: 200, margin: 0 }}
               />
@@ -113,11 +118,12 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-dates-section-dates-reminder" className="project-form-label">
             <span className="project-form-label-icon">🔔</span>
             {t('projects.form.dates.reminder')}
           </label>
           <input
+            id="project-dates-section-dates-reminder"
             className="portal-input"
             type="datetime-local"
             value={toDateTimeLocal(form.reminderAt)}

@@ -164,6 +164,7 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
       </div>
       <div className="project-chat-input">
         <textarea
+          aria-label={t('compB.chat.placeholder')}
           className="project-chat-textarea"
           placeholder={t('compB.chat.placeholder')}
           value={newMessage}
@@ -174,10 +175,11 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
         />
         <button
           type="button"
-          aria-label={t('a11y.send')}
           className="project-chat-send"
           onClick={handleSend}
           disabled={!newMessage.trim() || sending}
+          aria-label={t('a11y.send')}
+          aria-busy={sending || undefined}
         >
           {sending ? (
             <svg

@@ -278,6 +278,7 @@ export default function MissionSteps({
                     }}
                   >
                     <textarea
+                      aria-label={t('projB.detail.stepDetailsPlaceholder')}
                       defaultValue={step.description || ''}
                       key={`desc-${step._id}`}
                       onBlur={(e) => handleStepDescUpdate(mission._id, mission, step._id, e.target.value)}
@@ -369,6 +370,7 @@ export default function MissionSteps({
               )}
               <div style={{ display: 'flex', gap: 5 }}>
                 <input
+                  aria-label={t('projB.detail.newStepPlaceholder')}
                   className="portal-input"
                   value={stepInputs[mission._id] || ''}
                   onChange={(e) => setStepInputs((s) => ({ ...s, [mission._id]: e.target.value }))}

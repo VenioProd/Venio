@@ -319,8 +319,9 @@ const AccountingSettings = () => {
         <h2>{t('accVat.settings.legalHeading')}</h2>
         <div className="accounting-form">
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.legalName')}</label>
+            <label htmlFor="settings-settings-legal-name">{t('accVat.settings.legalName')}</label>
             <input
+              id="settings-settings-legal-name"
               className="portal-input"
               value={settings.legalName || ''}
               onChange={(e) => setSettings({ ...settings, legalName: e.target.value })}
@@ -328,8 +329,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.legalForm')}</label>
+            <label htmlFor="settings-settings-legal-form">{t('accVat.settings.legalForm')}</label>
             <input
+              id="settings-settings-legal-form"
               className="portal-input"
               value={settings.legalForm || ''}
               onChange={(e) => setSettings({ ...settings, legalForm: e.target.value })}
@@ -338,8 +340,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>SIRET</label>
+            <label htmlFor="settings-siret">SIRET</label>
             <input
+              id="settings-siret"
               className="portal-input"
               value={settings.siret || ''}
               onChange={(e) => setSettings({ ...settings, siret: e.target.value })}
@@ -347,8 +350,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>SIREN</label>
+            <label htmlFor="settings-siren">SIREN</label>
             <input
+              id="settings-siren"
               className="portal-input"
               value={settings.siren || ''}
               onChange={(e) => setSettings({ ...settings, siren: e.target.value })}
@@ -356,8 +360,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.vatNumber')}</label>
+            <label htmlFor="settings-settings-vat-number">{t('accVat.settings.vatNumber')}</label>
             <input
+              id="settings-settings-vat-number"
               className="portal-input"
               value={settings.vatNumber || ''}
               onChange={(e) => setSettings({ ...settings, vatNumber: e.target.value })}
@@ -366,8 +371,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.apeNaf')}</label>
+            <label htmlFor="settings-settings-ape-naf">{t('accVat.settings.apeNaf')}</label>
             <input
+              id="settings-settings-ape-naf"
               className="portal-input"
               value={settings.apeNafCode || ''}
               onChange={(e) => setSettings({ ...settings, apeNafCode: e.target.value })}
@@ -375,8 +381,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>RCS</label>
+            <label htmlFor="settings-rcs">RCS</label>
             <input
+              id="settings-rcs"
               className="portal-input"
               value={settings.rcs || ''}
               onChange={(e) => setSettings({ ...settings, rcs: e.target.value })}
@@ -384,8 +391,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.shareCapital')}</label>
+            <label htmlFor="settings-settings-share-capital">{t('accVat.settings.shareCapital')}</label>
             <input
+              id="settings-settings-share-capital"
               type="number"
               className="portal-input"
               value={settings.capitalSocial ?? ''}
@@ -399,8 +407,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field full">
-            <label>{t('accVat.settings.addressLine1')}</label>
+            <label htmlFor="settings-settings-address-line1">{t('accVat.settings.addressLine1')}</label>
             <input
+              id="settings-settings-address-line1"
               className="portal-input"
               value={settings.address?.line1 || ''}
               onChange={(e) =>
@@ -413,8 +422,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.zip')}</label>
+            <label htmlFor="settings-settings-zip">{t('accVat.settings.zip')}</label>
             <input
+              id="settings-settings-zip"
               className="portal-input"
               value={settings.address?.zip || ''}
               onChange={(e) =>
@@ -427,8 +437,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.city')}</label>
+            <label htmlFor="settings-settings-city">{t('accVat.settings.city')}</label>
             <input
+              id="settings-settings-city"
               className="portal-input"
               value={settings.address?.city || ''}
               onChange={(e) =>
@@ -441,8 +452,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.country')}</label>
+            <label htmlFor="settings-settings-country">{t('accVat.settings.country')}</label>
             <input
+              id="settings-settings-country"
               className="portal-input"
               value={settings.address?.country || t('accVat.settings.countryDefault')}
               onChange={(e) =>
@@ -618,8 +630,9 @@ const AccountingSettings = () => {
         <h2 style={{ marginTop: 28 }}>{t('accVat.settings.taxHeading')}</h2>
         <div className="accounting-form">
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.regime')}</label>
+            <label htmlFor="settings-settings-regime">{t('accVat.settings.regime')}</label>
             <select
+              id="settings-settings-regime"
               className="portal-input"
               value={settings.fiscalRegime || 'REEL_NORMAL'}
               onChange={(e) =>
@@ -638,8 +651,9 @@ const AccountingSettings = () => {
             </select>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.vatPeriodicity')}</label>
+            <label htmlFor="settings-settings-vat-periodicity">{t('accVat.settings.vatPeriodicity')}</label>
             <select
+              id="settings-settings-vat-periodicity"
               className="portal-input"
               value={settings.vatPeriodicity || 'MENSUEL'}
               onChange={(e) =>
@@ -675,8 +689,9 @@ const AccountingSettings = () => {
             <small style={{ color: 'var(--text-muted)' }}>{t('accVat.settings.fiscalStartMonthHint')}</small>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.paymentTerms')}</label>
+            <label htmlFor="settings-settings-payment-terms">{t('accVat.settings.paymentTerms')}</label>
             <input
+              id="settings-settings-payment-terms"
               type="number"
               min="0"
               className="portal-input"
@@ -706,8 +721,9 @@ const AccountingSettings = () => {
             <small style={{ color: 'var(--text-muted)' }}>{t('accVat.settings.monthlyRevenueTargetHint')}</small>
           </div>
           <div className="accounting-form-field full">
-            <label>{t('accVat.settings.lateNote')}</label>
+            <label htmlFor="settings-settings-late-note">{t('accVat.settings.lateNote')}</label>
             <textarea
+              id="settings-settings-late-note"
               className="portal-input"
               rows={2}
               value={settings.latePaymentRateNote || ''}
@@ -716,8 +732,9 @@ const AccountingSettings = () => {
             />
           </div>
           <div className="accounting-form-field full">
-            <label>{t('accVat.settings.legalMentions')}</label>
+            <label htmlFor="settings-settings-legal-mentions">{t('accVat.settings.legalMentions')}</label>
             <textarea
+              id="settings-settings-legal-mentions"
               className="portal-input"
               rows={3}
               value={settings.legalMentions || ''}

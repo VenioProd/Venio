@@ -214,6 +214,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
             }}
           >
             <textarea
+              aria-label={t('beta.findings.replyPlaceholder')}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               rows={2}

@@ -155,6 +155,7 @@ function MessagingSurface() {
                   <path d="m21 21-4.3-4.3" />
                 </svg>
                 <input
+                  aria-label={t('adminAccess.messaging.searchPlaceholder')}
                   ref={searchInputRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}

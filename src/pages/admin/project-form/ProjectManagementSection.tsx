@@ -26,11 +26,12 @@ const ProjectManagementSection: React.FC<ProjectManagementSectionProps> = ({
       <div className="portal-list">
         <div className="project-form-grid">
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label id="project-management-section-mgmt-priority-label" className="project-form-label">
               <span className="project-form-label-icon">🎚️</span>
               {t('projects.form.mgmt.priority')}
             </label>
             <CustomSelect
+              aria-labelledby="project-management-section-mgmt-priority-label"
               className="portal-input"
               value={form.priority}
               onChange={(v) => setForm({ ...form, priority: v })}
@@ -44,11 +45,12 @@ const ProjectManagementSection: React.FC<ProjectManagementSectionProps> = ({
           </div>
 
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label id="project-management-section-mgmt-owner-label" className="project-form-label">
               <span className="project-form-label-icon">👨‍💼</span>
               {t('projects.form.mgmt.owner')}
             </label>
             <CustomSelect
+              aria-labelledby="project-management-section-mgmt-owner-label"
               className="portal-input"
               value={form.assignedTo}
               onChange={(v) => setForm({ ...form, assignedTo: v })}
@@ -61,11 +63,12 @@ const ProjectManagementSection: React.FC<ProjectManagementSectionProps> = ({
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-management-section-mgmt-internal-notes" className="project-form-label">
             <span className="project-form-label-icon">📝</span>
             {t('projects.form.mgmt.internalNotes')}
           </label>
           <textarea
+            id="project-management-section-mgmt-internal-notes"
             className="portal-input"
             placeholder={t('projects.form.mgmt.internalNotesPlaceholder')}
             value={form.internalNotes}
@@ -76,7 +79,7 @@ const ProjectManagementSection: React.FC<ProjectManagementSectionProps> = ({
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-management-section-mgmt-tags" className="project-form-label">
             <span className="project-form-label-icon">🏷️</span>
             {t('projects.form.mgmt.tags')}
           </label>
@@ -87,6 +90,7 @@ const ProjectManagementSection: React.FC<ProjectManagementSectionProps> = ({
           </datalist>
           <div className="project-form-input-group">
             <input
+              id="project-management-section-mgmt-tags"
               className="portal-input"
               list="tags-suggestions"
               placeholder={t('projects.form.mgmt.tagPlaceholder')}

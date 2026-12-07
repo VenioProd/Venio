@@ -26,8 +26,11 @@ export default function MissionForm({ form, setForm, members, saving, onSubmit, 
     >
       <div className="production-form-grid">
         <div style={{ gridColumn: '1 / -1' }}>
-          <label className="portal-label">{t('projB.form.titleLabel')}</label>
+          <label htmlFor="mission-form-form-title" className="portal-label">
+            {t('projB.form.titleLabel')}
+          </label>
           <input
+            id="mission-form-form-title"
             className="portal-input"
             value={form.title}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
@@ -35,8 +38,11 @@ export default function MissionForm({ form, setForm, members, saving, onSubmit, 
           />
         </div>
         <div style={{ gridColumn: '1 / -1' }}>
-          <label className="portal-label">{t('projB.form.descriptionLabel')}</label>
+          <label htmlFor="mission-form-form-description" className="portal-label">
+            {t('projB.form.descriptionLabel')}
+          </label>
           <textarea
+            id="mission-form-form-description"
             className="portal-input"
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -109,8 +115,11 @@ export default function MissionForm({ form, setForm, members, saving, onSubmit, 
           )}
         </div>
         <div>
-          <label className="portal-label">{t('projB.form.deadline')}</label>
+          <label htmlFor="mission-form-form-deadline" className="portal-label">
+            {t('projB.form.deadline')}
+          </label>
           <input
+            id="mission-form-form-deadline"
             type="date"
             className="portal-input"
             value={form.dueDate}

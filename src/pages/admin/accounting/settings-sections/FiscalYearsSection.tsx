@@ -91,8 +91,9 @@ export default function FiscalYearsSection({
           <h2 style={{ fontSize: '1rem' }}>{t('accVat.fiscal.createHeading')}</h2>
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accVat.fiscal.colCode')}</label>
+              <label htmlFor="fiscal-years-section-fiscal-col-code">{t('accVat.fiscal.colCode')}</label>
               <input
+                id="fiscal-years-section-fiscal-col-code"
                 className="portal-input"
                 value={newYear.code}
                 onChange={(e) => setNewYear({ ...newYear, code: e.target.value })}
@@ -100,8 +101,9 @@ export default function FiscalYearsSection({
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.fiscal.colLabel')}</label>
+              <label htmlFor="fiscal-years-section-fiscal-col">{t('accVat.fiscal.colLabel')}</label>
               <input
+                id="fiscal-years-section-fiscal-col"
                 className="portal-input"
                 value={newYear.label}
                 onChange={(e) => setNewYear({ ...newYear, label: e.target.value })}
@@ -109,8 +111,9 @@ export default function FiscalYearsSection({
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.fiscal.start')}</label>
+              <label htmlFor="fiscal-years-section-fiscal-start">{t('accVat.fiscal.start')}</label>
               <input
+                id="fiscal-years-section-fiscal-start"
                 type="date"
                 className="portal-input"
                 value={newYear.startDate}
@@ -118,8 +121,9 @@ export default function FiscalYearsSection({
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.fiscal.end')}</label>
+              <label htmlFor="fiscal-years-section-fiscal-end">{t('accVat.fiscal.end')}</label>
               <input
+                id="fiscal-years-section-fiscal-end"
                 type="date"
                 className="portal-input"
                 value={newYear.endDate}

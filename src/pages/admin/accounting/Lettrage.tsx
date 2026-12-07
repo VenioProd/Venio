@@ -199,7 +199,7 @@ const Lettrage = () => {
       <section className="accounting-card" style={{ marginBottom: 16 }}>
         <div className="accounting-toolbar">
           <div className="accounting-form-field" style={{ flex: 1, minWidth: 280 }}>
-            <label>{t('accAccounts.recon.accountLabel')}</label>
+            <label htmlFor="lettrage-recon-account">{t('accAccounts.recon.accountLabel')}</label>
             {accountsLoading ? (
               <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{t('accAccounts.recon.loadingAccounts')}</p>
             ) : lettrableAccounts.length === 0 ? (
@@ -213,7 +213,12 @@ const Lettrage = () => {
                 {t('accAccounts.recon.noAccounts')}
               </p>
             ) : (
-              <select className="portal-input" value={accountCode} onChange={(e) => setAccountCode(e.target.value)}>
+              <select
+                id="lettrage-recon-account"
+                className="portal-input"
+                value={accountCode}
+                onChange={(e) => setAccountCode(e.target.value)}
+              >
                 {lettrableAccounts.map((a) => (
                   <option key={a.code} value={a.code}>
                     {a.code} — {a.label}

@@ -300,6 +300,7 @@ const fr = {
   'compA.qualiopi.responsesCount': 'Reponses ({n})',
   'compA.qualiopi.noResponse': 'Aucune reponse pour le moment',
   'compA.qualiopi.downloadPdf': 'Telecharger PDF',
+  'compA.qualiopi.removeQuestionN': 'Supprimer la question {n}',
 } as const
 
 export default fr

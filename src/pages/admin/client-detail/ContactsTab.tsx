@@ -15,6 +15,7 @@ const ContactsTab: React.FC<ContactsTabProps> = ({
     <div className="portal-list">
       <form onSubmit={addContact} className="portal-grid">
         <input
+          aria-label={t('adminAccess.clientDetail.firstName')}
           className="portal-input"
           placeholder={t('adminAccess.clientDetail.firstName')}
           value={contactDraft.firstName}
@@ -24,6 +25,7 @@ const ContactsTab: React.FC<ContactsTabProps> = ({
           required
         />
         <input
+          aria-label={t('adminAccess.clientDetail.lastName')}
           className="portal-input"
           placeholder={t('adminAccess.clientDetail.lastName')}
           value={contactDraft.lastName}
@@ -32,6 +34,7 @@ const ContactsTab: React.FC<ContactsTabProps> = ({
           }
         />
         <input
+          aria-label={t('adminAccess.clientDetail.email')}
           className="portal-input"
           placeholder={t('adminAccess.clientDetail.email')}
           type="email"
@@ -41,6 +44,7 @@ const ContactsTab: React.FC<ContactsTabProps> = ({
           }
         />
         <input
+          aria-label={t('adminAccess.clientDetail.phone')}
           className="portal-input"
           placeholder={t('adminAccess.clientDetail.phone')}
           value={contactDraft.phone}

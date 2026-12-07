@@ -295,6 +295,7 @@ const AdminProfile = () => {
         <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <label
+              htmlFor="admin-profile-profile-full-name"
               style={{
                 display: 'block',
                 fontSize: '13px',
@@ -306,6 +307,7 @@ const AdminProfile = () => {
               {t('adminAccess.profile.fullName')}
             </label>
             <input
+              id="admin-profile-profile-full-name"
               className="portal-input"
               type="text"
               value={form.name}
@@ -315,6 +317,7 @@ const AdminProfile = () => {
           </div>
           <div>
             <label
+              htmlFor="admin-profile-profile-email"
               style={{
                 display: 'block',
                 fontSize: '13px',
@@ -326,6 +329,7 @@ const AdminProfile = () => {
               {t('adminAccess.profile.email')}
             </label>
             <input
+              id="admin-profile-profile-email"
               className="portal-input"
               type="email"
               value={form.email}
@@ -364,6 +368,7 @@ const AdminProfile = () => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div>
               <label
+                htmlFor="admin-profile-profile-phone"
                 style={{
                   display: 'block',
                   fontSize: '13px',
@@ -375,6 +380,7 @@ const AdminProfile = () => {
                 {t('adminAccess.profile.phone')}
               </label>
               <input
+                id="admin-profile-profile-phone"
                 className="portal-input"
                 type="tel"
                 value={form.phone}
@@ -384,6 +390,7 @@ const AdminProfile = () => {
             </div>
             <div>
               <label
+                htmlFor="admin-profile-profile-website"
                 style={{
                   display: 'block',
                   fontSize: '13px',
@@ -395,6 +402,7 @@ const AdminProfile = () => {
                 {t('adminAccess.profile.website')}
               </label>
               <input
+                id="admin-profile-profile-website"
                 className="portal-input"
                 type="url"
                 value={form.website}
@@ -446,6 +454,7 @@ const AdminProfile = () => {
         <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <label
+              htmlFor="admin-profile-profile-current-password"
               style={{
                 display: 'block',
                 fontSize: '13px',
@@ -458,6 +467,7 @@ const AdminProfile = () => {
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="admin-profile-profile-current-password"
                 className="portal-input"
                 type={showPasswords.current ? 'text' : 'password'}
                 value={passwordForm.currentPassword}
@@ -477,6 +487,7 @@ const AdminProfile = () => {
           </div>
           <div>
             <label
+              htmlFor="admin-profile-profile-new-password"
               style={{
                 display: 'block',
                 fontSize: '13px',
@@ -489,6 +500,7 @@ const AdminProfile = () => {
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="admin-profile-profile-new-password"
                 className="portal-input"
                 type={showPasswords.new ? 'text' : 'password'}
                 value={passwordForm.newPassword}
@@ -509,6 +521,7 @@ const AdminProfile = () => {
           </div>
           <div>
             <label
+              htmlFor="admin-profile-profile-confirm-password"
               style={{
                 display: 'block',
                 fontSize: '13px',
@@ -521,6 +534,7 @@ const AdminProfile = () => {
             </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="admin-profile-profile-confirm-password"
                 className="portal-input"
                 type={showPasswords.confirm ? 'text' : 'password'}
                 value={passwordForm.confirmPassword}

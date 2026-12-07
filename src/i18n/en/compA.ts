@@ -301,6 +301,7 @@ const en: Record<keyof typeof fr, string> = {
   'compA.qualiopi.responsesCount': 'Responses ({n})',
   'compA.qualiopi.noResponse': 'No responses yet',
   'compA.qualiopi.downloadPdf': 'Download PDF',
+  'compA.qualiopi.removeQuestionN': 'Remove question {n}',
 }
 
 export default en

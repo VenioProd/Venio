@@ -160,6 +160,7 @@ const Entries = () => {
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
           />
           <input
+            aria-label={t('accAccounts.entries.searchPlaceholder')}
             className="portal-input"
             placeholder={t('accAccounts.entries.searchPlaceholder')}
             value={filters.search}

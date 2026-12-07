@@ -179,8 +179,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
       <form onSubmit={onSubmit}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.nameLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-name" className="portal-label">
+              {t('orgs.subsidiary.form.nameLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-name"
               className="portal-input"
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
@@ -188,8 +191,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.sectorLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-sector" className="portal-label">
+              {t('orgs.subsidiary.form.sectorLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-sector"
               className="portal-input"
               value={form.sector}
               onChange={(e) => set('sector', e.target.value)}
@@ -197,8 +203,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('orgs.subsidiary.form.taglineLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-tagline" className="portal-label">
+              {t('orgs.subsidiary.form.taglineLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-tagline"
               className="portal-input"
               value={form.tagline}
               onChange={(e) => set('tagline', e.target.value)}
@@ -206,8 +215,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('orgs.subsidiary.form.descriptionLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-description" className="portal-label">
+              {t('orgs.subsidiary.form.descriptionLabel')}
+            </label>
             <textarea
+              id="subsidiary-form-drawer-form-description"
               className="portal-input"
               rows={3}
               style={{ resize: 'vertical' }}
@@ -217,8 +229,15 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.statusLabel')}</label>
-            <select className="portal-input" value={form.status} onChange={(e) => set('status', e.target.value)}>
+            <label htmlFor="subsidiary-form-drawer-form-status" className="portal-label">
+              {t('orgs.subsidiary.form.statusLabel')}
+            </label>
+            <select
+              id="subsidiary-form-drawer-form-status"
+              className="portal-input"
+              value={form.status}
+              onChange={(e) => set('status', e.target.value)}
+            >
               {(Object.keys(STATUS_LABEL_KEYS) as SubsidiaryStatus[]).map((v) => (
                 <option key={v} value={v}>
                   {t(STATUS_LABEL_KEYS[v])}
@@ -227,8 +246,15 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.healthLabel')}</label>
-            <select className="portal-input" value={form.health} onChange={(e) => set('health', e.target.value)}>
+            <label htmlFor="subsidiary-form-drawer-form-health" className="portal-label">
+              {t('orgs.subsidiary.form.healthLabel')}
+            </label>
+            <select
+              id="subsidiary-form-drawer-form-health"
+              className="portal-input"
+              value={form.health}
+              onChange={(e) => set('health', e.target.value)}
+            >
               {(Object.keys(HEALTH_LABEL_KEYS) as SubsidiaryHealth[]).map((v) => (
                 <option key={v} value={v}>
                   {t(HEALTH_LABEL_KEYS[v])}
@@ -237,8 +263,15 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.leadLabel')}</label>
-            <select className="portal-input" value={form.lead} onChange={(e) => set('lead', e.target.value)}>
+            <label htmlFor="subsidiary-form-drawer-form-lead" className="portal-label">
+              {t('orgs.subsidiary.form.leadLabel')}
+            </label>
+            <select
+              id="subsidiary-form-drawer-form-lead"
+              className="portal-input"
+              value={form.lead}
+              onChange={(e) => set('lead', e.target.value)}
+            >
               <option value="">—</option>
               {admins.map((a) => (
                 <option key={a._id} value={a._id}>
@@ -248,8 +281,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.foundedLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-founded" className="portal-label">
+              {t('orgs.subsidiary.form.foundedLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-founded"
               className="portal-input"
               type="number"
               value={form.foundedYear}
@@ -258,8 +294,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.entityLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-entity" className="portal-label">
+              {t('orgs.subsidiary.form.entityLabel')}
+            </label>
             <select
+              id="subsidiary-form-drawer-form-entity"
               className="portal-input"
               value={form.linkedEntity}
               onChange={(e) => set('linkedEntity', e.target.value)}
@@ -273,8 +312,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.accentLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-accent" className="portal-label">
+              {t('orgs.subsidiary.form.accentLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-accent"
               className="portal-input"
               type="color"
               value={form.accentColor}
@@ -284,13 +326,20 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
           </div>
 
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('orgs.subsidiary.form.teamLabel')}</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            <span id="subsidiary-form-team" className="portal-label">
+              {t('orgs.subsidiary.form.teamLabel')}
+            </span>
+            <div
+              role="group"
+              aria-labelledby="subsidiary-form-team"
+              style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}
+            >
               {admins.map((a) => (
                 <button
                   type="button"
                   key={a._id}
                   onClick={() => toggleMember(a._id)}
+                  aria-pressed={form.team.includes(a._id)}
                   className="sub-status-pill"
                   style={{
                     cursor: 'pointer',
@@ -310,8 +359,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiRevenue')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-revenue" className="portal-label">
+              {t('orgs.subsidiary.form.kpiRevenue')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-revenue"
               className="portal-input"
               type="number"
               value={form.caMtd}
@@ -319,8 +371,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiRevenueDelta')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-revenue-delta" className="portal-label">
+              {t('orgs.subsidiary.form.kpiRevenueDelta')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-revenue-delta"
               className="portal-input"
               type="number"
               value={form.caMtdDelta}
@@ -328,8 +383,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiMargin')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-margin" className="portal-label">
+              {t('orgs.subsidiary.form.kpiMargin')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-margin"
               className="portal-input"
               type="number"
               value={form.margin}
@@ -337,8 +395,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiMarginTarget')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-margin-target" className="portal-label">
+              {t('orgs.subsidiary.form.kpiMarginTarget')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-margin-target"
               className="portal-input"
               type="number"
               value={form.marginTarget}
@@ -346,8 +407,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiTreasury')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-treasury" className="portal-label">
+              {t('orgs.subsidiary.form.kpiTreasury')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-treasury"
               className="portal-input"
               type="number"
               value={form.treasury}
@@ -355,8 +419,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiRunway')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-runway" className="portal-label">
+              {t('orgs.subsidiary.form.kpiRunway')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-runway"
               className="portal-input"
               type="number"
               value={form.runwayMonths}
@@ -364,8 +431,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiHeadcount')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-headcount" className="portal-label">
+              {t('orgs.subsidiary.form.kpiHeadcount')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-headcount"
               className="portal-input"
               type="number"
               value={form.headcount}
@@ -373,8 +443,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.kpiHeadcountTarget')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-kpi-headcount-target" className="portal-label">
+              {t('orgs.subsidiary.form.kpiHeadcountTarget')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-kpi-headcount-target"
               className="portal-input"
               type="number"
               value={form.headcountTarget}
@@ -388,8 +461,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 12 }}>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.objLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-obj" className="portal-label">
+              {t('orgs.subsidiary.form.objLabel')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-obj"
               className="portal-input"
               value={form.objLabel}
               onChange={(e) => set('objLabel', e.target.value)}
@@ -397,8 +473,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.objCurrent')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-obj-current" className="portal-label">
+              {t('orgs.subsidiary.form.objCurrent')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-obj-current"
               className="portal-input"
               type="number"
               value={form.objCurrent}
@@ -406,8 +485,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.objTarget')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-obj-target" className="portal-label">
+              {t('orgs.subsidiary.form.objTarget')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-obj-target"
               className="portal-input"
               type="number"
               value={form.objTarget}
@@ -415,8 +497,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.objUnit')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-obj-unit" className="portal-label">
+              {t('orgs.subsidiary.form.objUnit')}
+            </label>
             <input
+              id="subsidiary-form-drawer-form-obj-unit"
               className="portal-input"
               value={form.objUnit}
               onChange={(e) => set('objUnit', e.target.value)}
@@ -430,8 +515,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.productLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-product" className="portal-label">
+              {t('orgs.subsidiary.form.productLabel')}
+            </label>
             <textarea
+              id="subsidiary-form-drawer-form-product"
               className="portal-input"
               rows={4}
               style={{ resize: 'vertical' }}
@@ -441,8 +529,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.serviceLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-service" className="portal-label">
+              {t('orgs.subsidiary.form.serviceLabel')}
+            </label>
             <textarea
+              id="subsidiary-form-drawer-form-service"
               className="portal-input"
               rows={4}
               style={{ resize: 'vertical' }}
@@ -452,8 +543,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.businessModelLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-business-model" className="portal-label">
+              {t('orgs.subsidiary.form.businessModelLabel')}
+            </label>
             <textarea
+              id="subsidiary-form-drawer-form-business-model"
               className="portal-input"
               rows={4}
               style={{ resize: 'vertical' }}
@@ -463,8 +557,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             />
           </div>
           <div>
-            <label className="portal-label">{t('orgs.subsidiary.form.businessPlanLabel')}</label>
+            <label htmlFor="subsidiary-form-drawer-form-business-plan" className="portal-label">
+              {t('orgs.subsidiary.form.businessPlanLabel')}
+            </label>
             <textarea
+              id="subsidiary-form-drawer-form-business-plan"
               className="portal-input"
               rows={4}
               style={{ resize: 'vertical' }}
@@ -488,6 +585,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 className="portal-input"
                 style={{ flex: 1 }}
                 placeholder={t('orgs.subsidiary.form.sectionTitlePlaceholder')}
+                aria-label={t('orgs.subsidiary.form.a11ySectionTitle', { n: i + 1 })}
                 value={sec.title}
                 onChange={(e) =>
                   set(
@@ -499,6 +597,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               <button
                 type="button"
                 className="sub-icon-btn"
+                aria-label={t('orgs.subsidiary.form.a11yRemoveSection', { n: i + 1 })}
                 onClick={() =>
                   set(
                     'sections',
@@ -506,7 +605,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                   )
                 }
               >
-                <X size={14} />
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
             <textarea
@@ -514,6 +613,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               rows={4}
               style={{ resize: 'vertical' }}
               placeholder={t('orgs.subsidiary.form.sectionContentPlaceholder')}
+              aria-label={t('orgs.subsidiary.form.a11ySectionContent', { n: i + 1 })}
               value={sec.content}
               onChange={(e) =>
                 set(
@@ -541,6 +641,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: '0 0 150px' }}
               value={l.type}
+              aria-label={t('orgs.subsidiary.form.a11yLinkType', { n: i + 1 })}
               onChange={(e) =>
                 set(
                   'links',
@@ -558,6 +659,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: '0 0 130px' }}
               placeholder={t('orgs.subsidiary.form.linkLabelPlaceholder')}
+              aria-label={t('orgs.subsidiary.form.a11yLinkLabel', { n: i + 1 })}
               value={l.label}
               onChange={(e) =>
                 set(
@@ -570,6 +672,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: 1 }}
               placeholder="https://..."
+              aria-label={t('orgs.subsidiary.form.a11yLinkUrl', { n: i + 1 })}
               value={l.url}
               onChange={(e) =>
                 set(
@@ -581,6 +684,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             <button
               type="button"
               className="sub-icon-btn"
+              aria-label={t('orgs.subsidiary.form.a11yRemoveLink', { n: i + 1 })}
               onClick={() =>
                 set(
                   'links',
@@ -588,7 +692,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 )
               }
             >
-              <X size={14} />
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -609,6 +713,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: '0 0 180px' }}
               placeholder={t('orgs.subsidiary.form.infoKeyPlaceholder')}
+              aria-label={t('orgs.subsidiary.form.a11yInfoKey', { n: i + 1 })}
               value={info.label}
               onChange={(e) =>
                 set(
@@ -621,6 +726,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: 1 }}
               placeholder={t('orgs.subsidiary.form.infoValuePlaceholder')}
+              aria-label={t('orgs.subsidiary.form.a11yInfoValue', { n: i + 1 })}
               value={info.value}
               onChange={(e) =>
                 set(
@@ -632,6 +738,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             <button
               type="button"
               className="sub-icon-btn"
+              aria-label={t('orgs.subsidiary.form.a11yRemoveInfo', { n: i + 1 })}
               onClick={() =>
                 set(
                   'infos',
@@ -639,7 +746,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 )
               }
             >
-              <X size={14} />
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -664,6 +771,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 className="portal-input"
                 style={{ flex: 1 }}
                 placeholder={t('orgs.subsidiary.form.contactNamePlaceholder')}
+                aria-label={t('orgs.subsidiary.form.a11yContactName', { n: i + 1 })}
                 value={c.name}
                 onChange={(e) =>
                   set(
@@ -676,6 +784,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 className="portal-input"
                 style={{ flex: 1 }}
                 placeholder={t('orgs.subsidiary.form.contactRolePlaceholder')}
+                aria-label={t('orgs.subsidiary.form.a11yContactRole', { n: i + 1 })}
                 value={c.role}
                 onChange={(e) =>
                   set(
@@ -687,6 +796,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               <button
                 type="button"
                 className="sub-icon-btn"
+                aria-label={t('orgs.subsidiary.form.a11yRemoveContact', { n: i + 1 })}
                 onClick={() =>
                   set(
                     'contacts',
@@ -694,7 +804,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                   )
                 }
               >
-                <X size={14} />
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
             <div className="sub-repeat-row" style={{ marginBottom: 0 }}>
@@ -702,6 +812,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 className="portal-input"
                 style={{ flex: 1 }}
                 placeholder={t('orgs.subsidiary.form.contactEmailPlaceholder')}
+                aria-label={t('orgs.subsidiary.form.a11yContactEmail', { n: i + 1 })}
                 value={c.email}
                 onChange={(e) =>
                   set(
@@ -714,6 +825,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 className="portal-input"
                 style={{ flex: 1 }}
                 placeholder={t('orgs.subsidiary.form.contactPhonePlaceholder')}
+                aria-label={t('orgs.subsidiary.form.a11yContactPhone', { n: i + 1 })}
                 value={c.phone}
                 onChange={(e) =>
                   set(
@@ -742,6 +854,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: 1 }}
               placeholder={t('orgs.subsidiary.form.alertPlaceholder')}
+              aria-label={t('orgs.subsidiary.form.a11yAlertLabel', { n: i + 1 })}
               value={a.label}
               onChange={(e) =>
                 set(
@@ -754,6 +867,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
               className="portal-input"
               style={{ flex: '0 0 130px' }}
               value={a.level}
+              aria-label={t('orgs.subsidiary.form.a11yAlertLevel', { n: i + 1 })}
               onChange={(e) =>
                 set(
                   'alerts',
@@ -768,6 +882,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
             <button
               type="button"
               className="sub-icon-btn"
+              aria-label={t('orgs.subsidiary.form.a11yRemoveAlert', { n: i + 1 })}
               onClick={() =>
                 set(
                   'alerts',
@@ -775,7 +890,7 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
                 )
               }
             >
-              <X size={14} />
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -788,8 +903,11 @@ export default function SubsidiaryFormDrawer({ initial, admins, entities, onSave
         </button>
 
         <div style={{ marginTop: 18 }}>
-          <label className="portal-label">{t('orgs.subsidiary.form.tagsLabel')}</label>
+          <label htmlFor="subsidiary-form-drawer-form-tags" className="portal-label">
+            {t('orgs.subsidiary.form.tagsLabel')}
+          </label>
           <input
+            id="subsidiary-form-drawer-form-tags"
             className="portal-input"
             value={form.tags}
             onChange={(e) => set('tags', e.target.value)}
