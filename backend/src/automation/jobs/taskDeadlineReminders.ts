@@ -5,7 +5,6 @@
 
 import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
-import { dispatch, resolveRecipients } from '../dispatcher.js'
 import { sendTaskReminderEmail } from '../../lib/email.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
