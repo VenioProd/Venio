@@ -55,7 +55,7 @@
   border: 1px solid rgba(var(--primary-rgb), 0.35);
   border-radius: var(--r-md);
   padding: 4px;
-  z-index: 9999;
+  z-index: calc(var(--z-max) + 20);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(var(--primary-rgb), 0.2);
@@ -1727,7 +1727,7 @@ a.portal-button {
   white-space: nowrap;
   margin-bottom: 8px;
   border: 1px solid rgba(var(--primary-rgb), 0.5);
-  z-index: 1000;
+  z-index: var(--z-modal);
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.4),
     0 0 20px rgba(var(--primary-rgb), 0.3);
@@ -1742,7 +1742,7 @@ a.portal-button {
   transform: translateX(-50%) translateY(8px);
   border: 6px solid transparent;
   border-top-color: rgba(var(--primary-rgb), 0.5);
-  z-index: 999;
+  z-index: calc(var(--z-modal) - 1);
 }
 
 @keyframes tooltip-appear {
@@ -2110,7 +2110,7 @@ a.portal-button {
   background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.6) 20%, rgba(0, 0, 0, 0.8) 100%);
   padding: 24px 0;
   margin-top: 32px;
-  z-index: 10;
+  z-index: var(--z-raised);
   border-top: 1px solid rgba(var(--primary-rgb), 0.2);
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
 }
@@ -2644,7 +2644,7 @@ a.portal-button {
 /* Saving indicator */
 .crm-settings-saving {
   position: fixed;
-  z-index: 1250;
+  z-index: calc(var(--z-overlay) + 50);
   bottom: 24px;
   right: 24px;
   padding: 12px 20px;
@@ -3444,7 +3444,7 @@ a.portal-button {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.85);
-  z-index: 10000;
+  z-index: calc(var(--z-max) + 30);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4785,7 +4785,7 @@ a.portal-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10000;
+  z-index: calc(var(--z-max) + 30);
   backdrop-filter: blur(4px);
 }
 
@@ -5305,7 +5305,7 @@ a.portal-button {
 .admin-customize-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   display: flex;
   justify-content: flex-end;
   background: rgba(0, 0, 0, 0.5);
@@ -5512,7 +5512,7 @@ a.portal-button {
     0 4px 24px rgba(var(--primary-rgb), 0.4),
     0 0 0 0 rgba(var(--primary-rgb), 0.3);
   transition: all 0.3s ease;
-  z-index: 1000;
+  z-index: var(--z-modal);
   animation: ticket-fab-pulse 2s infinite;
 }
 
@@ -5555,7 +5555,7 @@ a.portal-button {
   justify-content: center;
   box-shadow: 0 4px 20px rgba(var(--primary-rgb), 0.4);
   transition: all 0.3s ease;
-  z-index: 1000;
+  z-index: var(--z-modal);
   text-decoration: none;
 }
 
@@ -5586,7 +5586,7 @@ a.portal-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  z-index: var(--z-floating);
   animation: ticket-quick-fadein 0.2s ease;
 }
 
@@ -7522,7 +7522,7 @@ a.portal-button {
 .decision-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -8833,7 +8833,7 @@ html.theme-portail .crm-settings-page .crm-settings-grid {
 }
 .crm-settings-toast {
   position: fixed;
-  z-index: 1250;
+  z-index: calc(var(--z-overlay) + 50);
   top: 68px;
   right: 16px;
   max-width: calc(100vw - 32px);

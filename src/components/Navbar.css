@@ -3,7 +3,7 @@ html.theme-monolithe .sy-navbar {
   font-weight: 400;
   position: fixed;
   inset: 0 0 auto;
-  z-index: 1000;
+  z-index: calc(var(--z-sticky) + 10);
   padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid transparent;
   background: transparent;
@@ -124,7 +124,7 @@ html.theme-monolithe .sy-nav-progress {
 html.theme-monolithe .sy-nav-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: calc(var(--z-max) + 20);
   background: rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -134,7 +134,7 @@ html.theme-monolithe .sy-nav-drawer {
   inset: 0 0 0 auto;
   width: min(380px, 100%);
   height: 100dvh;
-  z-index: 10000;
+  z-index: calc(var(--z-max) + 30);
   overflow-y: auto;
   padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
   border-left: 1px solid var(--sy-line-2);
@@ -262,7 +262,7 @@ html.theme-monolithe :is(.sy-navbar, .sy-nav-drawer, .sy-nav-bottom) :is(a, butt
   html.theme-monolithe .sy-nav-bottom {
     position: fixed;
     inset: auto 0 0;
-    z-index: 1002;
+    z-index: calc(var(--z-sticky) + 12);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0 6px env(safe-area-inset-bottom, 0px);

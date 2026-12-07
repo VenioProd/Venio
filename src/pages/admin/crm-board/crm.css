@@ -198,7 +198,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   padding: 20px;
   padding-top: 80px;
 }
@@ -528,7 +528,7 @@
 }
 
 .crm-worklist-popover {
-  z-index: 1200;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -828,7 +828,7 @@
   .crm-form-panel {
     position: fixed;
     inset: calc(44px + env(safe-area-inset-top, 0px)) 0 calc(56px + env(safe-area-inset-bottom, 0px));
-    z-index: 1200;
+    z-index: var(--z-overlay);
     margin: 0;
     padding: 0 16px;
     overflow-y: auto;
@@ -1104,7 +1104,7 @@ html.theme-portail .pipeline-page .crm-card:hover {
   position: fixed;
   top: 68px;
   right: 16px;
-  z-index: 2000;
+  z-index: var(--z-max);
   max-width: calc(100vw - 32px);
   padding: 12px 16px;
   border: 1px solid var(--critical);
@@ -1184,7 +1184,7 @@ html.theme-portail .pipeline-page .crm-card:hover {
 }
 
 .crm-card-menu {
-  z-index: 1200;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   gap: 8px;

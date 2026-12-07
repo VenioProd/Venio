@@ -133,7 +133,7 @@ p,
 .confirm-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -145,7 +145,7 @@ p,
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1001;
+  z-index: calc(var(--z-modal) + 1);
   width: 90%;
   max-width: 440px;
   background: #0a0a0a;
@@ -480,7 +480,7 @@ p,
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 1100;
+  z-index: var(--z-floating);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -707,7 +707,7 @@ p,
 .dm-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -717,7 +717,7 @@ p,
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1001;
+  z-index: calc(var(--z-modal) + 1);
   width: calc(100% - 32px);
   max-width: 600px;
   max-height: 90vh;

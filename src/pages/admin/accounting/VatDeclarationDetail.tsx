@@ -508,7 +508,7 @@ const VatDeclarationDetail = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 1000,
+            zIndex: 'var(--z-modal)',
             padding: 20,
           }}
           onClick={() => !submitting && setShowSubmitModal(false)}

@@ -81,7 +81,7 @@
 
 /* ── Menu « Autres actions » (portalisé) ──────────────────────────── */
 .crm-lead-menu {
-  z-index: 1200;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   min-width: 220px;

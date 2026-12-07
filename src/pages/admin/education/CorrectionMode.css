@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   background: var(--bg-primary);
-  z-index: 200;
+  z-index: var(--z-sticky);
   display: flex;
   flex-direction: column;
   color: var(--text-primary);
@@ -60,7 +60,7 @@
   font-size: 13px;
   animation: edu-fade-out 2.5s forwards;
   pointer-events: none;
-  z-index: 250;
+  z-index: calc(var(--z-sticky) + 50);
 }
 @keyframes edu-fade-out {
   0% {

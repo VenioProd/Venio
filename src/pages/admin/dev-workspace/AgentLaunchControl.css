@@ -33,7 +33,7 @@
 .agent-launch-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: var(--z-floating);
   display: grid;
   place-items: center;
   padding: 18px;

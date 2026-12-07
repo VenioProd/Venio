@@ -737,7 +737,7 @@ html.theme-monolithe .sy-guarantee__tip {
   transition:
     opacity 0.3s,
     transform 0.3s var(--sy-ease);
-  z-index: 10;
+  z-index: var(--z-raised);
 }
 html.theme-monolithe .sy-guarantee:is(:hover, :focus) .sy-guarantee__tip {
   opacity: 1;

@@ -281,7 +281,7 @@ const AccountingAuditLog = () => {
             position: 'fixed',
             inset: 0,
             background: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
+            zIndex: 'var(--z-modal)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

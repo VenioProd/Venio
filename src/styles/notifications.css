@@ -54,7 +54,7 @@
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
   border-radius: var(--r-lg, 0);
   box-shadow: none;
-  z-index: 1000;
+  z-index: var(--z-modal);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -74,7 +74,7 @@
     max-width: none;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 96px);
     border-radius: var(--r-lg);
-    z-index: 10020;
+    z-index: calc(var(--z-max) + 50);
   }
 
   .mobile-menu .notif-dropdown-header {

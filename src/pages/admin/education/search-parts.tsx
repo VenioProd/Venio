@@ -103,7 +103,7 @@ function QuickfindDocumentPreview({
   }
 
   return (
-    <div className="edu-drawer-backdrop" style={{ zIndex: 102 }} onMouseDown={onClose}>
+    <div className="edu-drawer-backdrop" style={{ zIndex: 'calc(var(--z-dropdown) + 2)' }} onMouseDown={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -114,7 +114,7 @@ function QuickfindDocumentPreview({
         style={{
           position: 'fixed',
           inset: '6vh 5vw',
-          zIndex: 103,
+          zIndex: 'calc(var(--z-dropdown) + 3)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -343,7 +343,7 @@ export function SearchModal({
           border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
           borderRadius: 'var(--r-lg)',
           boxShadow: '0 16px 64px rgba(0,0,0,0.5)',
-          zIndex: 101,
+          zIndex: 'calc(var(--z-dropdown) + 1)',
         }}
       >
         <div

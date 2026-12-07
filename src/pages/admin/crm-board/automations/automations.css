@@ -517,7 +517,7 @@
 .crm-auto-scrim {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   background: var(--overlay-scrim, rgba(2, 3, 8, 0.5));
 }
 .crm-auto-drawer {
@@ -527,7 +527,7 @@
   bottom: 0;
   width: 520px;
   max-width: 100%;
-  z-index: 1210;
+  z-index: calc(var(--z-overlay) + 10);
   background: var(--sheet);
   color: var(--tx);
   font: 13.5px/1.5 var(--sans);
@@ -733,7 +733,7 @@
 /* Boîte de dialogue (simulation, suppression) */
 .crm-auto-dlg {
   position: fixed;
-  z-index: 1220;
+  z-index: calc(var(--z-overlay) + 20);
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);

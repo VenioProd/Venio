@@ -199,7 +199,7 @@ export default function TransactionsTab({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 1000,
+            zIndex: 'var(--z-modal)',
             padding: 16,
             backdropFilter: 'blur(6px)',
           }}

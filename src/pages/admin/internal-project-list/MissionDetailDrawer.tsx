@@ -150,7 +150,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
           right: 0,
           bottom: 0,
           background: 'rgba(0,0,0,0.5)',
-          zIndex: 1001,
+          zIndex: 'calc(var(--z-modal) + 1)',
           backdropFilter: 'blur(3px)',
         }}
         onClick={() => setSelectedMission(null)}
@@ -164,7 +164,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
           width: 'min(560px, 100vw)',
           background: 'var(--bg-secondary)',
           borderLeft: '1px solid color-mix(in srgb, var(--text-primary) 7%, transparent)',
-          zIndex: 1002,
+          zIndex: 'calc(var(--z-modal) + 2)',
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',

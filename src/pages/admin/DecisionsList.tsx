@@ -122,7 +122,7 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
         style={{
           position: 'fixed',
           inset: 0,
-          zIndex: 2000,
+          zIndex: 'var(--z-max)',
           background: 'rgba(0,0,0,0.85)',
           backdropFilter: 'blur(8px)',
         }}
@@ -134,7 +134,7 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
           top: '50%',
           left: '50%',
           transform: 'translate(-50%,-50%)',
-          zIndex: 2001,
+          zIndex: 'calc(var(--z-max) + 1)',
           width: 'calc(100% - 32px)',
           maxWidth: 900,
           maxHeight: '90vh',

@@ -554,7 +554,7 @@ export function ModalShell({ title, onClose, closeOnBackdrop = true, wide = fals
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 1000,
+        zIndex: 'var(--z-modal)',
         padding: 16,
       }}
     >

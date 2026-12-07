@@ -1728,7 +1728,7 @@
 .attachment-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
   animation: messagingFadeIn 0.18s ease-out;
@@ -2333,7 +2333,7 @@
 .attachment-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--z-max);
   background: rgba(0, 0, 0, 0.82);
 }
 
