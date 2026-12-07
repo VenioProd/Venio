@@ -309,6 +309,7 @@ const en: Record<keyof typeof fr, string> = {
   'shell.hub.systeme.eyebrow': 'Organisation',
   'shell.hub.systeme.subtitle': 'Health, traceability and integrations.',
   'shell.hub.systeme.sante': 'Health',
+  'shell.hub.systeme.automations': 'Automations',
   'shell.hub.systeme.audit': 'Audit log',
   'shell.hub.systeme.integrations': 'Integrations',
   'shell.nav.accountMenu': 'My account',

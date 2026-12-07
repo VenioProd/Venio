@@ -309,6 +309,7 @@ const fr = {
   'shell.hub.systeme.eyebrow': 'Organisation',
   'shell.hub.systeme.subtitle': 'Santé, traçabilité et intégrations.',
   'shell.hub.systeme.sante': 'Santé',
+  'shell.hub.systeme.automations': 'Automatisations',
   'shell.hub.systeme.audit': 'Journal d’audit',
   'shell.hub.systeme.integrations': 'Intégrations',
   'shell.nav.accountMenu': 'Mon compte',

@@ -1,29 +1,36 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   fetchSystemHealth,
-  type HealthStatus,
+  type IntegrationStatus,
   type SystemHealth as SystemHealthData,
 } from '../../services/activityCenter'
+import { ApiError } from '../../lib/api'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 
-const STATUS_LABEL_KEYS: Record<HealthStatus, MessageKey> = {
+const STATUS_LABEL_KEYS: Record<IntegrationStatus, MessageKey> = {
   ok: 'adminOps.health.statusOk',
   warning: 'adminOps.health.statusWarning',
   error: 'adminOps.health.statusError',
+  disabled: 'adminOps.health.statusDisabled',
 }
-const STATUS_COLORS: Record<HealthStatus, string> = {
+const STATUS_COLORS: Record<IntegrationStatus, string> = {
   ok: 'var(--good)',
   warning: 'var(--warning)',
   error: 'var(--critical)',
+  disabled: 'var(--text-muted)',
 }
 
-function StatusBadge({ status }: { status: HealthStatus }) {
+/** Actualisation automatique tant que l'onglet est visible (audit SYS-08). */
+export const HEALTH_REFRESH_MS = 60_000
+
+function StatusBadge({ status }: { status: IntegrationStatus }) {
   const { t } = useI18n()
   return (
     <span
@@ -39,7 +46,15 @@ function StatusBadge({ status }: { status: HealthStatus }) {
   )
 }
 
-function HealthCard({ title, status, children }: { title: string; status: HealthStatus; children: React.ReactNode }) {
+function HealthCard({
+  title,
+  status,
+  children,
+}: {
+  title: string
+  status: IntegrationStatus
+  children: React.ReactNode
+}) {
   return (
     <section
       style={{
@@ -72,8 +87,12 @@ export default function SystemHealth() {
     setError(null)
     try {
       setData(await fetchSystemHealth())
-    } catch {
-      setError(t('adminOps.health.loadError'))
+    } catch (err) {
+      // Message explicite : droits manquants, erreur serveur (avec son message) ou réseau.
+      if (err instanceof ApiError && err.status === 403) setError(t('adminOps.health.forbidden'))
+      else if (err instanceof ApiError)
+        setError(t('adminOps.health.loadErrorDetail', { status: err.status, message: err.message }))
+      else setError(t('adminOps.health.networkError'))
     } finally {
       setLoading(false)
     }
@@ -81,6 +100,20 @@ export default function SystemHealth() {
 
   useEffect(() => {
     void load()
+  }, [load])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load()
+    }, HEALTH_REFRESH_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [load])
 
   return (
@@ -105,8 +138,12 @@ export default function SystemHealth() {
         {error && (
           <div className="admin-error" role="alert">
             {error}
+            {data && <> {t('adminOps.health.staleData', { date: formatRun(data.checkedAt) })}</>}
           </div>
         )}
+        <p style={{ margin: '0 0 12px', color: 'var(--text-muted)', fontSize: 12 }}>
+          {t('adminOps.health.autoRefresh')}
+        </p>
         {loading && !data && <p style={{ color: 'var(--text-muted)' }}>{t('adminOps.common.loading')}</p>}
         {data && (
           <>
@@ -171,6 +208,39 @@ export default function SystemHealth() {
                 ))}
               </HealthCard>
             </div>
+            {data.integrations && data.integrations.length > 0 && (
+              <section aria-labelledby="health-integrations-title" style={{ marginTop: 20 }}>
+                <h2 id="health-integrations-title" style={{ margin: '0 0 12px', fontSize: 15 }}>
+                  {t('adminOps.health.integrations')}
+                </h2>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                    gap: 16,
+                  }}
+                >
+                  {data.integrations.map((integration) => (
+                    <HealthCard key={integration.key} title={integration.label} status={integration.status}>
+                      <span>{integration.detail}</span>
+                      {integration.configured && (
+                        <>
+                          <span>
+                            {t('adminOps.health.lastSuccess', { date: formatRun(integration.lastSuccessAt) })}
+                          </span>
+                          <span>
+                            {t('adminOps.health.lastFailure', { date: formatRun(integration.lastFailureAt) })}
+                          </span>
+                        </>
+                      )}
+                      {integration.key === 'backup' && (
+                        <Link to="/admin/systeme/automatisations">{t('adminOps.health.openAutomations')}</Link>
+                      )}
+                    </HealthCard>
+                  ))}
+                </div>
+              </section>
+            )}
             <section
               style={{
                 marginTop: 20,
@@ -197,6 +267,14 @@ export default function SystemHealth() {
                   {data.recentErrors.map((entry, index) => (
                     <li key={`${entry.source}-${entry.occurredAt}-${index}`}>
                       <strong>{entry.source}</strong> — {formatRun(entry.occurredAt)}
+                      {entry.automationKey && (
+                        <>
+                          {' — '}
+                          <Link to={`/admin/systeme/automatisations?job=${encodeURIComponent(entry.automationKey)}`}>
+                            {t('adminOps.health.openAutomations')}
+                          </Link>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
