@@ -1,7 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { NotificationType } from '../../types/enums.js'
-import User from '../../models/User.js'
-import { shouldNotify } from '../notificationPreferences.js'
+import mongoose from 'mongoose'
 import { normalizeAccountEmail } from '../accountEmail.js'
 import logger from '../logger.js'
 
@@ -127,11 +126,24 @@ interface RecipientAccount {
   language: EmailLanguage | null
 }
 
+/**
+ * Les modèles sont lus sur la connexion au moment de l'envoi, sans import
+ * statique : lib/email reste importable seul (scripts, tests qui rechargent
+ * les modules), et sans base connectée l'e-mail part sans attendre Mongo.
+ */
+function connectedModel(name: string): mongoose.Model<unknown> | null {
+  if (mongoose.connection.readyState !== 1) return null
+  return (mongoose.models[name] as mongoose.Model<unknown> | undefined) ?? null
+}
+
 async function resolveAccounts(addresses: string[]): Promise<RecipientAccount[]> {
   const normalized = addresses.map(normalizeAccountEmail)
-  const users = await User.find({ email: { $in: normalized } })
-    .select('_id email locale')
-    .lean()
+  const User = connectedModel('User')
+  const users = User
+    ? ((await User.find({ email: { $in: normalized } })
+        .select('_id email locale')
+        .lean()) as unknown as Array<{ _id: unknown; email?: unknown; locale?: unknown }>)
+    : []
   const byEmail = new Map(users.map((user) => [String(user.email), user]))
   return addresses.map((email, index) => {
     const user = byEmail.get(normalized[index]!)
@@ -166,7 +178,9 @@ export function routeEmail<A, R>(
     }
 
     let allowed = accounts
-    if (policy.kind === 'notification' && accounts.length) {
+    if (policy.kind === 'notification' && accounts.some((account) => account.userId)) {
+      // Chargé à la demande : seuls les e-mails de notification consultent les préférences.
+      const { shouldNotify } = await import('../notificationPreferences.js')
       const verdicts = await Promise.all(
         accounts.map((account) =>
           account.userId ? shouldNotify(account.userId, policy.type, 'email') : Promise.resolve(true),

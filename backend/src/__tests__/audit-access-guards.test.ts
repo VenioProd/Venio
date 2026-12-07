@@ -31,15 +31,12 @@ vi.mock('../lib/nextcloud.js', () => ({
   deleteNextcloudUser: vi.fn().mockResolvedValue(undefined),
   syncUploadToNextcloud: vi.fn().mockResolvedValue(undefined),
 }))
+// Les routes passent par le point d'envoi unique (lib/email.js).
 vi.mock('../lib/email.js', () => ({
   sendAdminCredentials: vi.fn().mockResolvedValue(undefined),
   sendTicketReplyEmail: vi.fn().mockResolvedValue(undefined),
-}))
-vi.mock('../lib/email/templates/report.js', () => ({
   sendInternReportEmail: vi.fn().mockResolvedValue(undefined),
   sendReportValidatedEmail: vi.fn().mockResolvedValue(undefined),
-}))
-vi.mock('../lib/email/templates/project.js', () => ({
   sendResourcePublishedEmail: vi.fn().mockResolvedValue(undefined),
 }))
 
