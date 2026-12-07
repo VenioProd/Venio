@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { AuthProvider } from './context/AuthContext'
 import App from './App'
-import { initSentry } from './lib/sentry'
+import { scheduleSentryInit } from './lib/deferSentry'
 import './styles/theme.css'
 import './index.css'
 import './styles/theme-monolithe.css'
@@ -12,9 +12,6 @@ import './styles/monolithe-socle.css'
 import './styles/systeme.css'
 import './styles/brutal-deco.css'
 import './styles/portail.css'
-
-// Sentry — no-op si VITE_SENTRY_DSN absent
-initSentry()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -27,6 +24,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </HelmetProvider>
   </React.StrictMode>,
 )
+
+// Sentry — après le premier rendu, et seulement si VITE_SENTRY_DSN est défini.
+scheduleSentryInit()
 
 // Register service worker
 if ('serviceWorker' in navigator) {

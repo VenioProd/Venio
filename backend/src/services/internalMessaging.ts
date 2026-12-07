@@ -89,13 +89,70 @@ export async function ensureGeneralChannel(user: JwtPayload) {
   return conversation
 }
 
+/**
+ * Dernier message (hors réponses de fil) de chaque conversation, en une requête :
+ * un `$lookup` limité à 1 par conversation, servi par l'index
+ * `{ conversation, parentMessage, createdAt }` (un seul document lu par
+ * conversation, quel que soit l'historique).
+ */
+async function lastMessagesOf(conversationIds: mongoose.Types.ObjectId[]): Promise<Map<string, unknown>> {
+  if (conversationIds.length === 0) return new Map()
+  const rows = await InternalConversation.aggregate<{ _id: mongoose.Types.ObjectId; last: Record<string, unknown>[] }>([
+    { $match: { _id: { $in: conversationIds } } },
+    {
+      $lookup: {
+        from: InternalMessage.collection.collectionName,
+        let: { conversationId: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$conversation', '$$conversationId'] }, parentMessage: null } },
+          { $sort: { createdAt: -1 } },
+          { $limit: 1 },
+        ],
+        as: 'last',
+      },
+    },
+    { $project: { last: 1 } },
+  ])
+  const messages = rows.flatMap((row) => row.last)
+  await InternalMessage.populate(messages, { path: 'sender', select: 'name email role' })
+  return new Map(messages.map((message) => [String(message.conversation), message]))
+}
+
+/**
+ * Messages non lus par conversation, en une agrégation : une branche `$or`
+ * par conversation dont l'utilisateur est membre, bornée par sa date de
+ * lecture (index `{ conversation, createdAt }`) ; seuls les non-lus sont lus.
+ */
+async function unreadCountsOf(
+  userId: string,
+  conversationIds: mongoose.Types.ObjectId[],
+  memberships: Map<string, { lastReadAt?: Date | null }>,
+): Promise<Map<string, number>> {
+  const branches = conversationIds.flatMap((conversationId) => {
+    const membership = memberships.get(conversationId.toString())
+    // Sans adhésion (canal public jamais ouvert) : rien de non lu, comme avant.
+    if (!membership) return []
+    return [
+      membership.lastReadAt
+        ? { conversation: conversationId, createdAt: { $gt: membership.lastReadAt } }
+        : { conversation: conversationId },
+    ]
+  })
+  if (branches.length === 0) return new Map()
+  const rows = await InternalMessage.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+    { $match: { $or: branches, sender: { $ne: toObjectId(userId) }, deletedAt: null } },
+    { $group: { _id: '$conversation', count: { $sum: 1 } } },
+  ])
+  return new Map(rows.map((row) => [row._id.toString(), row.count]))
+}
+
 export async function listConversations(user: JwtPayload) {
   assertInternalUser(user)
   await ensureGeneralChannel(user)
 
-  const memberships = await InternalConversationMember.find({ user: user.id }).select(
-    'conversation lastReadAt muted role',
-  )
+  const memberships = await InternalConversationMember.find({ user: user.id })
+    .select('conversation lastReadAt muted role')
+    .lean()
   const memberConversationIds = memberships.map((member) => member.conversation)
   const membershipByConversation = new Map(memberships.map((member) => [member.conversation.toString(), member]))
 
@@ -106,39 +163,11 @@ export async function listConversations(user: JwtPayload) {
     .sort({ lastMessageAt: -1, updatedAt: -1 })
     .lean()
 
-  const lastMessages = await InternalMessage.find({
-    conversation: { $in: conversations.map((conversation) => conversation._id) },
-    parentMessage: null,
-  })
-    .sort({ createdAt: -1 })
-    .populate('sender', 'name email role')
-    .lean()
-
-  const lastMessageByConversation = new Map<string, unknown>()
-  for (const message of lastMessages) {
-    const conversationId = message.conversation.toString()
-    if (!lastMessageByConversation.has(conversationId)) {
-      lastMessageByConversation.set(conversationId, message)
-    }
-  }
-
-  const unreadCounts = await Promise.all(
-    conversations.map(async (conversation) => {
-      const membership = membershipByConversation.get(conversation._id.toString())
-      const query: Record<string, unknown> = {
-        conversation: conversation._id,
-        sender: { $ne: toObjectId(user.id) },
-        deletedAt: null,
-      }
-      if (membership?.lastReadAt) {
-        query.createdAt = { $gt: membership.lastReadAt }
-      } else if (!membership) {
-        return [conversation._id.toString(), 0] as const
-      }
-      return [conversation._id.toString(), await InternalMessage.countDocuments(query)] as const
-    }),
-  )
-  const unreadByConversation = new Map(unreadCounts)
+  const conversationIds = conversations.map((conversation) => conversation._id)
+  const [lastMessageByConversation, unreadByConversation] = await Promise.all([
+    lastMessagesOf(conversationIds),
+    unreadCountsOf(user.id, conversationIds, membershipByConversation),
+  ])
 
   return conversations.map((conversation) => {
     const membership = membershipByConversation.get(conversation._id.toString())

@@ -211,7 +211,7 @@ function AppShell() {
 
   return (
     <ErrorBoundary>
-      <I18nProvider>
+      <I18nProvider pathname={location.pathname}>
         <ThemeProvider>
           <ThemeSync />
           <ToastProvider>

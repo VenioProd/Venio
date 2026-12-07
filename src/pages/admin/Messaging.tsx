@@ -61,6 +61,18 @@ function MessagingSurface() {
     }
   }, [searchParams, setActiveConversationId])
 
+  // Sur grand écran, la messagerie ouvre la conversation la plus récente, affichée — donc lue — à côté de la
+  // liste. Sur mobile, la liste seule est visible : rien n'est ouvert (ni marqué lu) sans geste de l'utilisateur.
+  useEffect(() => {
+    if (activeConversationId || searchParams.get('conversation') || conversations.length === 0) return
+    if (!window.matchMedia?.('(min-width: 769px)').matches) return
+    setActiveConversationId(conversations[0]._id)
+  }, [activeConversationId, conversations, searchParams, setActiveConversationId])
+
+  // En quittant la messagerie, plus aucune conversation n'est ouverte : un message reçu ailleurs dans l'admin
+  // compte comme non lu au lieu d'être marqué lu sans avoir été vu.
+  useEffect(() => () => setActiveConversationId(null), [setActiveConversationId])
+
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([])

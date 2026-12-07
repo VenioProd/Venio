@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -43,6 +44,7 @@ import {
   lastActivityOf,
   weightedOf,
   type ColumnContext,
+  type RichColumn,
 } from './columns'
 import {
   bulkLeads,
@@ -59,6 +61,7 @@ import {
 import './rich.css'
 import { useCallOutcomes } from '../useCallOutcomes'
 import { callColorOf } from '../callColor'
+import type { CallOutcome } from '../../../../services/externalSales'
 
 interface Props {
   leads: Lead[]
@@ -254,9 +257,11 @@ export default function RichLeadTable({
     if (!archived) return
     let active = true
     setArchiveLoading(true)
-    apiFetch<{ leads: Lead[] }>('/api/admin/crm/leads?archived=true')
+    apiFetch<{ leads: Lead[]; truncated?: boolean }>('/api/admin/crm/leads?archived=true')
       .then((data) => {
-        if (active) setArchivedLeads(data.leads)
+        if (!active) return
+        setArchivedLeads(data.leads)
+        if (data.truncated) onError(t('crmRich.archived.truncated', { max: data.leads.length }))
       })
       .catch((error) => {
         if (active) onError((error as Error).message)
@@ -499,9 +504,40 @@ export default function RichLeadTable({
       .catch(() => missing.forEach((id) => cache.ids.delete(id)))
   }, [pageIds, leads])
 
-  const mobileKeys = ['company', 'status', 'nextAction', 'assignedTo']
-  const shown = columns.map((k) => COLUMN_MAP[k]).filter(Boolean)
-  const mobileShown = [...shown, ...mobileKeys.filter((key) => !columns.includes(key)).map((key) => COLUMN_MAP[key])]
+  const shown = useMemo(() => columns.map((k) => COLUMN_MAP[k]).filter(Boolean), [columns])
+  const mobileShown = useMemo(
+    () => [...shown, ...MOBILE_KEYS.filter((key) => !columns.includes(key)).map((key) => COLUMN_MAP[key])],
+    [shown, columns],
+  )
+  // Rappels stables pour les lignes mémoïsées : une interaction sur une ligne (case cochée, ligne dépliée) ne
+  // re-rend plus que celle-ci, et non toutes les lignes × toutes les colonnes.
+  const latest = useRef({ onOpenLead, onUpdateLead, restoreOne: (_id: string) => {} })
+  const toggleSelected = useCallback(
+    (id: string, checked: boolean) =>
+      setSelected((s) => {
+        const next = new Set(s)
+        if (checked) next.add(id)
+        else next.delete(id)
+        return next
+      }),
+    [],
+  )
+  const toggleExpanded = useCallback(
+    (id: string) =>
+      setExpandedRows((rows) => {
+        const next = new Set(rows)
+        if (next.has(id)) next.delete(id)
+        else next.add(id)
+        return next
+      }),
+    [],
+  )
+  const openLead = useCallback((lead: Lead) => latest.current.onOpenLead(lead), [])
+  const updateLead = useCallback(
+    (id: string, patch: Record<string, unknown>) => latest.current.onUpdateLead?.(id, patch) ?? Promise.resolve(),
+    [],
+  )
+  const restoreLead = useCallback((id: string) => latest.current.restoreOne(id), [])
   const open = visible.filter(isOpen)
   const totals = {
     open: open.reduce((s, l) => s + (l.budget ?? 0), 0),
@@ -660,7 +696,7 @@ export default function RichLeadTable({
       shown.map((column) => t(column.labelKey)),
       rows.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
     )
-  }, [rows, columns, exportContext, t])
+  }, [rows, shown, exportContext, t])
   useEffect(() => {
     if (!exportRef) return
     exportRef.current = () => void exportAll()
@@ -682,6 +718,10 @@ export default function RichLeadTable({
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    latest.current = { onOpenLead, onUpdateLead, restoreOne: (id: string) => void restoreOne(id) }
+  })
 
   const tags = useMemo(() => [...new Set(leads.flatMap((l) => l.tags ?? []))].sort(), [leads])
 
@@ -1064,118 +1104,28 @@ export default function RichLeadTable({
             </thead>
             <tbody>
               {(rows.length > 200 ? rows.slice(0, rowLimit) : rows).map((lead) => (
-                <tr
+                <LeadRow
                   key={lead._id}
-                  data-call={(callColors && callColorOf(lead, outcomes)) || undefined}
-                  className={`${selected.has(lead._id) ? 'is-sel' : ''} ${expandedRows.has(lead._id) ? 'is-expanded' : ''}`}
-                  onClick={() => onOpenLead(lead)}
-                >
-                  {canManageCrm && (
-                    <td className="rich-ck" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        aria-label={t('crmRich.table.selectRow', { name: lead.company })}
-                        checked={selected.has(lead._id)}
-                        onChange={(e) =>
-                          setSelected((s) => {
-                            const next = new Set(s)
-                            if (e.target.checked) next.add(lead._id)
-                            else next.delete(lead._id)
-                            return next
-                          })
-                        }
-                      />
-                    </td>
-                  )}
-                  {mobileShown.map((c) => (
-                    <td
-                      key={c.key}
-                      data-key={c.key}
-                      data-l={t(c.labelKey)}
-                      className={`${c.align === 'right' ? 'is-r' : ''} ${c.key === 'company' ? 'is-sticky' : ''} ${mobileKeys.includes(c.key) ? 'rich-mobile-main' : 'rich-mobile-extra'} ${columns.includes(c.key) ? '' : 'rich-mobile-only'}`}
-                    >
-                      {c.key === 'company' ? (
-                        <button
-                          type="button"
-                          className="rich-open"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onOpenLead(lead)
-                          }}
-                        >
-                          {c.render(lead, ctx)}
-                        </button>
-                      ) : canManageCrm && onUpdateLead && ['status', 'priority', 'assignedTo'].includes(c.key) ? (
-                        <select
-                          className={`rich-inline-select${c.key === 'status' ? ' rich-inline-select--status' : ''}`}
-                          style={
-                            c.key === 'status'
-                              ? ({ '--crm-ui-tone': STATUS_MAP[lead.status]?.color } as CSSProperties)
-                              : undefined
-                          }
-                          aria-label={`${t(c.labelKey)} — ${lead.company}`}
-                          value={String(lead[c.key as 'status' | 'priority' | 'assignedTo'] || '')}
-                          onClick={(event) => event.stopPropagation()}
-                          onChange={(event) => void onUpdateLead(lead._id, { [c.key]: event.target.value || null })}
-                        >
-                          {c.key === 'assignedTo' ? (
-                            <>
-                              <option value="">{t('crm.common.unassigned')}</option>
-                              {admins.map((admin) => (
-                                <option key={admin._id} value={admin._id}>
-                                  {admin.name}
-                                </option>
-                              ))}
-                            </>
-                          ) : (
-                            <>
-                              <option value="" disabled>
-                                —
-                              </option>
-                              {(c.key === 'status' ? CRM_STATUSES : CRM_PRIORITIES).map((option) => (
-                                <option key={option.key} value={option.key}>
-                                  {t(option.labelKey)}
-                                </option>
-                              ))}
-                            </>
-                          )}
-                        </select>
-                      ) : (
-                        c.render(lead, ctx)
-                      )}
-                      {archived && c.key === 'company' && canManageCrm && (
-                        <button
-                          type="button"
-                          className="crm-ui-btn crm-ui-btn--sm"
-                          disabled={busy}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            void restoreOne(lead._id)
-                          }}
-                        >
-                          {t('crmRich.bulk.restore')}
-                        </button>
-                      )}
-                    </td>
-                  ))}
-                  <td className="rich-mobile-toggle" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className="rich-link-btn"
-                      aria-expanded={expandedRows.has(lead._id)}
-                      onClick={() =>
-                        setExpandedRows((rows) => {
-                          const next = new Set(rows)
-                          if (next.has(lead._id)) next.delete(lead._id)
-                          else next.add(lead._id)
-                          return next
-                        })
-                      }
-                    >
-                      {t(expandedRows.has(lead._id) ? 'crmRich.table.less' : 'crmRich.table.more')}
-                    </button>
-                  </td>
-                </tr>
+                  lead={lead}
+                  selected={selected.has(lead._id)}
+                  expanded={expandedRows.has(lead._id)}
+                  cells={mobileShown}
+                  columns={columns}
+                  ctx={ctx}
+                  t={t}
+                  admins={admins}
+                  outcomes={outcomes}
+                  callColors={callColors}
+                  canManageCrm={canManageCrm}
+                  canUpdate={Boolean(onUpdateLead)}
+                  archived={archived}
+                  busy={busy}
+                  onOpen={openLead}
+                  onUpdate={updateLead}
+                  onToggleSelect={toggleSelected}
+                  onToggleExpand={toggleExpanded}
+                  onRestore={restoreLead}
+                />
               ))}
             </tbody>
           </table>
@@ -1407,3 +1357,152 @@ export default function RichLeadTable({
     </div>
   )
 }
+
+const MOBILE_KEYS = ['company', 'status', 'nextAction', 'assignedTo']
+
+interface LeadRowProps {
+  lead: Lead
+  selected: boolean
+  expanded: boolean
+  /** Colonnes rendues (affichées + celles du résumé mobile). */
+  cells: RichColumn[]
+  columns: string[]
+  ctx: ColumnContext
+  t: ColumnContext['t']
+  admins: AdminUser[]
+  outcomes: CallOutcome[]
+  callColors: boolean
+  canManageCrm: boolean
+  canUpdate: boolean
+  archived: boolean
+  busy: boolean
+  onOpen: (lead: Lead) => void
+  onUpdate: (id: string, patch: Record<string, unknown>) => Promise<void>
+  onToggleSelect: (id: string, checked: boolean) => void
+  onToggleExpand: (id: string) => void
+  onRestore: (id: string) => void
+}
+
+/**
+ * Une ligne du tableau, mémoïsée (audit perf F3) : elle ne se re-rend que si sa
+ * fiche, son état (sélection, dépliée) ou le contexte des colonnes change.
+ */
+const LeadRow = memo(function LeadRow({
+  lead,
+  selected,
+  expanded,
+  cells,
+  columns,
+  ctx,
+  t,
+  admins,
+  outcomes,
+  callColors,
+  canManageCrm,
+  canUpdate,
+  archived,
+  busy,
+  onOpen,
+  onUpdate,
+  onToggleSelect,
+  onToggleExpand,
+  onRestore,
+}: LeadRowProps) {
+  return (
+    <tr
+      data-call={(callColors && callColorOf(lead, outcomes)) || undefined}
+      className={`${selected ? 'is-sel' : ''} ${expanded ? 'is-expanded' : ''}`}
+      onClick={() => onOpen(lead)}
+    >
+      {canManageCrm && (
+        <td className="rich-ck" onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            aria-label={t('crmRich.table.selectRow', { name: lead.company })}
+            checked={selected}
+            onChange={(e) => onToggleSelect(lead._id, e.target.checked)}
+          />
+        </td>
+      )}
+      {cells.map((c) => (
+        <td
+          key={c.key}
+          data-key={c.key}
+          data-l={t(c.labelKey)}
+          className={`${c.align === 'right' ? 'is-r' : ''} ${c.key === 'company' ? 'is-sticky' : ''} ${MOBILE_KEYS.includes(c.key) ? 'rich-mobile-main' : 'rich-mobile-extra'} ${columns.includes(c.key) ? '' : 'rich-mobile-only'}`}
+        >
+          {c.key === 'company' ? (
+            <button
+              type="button"
+              className="rich-open"
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpen(lead)
+              }}
+            >
+              {c.render(lead, ctx)}
+            </button>
+          ) : canManageCrm && canUpdate && ['status', 'priority', 'assignedTo'].includes(c.key) ? (
+            <select
+              className={`rich-inline-select${c.key === 'status' ? ' rich-inline-select--status' : ''}`}
+              style={
+                c.key === 'status' ? ({ '--crm-ui-tone': STATUS_MAP[lead.status]?.color } as CSSProperties) : undefined
+              }
+              aria-label={`${t(c.labelKey)} — ${lead.company}`}
+              value={String(lead[c.key as 'status' | 'priority' | 'assignedTo'] || '')}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => void onUpdate(lead._id, { [c.key]: event.target.value || null })}
+            >
+              {c.key === 'assignedTo' ? (
+                <>
+                  <option value="">{t('crm.common.unassigned')}</option>
+                  {admins.map((admin) => (
+                    <option key={admin._id} value={admin._id}>
+                      {admin.name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <option value="" disabled>
+                    —
+                  </option>
+                  {(c.key === 'status' ? CRM_STATUSES : CRM_PRIORITIES).map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {t(option.labelKey)}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          ) : (
+            c.render(lead, ctx)
+          )}
+          {archived && c.key === 'company' && canManageCrm && (
+            <button
+              type="button"
+              className="crm-ui-btn crm-ui-btn--sm"
+              disabled={busy}
+              onClick={(event) => {
+                event.stopPropagation()
+                onRestore(lead._id)
+              }}
+            >
+              {t('crmRich.bulk.restore')}
+            </button>
+          )}
+        </td>
+      ))}
+      <td className="rich-mobile-toggle" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="rich-link-btn"
+          aria-expanded={expanded}
+          onClick={() => onToggleExpand(lead._id)}
+        >
+          {t(expanded ? 'crmRich.table.less' : 'crmRich.table.more')}
+        </button>
+      </td>
+    </tr>
+  )
+})

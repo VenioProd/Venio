@@ -111,6 +111,8 @@ const fr = {
   'crm.detail.interactionLog': 'Journal des échanges',
   'crm.error.loadWorklist': 'Erreur chargement de la file',
   'crm.error.load': 'Erreur chargement CRM',
+  'crm.error.truncated':
+    'Seules les {max} fiches les plus récemment modifiées sont affichées : affinez par projet ou par entité.',
   'crm.error.leadAction': 'Action impossible sur ce lead',
   'crm.error.create': 'Erreur création lead',
   'crm.error.update': 'Erreur mise à jour lead',

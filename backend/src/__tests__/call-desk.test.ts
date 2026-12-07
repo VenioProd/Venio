@@ -85,7 +85,7 @@ it('cloisonne fiche, file, filtres et écriture, même après réattribution', a
 
 it('enregistre note, script, durée, relance et statut une seule fois', async () => {
   const item = await lead('Alpha')
-  const settings = (await CrmSettings.getSettings()).toObject<ICrmSettings>()
+  const settings = (await CrmSettings.getSettings()) as ICrmSettings
   await CrmSettings.updateSettings({
     callScriptTags: ['SCRIPT_A'],
     callOutcomes: settings.callOutcomes.map((item) => ({

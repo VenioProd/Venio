@@ -2,8 +2,8 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, u
 import { AuthContext } from './AuthContext'
 import locales, {
   formatMessage,
-  isLazyLoaded,
-  loadLazyMessages,
+  isLocaleReady,
+  loadMessages,
   setActiveLocale,
   type Locale,
   type MessageKey,
@@ -43,10 +43,8 @@ const fallbackValue: I18nContextValue = { locale: 'fr', setLocale: () => {}, t: 
 
 const I18nContext = createContext<I18nContextValue>(fallbackValue)
 
-// Private areas rely on the lazily loaded dictionaries: hold their first render until they arrive.
-function pathNeedsLazyMessages(): boolean {
-  if (typeof window === 'undefined') return false
-  const path = window.location.pathname
+// Espaces privés : leurs libellés sont dans les dictionnaires chargés à la demande.
+export function pathNeedsLazyMessages(path: string = typeof window === 'undefined' ? '/' : window.location.pathname) {
   return (
     path.startsWith('/admin') ||
     path.startsWith('/espace-client') ||
@@ -55,9 +53,12 @@ function pathNeedsLazyMessages(): boolean {
   )
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+/**
+ * `pathname` : chemin courant, fourni par l'application (sous le routeur) pour suivre la navigation ; à défaut,
+ * celui de la fenêtre au rendu.
+ */
+export function I18nProvider({ children, pathname }: { children: React.ReactNode; pathname?: string }) {
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale)
-  const [lazyReady, setLazyReady] = useState(isLazyLoaded)
   const auth = useContext(AuthContext)
   const user = auth?.user ?? null
   const isSignedIn = user !== null
@@ -65,19 +66,36 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   isSignedInRef.current = isSignedIn
   setActiveLocale(locale)
 
+  // Dictionnaires privés : sur les espaces privés, et pour un compte connecté (cloche, ticket et menus
+  // de l'en-tête public en dépendent). Un visiteur anonyme du site public n'en télécharge aucun.
+  const privatePath = pathNeedsLazyMessages(pathname)
+  const needsPrivate = privatePath || isSignedIn
+  const ready = isLocaleReady(locale, needsPrivate)
+  // Incrémenté quand un dictionnaire arrive : recalcule `t` et relâche le rendu retenu.
+  const [loadedVersion, setLoadedVersion] = useState(0)
+  // Chargement en échec (réseau) : on n'attend plus, l'interface retombe sur le français déjà chargé.
+  const gateKey = `${locale}:${needsPrivate}`
+  const [failedGate, setFailedGate] = useState<string | null>(null)
+
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
 
   useEffect(() => {
+    if (isLocaleReady(locale, needsPrivate)) return
     let active = true
-    loadLazyMessages().then(() => {
-      if (active) setLazyReady(true)
-    })
+    const key = `${locale}:${needsPrivate}`
+    loadMessages(locale, needsPrivate)
+      .catch(() => {
+        if (active) setFailedGate(key)
+      })
+      .then(() => {
+        if (active) setLoadedVersion((version) => version + 1)
+      })
     return () => {
       active = false
     }
-  }, [])
+  }, [locale, needsPrivate])
 
   // The account preference wins once the session is known.
   const accountLocale = user?.locale
@@ -101,15 +119,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- lazyReady re-creates t once the private dictionaries are registered
-  const t = useMemo(() => makeTranslator(locale), [locale, lazyReady])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadedVersion recrée t quand un dictionnaire est enregistré
+  const t = useMemo(() => makeTranslator(locale), [locale, loadedVersion])
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t])
 
   // Re-mount the tree on a language switch so that components which only format
   // dates/numbers through the module-level helpers refresh too.
   return (
     <I18nContext.Provider value={value}>
-      <Fragment key={locale}>{lazyReady || !pathNeedsLazyMessages() ? children : null}</Fragment>
+      <Fragment key={locale}>
+        {/* Retenu le temps d'un dictionnaire indispensable : privé sur un espace privé, anglais public en anglais. */}
+        {ready || failedGate === gateKey || (!privatePath && locale === 'fr') ? children : null}
+      </Fragment>
     </I18nContext.Provider>
   )
 }

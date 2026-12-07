@@ -191,11 +191,13 @@ const CrmBoard = ({
     setError('')
     try {
       const [pipelineRes, adminRes, worklistRes] = await Promise.all([
-        apiFetch<{ columns?: PipelineColumn[] }>('/api/admin/crm/pipeline'),
+        apiFetch<{ columns?: PipelineColumn[]; truncated?: boolean; max?: number }>('/api/admin/crm/pipeline'),
         apiFetch<{ users?: AdminUser[] }>('/api/admin/admins'),
         apiFetch<WorklistResponse>(worklistUrl(filterProject)),
       ])
       setColumns(pipelineRes.columns || [])
+      // Liste plafonnée côté serveur : on le dit plutôt que de laisser croire que tout est là.
+      if (pipelineRes.truncated) setError(t('crm.error.truncated', { max: pipelineRes.max ?? 0 }))
       setAdmins(adminRes.users || [])
       setWorklist(worklistRes)
       if (worklistRes.counts) onWorklistCounts?.(worklistRes.counts)

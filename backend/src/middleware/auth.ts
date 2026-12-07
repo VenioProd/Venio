@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express'
-import { authenticateSession, readSessionCookie } from '../lib/session.js'
+import { authenticateSessionWithAccount, readSessionCookie } from '../lib/session.js'
 
 const MFA_ENROLLMENT_ALLOWED_PATHS = new Set([
   '/api/auth/me',
@@ -110,12 +110,14 @@ export default async function auth(req: Request, res: Response, next: NextFuncti
   }
 
   try {
-    const payload = await authenticateSession(token)
-    if (!payload) {
+    const session = await authenticateSessionWithAccount(token)
+    if (!session) {
       res.status(401).json({ error: 'Session expirée, veuillez vous reconnecter.' })
       return
     }
+    const { payload } = session
     req.user = payload
+    req.authAccount = session.account
     if (rejectsExternalSales(payload.role, path, res)) return
     if (payload.mfaEnrollmentOnly && !MFA_ENROLLMENT_ALLOWED_PATHS.has(path)) {
       res.status(403).json({ error: 'MFA_SETUP_REQUIRED', message: 'Configurez la MFA avant de continuer.' })
@@ -143,11 +145,12 @@ async function authenticateBearer(
     return
   }
   try {
-    const payload = await authenticateSession(token, 'bearer')
-    if (!payload) {
+    const session = await authenticateSessionWithAccount(token, 'bearer')
+    if (!session) {
       invalid()
       return
     }
+    const { payload } = session
     if (!isBearerAllowed(path, req.method)) {
       res.status(403).json({
         error: 'Cette action se fait depuis le navigateur.',
@@ -157,6 +160,7 @@ async function authenticateBearer(
     }
     if (rejectsExternalSales(payload.role, path, res)) return
     req.user = payload
+    req.authAccount = session.account
     next()
   } catch {
     invalid()

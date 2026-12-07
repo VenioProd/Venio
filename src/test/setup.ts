@@ -1,9 +1,11 @@
 import '@testing-library/jest-dom'
-import { registerLazyMessages } from '../i18n'
+import { registerLazyMessages, registerPublicMessages } from '../i18n'
+import enPublic from '../i18n/en'
 import frLazy from '../i18n/fr/lazy'
 import enLazy from '../i18n/en/lazy'
 
 // Tests render private-area components directly: make their dictionaries available synchronously.
+registerPublicMessages('en', enPublic)
 registerLazyMessages(frLazy, enLazy)
 
 // Mock ResizeObserver — required for recharts ResponsiveContainer in jsdom

@@ -1,6 +1,7 @@
 const fr = {
   'crmRich.analytics.moved': 'Le pilotage commercial est dans le CRM',
   'crmRich.view.archived': 'Archivés',
+  'crmRich.archived.truncated': 'Seules les {max} fiches archivées les plus récentes sont affichées.',
   'crmRich.bulk.restore': 'Restaurer',
   'crmRich.bulk.restoreConfirm': 'Restaurer les {count} leads sélectionnés ?',
   'crmRich.bulk.more': 'Plus',

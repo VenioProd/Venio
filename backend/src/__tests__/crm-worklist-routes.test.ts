@@ -125,9 +125,7 @@ describe('GET /api/admin/crm/worklist', () => {
     const avant = await request(app).get('/api/admin/crm/worklist').expect(200)
     expect(avant.body.counts.drifting).toBe(0)
 
-    const settings = await CrmSettings.getSettings()
-    settings.coldLeadThresholdDays = 3
-    await settings.save()
+    await CrmSettings.updateSettings({ coldLeadThresholdDays: 3 })
 
     const apres = await request(app).get('/api/admin/crm/worklist').expect(200)
     expect(apres.body.counts.drifting).toBe(1)
@@ -138,9 +136,7 @@ describe('GET /api/admin/crm/worklist', () => {
     const { default: CrmSettings } = await import('../models/CrmSettings.js')
     await createLead({ company: 'EnRetard', nextActionAt: daysFromNow(-3) })
 
-    const settings = await CrmSettings.getSettings()
-    settings.overdueAlertEnabled = false
-    await settings.save()
+    await CrmSettings.updateSettings({ overdueAlertEnabled: false })
 
     actAs(superAdminId, 'SUPER_ADMIN')
     const response = await request(app).get('/api/admin/crm/worklist').expect(200)

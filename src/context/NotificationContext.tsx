@@ -1,5 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { io, type Socket } from 'socket.io-client'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   fetchNotifications as fetchNotificationsApi,
   fetchUnreadCount,
@@ -7,6 +6,8 @@ import {
   markAllAsRead as markAllAsReadApi,
 } from '../services/notifications'
 import { syncAppBadge } from '../lib/appBadge'
+import { acquireRealtimeSocket, releaseRealtimeSocket } from '../lib/realtimeSocket'
+import { useVisibleInterval } from '../hooks/useVisibleInterval'
 import { useAuth } from './AuthContext'
 import { isAdminRole } from '../lib/permissions'
 import type { AppNotification } from '../types/notification.types'
@@ -28,8 +29,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const isAdmin = user && isAdminRole(user.role)
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const socketRef = useRef<Socket | null>(null)
 
   const refresh = useCallback(async () => {
     if (!isAdmin) return
@@ -42,27 +41,21 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
   }, [isAdmin])
 
-  // Socket : écoute notification:new pour un refresh instantané de la cloche
+  // Socket partagé de l'onglet (avec la messagerie) : notification:new rafraîchit la cloche à l'instant.
   useEffect(() => {
     if (!isAdmin || !user) return
-    const socket = io('/', {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      withCredentials: true,
-    })
-    socketRef.current = socket
-
-    socket.on('notification:new', (notif: AppNotification) => {
+    const socket = acquireRealtimeSocket()
+    const onNotification = (notif: AppNotification) => {
       setNotifications((prev) => {
         if (prev.some((n) => n._id === notif._id)) return prev
         return [notif, ...prev]
       })
       setUnreadCount((prev) => prev + 1)
-    })
-
+    }
+    socket.on('notification:new', onNotification)
     return () => {
-      socket.disconnect()
-      socketRef.current = null
+      socket.off('notification:new', onNotification)
+      releaseRealtimeSocket()
     }
   }, [isAdmin, user])
 
@@ -70,15 +63,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (!isAdmin) {
       setUnreadCount(0)
       setNotifications([])
-      return
     }
+  }, [isAdmin])
 
-    refresh()
-    intervalRef.current = setInterval(refresh, POLL_INTERVAL)
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
-    }
-  }, [isAdmin, refresh])
+  // Filet de sécurité du socket, suspendu onglet masqué et rattrapé à son retour.
+  useVisibleInterval(refresh, POLL_INTERVAL, Boolean(isAdmin))
 
   // Badging API : reflète unreadCount sur l'icône de l'app installée (PWA).
   // Non-bloquant : aucun effet si l'API n'est pas supportée ou si l'app n'est
