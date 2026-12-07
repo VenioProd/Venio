@@ -204,6 +204,9 @@ html.theme-monolithe .sy-flow__card::after {
   }
 }
 html.theme-monolithe .sy-flow__label {
+  /* Positionné pour se peindre après la carte : son ombre portée ne doit pas
+     assombrir le libellé. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
