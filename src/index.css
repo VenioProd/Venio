@@ -137,7 +137,7 @@ p,
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  animation: confirmModalFadeIn 0.2s ease-out;
+  animation: confirmModalFadeIn var(--dur-base) ease-out;
 }
 
 .confirm-modal {
@@ -151,10 +151,8 @@ p,
   background: #0a0a0a;
   border: 1px solid rgba(14, 165, 233, 0.25);
   border-radius: 16px;
-  box-shadow:
-    0 0 40px rgba(0, 0, 0, 0.6),
-    0 0 20px rgba(14, 165, 233, 0.08);
-  animation: confirmModalScaleIn 0.25s ease-out forwards;
+  box-shadow: var(--shadow-modal);
+  animation: confirmModalScaleIn var(--dur-medium) ease-out forwards;
   overflow: hidden;
 }
 
@@ -176,13 +174,13 @@ p,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 0;
+  padding: var(--sp-5) var(--sp-6) 0;
 }
 
 .confirm-modal__title {
   font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-heavy);
   color: var(--text-primary);
   letter-spacing: -0.02em;
   text-transform: none;
@@ -193,19 +191,19 @@ p,
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: var(--sp-1);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  transition: background 0.15s ease;
+  transition: background var(--dur-fast) ease;
 }
 
 .confirm-modal__close svg {
   width: 18px;
   height: 18px;
   stroke: var(--text-secondary);
-  transition: stroke 0.15s ease;
+  transition: stroke var(--dur-fast) ease;
 }
 
 .confirm-modal__close:hover {
@@ -217,13 +215,13 @@ p,
 }
 
 .confirm-modal__body {
-  padding: 16px 24px 24px;
+  padding: var(--sp-4) var(--sp-6) var(--sp-6);
 }
 
 .confirm-modal__message {
   font-family: var(--font-body);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--text-secondary);
   line-height: 1.6;
   margin: 0;
@@ -233,19 +231,19 @@ p,
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 0 24px 20px;
+  gap: var(--sp-2-5);
+  padding: 0 var(--sp-6) var(--sp-5);
 }
 
 .confirm-modal__btn {
   font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 700;
-  padding: 10px 20px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  padding: var(--sp-2-5) var(--sp-5);
   border-radius: 10px;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) ease;
   letter-spacing: 0.01em;
 }
 
@@ -362,9 +360,9 @@ p,
 }
 
 .prompt-modal__error {
-  margin: 8px 0 0;
+  margin: var(--sp-2) 0 0;
   color: var(--critical);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 [data-theme='light'] .prompt-modal__input {
@@ -375,34 +373,34 @@ p,
 
 .prompt-modal__label {
   display: block;
-  margin: 12px 0 6px;
-  font-size: 13px;
-  font-weight: 600;
+  margin: var(--sp-3) 0 var(--sp-1-5);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
   color: var(--text-secondary);
 }
 .ui-secret-warning {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--sp-2-5) var(--sp-3);
   border: 1px solid color-mix(in srgb, var(--warning, #b45309) 30%, transparent);
   border-radius: var(--r-sm, 6px);
   background: color-mix(in srgb, var(--warning, #b45309) 8%, transparent);
   color: var(--warning, #b45309);
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   font-size: 13.5px;
   line-height: 1.5;
 }
 .ui-secret {
-  margin-top: 16px;
+  margin-top: var(--sp-4);
 }
 .ui-secret__label {
-  margin-bottom: 6px;
-  font-size: 13px;
-  font-weight: 600;
+  margin-bottom: var(--sp-1-5);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
   color: var(--text-secondary);
 }
 .ui-secret__value {
   display: block;
-  padding: 12px;
+  padding: var(--sp-3);
   border-radius: var(--r-sm, 6px);
   background: rgba(0, 0, 0, 0.3);
   font-family: var(--font-mono, monospace);
@@ -412,7 +410,7 @@ p,
 }
 .ui-secret__copy {
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--sp-3);
 }
 .ui-load-error {
   flex-wrap: wrap;
@@ -426,7 +424,7 @@ p,
 }
 .ui-load-error__contact {
   margin-top: 4px !important;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--text-secondary);
 }
 .ui-load-error__retry {
@@ -435,9 +433,9 @@ p,
 .ui-secret-ack {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 13px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-base);
   color: var(--text-secondary);
 }
 
@@ -483,7 +481,7 @@ p,
   z-index: var(--z-floating);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-2-5);
   pointer-events: none;
   max-width: 400px;
   width: 100%;
@@ -493,25 +491,25 @@ p,
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 40px 14px 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-3-5) var(--sp-10) var(--sp-3-5) var(--sp-4);
   background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-left: 4px solid;
   border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-4);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   line-height: 1.4;
   overflow: hidden;
   pointer-events: auto;
-  animation: fadeInRight 0.3s ease-out forwards;
+  animation: fadeInRight var(--dur-slow) ease-out forwards;
 }
 
 .toast-item.toast-exit {
-  animation: fadeOutRight 0.3s ease-in forwards;
+  animation: fadeOutRight var(--dur-slow) ease-in forwards;
 }
 
 .toast-icon {
@@ -524,7 +522,7 @@ p,
 .toast-message {
   flex: 1;
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   letter-spacing: 0.01em;
 }
 
@@ -555,13 +553,13 @@ p,
 
 .toast-action {
   flex-shrink: 0;
-  padding: 4px 10px;
+  padding: var(--sp-1) var(--sp-2-5);
   border: 1px solid currentColor;
   border-radius: 999px;
   background: transparent;
   color: var(--primary, #0ea5e9);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 
@@ -576,7 +574,7 @@ p,
 .toast-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-2-5);
 }
 
 .toast-progress {

@@ -841,19 +841,19 @@ html.theme-portail .confirm-modal__header {
   border-bottom: 1px solid var(--border-color);
 }
 html.theme-portail .confirm-modal__title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
 }
 html.theme-portail .confirm-modal__body {
-  padding: 16px 20px;
+  padding: var(--sp-4) var(--sp-5);
 }
 html.theme-portail .confirm-modal__message {
   font-size: 13.5px;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 html.theme-portail .confirm-modal__footer {
   flex-wrap: wrap;
-  padding: 12px 20px;
+  padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border-color);
 }
 html.theme-portail .confirm-modal__btn {
@@ -899,11 +899,11 @@ html.theme-portail .toast-item {
   border-left-width: 2px;
   border-radius: var(--r-lg);
   box-shadow: var(--overlay-shadow);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
 }
 html.theme-portail .toast-message {
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   letter-spacing: normal;
 }
 html.theme-portail .toast-close {
