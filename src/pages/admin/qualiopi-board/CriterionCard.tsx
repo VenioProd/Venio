@@ -73,6 +73,7 @@ const CriterionCard: React.FC<CriterionCardProps> = ({
     <div className="qualiopi-criterion">
       {/* Criterion header */}
       {/* Clic sur l'en-tête : confort souris ; le bouton du titre porte l'accordéon au clavier (A11Y-02). */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
       <div
         className="qualiopi-criterion-header"
         style={{ borderLeftColor: color }}

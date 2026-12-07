@@ -477,6 +477,7 @@ const QualiopiQuestionnaires = () => {
         ) : (
           <div className="qq-list">
             {questionnaires.map((q) => (
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
               <div
                 key={q._id}
                 className="qq-card"

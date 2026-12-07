@@ -59,6 +59,7 @@ export default function ProjectsTab({ loading, projects, isSuperAdmin, onOpenPro
           {projects.map((project) => {
             const statusColor = STATUS_COLORS[project.status] || STATUS_COLORS.ARCHIVE
             return (
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
               <div
                 key={project._id}
                 className="admin-member-card"

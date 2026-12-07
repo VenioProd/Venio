@@ -134,6 +134,7 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
   return (
     <div className={`ticket-card ${isExpanded ? 'expanded' : ''}`}>
       {/* Clic sur toute la ligne : confort souris ; le bouton du titre porte l'accordéon au clavier (A11Y-02). */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
       <div
         className="ticket-card-header"
         onClick={(event) => {

@@ -138,7 +138,7 @@ const CustomSelect = ({
         ref={triggerRef}
         id={triggerId}
         aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : ariaLabel ?? label}
+        aria-label={labelledBy ? undefined : (ariaLabel ?? label)}
         aria-describedby={describedBy}
         role="combobox"
         aria-expanded={open}
@@ -180,6 +180,9 @@ const CustomSelect = ({
             aria-label={labelledBy ? undefined : label || ariaLabel || selected?.label || '—'}
           >
             {options.map((opt, index) => (
+              // Motif combobox/listbox : le clavier reste sur le combobox (aria-activedescendant),
+              // l'option ne reçoit jamais le focus.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
               <div
                 key={opt.value}
                 id={`${id}-${index}`}

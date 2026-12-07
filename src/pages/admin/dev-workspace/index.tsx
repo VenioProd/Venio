@@ -864,6 +864,7 @@ const DevWorkspace = () => {
     const project = typeof issue.project === 'object' ? issue.project : null
     return (
       // Clic sur la ligne : confort souris ; le titre est un bouton natif (Entrée et Espace, A11Y-02).
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
       <div
         key={issue._id}
         className={`dev-row${selectedIssue?._id === issue._id ? ' selected' : ''}`}

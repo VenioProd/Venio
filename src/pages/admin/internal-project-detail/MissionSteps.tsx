@@ -116,6 +116,7 @@ export default function MissionSteps({
                   overflow: 'hidden',
                 }}
               >
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', cursor: 'pointer' }}
                   onClick={(event) => {

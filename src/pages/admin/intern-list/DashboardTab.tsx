@@ -453,6 +453,7 @@ export default function DashboardTab({
               const avatarColor = colors[(di.userId?.name || '').charCodeAt(0) % colors.length]
 
               return (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
                 <div
                   key={di._id}
                   className="portal-card"
