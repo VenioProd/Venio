@@ -4,6 +4,7 @@ import AccountingLine from '../../models/AccountingLine.js'
 import Journal from '../../models/Journal.js'
 import ChartOfAccount from '../../models/ChartOfAccount.js'
 import FiscalYear from '../../models/FiscalYear.js'
+import CompanySettings from '../../models/CompanySettings.js'
 import { getNextSequence } from '../../models/Sequence.js'
 import type {
   IAccountingEntry,
@@ -24,8 +25,30 @@ function roundCents(n: number | null | undefined): number {
 }
 
 /**
+ * Bornes de l'exercice qui contient `date`, selon le mois de début d'exercice
+ * réglé dans la comptabilité (CompanySettings.fiscalYearStartMonth, 1 à 12).
+ * Mois 1 : exercice calendaire, code `FY-2026`. Sinon l'exercice court sur
+ * douze mois à cheval sur deux années, code `FY-2026-2027`.
+ */
+export function fiscalYearBounds(date: Date, startMonth = 1): { start: Date; end: Date; code: string; label: string } {
+  const month = Number.isInteger(startMonth) && startMonth >= 1 && startMonth <= 12 ? startMonth : 1
+  const year = date.getUTCFullYear()
+  const startYear = date.getUTCMonth() + 1 >= month ? year : year - 1
+  const start = new Date(Date.UTC(startYear, month - 1, 1))
+  const end = new Date(Date.UTC(startYear + 1, month - 1, 1) - 1)
+  if (month === 1) return { start, end, code: `FY-${startYear}`, label: `Exercice ${startYear}` }
+  return {
+    start,
+    end,
+    code: `FY-${startYear}-${startYear + 1}`,
+    label: `Exercice ${startYear}-${startYear + 1}`,
+  }
+}
+
+/**
  * Récupère ou crée l'exercice qui contient une date donnée.
- * Si aucun exercice ne couvre la date, en crée un par année calendaire.
+ * Si aucun exercice ne couvre la date, en crée un de douze mois à partir du
+ * mois de début d'exercice réglé (calendaire par défaut).
  */
 export async function ensureFiscalYearFor(date: Date | string, session?: ClientSession): Promise<IFiscalYear> {
   const target = date instanceof Date ? date : new Date(date)
@@ -38,10 +61,11 @@ export async function ensureFiscalYearFor(date: Date | string, session?: ClientS
     throw err
   }
   if (covering[0]) return covering[0]
-  const year = target.getUTCFullYear()
-  const start = new Date(Date.UTC(year, 0, 1))
-  const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999))
-  const code = `FY-${year}`
+  const settings = await CompanySettings.findOne({ singletonKey: 'MAIN' })
+    .select('fiscalYearStartMonth')
+    .session(session ?? null)
+    .lean()
+  const { start, end, code, label } = fiscalYearBounds(target, settings?.fiscalYearStartMonth ?? 1)
   // Un exercice calendaire créé d'office ne doit jamais empiéter sur un exercice défini à la main.
   const overlapping = await FiscalYear.exists({
     code: { $ne: code },
@@ -59,7 +83,7 @@ export async function ensureFiscalYearFor(date: Date | string, session?: ClientS
     {
       $setOnInsert: {
         code,
-        label: `Exercice ${year}`,
+        label,
         startDate: start,
         endDate: end,
         status: 'OUVERT',

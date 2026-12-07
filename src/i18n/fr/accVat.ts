@@ -113,6 +113,10 @@ const fr = {
   'accVat.settings.regime': 'Régime',
   'accVat.settings.vatPeriodicity': 'Périodicité TVA',
   'accVat.settings.fiscalStartMonth': "Mois de début d'exercice",
+  'accVat.settings.fiscalStartMonthHint':
+    "Sert à créer d'office l'exercice d'une écriture qu'aucun exercice ne couvre (douze mois à partir de ce mois).",
+  'accVat.settings.invoiceFooterNote': 'Note de pied de facture',
+  'accVat.settings.invoiceFooterNoteHint': 'Imprimée en bas de chaque facture et devis, sous les mentions légales.',
   'accVat.settings.paymentTerms': 'Délai paiement par défaut (jours)',
   'accVat.settings.monthlyRevenueTarget': 'Objectif mensuel de CA facturé HT (€)',
   'accVat.settings.monthlyRevenueTargetPlaceholder': 'Non défini',

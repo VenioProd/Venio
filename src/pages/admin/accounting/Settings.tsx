@@ -50,6 +50,15 @@ const VAT_PERIODICITIES: { value: string; labelKey: MessageKey }[] = [
   { value: 'ANNUEL', labelKey: 'accVat.settings.periodAnnual' },
 ]
 
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+function monthName(month: number, locale: string): string {
+  const name = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2020, month - 1, 1)),
+  )
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 interface NewYearForm {
   code: string
   label: string
@@ -58,7 +67,7 @@ interface NewYearForm {
 }
 
 const AccountingSettings = () => {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { user } = useAuth()
   const canManage = hasPermission(user, PERMISSIONS.MANAGE_ACCOUNTING)
   const canLock = hasPermission(user, PERMISSIONS.LOCK_ACCOUNTING)
@@ -195,7 +204,7 @@ const AccountingSettings = () => {
     setError('')
     setSuccess('')
     try {
-      const updated = await updateAccountingSettings({ ...settings, isConfigured: true })
+      const updated = await updateAccountingSettings(settings)
       setSettings(updated)
       setSuccess(t('accVat.settings.saved'))
     } catch (err) {
@@ -455,16 +464,21 @@ const AccountingSettings = () => {
             </select>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accVat.settings.fiscalStartMonth')}</label>
-            <input
-              type="number"
-              min="1"
-              max="12"
+            <label htmlFor="fiscal-start-month">{t('accVat.settings.fiscalStartMonth')}</label>
+            <select
+              id="fiscal-start-month"
               className="portal-input"
               value={settings.fiscalYearStartMonth || 1}
               onChange={(e) => setSettings({ ...settings, fiscalYearStartMonth: Number(e.target.value) })}
               disabled={!canManage}
-            />
+            >
+              {MONTHS.map((month) => (
+                <option key={month} value={month}>
+                  {monthName(month, locale)}
+                </option>
+              ))}
+            </select>
+            <small style={{ color: 'var(--text-muted)' }}>{t('accVat.settings.fiscalStartMonthHint')}</small>
           </div>
           <div className="accounting-form-field">
             <label>{t('accVat.settings.paymentTerms')}</label>
@@ -516,6 +530,19 @@ const AccountingSettings = () => {
               onChange={(e) => setSettings({ ...settings, legalMentions: e.target.value })}
               disabled={!canManage}
             />
+          </div>
+          <div className="accounting-form-field full">
+            <label htmlFor="invoice-footer-note">{t('accVat.settings.invoiceFooterNote')}</label>
+            <textarea
+              id="invoice-footer-note"
+              className="portal-input"
+              rows={2}
+              maxLength={500}
+              value={settings.invoiceFooterNote || ''}
+              onChange={(e) => setSettings({ ...settings, invoiceFooterNote: e.target.value })}
+              disabled={!canManage}
+            />
+            <small style={{ color: 'var(--text-muted)' }}>{t('accVat.settings.invoiceFooterNoteHint')}</small>
           </div>
         </div>
 

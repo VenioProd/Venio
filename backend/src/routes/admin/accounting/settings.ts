@@ -24,7 +24,6 @@ const ALLOWED_FIELDS = [
   'contactEmail',
   'contactPhone',
   'website',
-  'logoPath',
   'fiscalRegime',
   'vatPeriodicity',
   'fiscalYearStartMonth',
@@ -35,8 +34,17 @@ const ALLOWED_FIELDS = [
   'legalMentions',
   'invoiceFooterNote',
   'latePaymentRateNote',
-  'isConfigured',
 ] as const
+
+/**
+ * Paramétrage jugé complet : de quoi émettre une facture conforme (raison
+ * sociale, SIRET, adresse). Calculé ici plutôt que coché par l'écran, qui le
+ * forçait à `true` à chaque sauvegarde ; le tableau de bord comptable s'en
+ * sert pour inviter à compléter les paramètres.
+ */
+export function isCompanyConfigured(settings: Pick<ICompanySettings, 'legalName' | 'siret' | 'address'>): boolean {
+  return Boolean(settings.legalName?.trim() && settings.siret?.trim() && settings.address?.line1?.trim())
+}
 
 // GET / : récupère le singleton (en le créant à la volée si absent)
 router.get(
@@ -66,6 +74,7 @@ router.patch(
           ;(settings as unknown as Record<string, unknown>)[key] = body[key]
         }
       }
+      settings.isConfigured = isCompanyConfigured(settings)
       await (settings as ICompanySettings).save()
       res.json({ settings })
     } catch (err) {

@@ -115,6 +115,10 @@ const en: Record<keyof typeof fr, string> = {
   'accVat.settings.regime': 'Regime',
   'accVat.settings.vatPeriodicity': 'VAT frequency',
   'accVat.settings.fiscalStartMonth': 'Fiscal year start month',
+  'accVat.settings.fiscalStartMonthHint':
+    'Used to create the fiscal year of an entry no fiscal year covers (twelve months from this month).',
+  'accVat.settings.invoiceFooterNote': 'Invoice footer note',
+  'accVat.settings.invoiceFooterNoteHint': 'Printed at the bottom of every invoice and quote, below the legal notices.',
   'accVat.settings.paymentTerms': 'Default payment term (days)',
   'accVat.settings.monthlyRevenueTarget': 'Monthly invoiced revenue target excl. VAT (€)',
   'accVat.settings.monthlyRevenueTargetPlaceholder': 'Not set',

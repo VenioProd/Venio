@@ -30,6 +30,9 @@ export interface ICompanySettings {
   monthlyRevenueTarget?: number | null
   latePaymentRateNote?: string
   legalMentions?: string
+  /** Note libre imprimée en pied de chaque facture et devis. */
+  invoiceFooterNote?: string
+  /** Calculé par le serveur : raison sociale, SIRET et adresse renseignés. */
   isConfigured?: boolean
 }
 
