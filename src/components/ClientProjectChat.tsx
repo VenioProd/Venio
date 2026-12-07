@@ -184,6 +184,7 @@ const ClientProjectChat = ({ projectId, canComment = true }: ClientProjectChatPr
         <textarea
           className="project-chat-textarea"
           placeholder={canComment ? t('shared.chat.placeholder') : t('shared.chat.placeholderReadOnly')}
+          aria-label={t('shared.chat.messageLabel')}
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -191,12 +192,23 @@ const ClientProjectChat = ({ projectId, canComment = true }: ClientProjectChatPr
           disabled={sending || !canComment}
         />
         <button
+          type="button"
           className="project-chat-send"
           onClick={handleSend}
+          aria-label={t('a11y.send')}
+          aria-busy={sending || undefined}
           disabled={!newMessage.trim() || sending || !canComment}
         >
           {sending ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
               <circle cx="12" cy="12" r="10" opacity="0.3" />
               <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round">
                 <animateTransform
@@ -219,6 +231,7 @@ const ClientProjectChat = ({ projectId, canComment = true }: ClientProjectChatPr
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
               <line x1="22" y1="2" x2="11" y2="13" />
               <polygon points="22 2 15 22 11 13 2 9 22 2" />

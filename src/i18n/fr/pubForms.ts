@@ -273,6 +273,12 @@ const fr = {
   'pubForms.needStart.sub':
     "Cinq questions, trois minutes. On vous répond sous 48 h ouvrées avec une première lecture, et on vous dit aussi quand ce n'est pas pour nous.",
   'pubForms.needStart.trust': 'Sans engagement · Réponse sous 48 h ouvrées · Proposition écrite',
+  'pubForms.questionnaire.ratingValue': '{value} sur 5',
+  'pubForms.builder.questionTypeLabel': 'Type de la question {n}',
+  'pubForms.builder.questionLabelLabel': 'Intitulé de la question {n}',
+  'pubForms.builder.removeQuestion': 'Supprimer la question {n}',
+  'pubForms.builder.optionLabel': 'Option {n} de la question {q}',
+  'pubForms.builder.removeOption': 'Supprimer l’option {n} de la question {q}',
 } as const
 
 export default fr

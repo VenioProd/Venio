@@ -272,6 +272,12 @@ const en: Record<keyof typeof fr, string> = {
   'pubForms.needStart.sub':
     "Five questions, three minutes. We reply within 48 business hours with a first read, and we'll also tell you when we're not the right fit.",
   'pubForms.needStart.trust': 'No commitment · Reply within 48 business hours · Written proposal',
+  'pubForms.questionnaire.ratingValue': '{value} out of 5',
+  'pubForms.builder.questionTypeLabel': 'Question {n} type',
+  'pubForms.builder.questionLabelLabel': 'Question {n} wording',
+  'pubForms.builder.removeQuestion': 'Remove question {n}',
+  'pubForms.builder.optionLabel': 'Option {n} of question {q}',
+  'pubForms.builder.removeOption': 'Remove option {n} of question {q}',
 }
 
 export default en

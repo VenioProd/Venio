@@ -315,6 +315,7 @@ const en: Record<keyof typeof fr, string> = {
   'shared.dash.snoozeCustomInvalid': 'Choose a date and time in the future.',
   'shared.collaborators.revokeAction': 'Revoke access',
   'shared.invitations.revokeAction': 'Revoke the link',
+  'shared.chat.messageLabel': 'Message',
 }
 
 export default en

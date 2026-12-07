@@ -156,6 +156,7 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
                   <textarea
                     className="client-phase-comment"
                     placeholder={t('client.phases.commentPlaceholder')}
+                    aria-label={t('client.phases.commentLabel', { title: phase.title })}
                     value={comment}
                     onChange={(event) => setComment(phase._id, event.target.value)}
                     rows={3}
@@ -183,6 +184,7 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
                       <textarea
                         className="client-phase-comment"
                         placeholder={t('client.phases.commentPlaceholder')}
+                        aria-label={t('client.phases.commentLabel', { title: phase.title })}
                         value={comment}
                         onChange={(event) => setComment(phase._id, event.target.value)}
                         rows={3}

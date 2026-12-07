@@ -45,4 +45,30 @@ describe('ClientProfile — mot de passe (C-03)', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/auth/change-password', expect.objectContaining({ method: 'POST' }))
     await waitFor(() => expect(logout).toHaveBeenCalledOnce())
   })
+
+  it('étiquette les champs du profil avec autocomplete et relie l’erreur du mot de passe (A11Y-01, 09, 24)', async () => {
+    render(
+      <MemoryRouter>
+        <ClientProfile />
+      </MemoryRouter>,
+    )
+    expect(screen.getByLabelText('Nom complet')).toHaveAttribute('autocomplete', 'name')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(/.+/)
+    expect(screen.getByLabelText('Téléphone')).toHaveAttribute('autocomplete', 'tel')
+    expect(screen.getByLabelText('Site web')).toHaveAttribute('autocomplete', 'url')
+    expect(screen.getByLabelText('Entreprise')).toHaveAttribute('autocomplete', 'organization')
+    expect(screen.getByLabelText('Mot de passe actuel')).toHaveAttribute('autocomplete', 'current-password')
+
+    fireEvent.change(screen.getByLabelText('Mot de passe actuel'), { target: { value: 'ancien' } })
+    fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), { target: { value: 'Gentiane-Orbite-58' } })
+    fireEvent.change(screen.getByLabelText('Confirmer le nouveau mot de passe'), {
+      target: { value: 'Gentiane-Orbite-59' },
+    })
+    fireEvent.submit(screen.getByLabelText('Mot de passe actuel').closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Les mots de passe ne correspondent pas')
+    const confirm = screen.getByLabelText('Confirmer le nouveau mot de passe')
+    expect(confirm).toHaveAttribute('aria-invalid', 'true')
+    expect(confirm).toHaveAccessibleDescription('Les mots de passe ne correspondent pas')
+  })
 })
