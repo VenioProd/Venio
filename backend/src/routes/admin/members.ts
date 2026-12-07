@@ -5,7 +5,7 @@ import { body, validationResult } from 'express-validator'
 import { userHasPermission } from '../../middleware/role.js'
 import User from '../../models/User.js'
 import Intern from '../../models/Intern.js'
-import { PERMISSIONS } from '../../lib/permissions.js'
+import { PERMISSIONS, canManageRole } from '../../lib/permissions.js'
 import { sendAdminCredentials } from '../../lib/email.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { createNotification } from '../../lib/notifications.js'
@@ -17,8 +17,9 @@ import logger from '../../lib/logger.js'
  * Monté derrière `auth` + `requireMfa` (voir index.ts).
  *
  * Les stagiaires et alternants reçoivent, comme avec `POST /admin/interns`, un
- * compte `ADMIN` marqué d'un tag et une fiche `Intern` : les écrans existants
- * (liste, tableau de bord, rapports) s'appuient sur ce schéma.
+ * compte au rôle restreint `STAGIAIRE` (rbac-matrix.json), marqué d'un tag
+ * `STAGIAIRE`/`ALTERNANT`, et une fiche `Intern` pour le suivi RH. Le tag ne
+ * porte aucun droit : seuls le rôle et ses permissions comptent.
  */
 const router = express.Router()
 
@@ -71,6 +72,10 @@ router.post(
       if ((kind === 'SUPER_ADMIN' || isIntern) && actor.role !== 'SUPER_ADMIN') {
         return res.status(403).json({ error: 'Forbidden' })
       }
+      // Jamais de compte d'un rang supérieur à celui de l'acteur.
+      if (!isIntern && kind !== 'CLIENT' && !canManageRole(actor.role, kind)) {
+        return res.status(403).json({ error: 'Ce rôle est de rang supérieur au vôtre', code: 'ROLE_RANK_FORBIDDEN' })
+      }
       if (kind === 'SUPER_ADMIN' && (await User.countDocuments({ role: 'SUPER_ADMIN' })) > 0) {
         return res.status(409).json({ error: 'Super admin already exists' })
       }
@@ -105,7 +110,7 @@ router.post(
       const user = await User.create({
         email,
         passwordHash: await bcrypt.hash(tempPassword, 10),
-        role: isIntern ? 'ADMIN' : kind,
+        role: isIntern ? 'STAGIAIRE' : kind,
         name,
         phone: str(req.body.phone),
         jobTitle: str(req.body.jobTitle),

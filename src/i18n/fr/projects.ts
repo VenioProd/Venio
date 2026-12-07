@@ -396,7 +396,7 @@ const fr = {
   'projects.admin.invite.password.generate': 'Générer',
   'projects.admin.invite.password.show': 'Afficher',
   'projects.admin.invite.password.hide': 'Masquer',
-  'projects.admin.invite.password.help': 'Au moins 6 caractères.',
+  'projects.admin.invite.password.help': 'Au moins 12 caractères, sans mot courant ni le nom de la personne.',
   'projects.admin.invite.summary.title': 'Récapitulatif',
   'projects.admin.invite.summary.namePlaceholder': 'Nom du membre',
   'projects.admin.invite.summary.emailPlaceholder': 'Adresse email',
@@ -432,7 +432,8 @@ const fr = {
   'projects.admin.val.emailRequired': "L'email est requis.",
   'projects.admin.val.emailInvalid': 'Adresse email invalide.',
   'projects.admin.val.passwordRequired': 'Le mot de passe est requis.',
-  'projects.admin.val.passwordMin': 'Minimum 6 caractères.',
+  'projects.admin.val.passwordMin': 'Minimum 12 caractères.',
+  'projects.admin.val.passwordMax': 'Maximum 128 caractères.',
   'projects.admin.credentialsText':
     'Identifiants de connexion Venio\n\nEmail : {email}\nMot de passe : {password}\n\nConnexion : {url}',
   'projects.admin.adminAccounts': 'Comptes admin',

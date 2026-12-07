@@ -64,10 +64,24 @@ describe('POST /api/admin/members', () => {
       },
     })
     expect(res.status).toBe(201)
+    // Rôle restreint de la matrice RBAC, jamais ADMIN : le tag ne porte aucun droit.
+    expect(res.body.user.role).toBe('STAGIAIRE')
     expect(res.body.user.tags).toEqual(['ALTERNANT'])
     const fiche = await Intern.findOne({ userId: res.body.user._id })
     expect(fiche?.type).toBe('ALTERNANT')
     expect(fiche?.joursPresence).toEqual(['lundi', 'mardi'])
+  })
+
+  it('crée un stagiaire avec le rôle STAGIAIRE', async () => {
+    const res = await post({
+      kind: 'STAGIAIRE',
+      name: 'Sacha',
+      email: 'sacha@venio.test',
+      intern: { poste: 'UX', dateDebut: '2026-09-01', dateFin: '2027-02-28' },
+    })
+    expect(res.status).toBe(201)
+    expect(res.body.user.role).toBe('STAGIAIRE')
+    expect(res.body.user.tags).toEqual(['STAGIAIRE'])
   })
 
   it('refuse un stagiaire dont la fin précède le début, sans créer de compte', async () => {
@@ -110,6 +124,25 @@ describe('POST /api/admin/members', () => {
     // ADMIN n'a pas MANAGE_ADMINS par défaut : créer un RH est refusé, créer un client reste permis.
     expect((await post({ kind: 'RH', name: 'Z', email: 'z@venio.test' })).status).toBe(403)
     expect((await post({ kind: 'CLIENT', name: 'C', email: 'c@venio.test' })).status).toBe(201)
+  })
+
+  it('un RH à qui l’on accorde manage_admins ne crée pas de compte de rang supérieur', async () => {
+    const rh = await User.create({
+      email: 'rh@venio.test',
+      passwordHash: 'x',
+      role: 'RH',
+      name: 'RH',
+      grantedPermissions: ['manage_admins'],
+    })
+    actorRole = 'RH'
+    actorId = String(rh._id)
+    for (const kind of ['ADMIN', 'MANAGER']) {
+      const res = await post({ kind, name: 'X', email: `${kind.toLowerCase()}-rank@venio.test` })
+      expect(res.status, kind).toBe(403)
+    }
+    expect((await post({ kind: 'COMPTABLE', name: 'C', email: 'compta@venio.test' })).status).toBe(201)
+    expect((await post({ kind: 'VIEWER', name: 'V', email: 'viewer@venio.test' })).status).toBe(201)
+    expect(await User.countDocuments({ role: { $in: ['ADMIN', 'MANAGER'] } })).toBe(0)
   })
 
   it("garde le compte quand l'email échoue et le signale", async () => {

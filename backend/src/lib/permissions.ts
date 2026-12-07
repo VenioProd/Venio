@@ -212,6 +212,37 @@ const ROLE_PERMISSIONS: Record<UserRole, Set<Permission>> = {
 /** Comptes gérés depuis l'écran Équipe : l'équipe interne et les commerciaux externes. */
 export const STAFF_ROLES: UserRole[] = [...ADMIN_ROLES, 'COMMERCIAL_EXTERNE']
 
+/**
+ * Rang hiérarchique des rôles, pour la gestion des comptes de l'équipe.
+ * Règle : on n'agit que sur un compte de rang inférieur ou égal au sien, et on
+ * n'attribue jamais un rôle de rang supérieur au sien. Le super-admin est seul
+ * à son rang : aucun autre compte ne peut le modifier, le supprimer ou le créer.
+ */
+const ROLE_RANK: Record<UserRole, number> = {
+  SUPER_ADMIN: 100,
+  ADMIN: 80,
+  MANAGER: 60,
+  RH: 40,
+  COMMERCIAL: 40,
+  COMPTABLE: 40,
+  VIEWER: 20,
+  STAGIAIRE: 20,
+  COMMERCIAL_EXTERNE: 10,
+  CLIENT: 0,
+  AGENT: 0,
+}
+
+export function roleRank(role: string | undefined | null): number {
+  return role && role in ROLE_RANK ? ROLE_RANK[role as UserRole] : 0
+}
+
+/** L'acteur peut-il agir sur un compte de ce rôle (ou attribuer ce rôle) ? */
+export function canManageRole(actorRole: string | undefined | null, targetRole: string | undefined | null): boolean {
+  if (!actorRole || !targetRole) return false
+  if (targetRole === 'SUPER_ADMIN') return actorRole === 'SUPER_ADMIN'
+  return roleRank(actorRole) >= roleRank(targetRole)
+}
+
 export function isAdminRole(role: UserRole): role is AdminRole {
   return (ADMIN_ROLES as string[]).includes(role)
 }

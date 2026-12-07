@@ -10,6 +10,41 @@ import { getProjectAccess } from '../lib/projectAccess.js'
 
 const router = express.Router()
 
+/**
+ * Champs d'un projet visibles dans l'espace client (liste blanche). Restent
+ * côté agence : notes internes, budget (montant et note), facturation,
+ * responsable, assignation, tags, lead d'origine, modèle, rappel.
+ */
+export const CLIENT_PROJECT_FIELDS = [
+  '_id',
+  'name',
+  'description',
+  'status',
+  'client',
+  'serviceTypes',
+  'deliverableTypes',
+  'deadlines',
+  'startDate',
+  'endDate',
+  'deliveredAt',
+  'projectNumber',
+  'priority',
+  'summary',
+  'isArchived',
+  'createdAt',
+  'updatedAt',
+] as const
+
+function toClientProject(project: unknown): Record<string, unknown> {
+  const doc = project as { toObject?: () => Record<string, unknown> } & Record<string, unknown>
+  const source = typeof doc.toObject === 'function' ? doc.toObject() : doc
+  const safe: Record<string, unknown> = {}
+  for (const field of CLIENT_PROJECT_FIELDS) {
+    if (source[field] !== undefined) safe[field] = source[field]
+  }
+  return safe
+}
+
 router.use(auth)
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
@@ -21,7 +56,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const membershipProjectIds = await ProjectMember.distinct('project', { user: req.user!.id })
     const projects = await Project.find({
       $or: [{ client: req.user!.id }, { _id: { $in: membershipProjectIds } }],
-    }).sort({ updatedAt: -1 })
+    })
+      .select(CLIENT_PROJECT_FIELDS.join(' '))
+      .sort({ updatedAt: -1 })
+      .lean()
     return res.json({ projects })
   } catch (err) {
     return next(err)
@@ -87,7 +125,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       ProjectUpdate.find({ project: access.project._id }).sort({ createdAt: -1 }),
     ])
 
-    return res.json({ project: access.project, documents, updates, accessRole: access.role })
+    return res.json({ project: toClientProject(access.project), documents, updates, accessRole: access.role })
   } catch (err) {
     return next(err)
   }

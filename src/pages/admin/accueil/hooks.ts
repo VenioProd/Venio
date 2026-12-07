@@ -75,7 +75,8 @@ export function usePortfolio(enabled: boolean): Loadable<PortfolioOverview> {
 }
 
 export interface DashboardFigures {
-  pipelineValue: number
+  /** null sans la permission view_crm. */
+  pipelineValue: number | null
   totalRevenue: number | null
   activeProjectCount: number
 }

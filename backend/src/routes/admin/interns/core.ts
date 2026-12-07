@@ -481,13 +481,14 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Cet email est deja utilise' })
     }
 
-    // Creer le compte User avec role ADMIN + tag STAGIAIRE ou ALTERNANT
+    // Compte au rôle restreint STAGIAIRE (rbac-matrix.json) + tag STAGIAIRE ou
+    // ALTERNANT : le tag sert à l'affichage, jamais aux droits.
     const internType: 'STAGIAIRE' | 'ALTERNANT' = type === 'ALTERNANT' ? 'ALTERNANT' : 'STAGIAIRE'
     const passwordHash = await bcrypt.hash(password || crypto.randomBytes(18).toString('base64url'), 10)
     const newUser = await User.create({
       email: email.toLowerCase(),
       passwordHash,
-      role: 'ADMIN',
+      role: 'STAGIAIRE',
       name,
       phone: phone || '',
       tags: [internType],

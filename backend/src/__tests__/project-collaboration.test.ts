@@ -74,6 +74,45 @@ beforeEach(async () => {
   await ProjectSection.create({ project: project._id, title: 'Planification', createdBy: owner._id, isVisible: true })
 })
 
+describe('espace client : champs internes du projet', () => {
+  const INTERNAL = [
+    'internalNotes',
+    'budget',
+    'billing',
+    'responsible',
+    'assignedTo',
+    'tags',
+    'sourceLead',
+    'reminderAt',
+  ]
+
+  beforeEach(async () => {
+    await Project.updateOne(
+      { _id: projectId },
+      {
+        internalNotes: 'Client difficile, marge serrée',
+        budget: { amount: 18000, currency: 'EUR', note: 'Plafond négocié en interne' },
+        billing: { amountInvoiced: 9000, billingStatus: 'PARTIEL', quoteReference: 'D-12' },
+        responsible: 'Raphaël',
+        tags: ['risque'],
+        summary: 'Refonte du site',
+        priority: 'HAUTE',
+      },
+    )
+    await ProjectMember.create({ project: projectId, user: viewerId, role: 'VIEWER', createdBy: ownerId })
+  })
+
+  it.each(['owner', 'viewer'])('ne renvoie ni notes internes ni budget au %s', async (who) => {
+    const cookie = await cookieFor(who === 'owner' ? ownerId : viewerId)
+    const list = await request(app).get('/api/projects').set('Cookie', cookie).expect(200)
+    const detail = await request(app).get(`/api/projects/${projectId}`).set('Cookie', cookie).expect(200)
+    for (const project of [list.body.projects[0], detail.body.project]) {
+      expect(project).toMatchObject({ name: 'Shared project', summary: 'Refonte du site', priority: 'HAUTE' })
+      for (const field of INTERNAL) expect(project, field).not.toHaveProperty(field)
+    }
+  })
+})
+
 describe('project collaboration', () => {
   it('lets the owner grant read or edit access by normalized exact email without a share secret', async () => {
     const response = await request(app)

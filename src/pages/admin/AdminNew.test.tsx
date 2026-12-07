@@ -75,6 +75,22 @@ describe('invitation d’un membre', () => {
     expect(await screen.findByText('Compte créé pour Camille Durand')).toBeInTheDocument()
   })
 
+  it('applique la longueur minimale du serveur (12 caractères) au mot de passe', async () => {
+    renderPage()
+    fillIdentity()
+    const password = document.getElementById('invite-password') as HTMLInputElement
+    fireEvent.change(password, { target: { value: 'Kx7-tramp' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    expect(mockedApiFetch).not.toHaveBeenCalled()
+    expect(screen.getByText('Minimum 12 caractères.')).toBeInTheDocument()
+    expect(password).toHaveFocus()
+
+    fireEvent.change(password, { target: { value: 'Kx7-trampoline' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await waitFor(() => expect(mockedApiFetch).toHaveBeenCalledTimes(1))
+    expect(lastPayload().password).toBe('Kx7-trampoline')
+  })
+
   it('n’envoie pas le statut d’associé après un changement de rôle', async () => {
     renderPage()
     fillIdentity()

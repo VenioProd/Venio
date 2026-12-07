@@ -5,7 +5,7 @@ import { body, validationResult } from 'express-validator'
 import auth from '../../middleware/auth.js'
 import { requireAdmin, requireAnyPermission, requirePermission } from '../../middleware/role.js'
 import User from '../../models/User.js'
-import { ADMIN_ROLES, PERMISSIONS, STAFF_ROLES, getPermissionsForRole } from '../../lib/permissions.js'
+import { ADMIN_ROLES, PERMISSIONS, STAFF_ROLES, canManageRole } from '../../lib/permissions.js'
 import type { UserRole } from '../../types/enums.js'
 import { triggerAutomations } from '../../automation/trigger.js'
 import { sendAdminCredentials, sendPasswordResetEmail } from '../../lib/email.js'
@@ -29,6 +29,8 @@ const adminFilter = { role: { $in: ADMIN_ROLES } }
 async function countSuperAdmins(): Promise<number> {
   return User.countDocuments({ role: 'SUPER_ADMIN' })
 }
+
+const OUT_OF_RANK = { error: 'Ce compte est de rang supérieur au vôtre', code: 'ROLE_RANK_FORBIDDEN' }
 
 router.get(
   '/',
@@ -71,8 +73,8 @@ router.post(
       if (!STAFF_ROLES.includes(nextRole)) {
         return res.status(400).json({ error: 'Invalid role' })
       }
-      if (nextRole === 'SUPER_ADMIN' && req.user!.role !== 'SUPER_ADMIN') {
-        return res.status(403).json({ error: 'Forbidden' })
+      if (!canManageRole(req.user!.role, nextRole)) {
+        return res.status(403).json(OUT_OF_RANK)
       }
       if (nextRole === 'SUPER_ADMIN') {
         const superAdminCount = await countSuperAdmins()
@@ -177,6 +179,10 @@ router.patch(
       if (!user || !STAFF_ROLES.includes(user.role as UserRole)) {
         return res.status(404).json({ error: 'Admin not found' })
       }
+      // Rang : aucun changement (mot de passe, nom, droits…) sur un compte de rang supérieur.
+      if (!canManageRole(req.user!.role, user.role)) {
+        return res.status(403).json(OUT_OF_RANK)
+      }
       const oldIsAssociate = user.isAssociate ?? false
       const oldRole = user.role
       const oldPermissions = JSON.stringify({
@@ -189,8 +195,9 @@ router.patch(
         if (!STAFF_ROLES.includes(role)) {
           return res.status(400).json({ error: 'Invalid role' })
         }
-        if (role === 'SUPER_ADMIN' && req.user!.role !== 'SUPER_ADMIN') {
-          return res.status(403).json({ error: 'Forbidden' })
+        // Jamais de rôle au-dessus du sien, ni pour un autre ni pour soi.
+        if (!canManageRole(req.user!.role, role)) {
+          return res.status(403).json(OUT_OF_RANK)
         }
         if (role === 'SUPER_ADMIN' && user.role !== 'SUPER_ADMIN') {
           const superAdminCount = await countSuperAdmins()
@@ -377,6 +384,9 @@ router.delete(
       if (String(user._id) === req.user!.id) {
         return res.status(400).json({ error: 'Cannot delete your own account' })
       }
+      if (!canManageRole(req.user!.role, user.role)) {
+        return res.status(403).json(OUT_OF_RANK)
+      }
 
       if (user.role === 'SUPER_ADMIN') {
         const superAdminCount = await countSuperAdmins()
@@ -407,6 +417,9 @@ router.post(
       const user = await User.findById(req.params.userId)
       if (!user || !STAFF_ROLES.includes(user.role as UserRole)) {
         return res.status(404).json({ error: 'Admin not found' })
+      }
+      if (!canManageRole(req.user!.role, user.role)) {
+        return res.status(403).json(OUT_OF_RANK)
       }
       const result = await sendAdminCredentials({
         to: user.email,

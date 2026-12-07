@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from 'express'
 import auth from '../../middleware/auth.js'
-import { requireAdmin } from '../../middleware/role.js'
+import { requireAdmin, requirePermission } from '../../middleware/role.js'
+import { PERMISSIONS } from '../../lib/permissions.js'
+import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import ArrowPilotage from '../../models/ArrowPilotage.js'
 
 const router = Router()
@@ -62,8 +64,8 @@ router.get('/', async (_req: Request, res: Response) => {
   }
 })
 
-// PATCH /api/admin/arrow-pilotage
-router.patch('/', async (req: Request, res: Response) => {
+// PATCH /api/admin/arrow-pilotage — réservé à qui modifie les projets, et tracé.
+router.patch('/', requirePermission(PERMISSIONS.EDIT_PROJECTS), async (req: Request, res: Response) => {
   try {
     const section = req.body.section as ArrowPilotageSection
     if (!SECTIONS.includes(section)) {
@@ -71,7 +73,7 @@ router.patch('/', async (req: Request, res: Response) => {
     }
 
     const values = sanitizeLines(req.body.values)
-    await getOrCreatePilotage()
+    const current = await getOrCreatePilotage()
     const pilotage = await ArrowPilotage.findOneAndUpdate(
       { key: 'arrow' },
       {
@@ -82,6 +84,16 @@ router.patch('/', async (req: Request, res: Response) => {
       },
       { new: true },
     ).lean()
+
+    await recordAudit({
+      action: 'ARROW_PILOTAGE_UPDATE',
+      actor: buildActorFromReq(req),
+      entityType: 'ArrowPilotage',
+      entityId: pilotage ? String(pilotage._id) : undefined,
+      summary: `Pilotage Arrow : section ${section} modifiée`,
+      before: { [section]: (current as Record<string, unknown> | null)?.[section] ?? [] },
+      after: { [section]: values },
+    })
 
     res.json(pilotage)
   } catch (err) {

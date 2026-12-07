@@ -45,7 +45,7 @@ export default function Pulse({ loading, dashboard, portfolio, tickets, kpis, ca
   const money = (n: number) => formatMoney(n, 'EUR', { maximumFractionDigits: 0 })
   const cards: Card[] = []
 
-  if (dashboard && canCrm)
+  if (dashboard && canCrm && dashboard.pipelineValue !== null)
     cards.push({
       id: 'pipeline',
       label: t('home.pulse.pipeline'),

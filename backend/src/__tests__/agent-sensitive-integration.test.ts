@@ -112,7 +112,7 @@ describe('Agent Users / admin CRUD', () => {
   })
 
   it('creates admin without exposing passwordHash or twoFactorSecret', async () => {
-    const { plainSecret } = await createAgentTokenInDb(['write:users'])
+    const { plainSecret } = await createAgentTokenInDb(['admin:*'])
     const res = await request(app)
       .post('/api/v1/agent/users')
       .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
@@ -124,14 +124,87 @@ describe('Agent Users / admin CRUD', () => {
     expect(res.body.twoFactorSecret).toBeUndefined()
   })
 
-  it('refuses to delete the last SUPER_ADMIN', async () => {
-    const { plainSecret } = await createAgentTokenInDb(['write:users'])
+  it('never deletes a SUPER_ADMIN, even with admin:*', async () => {
+    await User.create({ email: 'second-sa@v.test', passwordHash: 'x', name: 'Second', role: 'SUPER_ADMIN' })
+    const { plainSecret } = await createAgentTokenInDb(['admin:*'])
     const sa = await User.findOne({ role: 'SUPER_ADMIN' })
     const res = await request(app)
       .delete(`/api/v1/agent/users/${sa!._id}`)
       .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
-    expect(res.status).toBe(409)
-    expect(res.body.code).toBe('LAST_SUPER_ADMIN')
+    expect(res.status).toBe(403)
+    expect(res.body.code).toBe('SUPER_ADMIN_PROTECTED')
+    expect(await User.countDocuments({ role: 'SUPER_ADMIN' })).toBe(2)
+  })
+
+  it('never creates, promotes or rewrites a SUPER_ADMIN, even with admin:*', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['admin:*'])
+    const sa = await User.findOne({ role: 'SUPER_ADMIN' }).lean()
+    const viewer = await User.create({ email: 'viewer@v.test', passwordHash: 'x', name: 'Viewer', role: 'VIEWER' })
+    const send = (method: 'post' | 'patch', url: string, body: object) =>
+      request(app)
+        [method](`/api/v1/agent${url}`)
+        .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+        .send(body)
+
+    const created = await send('post', '/users', {
+      email: 'evil@v.test',
+      name: 'Evil',
+      role: 'SUPER_ADMIN',
+      password: 'Orbite-Gentiane-58',
+    })
+    expect(created.status).toBe(403)
+    expect(created.body.code).toBe('SUPER_ADMIN_PROTECTED')
+    expect((await send('patch', `/users/${viewer._id}`, { role: 'SUPER_ADMIN' })).status).toBe(403)
+    for (const body of [{ password: 'Orbite-Gentiane-58' }, { role: 'VIEWER' }, { isActive: false }, { name: 'X' }]) {
+      const res = await send('patch', `/users/${sa!._id}`, body)
+      expect(res.status, JSON.stringify(body)).toBe(403)
+      expect(res.body.code).toBe('SUPER_ADMIN_PROTECTED')
+    }
+    expect(await User.countDocuments({ role: 'SUPER_ADMIN' })).toBe(1)
+    expect(await User.findById(sa!._id).lean()).toMatchObject({ role: 'SUPER_ADMIN', passwordHash: sa!.passwordHash })
+    expect((await User.findById(viewer._id).lean())!.role).toBe('VIEWER')
+  })
+
+  it('requires admin:* to create, promote, modify or delete an ADMIN, or to grant manage_admins', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['write:users'])
+    const admin = await User.create({ email: 'adm@v.test', passwordHash: 'x', name: 'Adm', role: 'ADMIN' })
+    const viewer = await User.create({ email: 'viewer@v.test', passwordHash: 'x', name: 'Viewer', role: 'VIEWER' })
+    const headers = () => authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() })
+
+    const attempts = [
+      request(app).post('/api/v1/agent/users').set(headers()).send({ email: 'n@v.test', name: 'N', role: 'ADMIN' }),
+      request(app).patch(`/api/v1/agent/users/${viewer._id}`).set(headers()).send({ role: 'ADMIN' }),
+      request(app)
+        .patch(`/api/v1/agent/users/${viewer._id}`)
+        .set(headers())
+        .send({ grantedPermissions: ['manage_admins'] }),
+      request(app).patch(`/api/v1/agent/users/${admin._id}`).set(headers()).send({ password: 'Orbite-Gentiane-58' }),
+      request(app).delete(`/api/v1/agent/users/${admin._id}`).set(headers()),
+    ]
+    for (const res of await Promise.all(attempts)) {
+      expect(res.status).toBe(403)
+      expect(res.body.code).toBe('INSUFFICIENT_SCOPE')
+      expect(res.body.details.missing).toEqual(['admin:*'])
+    }
+    expect(await User.countDocuments({ email: 'n@v.test' })).toBe(0)
+    expect(await User.findById(viewer._id).lean()).toMatchObject({ role: 'VIEWER', grantedPermissions: [] })
+    expect(await User.findById(admin._id).lean()).toMatchObject({ role: 'ADMIN', passwordHash: 'x' })
+  })
+
+  it('keeps only catalogued permissions on lower-ranked accounts', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['write:users'])
+    const res = await request(app)
+      .post('/api/v1/agent/users')
+      .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({
+        email: 'compta@v.test',
+        name: 'Compta',
+        role: 'COMPTABLE',
+        grantedPermissions: ['view_crm', 'root', 'view_crm'],
+        deniedPermissions: ['export_fec', '*'],
+      })
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ grantedPermissions: ['view_crm'], deniedPermissions: ['export_fec'] })
   })
 
   it('refuses to modify a CLIENT user via /users (use /crm/clients)', async () => {
@@ -156,7 +229,7 @@ describe('Agent Users / admin CRUD', () => {
       email: 'disabled-admin@v.test',
       passwordHash: await bcrypt.hash('password', 10),
       name: 'Disabled admin',
-      role: 'ADMIN',
+      role: 'MANAGER',
     })
     const { token } = await createSession(String(target._id))
 
@@ -176,7 +249,7 @@ describe('Agent Users / admin CRUD', () => {
       email: 'role-admin@v.test',
       passwordHash: await bcrypt.hash('password', 10),
       name: 'Role admin',
-      role: 'SUPER_ADMIN',
+      role: 'MANAGER',
     })
     const { token: oldToken } = await createSession(String(target._id))
 
@@ -197,7 +270,7 @@ describe('Agent Users / admin CRUD', () => {
       email: 'permission-admin@v.test',
       passwordHash: await bcrypt.hash('password', 10),
       name: 'Permission admin',
-      role: 'ADMIN',
+      role: 'MANAGER',
     })
     const { token: oldToken } = await createSession(String(target._id))
 
@@ -218,7 +291,7 @@ describe('Agent Users / admin CRUD', () => {
       email: 'password-admin@v.test',
       passwordHash: await bcrypt.hash('password', 10),
       name: 'Password admin',
-      role: 'ADMIN',
+      role: 'MANAGER',
     })
     const { token } = await createSession(String(target._id))
 

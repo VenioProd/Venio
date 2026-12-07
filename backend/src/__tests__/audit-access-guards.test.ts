@@ -155,6 +155,34 @@ it('réserve les fiches à RH/super-admin et les rapports propres au stagiaire',
   await request(app).delete(`/interns/reports/${own.body._id}`).expect(200)
 })
 
+it('réserve toutes les lectures des fiches stagiaires aux gestionnaires (KPI et tableau de bord compris)', async () => {
+  for (const role of ['ADMIN', 'MANAGER', 'STAGIAIRE']) {
+    actAs(role)
+    for (const url of ['', '/kpis', '/stats', '/dashboard', '/documents']) {
+      await request(app).get(`/interns${url}`).expect(403)
+    }
+  }
+})
+
+it('crée le compte d’un stagiaire avec le rôle restreint STAGIAIRE, jamais ADMIN', async () => {
+  const { provisionNextcloudIntern } = await import('../lib/nextcloud.js')
+  vi.mocked(provisionNextcloudIntern).mockResolvedValueOnce({ success: false, error: 'Identifiants non configurés' })
+  actAs('SUPER_ADMIN')
+  const res = await request(app)
+    .post('/interns')
+    .send({
+      name: 'Alternante',
+      email: 'alternante@access.test',
+      poste: 'Dev',
+      dateDebut: '2026-09-01',
+      dateFin: '2027-08-31',
+      type: 'ALTERNANT',
+    })
+    .expect(201)
+  const account = await User.findById(res.body.userId._id).lean()
+  expect(account).toMatchObject({ role: 'STAGIAIRE', tags: ['ALTERNANT'] })
+})
+
 it('authentifie les fichiers, limite les rapports au propriétaire et nomme les dépôts par UUID', async () => {
   const name = `legacy-${crypto.randomUUID()}.pdf`
   fixture('reports', name)

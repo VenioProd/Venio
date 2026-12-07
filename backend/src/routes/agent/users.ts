@@ -7,6 +7,8 @@ import { parsePagination, paginatedResponse } from './_middleware/pagination.js'
 import { respondError } from './_middleware/errors.js'
 import { revokeUserSessions } from '../../lib/session.js'
 import { passwordPolicyError } from '../../lib/auth/passwordPolicy.js'
+import { ADMIN_WILDCARD_SCOPE } from '../../lib/agent/scopes.js'
+import { PERMISSIONS } from '../../lib/permissions.js'
 
 /**
  * Routes agent pour la gestion des Users (admins + super-admins).
@@ -19,7 +21,15 @@ import { passwordPolicyError } from '../../lib/auth/passwordPolicy.js'
  *
  * Scopes :
  *   - read:users        → list + détail (admins)
- *   - write:users       → create, update, delete admin
+ *   - write:users       → create, update, delete des comptes internes de rang
+ *                          inférieur à ADMIN (MANAGER, RH, COMMERCIAL,
+ *                          COMPTABLE, VIEWER, STAGIAIRE)
+ *   - admin:*           → requis en plus pour créer, promouvoir, modifier ou
+ *                          supprimer un compte ADMIN, ou accorder manage_admins
+ *
+ * Aucun token, même admin:*, ne crée ni ne promeut un SUPER_ADMIN, ni ne
+ * modifie (mot de passe, rôle, activation, droits) ou supprime un compte
+ * SUPER_ADMIN : ces opérations restent humaines (audit sécurité S-03).
  *   - read:2fa          → statut 2FA d'un user
  *   - manage:2fa        → désactiver le 2FA d'un user (un agent ne peut
  *                          PAS l'activer car ça demande un secret TOTP
@@ -57,6 +67,42 @@ const ADMIN_AGENT_FIELDS = [
   'createdAt',
   'updatedAt',
 ].join(' ')
+
+const PERMISSION_CATALOG = new Set<string>(Object.values(PERMISSIONS))
+
+function isMasterToken(req: Request): boolean {
+  return Boolean(req.agentToken?.scopes.includes(ADMIN_WILDCARD_SCOPE))
+}
+
+/** Seules les permissions du catalogue sont conservées. */
+function catalogPermissions(value: unknown[]): string[] {
+  return [...new Set(value.map(String).filter((p) => PERMISSION_CATALOG.has(p)))]
+}
+
+/**
+ * Garde de rang pour l'API agent : renvoie true (et répond) si l'opération est
+ * interdite. `roles` liste le rôle actuel du compte visé et/ou le rôle demandé.
+ */
+function refuseProtectedAccount(req: Request, res: Response, roles: Array<string | undefined>, granted?: string[]) {
+  if (roles.includes('SUPER_ADMIN')) {
+    respondError(
+      res,
+      403,
+      'SUPER_ADMIN_PROTECTED',
+      'Un compte SUPER_ADMIN ne se crée, ne se modifie et ne se supprime pas via l’API agent',
+    )
+    return true
+  }
+  if (!isMasterToken(req) && (roles.includes('ADMIN') || granted?.includes(PERMISSIONS.MANAGE_ADMINS))) {
+    respondError(res, 403, 'INSUFFICIENT_SCOPE', 'Les comptes ADMIN et la permission manage_admins exigent admin:*', {
+      required: [ADMIN_WILDCARD_SCOPE],
+      granted: req.agentToken?.scopes ?? [],
+      missing: [ADMIN_WILDCARD_SCOPE],
+    })
+    return true
+  }
+  return false
+}
 
 function sanitizeAdminForAgent(user: unknown): Record<string, unknown> {
   const source = user as Record<string, unknown>
@@ -113,6 +159,13 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     if (emit(req, res)) return
     try {
+      const grantedPermissions = Array.isArray(req.body.grantedPermissions)
+        ? catalogPermissions(req.body.grantedPermissions)
+        : []
+      const deniedPermissions = Array.isArray(req.body.deniedPermissions)
+        ? catalogPermissions(req.body.deniedPermissions)
+        : []
+      if (refuseProtectedAccount(req, res, [req.body.role], grantedPermissions)) return
       const email = String(req.body.email).toLowerCase().trim()
       const existing = await User.findOne({ email })
       if (existing) {
@@ -136,8 +189,8 @@ router.post(
         role: req.body.role,
         title: typeof req.body.title === 'string' ? req.body.title : '',
         jobTitle: typeof req.body.jobTitle === 'string' ? req.body.jobTitle : '',
-        grantedPermissions: Array.isArray(req.body.grantedPermissions) ? req.body.grantedPermissions.map(String) : [],
-        deniedPermissions: Array.isArray(req.body.deniedPermissions) ? req.body.deniedPermissions.map(String) : [],
+        grantedPermissions,
+        deniedPermissions,
       })
       const safe = await User.findById(user._id).select(ADMIN_AGENT_FIELDS).lean()
       res.locals.audit = {
@@ -162,6 +215,11 @@ router.patch('/users/:id', requireScope('write:users'), param('id').isMongoId(),
     if (!(ADMIN_ROLES as readonly string[]).includes(user.role)) {
       return respondError(res, 422, 'NOT_ADMIN', 'Cet endpoint ne gère que les comptes admin (CLIENT → /crm/clients)')
     }
+    const requestedRole = typeof req.body.role === 'string' ? req.body.role : undefined
+    const requestedGrants = Array.isArray(req.body.grantedPermissions)
+      ? catalogPermissions(req.body.grantedPermissions)
+      : undefined
+    if (refuseProtectedAccount(req, res, [user.role, requestedRole], requestedGrants)) return
     const before = sanitizeAdminForAgent(user.toObject())
     const oldRole = user.role
     const oldIsActive = user.isActive
@@ -180,11 +238,11 @@ router.patch('/users/:id', requireScope('write:users'), param('id').isMongoId(),
     if (typeof req.body.role === 'string' && (ADMIN_ROLES as readonly string[]).includes(req.body.role)) {
       user.role = req.body.role as typeof user.role
     }
-    if (Array.isArray(req.body.grantedPermissions)) {
-      user.grantedPermissions = req.body.grantedPermissions.map(String)
+    if (requestedGrants) {
+      user.grantedPermissions = requestedGrants
     }
     if (Array.isArray(req.body.deniedPermissions)) {
-      user.deniedPermissions = req.body.deniedPermissions.map(String)
+      user.deniedPermissions = catalogPermissions(req.body.deniedPermissions)
     }
     if (typeof req.body.jobTitle === 'string') {
       user.jobTitle = req.body.jobTitle
@@ -230,13 +288,8 @@ router.delete('/users/:id', requireScope('write:users'), param('id').isMongoId()
     if (!(ADMIN_ROLES as readonly string[]).includes(user.role)) {
       return respondError(res, 422, 'NOT_ADMIN', 'Cet endpoint ne gère que les comptes admin (CLIENT → /crm/clients)')
     }
-    // Sanity check : empêcher de supprimer le dernier SUPER_ADMIN
-    if (user.role === 'SUPER_ADMIN') {
-      const count = await User.countDocuments({ role: 'SUPER_ADMIN' })
-      if (count <= 1) {
-        return respondError(res, 409, 'LAST_SUPER_ADMIN', 'Impossible de supprimer le dernier SUPER_ADMIN')
-      }
-    }
+    // Un SUPER_ADMIN n'est jamais supprimé par un agent (le dernier encore moins).
+    if (refuseProtectedAccount(req, res, [user.role])) return
     const before = sanitizeAdminForAgent(user.toObject())
     await revokeUserSessions(user._id.toString())
     await User.deleteOne({ _id: user._id })

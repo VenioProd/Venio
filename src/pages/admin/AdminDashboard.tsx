@@ -74,7 +74,8 @@ interface DashboardData {
   tasksByStatus: Record<string, number>
   activeProjectCount: number
   totalRevenue: number
-  pipelineValue: number
+  /** null sans la permission view_crm. */
+  pipelineValue: number | null
   pendingDecisionCount: number
   staleProjectCount: number
   hotLeads: HotLead[]
@@ -565,15 +566,17 @@ export default function AdminDashboard() {
                 generatedAt={data.generatedAt}
               />
             )}
-            <Kpi
-              label={t('adminAccess.dashboard.kpiPipeline')}
-              value={formatMoney(data.pipelineValue)}
-              to="/admin/crm/suivre/pipeline"
-              tone="orange"
-              source="CRM"
-              owner={t('adminAccess.dashboard.ownerSales')}
-              generatedAt={data.generatedAt}
-            />
+            {data.pipelineValue !== null && (
+              <Kpi
+                label={t('adminAccess.dashboard.kpiPipeline')}
+                value={formatMoney(data.pipelineValue)}
+                to="/admin/crm/suivre/pipeline"
+                tone="orange"
+                source="CRM"
+                owner={t('adminAccess.dashboard.ownerSales')}
+                generatedAt={data.generatedAt}
+              />
+            )}
             {canViewProjects && (
               <Kpi
                 label={t('adminAccess.dashboard.kpiActiveProjects')}
