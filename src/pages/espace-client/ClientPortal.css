@@ -1965,7 +1965,7 @@ div:has(> input.portal-input[type='datetime-local'])::after {
 .portal-form-success {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   font-size: 14px;
 }
 .portal-form-error {

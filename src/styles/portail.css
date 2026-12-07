@@ -192,7 +192,7 @@ html.theme-portail[data-theme='light'] {
   --border-color: rgba(15, 20, 45, 0.1);
   --line-strong: rgba(15, 20, 45, 0.18);
   --field-border: rgba(15, 20, 45, 0.5);
-  /* Primaire assombri (ex-#0284c7) : ≥ 4,5:1 sur le fond, sur blanc et sous texte blanc (A11Y-13). */
+  /* Primaire assombri (ex-2, 132, 199) : ≥ 4,5:1 sur le fond, sur blanc et sous texte blanc (A11Y-13). */
   --primary-rgb: 2, 110, 165;
   --primary-light-rgb: 2, 132, 199;
   --primary-dark-rgb: 3, 105, 161;

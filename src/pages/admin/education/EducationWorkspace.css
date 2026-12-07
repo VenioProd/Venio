@@ -541,7 +541,7 @@
 .edu-row-link:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--r-hair);
 }
 /* Ligne ou carte entièrement cliquable sans gestionnaire sur le conteneur :
    la zone du bouton .edu-row-link s'étend au conteneur ; les autres contrôles
@@ -634,7 +634,7 @@
   flex: 1;
   min-width: 0;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--r-hair);
 }
 .edu-kanban-card-open:focus-visible {
   outline: 2px solid var(--primary);
