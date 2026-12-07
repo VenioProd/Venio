@@ -105,8 +105,26 @@ export default async function agentIdempotency(req: Request, res: Response, next
         return
       }
     } else {
-      const reserved = await AgentIdempotencyKey.create({ tokenId: tokenObjId, key, method, path, requestHash })
-      reservedId = reserved._id as mongoose.Types.ObjectId
+      // Upsert plutôt qu'insertion : une clé déjà enregistrée est retrouvée par la
+      // requête elle-même, sans dépendre de la présence de l'index unique (bâti
+      // en arrière-plan au démarrage) ; l'index tranche les requêtes simultanées.
+      const result = await AgentIdempotencyKey.findOneAndUpdate(
+        { tokenId: tokenObjId, key },
+        {
+          $setOnInsert: {
+            tokenId: tokenObjId,
+            key,
+            method,
+            path,
+            requestHash,
+            responseStatus: null,
+            createdAt: new Date(),
+          },
+        },
+        { upsert: true, new: false, includeResultMetadata: true, lean: true },
+      )
+      if (result.value) existing = result.value
+      else reservedId = result.lastErrorObject?.upserted as mongoose.Types.ObjectId
     }
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) {

@@ -264,16 +264,34 @@ describe('Agent integration / idempotency', () => {
 
   it('refuse proprement (503) quand la base d’idempotence est illisible, sans exécuter la mutation', async () => {
     const { plainSecret } = await createAgentTokenInDb(['write:crm', 'read:crm'])
-    const create = vi.spyOn(AgentIdempotencyKey, 'create').mockRejectedValueOnce(new Error('mongo down'))
+    const reserve = vi.spyOn(AgentIdempotencyKey, 'findOneAndUpdate').mockRejectedValueOnce(new Error('mongo down'))
     const res = await request(app)
       .post('/api/v1/agent/clients')
       .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
       .send({ email: 'down@x.com', name: 'Down' })
-    create.mockRestore()
+    reserve.mockRestore()
     expect(res.status).toBe(503)
     expect(res.body.code).toBe('IDEMPOTENCY_UNAVAILABLE')
     const { default: Client } = await import('../models/User.js')
     expect(await Client.countDocuments({ email: 'down@x.com' })).toBe(0)
+  })
+
+  it('rejoue sans ré-exécuter même si l’index unique n’est pas encore construit', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['write:crm', 'read:crm'])
+    await AgentIdempotencyKey.collection.dropIndexes()
+    try {
+      const headers = authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() })
+      const body = { email: 'noindex@x.com', name: 'Sans index' }
+      const first = await request(app).post('/api/v1/agent/clients').set(headers).send(body)
+      const replay = await request(app).post('/api/v1/agent/clients').set(headers).send(body)
+      expect(first.status).toBe(201)
+      expect(replay.status).toBe(201)
+      expect(replay.body).toEqual(first.body)
+      const { default: Client } = await import('../models/User.js')
+      expect(await Client.countDocuments({ email: 'noindex@x.com' })).toBe(1)
+    } finally {
+      await AgentIdempotencyKey.syncIndexes()
+    }
   })
 })
 
