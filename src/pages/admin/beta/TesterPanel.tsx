@@ -11,6 +11,7 @@ import {
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatRelative } from './helpers'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 interface Props {
   campaignId: string
@@ -135,7 +136,13 @@ export default function TesterPanel({ campaignId, testers, onChanged }: Props) {
                   type="button"
                   className="beta-btn beta-btn-ghost"
                   onClick={async () => {
-                    if (!window.confirm(t('beta.testers.revokeConfirm', { name: tester.name }))) return
+                    const confirmed = await confirmDialog({
+                      title: t('beta.confirm.revokeTester'),
+                      message: t('beta.testers.revokeConfirm', { name: tester.name }),
+                      confirmLabel: t('beta.confirm.revokeTester'),
+                      variant: 'danger',
+                    })
+                    if (!confirmed) return
                     await revokeTester(tester._id)
                     onChanged()
                   }}

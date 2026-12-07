@@ -8,6 +8,7 @@ import type { IAccountingEntry, IAccountingLine, IAuditEntry } from '../../../ty
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatDate, formatDateTime, formatMoney } from '../../../i18n/format'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const EntryDetail = () => {
   const { t } = useI18n()
@@ -49,7 +50,13 @@ const EntryDetail = () => {
 
   async function handleValidate() {
     if (!id) return
-    if (!confirm(t('accAccounts.entry.confirmValidate'))) return
+    const ok = await confirmDialog({
+      title: t('accAccounts.confirm.validateEntry'),
+      message: t('accAccounts.entry.confirmValidate'),
+      confirmLabel: t('accAccounts.confirm.validateEntry'),
+      variant: 'warning',
+    })
+    if (!ok) return
     try {
       await validateEntry(id)
       await reload()
@@ -60,7 +67,13 @@ const EntryDetail = () => {
 
   async function handleDelete() {
     if (!id) return
-    if (!confirm(t('accAccounts.entry.confirmDeleteDraft'))) return
+    const confirmed = await confirmDialog({
+      title: t('accAccounts.confirm.deleteDraft'),
+      message: t('accAccounts.entry.confirmDeleteDraft'),
+      confirmLabel: t('accAccounts.confirm.deleteDraft'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       await deleteEntry(id)
       navigate('/admin/comptabilite/ecritures')

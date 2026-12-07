@@ -165,6 +165,7 @@ const fr = {
   'projectSheets.history.empty': 'Aucune modification enregistrée.',
   'projectSheets.history.system': 'Système',
   'projectSheets.history.fields': 'Champs : {fields}',
+  'projectSheets.demo.deleteAction': 'Supprimer l’accès démo',
 } as const
 
 export default fr

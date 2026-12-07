@@ -221,6 +221,9 @@ const en: Record<keyof typeof fr, string> = {
   'beta.relative.minutes': '{count} min ago',
   'beta.relative.hours': '{count} h ago',
   'beta.relative.days': '{count} d ago',
+  'beta.confirm.revokeTester': 'Revoke the link',
+  'beta.confirm.archiveScenario': 'Archive the scenario',
+  'beta.confirm.saveTemplate': 'Save the template',
 }
 
 export default en

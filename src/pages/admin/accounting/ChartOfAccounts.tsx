@@ -8,6 +8,7 @@ import type { AccountType, IChartOfAccount } from '../../../types/accounting'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import type { MessageKey } from '../../../i18n'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const TYPES: AccountType[] = ['ACTIF', 'PASSIF', 'CHARGE', 'PRODUIT', 'CAPITAUX', 'SPECIAL']
 
@@ -108,7 +109,13 @@ const ChartOfAccounts = () => {
   }
 
   async function handleDeactivate(id: string) {
-    if (!confirm(t('accAccounts.accounts.deactivateConfirm'))) return
+    const ok = await confirmDialog({
+      title: t('accAccounts.confirm.deactivateAccount'),
+      message: t('accAccounts.accounts.deactivateConfirm'),
+      confirmLabel: t('accAccounts.confirm.deactivateAccount'),
+      variant: 'warning',
+    })
+    if (!ok) return
     try {
       await deactivateAccount(id)
       await reload()

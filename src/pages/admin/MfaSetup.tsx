@@ -8,6 +8,8 @@ import { useI18n } from '../../context/I18nContext'
 import { apiFetch } from '../../lib/api'
 import '../espace-client/ClientPortal.css'
 import { safeReturnTo } from '../../lib/returnTo'
+import { confirmDialog } from '../../components/ui/dialogs'
+import { translate } from '../../i18n'
 
 interface SetupPayload {
   secret: string
@@ -26,6 +28,7 @@ export default function MfaSetup() {
   const [setup, setSetup] = useState<SetupPayload | null>(null)
   const [code, setCode] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
+  const [codesCopied, setCodesCopied] = useState(false)
   const [error, setError] = useState('')
   const returnTo = safeReturnTo(searchParams.get('returnTo'), ['/admin']) ?? '/admin'
 
@@ -67,6 +70,17 @@ export default function MfaSetup() {
   }
 
   const continueToAdmin = async () => {
+    // Codes de secours affichés une seule fois : pas de départ sans copie confirmée (UX-08).
+    if (recoveryCodes.length > 0 && !codesCopied) {
+      const leave = await confirmDialog({
+        title: translate('shell.secret.unsavedTitle'),
+        message: translate('shell.secret.unsavedMessage'),
+        confirmLabel: translate('shell.secret.unsavedConfirm'),
+        cancelLabel: translate('shell.secret.unsavedCancel'),
+        variant: 'warning',
+      })
+      if (!leave) return
+    }
     await refreshUser()
     navigate(returnTo, { replace: true })
   }
@@ -161,7 +175,12 @@ export default function MfaSetup() {
             <button
               className="portal-button"
               type="button"
-              onClick={() => navigator.clipboard.writeText(recoveryCodes.join('\n'))}
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(recoveryCodes.join('\n'))
+                  .then(() => setCodesCopied(true))
+                  .catch(() => undefined)
+              }
             >
               {t('adminAccess.mfa.copyCodes')}
             </button>

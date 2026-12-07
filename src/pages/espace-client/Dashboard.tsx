@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import LoadError from '../../components/ui/LoadError'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
@@ -57,29 +58,31 @@ const ClientDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [sortBy, setSortBy] = useState<string>('recent')
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [projectsData, progressData, changeRequestsData, actionItemsData] = await Promise.all([
-          apiFetch<{ projects: Project[] }>('/api/projects'),
-          apiFetch<{ progress: TaskProgressMap }>('/api/projects/task-progress-all').catch(() => ({ progress: {} })),
-          // Silencieux comme task-progress-all : une demande indisponible ne
-          // doit jamais empêcher l'affichage des projets.
-          listChangeRequests().catch(() => ({ changeRequests: [] })),
-          listClientActionItems().catch(() => ({ items: [] })),
-        ])
-        setProjects(projectsData.projects || [])
-        setTaskProgress(progressData.progress || {})
-        setChangeRequests(changeRequestsData.changeRequests || [])
-        setActionItems(actionItemsData.items || [])
-      } catch (err: unknown) {
-        setError((err as Error).message || t('client.dashboard.loadError'))
-      } finally {
-        setLoading(false)
-      }
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      const [projectsData, progressData, changeRequestsData, actionItemsData] = await Promise.all([
+        apiFetch<{ projects: Project[] }>('/api/projects'),
+        apiFetch<{ progress: TaskProgressMap }>('/api/projects/task-progress-all').catch(() => ({ progress: {} })),
+        // Silencieux comme task-progress-all : une demande indisponible ne
+        // doit jamais empêcher l'affichage des projets.
+        listChangeRequests().catch(() => ({ changeRequests: [] })),
+        listClientActionItems().catch(() => ({ items: [] })),
+      ])
+      setProjects(projectsData.projects || [])
+      setTaskProgress(progressData.progress || {})
+      setChangeRequests(changeRequestsData.changeRequests || [])
+      setActionItems(actionItemsData.items || [])
+    } catch (err: unknown) {
+      setError((err as Error).message || t('client.dashboard.loadError'))
+    } finally {
+      setLoading(false)
     }
-    load()
   }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const activeProjects = projects.filter((p) => p.status === 'EN_COURS')
   const completedProjects = projects.filter((p) => p.status === 'TERMINE')
@@ -191,12 +194,7 @@ const ClientDashboard = () => {
         </div>
       )}
 
-      {error && (
-        <div className="client-dashboard-error">
-          <span className="client-dashboard-error-icon">!</span>
-          <p>{error}</p>
-        </div>
-      )}
+      {error && <LoadError message={error} onRetry={load} showContact />}
 
       {!loading && !error && (
         <>

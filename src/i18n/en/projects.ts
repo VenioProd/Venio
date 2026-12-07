@@ -63,6 +63,11 @@ const en: Record<keyof typeof fr, string> = {
   'projects.form.template.subtitle': 'Pre-fill from an existing template',
   'projects.form.template.none': '-- No template (empty form) --',
   'projects.form.submit': '✨ Create project',
+  'projects.form.submitting': 'Creating…',
+  'projects.form.template.overwriteTitle': 'Apply the template',
+  'projects.form.template.overwriteMessage':
+    'The template “{name}” will replace the description, budget, types and tags already entered.',
+  'projects.form.template.overwriteAction': 'Replace with the template',
   'projects.form.cancel': 'Cancel',
   'projects.status.inProgress': 'In progress',
   'projects.status.onHold': 'On hold',

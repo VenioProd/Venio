@@ -22,6 +22,6 @@ export function initSentry(): void {
     // Sample 10% des transactions en prod, 100% en dev (mais init skippée si pas de DSN dev de toute façon)
     tracesSampleRate: import.meta.env.PROD ? 0.1 : 1.0,
     // Filtrage : on n'envoie pas les erreurs de réseau utilisateur (offline, etc.)
-    ignoreErrors: ['NetworkError', 'Failed to fetch', 'Load failed'],
+    ignoreErrors: ['NetworkError', 'Failed to fetch', 'Load failed', 'Connexion impossible', 'Unable to connect'],
   })
 }

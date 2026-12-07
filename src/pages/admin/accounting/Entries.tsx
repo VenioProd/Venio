@@ -8,6 +8,7 @@ import type { IAccountingEntry, IJournal } from '../../../types/accounting'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatDate, formatMoney } from '../../../i18n/format'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const STATUSES = ['', 'DRAFT', 'VALIDATED', 'LOCKED']
 const SOURCES = ['', 'MANUAL', 'BILLING', 'PAYMENT', 'EXTERNAL']
@@ -76,7 +77,13 @@ const Entries = () => {
   async function handleBulkValidate() {
     const ids = Array.from(selected)
     if (ids.length === 0) return
-    if (!confirm(t('accAccounts.entries.confirmValidateSelected', { count: ids.length }))) return
+    const ok = await confirmDialog({
+      title: t('accAccounts.confirm.validateTitle'),
+      message: t('accAccounts.entries.confirmValidateSelected', { count: ids.length }),
+      confirmLabel: t('accAccounts.confirm.validateCount', { count: ids.length }),
+      variant: 'warning',
+    })
+    if (!ok) return
     try {
       await bulkValidateEntries(ids)
       setSelected(new Set())

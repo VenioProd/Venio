@@ -189,7 +189,7 @@ describe('LostReasonDialog', () => {
         onConfirm={vi.fn()}
       />,
     )
-    const dialog = screen.getByText('Affaire perdue — Acme').closest('.crm-modal')!
-    expect(within(dialog as HTMLElement).getByText('Concurrent')).toBeInTheDocument()
+    const dialog = screen.getByRole('dialog', { name: 'Affaire perdue — Acme' })
+    expect(within(dialog).getByText('Concurrent')).toBeInTheDocument()
   })
 })

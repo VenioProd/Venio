@@ -6,6 +6,7 @@ import { useTabState } from '../../../hooks/useTabState'
 import { useAuth } from '../../../context/AuthContext'
 import { useToast } from '../../../context/ToastContext'
 import { useI18n } from '../../../context/I18nContext'
+import { confirmDialog } from '../../../components/ui/dialogs'
 import {
   archiveAdminClient,
   createAdminClientContact,
@@ -279,6 +280,15 @@ const ClientAccountDetail = () => {
   }
 
   const removeContact = async (contactId: string) => {
+    const contact = contacts.find((item) => item._id === contactId)
+    const name = contact ? [contact.firstName, contact.lastName].filter(Boolean).join(' ') : ''
+    const confirmed = await confirmDialog({
+      title: t('adminAccess.clientDetail.removeContactTitle'),
+      message: t('adminAccess.clientDetail.removeContactMessage', { name }),
+      confirmLabel: t('adminAccess.clientDetail.removeContactAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setSaving(true)
     setError('')
     try {

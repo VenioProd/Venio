@@ -4,8 +4,10 @@ import AccountingLayout from './AccountingLayout'
 import { listExternalSources, createExternalSource, updateExternalSource } from '../../../services/accounting'
 import type { ExternalSourceStatus, IExternalSource, IExternalSourceCreateResult } from '../../../types/accounting'
 import { useI18n } from '../../../context/I18nContext'
+import RotateKeyModal from './external-source-detail/RotateKeyModal'
 import { formatDateTime as formatLocaleDateTime, formatNumber } from '../../../i18n/format'
 import type { MessageKey } from '../../../i18n'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatDateTime(d: string | undefined | null): string {
   if (!d) return '—'
@@ -74,10 +76,6 @@ const ExternalSources = () => {
   const [creating, setCreating] = useState(false)
 
   const [credentials, setCredentials] = useState<IExternalSourceCreateResult | null>(null)
-  const [copyState, setCopyState] = useState<{ key: boolean; secret: boolean }>({
-    key: false,
-    secret: false,
-  })
 
   async function reload() {
     setLoading(true)
@@ -138,20 +136,16 @@ const ExternalSources = () => {
     }
   }
 
-  async function copyToClipboard(text: string, key: 'key' | 'secret') {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopyState((s) => ({ ...s, [key]: true }))
-      setTimeout(() => setCopyState((s) => ({ ...s, [key]: false })), 1500)
-    } catch {
-      // ignore
-    }
-  }
-
   async function togglePause(source: IExternalSource) {
     const nextStatus: ExternalSourceStatus = source.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
     const confirmKey = nextStatus === 'PAUSED' ? 'accVat.src.confirmPause' : 'accVat.src.confirmResume'
-    if (!confirm(t(confirmKey, { name: source.name }))) return
+    const ok = await confirmDialog({
+      title: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      message: t(confirmKey, { name: source.name }),
+      confirmLabel: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      variant: 'warning',
+    })
+    if (!ok) return
     setError('')
     try {
       await updateExternalSource(source._id, { status: nextStatus })
@@ -333,134 +327,13 @@ const ExternalSources = () => {
       )}
 
       {credentials && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.75)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: 16,
-            backdropFilter: 'blur(6px)',
-          }}
-          onClick={() => null}
-        >
-          <div
-            className="accounting-card"
-            style={{
-              maxWidth: 720,
-              width: '100%',
-              maxHeight: '90vh',
-              overflow: 'auto',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>{t('accVat.src.credsHeading')}</h2>
-
-            <div
-              className="accounting-message"
-              style={{
-                background: 'color-mix(in srgb, var(--warning) 10%, transparent)',
-                border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)',
-                color: 'var(--warning)',
-              }}
-            >
-              ⚠ {t('accVat.src.credsWarning')}
-              {credentials.warning && (
-                <div style={{ marginTop: 6, fontSize: '0.82rem', opacity: 0.85 }}>{credentials.warning}</div>
-              )}
-            </div>
-
-            <div style={{ marginTop: 18 }}>
-              <div
-                style={{
-                  fontSize: '0.78rem',
-                  textTransform: 'none',
-                  letterSpacing: 'normal',
-                  color: 'var(--text-secondary)',
-                  marginBottom: 6,
-                }}
-              >
-                {t('accVat.src.apiKeyHeading')}
-              </div>
-              <div
-                style={{
-                  padding: '14px 16px',
-                  background: 'color-mix(in srgb, var(--bg-secondary) 85%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--primary) 35%, transparent)',
-                  borderRadius: 'var(--r-md)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.92rem',
-                  color: 'var(--primary)',
-                  wordBreak: 'break-all',
-                  userSelect: 'all',
-                }}
-              >
-                {credentials.apiKey}
-              </div>
-              <button
-                type="button"
-                className="portal-button secondary"
-                style={{ marginTop: 8 }}
-                onClick={() => copyToClipboard(credentials.apiKey, 'key')}
-              >
-                {copyState.key ? t('accVat.modal.copied') : t('accVat.src.copyKey')}
-              </button>
-            </div>
-
-            <div style={{ marginTop: 18 }}>
-              <div
-                style={{
-                  fontSize: '0.78rem',
-                  textTransform: 'none',
-                  letterSpacing: 'normal',
-                  color: 'var(--text-secondary)',
-                  marginBottom: 6,
-                }}
-              >
-                {t('accVat.src.secretHeading')}
-              </div>
-              <div
-                style={{
-                  padding: '14px 16px',
-                  background: 'color-mix(in srgb, var(--bg-secondary) 85%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--primary) 35%, transparent)',
-                  borderRadius: 'var(--r-md)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.92rem',
-                  color: 'var(--primary)',
-                  wordBreak: 'break-all',
-                  userSelect: 'all',
-                }}
-              >
-                {credentials.webhookSecret}
-              </div>
-              <button
-                type="button"
-                className="portal-button secondary"
-                style={{ marginTop: 8 }}
-                onClick={() => copyToClipboard(credentials.webhookSecret, 'secret')}
-              >
-                {copyState.secret ? t('accVat.modal.copied') : t('accVat.src.copySecret')}
-              </button>
-            </div>
-
-            <div
-              style={{
-                marginTop: 24,
-                display: 'flex',
-                gap: 10,
-                justifyContent: 'flex-end',
-              }}
-            >
-              <button type="button" className="portal-button" onClick={() => setCredentials(null)}>
-                {t('accVat.src.noted')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RotateKeyModal
+          mode="create"
+          apiKey={credentials.apiKey}
+          webhookSecret={credentials.webhookSecret}
+          warning={credentials.warning}
+          onClose={() => setCredentials(null)}
+        />
       )}
 
       <section className="accounting-card">

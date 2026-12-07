@@ -26,6 +26,7 @@ import {
 } from './settings-sections/integrations-modals'
 import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]+$/
 
@@ -150,7 +151,13 @@ const AccountingSettings = () => {
   }
 
   async function handleRotate(source: IExternalSource) {
-    if (!confirm(t('accVat.settings.confirmRotate', { name: source.name }))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.rotateKeys'),
+      message: t('accVat.settings.confirmRotate', { name: source.name }),
+      confirmLabel: t('accVat.confirm.rotateKeys'),
+      variant: 'warning',
+    })
+    if (!ok) return
     setRotatingId(source._id)
     setError('')
     setSuccess('')
@@ -206,7 +213,13 @@ const AccountingSettings = () => {
   }
 
   async function handleSeed() {
-    if (!confirm(t('accVat.settings.confirmSeed'))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.seed'),
+      message: t('accVat.settings.confirmSeed'),
+      confirmLabel: t('accVat.confirm.seed'),
+      variant: 'info',
+    })
+    if (!ok) return
     setError('')
     setSuccess('')
     try {
@@ -241,7 +254,13 @@ const AccountingSettings = () => {
   }
 
   async function handleClose(id: string) {
-    if (!confirm(t('accVat.settings.confirmClose'))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.closeYear'),
+      message: t('accVat.settings.confirmClose'),
+      confirmLabel: t('accVat.confirm.closeYear'),
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       await closeFiscalYear(id)
       await reload()

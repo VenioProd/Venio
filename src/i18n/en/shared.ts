@@ -187,6 +187,9 @@ const en: Record<keyof typeof fr, string> = {
   'shared.api.serverError': 'Server error',
   'shared.api.uploadError': 'Upload error',
   'shared.api.downloadError': 'Download error',
+  'shared.mfa.stepUpTitle': 'Confirm your identity',
+  'shared.mfa.stepUpLabel': '6-digit code or recovery code',
+  'shared.mfa.stepUpAction': 'Verify',
   'shared.mfa.stepUpPrompt':
     'Sensitive action: enter the 6-digit code from your authenticator app (or a recovery code).',
   'shared.mfa.stepUpRetry': 'Code rejected. Enter a new 6-digit code (or a recovery code).',
@@ -297,13 +300,20 @@ const en: Record<keyof typeof fr, string> = {
   'shared.dash.inboxTitle': '⚡ INBOX — {count} to handle',
   'shared.dash.inboxShortcuts': '↑↓ · A/R · S snooze · ⏎ open · F done',
   'shared.dash.inboxEmpty': '🎉 Inbox empty',
-  'shared.dash.rejectReasonPrompt': 'Reason for rejection:',
+  'shared.dash.rejectReasonPrompt': 'Reason for rejection (optional)',
+  'shared.dash.rejectTitle': 'Reject the decision',
+  'shared.dash.rejectAction': 'Reject the decision',
   'shared.dash.snoozeLabel': 'Snooze:',
   'shared.dash.snoozeTonight': 'Tonight 6pm',
   'shared.dash.snoozeTomorrow': 'Tomorrow 9am',
   'shared.dash.snoozeMonday': 'Monday',
   'shared.dash.snoozeCustom': 'Custom…',
-  'shared.dash.snoozeCustomPrompt': 'Snooze until (YYYY-MM-DD HH:MM):',
+  'shared.dash.snoozeCustomPrompt': 'Date and time to resume',
+  'shared.dash.snoozeCustomTitle': 'Snooze until a specific time',
+  'shared.dash.snoozeCustomAction': 'Snooze',
+  'shared.dash.snoozeCustomInvalid': 'Choose a date and time in the future.',
+  'shared.collaborators.revokeAction': 'Revoke access',
+  'shared.invitations.revokeAction': 'Revoke the link',
 }
 
 export default en

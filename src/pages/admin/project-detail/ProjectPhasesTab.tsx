@@ -1,5 +1,6 @@
 import React, { type FormEvent } from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import { usePendingSubmit } from '../../../hooks/usePendingSubmit'
 import { formatDate as formatLocaleDate } from '../../../i18n/format'
 import { translate } from '../../../i18n'
 import type { MessageKey } from '../../../i18n'
@@ -80,6 +81,7 @@ const ProjectPhasesTab: React.FC<ProjectPhasesTabProps> = ({
   onResolveRevision,
 }) => {
   const { t } = useI18n()
+  const submitPhase = usePendingSubmit(onSubmitPhase)
   const toggleLinkedItem = (itemId: string) => {
     const next = phaseForm.linkedItems.includes(itemId)
       ? phaseForm.linkedItems.filter((id) => id !== itemId)
@@ -222,7 +224,7 @@ const ProjectPhasesTab: React.FC<ProjectPhasesTabProps> = ({
       })}
 
       {canManagePhases && (
-        <form onSubmit={onSubmitPhase} className="admin-phase-form">
+        <form onSubmit={submitPhase.onSubmit} className="admin-phase-form">
           <h3>{editingPhaseId ? t('projects.phases.editStep') : t('projects.phases.addStepHeading')}</h3>
           <label htmlFor="phase-title">{t('projects.phases.stepTitle')}</label>
           <input
@@ -277,7 +279,12 @@ const ProjectPhasesTab: React.FC<ProjectPhasesTabProps> = ({
           </fieldset>
 
           <div className="client-phase-buttons">
-            <button type="submit" className="client-phase-button">
+            <button
+              type="submit"
+              className="client-phase-button"
+              disabled={submitPhase.pending}
+              aria-busy={submitPhase.pending || undefined}
+            >
               {editingPhaseId ? t('projects.phases.save') : t('projects.phases.addStep')}
             </button>
             {editingPhaseId && (

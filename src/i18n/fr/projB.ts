@@ -16,6 +16,13 @@ const fr = {
   'projB.page.assigneeRequired': 'Assigne la mission à au moins une personne',
   'projB.page.missionCreated': 'Mission créée',
   'projB.page.missionDeleted': 'Mission supprimée',
+  'projB.page.deleteMissionTitle': 'Supprimer la mission',
+  'projB.page.deleteMissionMessage':
+    'La mission « {title} » sera supprimée avec ses étapes, ses livrables et ses fichiers. Cette action est définitive.',
+  'projB.page.deleteMissionAction': 'Supprimer la mission',
+  'projB.page.deleteFileTitle': 'Supprimer le fichier',
+  'projB.page.deleteFileMessage': 'Le fichier « {name} » sera supprimé de la mission. Cette action est définitive.',
+  'projB.page.deleteFileAction': 'Supprimer le fichier',
   'projB.page.reviewRequested': 'Vérification demandée au Super Admin',
   'projB.page.stepValidated': 'Étape validée',
   'projB.page.fileAdded': 'Fichier ajouté',

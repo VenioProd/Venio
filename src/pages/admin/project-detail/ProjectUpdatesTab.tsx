@@ -1,6 +1,7 @@
 import React from 'react'
 import type { ProjectUpdatesTabProps } from './types'
 import { useI18n } from '../../../context/I18nContext'
+import { usePendingSubmit } from '../../../hooks/usePendingSubmit'
 import { formatDate } from '../../../i18n/format'
 
 const ProjectUpdatesTab: React.FC<ProjectUpdatesTabProps> = ({
@@ -11,12 +12,13 @@ const ProjectUpdatesTab: React.FC<ProjectUpdatesTabProps> = ({
   onAddUpdate,
 }) => {
   const { t } = useI18n()
+  const addUpdate = usePendingSubmit(onAddUpdate)
   return (
     <div style={{ marginTop: 24 }}>
       <div className="admin-form-section">
         <h2>{t('projects.updates.addHeading')}</h2>
         {canEditProjects ? (
-          <form className="portal-list" onSubmit={onAddUpdate}>
+          <form className="portal-list" onSubmit={addUpdate.onSubmit}>
             <input
               className="portal-input"
               placeholder={t('projects.updates.titlePlaceholder')}
@@ -32,7 +34,12 @@ const ProjectUpdatesTab: React.FC<ProjectUpdatesTabProps> = ({
               rows={3}
               style={{ resize: 'vertical', fontFamily: 'inherit' }}
             />
-            <button className="portal-button" type="submit">
+            <button
+              className="portal-button"
+              type="submit"
+              disabled={addUpdate.pending}
+              aria-busy={addUpdate.pending || undefined}
+            >
               {t('projects.updates.submit')}
             </button>
           </form>

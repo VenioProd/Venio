@@ -4,6 +4,7 @@ import NotFound from './pages/NotFound'
 import { useEffect, useRef, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import ToastContainer from './components/ToastContainer'
+import { DialogHost } from './components/ui/dialogs'
 import ProtectedRoute from './components/ProtectedRoute'
 import { ToastProvider } from './context/ToastContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
@@ -747,6 +748,7 @@ function AppShell() {
               <CookieConsent />
               {isPublicSite && <StickyCta />}
               <ToastContainer />
+              <DialogHost />
               {isAdminArea && <SearchModal />}
             </Suspense>
             <Suspense fallback={null}>

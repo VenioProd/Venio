@@ -291,6 +291,11 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.clientNew.tagsPlaceholder': 'premium, urgent, saas',
   'adminAccess.clientNew.creating': 'Creating...',
   'adminAccess.clientNew.create': 'Create account',
+  'adminAccess.messaging.deleteMessageTitle': 'Delete the message',
+  'adminAccess.messaging.deleteMessageMessage':
+    'The message content will be erased for every participant in the conversation.',
+  'adminAccess.messaging.deleteMessageAction': 'Delete the message',
+  'adminAccess.messaging.deleteMessageFailed': 'The message could not be deleted. Try again.',
   'adminAccess.messaging.unknownError': 'Unknown error',
   'adminAccess.messaging.searchPlaceholder': 'Search messages...',
   'adminAccess.messaging.clearSearch': 'Clear search',
@@ -346,6 +351,9 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.clientDetail.archiveFailed': 'Archive error',
   'adminAccess.clientDetail.addContactFailed': 'Error adding contact',
   'adminAccess.clientDetail.removeContactFailed': 'Error deleting contact',
+  'adminAccess.clientDetail.removeContactTitle': 'Delete the contact',
+  'adminAccess.clientDetail.removeContactMessage': 'The contact “{name}” will be removed from the client record.',
+  'adminAccess.clientDetail.removeContactAction': 'Delete the contact',
   'adminAccess.clientDetail.breadcrumbList': 'Client accounts',
   'adminAccess.clientDetail.loading': 'Loading...',
   'adminAccess.clientDetail.companyMissing': 'Company not set',
@@ -516,6 +524,7 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.widgets.nextSessionEmpty': 'No session scheduled',
   'adminAccess.widgets.sessionFallback': 'Session',
   'adminAccess.admins.genericError': 'Error',
+  'adminAccess.admins.resetTwoFactorAction': 'Reset 2FA',
 }
 
 export default en

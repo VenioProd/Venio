@@ -44,6 +44,7 @@ const en: Record<keyof typeof fr, string> = {
   'portfolio.queue.choose': 'Choose…',
   'portfolio.unassigned': 'Unassigned',
   'portfolio.clients.title': 'Client portfolio',
+  'portfolio.views.deleted': 'View “{name}” deleted',
   'portfolio.views.aria': 'Views',
   'portfolio.views.all': 'All',
   'portfolio.views.mine': 'My projects',

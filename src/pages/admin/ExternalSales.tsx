@@ -30,6 +30,7 @@ import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 import '../commercial/CommercialSpace.css'
 import './crm-board/suivre.css'
+import { confirmDialog } from '../../components/ui/dialogs'
 
 type Tab = 'leads' | 'commissions' | 'journal'
 type RepDetail = Awaited<ReturnType<typeof externalSalesAdminApi.rep>>
@@ -269,12 +270,17 @@ const ExternalSales = () => {
                     type="button"
                     className="crm-ui-btn"
                     disabled={busy || !target || detail.leads.length === 0}
-                    onClick={() => {
-                      const question = t('commercial.admin.reassignAllConfirm', {
-                        count: detail.leads.length,
-                        name: detail.rep.name,
+                    onClick={async () => {
+                      const confirmed = await confirmDialog({
+                        title: t('commercial.admin.reassignAll'),
+                        message: t('commercial.admin.reassignAllConfirm', {
+                          count: detail.leads.length,
+                          name: detail.rep.name,
+                        }),
+                        confirmLabel: t('commercial.admin.reassignAllAction', { count: detail.leads.length }),
+                        variant: 'warning',
                       })
-                      if (window.confirm(question)) reassign('all')
+                      if (confirmed) void reassign('all')
                     }}
                   >
                     {t('commercial.admin.reassignAll')}
@@ -317,11 +323,15 @@ const ExternalSales = () => {
                     type="button"
                     className="crm-ui-btn"
                     disabled={busy || detail.totals.dueCents === 0}
-                    onClick={() => {
-                      const question = t('commercial.admin.markAllConfirm', {
-                        amount: formatCents(detail.totals.dueCents),
+                    onClick={async () => {
+                      const amount = formatCents(detail.totals.dueCents)
+                      const confirmed = await confirmDialog({
+                        title: t('commercial.admin.markAll'),
+                        message: t('commercial.admin.markAllConfirm', { amount }),
+                        confirmLabel: t('commercial.admin.markAllAction', { amount }),
+                        variant: 'warning',
                       })
-                      if (window.confirm(question)) markPaid('all')
+                      if (confirmed) void markPaid('all')
                     }}
                   >
                     {t('commercial.admin.markAll')}

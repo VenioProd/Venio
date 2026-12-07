@@ -346,6 +346,9 @@ const en: Record<keyof typeof fr, string> = {
   'eduA.apply.failed': 'Could not apply the template',
   'eduA.apply.creating': 'Creating…',
   'eduA.apply.create': 'Create from template',
+  'eduA.confirm.deleteNote': 'Delete the note',
+  'eduA.confirm.deleteTemplate': 'Delete the template',
+  'eduA.confirm.deleteDocument': 'Delete the document',
 }
 
 export default en

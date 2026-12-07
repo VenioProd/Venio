@@ -48,13 +48,41 @@ async function readResponsePayload(response: Response): Promise<unknown> {
   }
 }
 
-function errorMessage(payload: unknown, fallback: string): string {
+function errorMessage(payload: unknown, fallback: string, status = 0): string {
   if (typeof payload === 'object' && payload !== null) {
     const { error, message } = payload as Record<string, unknown>
     if (typeof message === 'string' && message) return message
     if (typeof error === 'string' && error) return error
   }
-  return typeof payload === 'string' && payload ? payload : fallback
+  // Passerelle ou serveur tombé : la réponse est une page HTML ou un texte
+  // technique, jamais à montrer tel quel (audit UX-17).
+  if (typeof payload === 'string' && payload && payload.length <= 200 && !/^\s*</.test(payload)) return payload
+  if (status === 408 || status === 504) return translate('shell.network.timeout')
+  if (status >= 500) return translate('shell.network.server')
+  return fallback
+}
+
+/** Code d'erreur porté par une `ApiError` réseau (statut 0). */
+export const NETWORK_ERROR = 'NETWORK_ERROR'
+
+/** Vrai pour une requête qui n'a jamais atteint le serveur (hors-ligne, DNS, coupure). */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0
+}
+
+/**
+ * `fetch` qui traduit l'échec réseau brut (« Failed to fetch », « Load failed »,
+ * « NetworkError when attempting… ») en message français compréhensible.
+ * L'annulation volontaire (`AbortError`) passe telle quelle.
+ */
+async function networkFetch(input: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    if (error instanceof Error && error.name === 'AbortError') throw error
+    throw new ApiError(0, translate('shell.network.offline'), { error: NETWORK_ERROR })
+  }
 }
 
 let mfaSetupRedirecting = false
@@ -77,7 +105,7 @@ function handleMfaSetupRequired(response: Response, payload: unknown, path: stri
 function throwApiError(response: Response, payload: unknown, fallback: string, path: string): never {
   if (response.status === 401) handleAuth401(path)
   handleMfaSetupRequired(response, payload, path)
-  throw new ApiError(response.status, errorMessage(payload, fallback), payload)
+  throw new ApiError(response.status, errorMessage(payload, fallback, response.status), payload)
 }
 
 // ─── apiFetch ───────────────────────────────────────────────────────────────
@@ -90,7 +118,7 @@ async function apiFetchOnce<T>(path: string, options: ApiFetchOptions, allowStep
   const headers = new Headers(options.headers)
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
 
-  const response = await fetch(path, { ...options, headers, credentials: options.credentials ?? 'same-origin' })
+  const response = await networkFetch(path, { ...options, headers, credentials: options.credentials ?? 'same-origin' })
   const data = await readResponsePayload(response)
 
   if (!response.ok) {
@@ -121,7 +149,7 @@ export async function apiUpload<T = unknown>(
   const headers = new Headers(options.headers)
   // NE PAS forcer Content-Type — laisser le browser ajouter le boundary multipart
 
-  const response = await fetch(path, {
+  const response = await networkFetch(path, {
     method: options.method || 'POST',
     body: formData,
     headers,
@@ -217,7 +245,7 @@ export async function apiDownload(
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetch(path, {
+  const response = await networkFetch(path, {
     method: options.method || 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

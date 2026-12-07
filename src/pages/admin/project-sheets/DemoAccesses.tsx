@@ -3,6 +3,7 @@ import { apiFetch } from '../../../lib/api'
 import { useI18n } from '../../../context/I18nContext'
 import type { ProjectSheetDemoAccess } from '../../../types/projectSheet.types'
 import { API_BASE, apiErrorInfo, psKey, safeHttpUrl } from './shared'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 interface Props {
   sheetId: string
@@ -122,7 +123,13 @@ export default function DemoAccesses({ sheetId, accesses, canEdit, canReveal, on
   }
 
   async function remove(accessId: string) {
-    if (!window.confirm(t(psKey('demo.confirmDelete')))) return
+    const confirmed = await confirmDialog({
+      title: t(psKey('demo.deleteAction')),
+      message: t(psKey('demo.confirmDelete')),
+      confirmLabel: t(psKey('demo.deleteAction')),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setError('')
     try {
       const res = await apiFetch<{ demoAccesses: ProjectSheetDemoAccess[] }>(

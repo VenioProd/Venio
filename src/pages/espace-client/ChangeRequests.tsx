@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import LoadError from '../../components/ui/LoadError'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { listChangeRequests } from '../../services/changeRequests'
@@ -18,12 +19,17 @@ const ClientChangeRequests = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    listChangeRequests()
+  const load = useCallback(() => {
+    setError('')
+    return listChangeRequests()
       .then((data) => setChangeRequests(data.changeRequests || []))
-      .catch((err: Error) => setError(err.message || t('client.billing.loadError')))
+      .catch((err: Error) => setError(err.message || t('client.crList.loadError')))
       .finally(() => setLoading(false))
   }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const counts = useMemo(() => {
     const result: Record<string, number> = {}
@@ -64,7 +70,7 @@ const ClientChangeRequests = () => {
         </Link>
       </div>
 
-      {error && <p role="alert">{error}</p>}
+      {error && <LoadError message={error} onRetry={load} showContact />}
       {loading && <div className="portal-spinner" />}
 
       {!loading && changeRequests.length === 0 && (

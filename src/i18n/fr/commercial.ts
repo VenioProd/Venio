@@ -210,6 +210,8 @@ const fr = {
   'commercial.recent.analysisReady': 'Transcript et analyse prêts pour {company}.',
   'commercial.detail.linkedCall': 'Cet échange sera relié à l’appel qui vient de se terminer ({duration}).',
   'commercial.detail.unlinkCall': 'Ne pas relier',
+  'commercial.admin.reassignAllAction': '{count, plural, one {Réattribuer # fiche} other {Réattribuer # fiches}}',
+  'commercial.admin.markAllAction': 'Marquer {amount} comme versé',
 }
 
 export default fr

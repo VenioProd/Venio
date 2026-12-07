@@ -207,6 +207,8 @@ const en: Record<keyof typeof fr, string> = {
   'adminOps.decisions.loadError': 'Loading error',
   'adminOps.decisions.commentSaved': 'Comment saved',
   'adminOps.decisions.confirmDelete': 'Delete this decision?',
+  'adminOps.decisions.deleteTitle': 'Delete the decision',
+  'adminOps.decisions.deleteAction': 'Delete the decision',
   'adminOps.decisions.title': 'Decisions',
   'adminOps.decisions.subtitle': 'Submit a decision for approval or review the pending ones',
   'adminOps.decisions.newDecision': 'New decision',
@@ -266,6 +268,12 @@ const en: Record<keyof typeof fr, string> = {
   'adminOps.email.sentPartial':
     '{sent, plural, one {# sent} other {# sent}}, {failed, plural, one {# failure} other {# failures}}',
   'adminOps.email.sendError': 'Error while sending',
+  'adminOps.email.confirmTitle': 'Send the group email',
+  'adminOps.email.confirmMessage':
+    '{count, plural, one {The email “{subject}” will be sent to # recipient.} other {The email “{subject}” will be sent to # recipients.}} A sent email cannot be recalled.',
+  'adminOps.email.confirmMessageFrom':
+    '{count, plural, one {The email “{subject}” will be sent from {email} to # recipient.} other {The email “{subject}” will be sent from {email} to # recipients.}} A sent email cannot be recalled.',
+  'adminOps.email.confirmAction': '{count, plural, one {Send to # recipient} other {Send to # recipients}}',
   'adminOps.email.title': 'Compose an email',
   'adminOps.email.subtitle': 'Send a message to several people at once',
   'adminOps.email.from': '✉ From: {email}',

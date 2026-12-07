@@ -45,6 +45,9 @@ const en = {
   'calls.fallback.UNAVAILABLE':
     'The calling service cannot be reached. The button opens your phone; enter the outcome by hand.',
   'calls.fallback.retry': 'Try browser calling again',
+  'calls.leaveTitle': 'Call in progress',
+  'calls.leaveAction': 'Leave and hang up',
+  'calls.leaveStay': 'Stay on the call',
   'calls.leaveConfirm': 'A call is in progress. Leaving this page will hang up. Continue?',
   'calls.hangupFirst': 'Hang up to save or switch lead.',
   'calls.held': 'Lead on hold: it cannot be called for now.',

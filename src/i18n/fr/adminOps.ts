@@ -208,6 +208,8 @@ const fr = {
   'adminOps.decisions.loadError': 'Erreur de chargement',
   'adminOps.decisions.commentSaved': 'Commentaire sauvegardé',
   'adminOps.decisions.confirmDelete': 'Supprimer cette décision ?',
+  'adminOps.decisions.deleteTitle': 'Supprimer la décision',
+  'adminOps.decisions.deleteAction': 'Supprimer la décision',
   'adminOps.decisions.title': 'Décisions',
   'adminOps.decisions.subtitle': 'Soumettez une décision à valider ou consultez celles en attente',
   'adminOps.decisions.newDecision': 'Nouvelle décision',
@@ -268,6 +270,12 @@ const fr = {
   'adminOps.email.sentPartial':
     '{sent, plural, one {# envoyé} other {# envoyés}}, {failed, plural, one {# échec} other {# échecs}}',
   'adminOps.email.sendError': "Erreur lors de l'envoi",
+  'adminOps.email.confirmTitle': 'Envoyer l’e-mail groupé',
+  'adminOps.email.confirmMessage':
+    '{count, plural, one {L’e-mail « {subject} » va partir vers # destinataire.} other {L’e-mail « {subject} » va partir vers # destinataires.}} Un e-mail envoyé ne peut pas être rappelé.',
+  'adminOps.email.confirmMessageFrom':
+    '{count, plural, one {L’e-mail « {subject} » va partir depuis {email} vers # destinataire.} other {L’e-mail « {subject} » va partir depuis {email} vers # destinataires.}} Un e-mail envoyé ne peut pas être rappelé.',
+  'adminOps.email.confirmAction': '{count, plural, one {Envoyer à # destinataire} other {Envoyer à # destinataires}}',
   'adminOps.email.title': 'Composer un email',
   'adminOps.email.subtitle': 'Envoyez un message à plusieurs personnes en une seule fois',
   'adminOps.email.from': '✉ Depuis : {email}',

@@ -378,6 +378,15 @@ const fr = {
   'accVat.rules.enable': 'Activer',
   'accVat.rules.testSoon': 'Bientôt disponible',
   'accVat.rules.test': 'Tester',
+  'accVat.confirm.deleteReturn': 'Supprimer la déclaration',
+  'accVat.confirm.pauseSource': 'Mettre en pause la source',
+  'accVat.confirm.resumeSource': 'Réactiver la source',
+  'accVat.confirm.rotateKeys': 'Régénérer les clés',
+  'accVat.confirm.deleteSource': 'Supprimer la source',
+  'accVat.confirm.replayTx': 'Rejouer la transaction',
+  'accVat.confirm.deleteRule': 'Supprimer la règle',
+  'accVat.confirm.seed': 'Initialiser les données par défaut',
+  'accVat.confirm.closeYear': 'Clôturer l’exercice',
 } as const
 
 export default fr

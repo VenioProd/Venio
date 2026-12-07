@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { readDraft, writeDraft } from './messageDrafts'
 import { useToast } from '../../../context/ToastContext'
 import { uploadMessageAttachments } from '../../../services/messaging'
 import { getEmojiSuggestions, type EmojiSuggestion } from '../../../lib/emojiShortcodes'
@@ -81,7 +82,19 @@ function formatFileSize(bytes: number): string {
 export default function MessageComposer({ conversationId, users, onSend, onUploaded, onTyping }: MessageComposerProps) {
   const { t } = useI18n()
   const { showToast } = useToast()
-  const [content, setContent] = useState('')
+  // Brouillon propre à la conversation (UX-09) : le composant est remonté à chaque
+  // changement de conversation (key) et repart du brouillon de celle-ci.
+  const [content, setContentState] = useState(() => readDraft(conversationId))
+  const setContent = useCallback(
+    (next: string | ((previous: string) => string)) => {
+      setContentState((previous) => {
+        const value = typeof next === 'function' ? next(previous) : next
+        writeDraft(conversationId, value)
+        return value
+      })
+    },
+    [conversationId],
+  )
   const [sending, setSending] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [mentionOpen, setMentionOpen] = useState(false)
@@ -154,6 +167,8 @@ export default function MessageComposer({ conversationId, users, onSend, onUploa
       } else {
         await onSend(trimmed)
       }
+      // Même si l'utilisateur a changé de conversation pendant l'envoi (composant démonté).
+      writeDraft(conversationId, '')
       setContent('')
       setFiles([])
       setMentionOpen(false)

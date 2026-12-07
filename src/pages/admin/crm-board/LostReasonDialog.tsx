@@ -1,7 +1,7 @@
-import { createPortal } from 'react-dom'
 import React, { useState } from 'react'
 import CustomSelect from '../../../components/admin/CustomSelect'
 import { useI18n } from '../../../context/I18nContext'
+import Modal from '../../../components/ui/Modal'
 
 interface LostReasonDialogProps {
   company: string
@@ -24,56 +24,56 @@ const LostReasonDialog: React.FC<LostReasonDialogProps> = ({ company, reasons, s
   const [reason, setReason] = useState(reasons[0] ?? '')
   const [comment, setComment] = useState('')
 
-  return createPortal(
-    <div className="crm-modal-overlay" onClick={onCancel}>
-      <div className="crm-modal" onClick={(event) => event.stopPropagation()}>
-        <div className="crm-modal-header">
-          <h2>{t('crm.lost.title', { company })}</h2>
-        </div>
-        <form
-          className="crm-modal-body lost-reason-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!reason) return
-            onConfirm({ lostReason: reason, lostComment: comment.trim() })
-          }}
-        >
-          <label className="lost-reason-field">
-            <span>{t('crm.lost.reason')}</span>
-            <CustomSelect
-              className="lost-reason-select"
-              value={reason}
-              onChange={setReason}
-              options={reasons.map((value) => ({ value, label: value }))}
-            />
-          </label>
+  const submit = () => {
+    if (!reason) return
+    onConfirm({ lostReason: reason, lostComment: comment.trim() })
+  }
 
-          <label className="lost-reason-field">
-            <span>{t('crm.lost.detail')}</span>
-            <textarea
-              className="portal-input"
-              rows={3}
-              maxLength={2000}
-              placeholder={t('crm.lost.detailPlaceholder')}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-            />
-          </label>
+  return (
+    <Modal
+      open
+      onClose={() => {
+        if (!saving) onCancel()
+      }}
+      title={t('crm.lost.title', { company })}
+      closeOnBackdrop={!comment.trim()}
+      onSubmit={submit}
+      bodyClassName="lost-reason-form"
+      footer={
+        <>
+          <button type="button" className="portal-button secondary" onClick={onCancel} disabled={saving}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="portal-button" disabled={saving || !reason}>
+            {saving ? t('crm.lost.saving') : t('crm.lost.confirm')}
+          </button>
+        </>
+      }
+    >
+      <label className="lost-reason-field">
+        <span>{t('crm.lost.reason')}</span>
+        <CustomSelect
+          className="lost-reason-select"
+          value={reason}
+          onChange={setReason}
+          options={reasons.map((value) => ({ value, label: value }))}
+        />
+      </label>
 
-          <p className="lost-reason-hint">{t('crm.lost.hint')}</p>
+      <label className="lost-reason-field">
+        <span>{t('crm.lost.detail')}</span>
+        <textarea
+          className="portal-input"
+          rows={3}
+          maxLength={2000}
+          placeholder={t('crm.lost.detailPlaceholder')}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+        />
+      </label>
 
-          <div className="crm-modal-actions">
-            <button type="button" className="portal-button secondary" onClick={onCancel} disabled={saving}>
-              {t('common.cancel')}
-            </button>
-            <button type="submit" className="portal-button" disabled={saving || !reason}>
-              {saving ? t('crm.lost.saving') : t('crm.lost.confirm')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
-    document.body,
+      <p className="lost-reason-hint">{t('crm.lost.hint')}</p>
+    </Modal>
   )
 }
 

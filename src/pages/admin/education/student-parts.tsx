@@ -19,6 +19,7 @@ import {
 import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
 import { StudentProfileDrawer } from './StudentProfileDrawer'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -153,7 +154,13 @@ export function StudentsTab({ classId, onChanged }: { classId: string; onChanged
                     aria-label={t('eduD.students.deleteAria', { name: studentDisplayName(s) })}
                     onClick={async (e) => {
                       e.stopPropagation()
-                      if (!confirm(t('eduD.students.deleteConfirm', { name: studentDisplayName(s) }))) return
+                      const confirmed = await confirmDialog({
+                        title: t('eduD.confirm.deleteStudent'),
+                        message: t('eduD.students.deleteConfirm', { name: studentDisplayName(s) }),
+                        confirmLabel: t('eduD.confirm.deleteStudent'),
+                        variant: 'danger',
+                      })
+                      if (!confirmed) return
                       try {
                         await deleteStudent(s._id)
                         await refresh()

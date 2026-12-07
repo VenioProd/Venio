@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { translate } from '../../../i18n'
 import { apiFetch } from '../../../lib/api'
+import { useToast } from '../../../context/ToastContext'
 import { createEmptyInternForm, internFormFromIntern, type AdminUser, type Intern, type InternFormData } from './types'
 
 interface ConfirmOptions {
@@ -22,6 +23,7 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
   const [editingIntern, setEditingIntern] = useState<Intern | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [resendingCredentials, setResendingCredentials] = useState<string | null>(null)
+  const { showToast } = useToast()
 
   const loadInterns = useCallback(async () => {
     try {
@@ -63,11 +65,11 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
       resetForm()
       loadInterns()
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : translate('intern.error.generic'))
+      showToast(err instanceof Error ? err.message : translate('intern.error.generic'), 'error')
     } finally {
       setSubmitting(false)
     }
-  }, [form, loadInterns, resetForm])
+  }, [form, loadInterns, resetForm, showToast])
 
   const handleEditIntern = useCallback((intern: Intern) => {
     setEditingIntern(intern)
@@ -96,11 +98,11 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
       resetForm()
       loadInterns()
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : translate('intern.error.generic'))
+      showToast(err instanceof Error ? err.message : translate('intern.error.generic'), 'error')
     } finally {
       setSubmitting(false)
     }
-  }, [editingIntern, form, loadInterns, resetForm])
+  }, [editingIntern, form, loadInterns, resetForm, showToast])
 
   const handleStatusChange = useCallback(
     async (internId: string, status: string) => {
@@ -150,17 +152,20 @@ export function useInternManagement({ confirm }: UseInternManagementOptions) {
     [confirm, loadInterns],
   )
 
-  const handleResendCredentials = useCallback(async (internId: string) => {
-    setResendingCredentials(internId)
-    try {
-      await apiFetch(`/api/admin/interns/${internId}/resend-credentials`, { method: 'POST' })
-      alert(translate('intern.credentials.sent'))
-    } catch (err: unknown) {
-      alert((err as Error).message || translate('intern.error.sendFailed'))
-    } finally {
-      setResendingCredentials(null)
-    }
-  }, [])
+  const handleResendCredentials = useCallback(
+    async (internId: string) => {
+      setResendingCredentials(internId)
+      try {
+        await apiFetch(`/api/admin/interns/${internId}/resend-credentials`, { method: 'POST' })
+        showToast(translate('intern.credentials.sent'), 'success')
+      } catch (err: unknown) {
+        showToast((err as Error).message || translate('intern.error.sendFailed'), 'error')
+      } finally {
+        setResendingCredentials(null)
+      }
+    },
+    [showToast],
+  )
 
   return {
     interns,

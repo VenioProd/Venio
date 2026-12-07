@@ -5,6 +5,7 @@ import { ApiError, apiDownload, apiFetch, apiUpload } from '../../lib/api'
 import { Plus, Check, X, Trash2, Calendar, User, ChevronDown, ChevronUp, Paperclip, MessageSquare } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { confirmDialog } from '../../components/ui/dialogs'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
@@ -456,7 +457,7 @@ export default function DecisionsList() {
       })
       await loadDecisions()
     } catch (err) {
-      window.alert((err as Error).message || t('common.error'))
+      showToast((err as Error).message || t('common.error'), 'error')
     } finally {
       setActingId(null)
     }
@@ -472,7 +473,7 @@ export default function DecisionsList() {
       })
       await loadDecisions()
     } catch (err) {
-      window.alert((err as Error).message || t('common.error'))
+      showToast((err as Error).message || t('common.error'), 'error')
     } finally {
       setActingId(null)
     }
@@ -488,7 +489,7 @@ export default function DecisionsList() {
       })
       await loadDecisions()
     } catch (err) {
-      window.alert((err as Error).message || t('common.error'))
+      showToast((err as Error).message || t('common.error'), 'error')
     } finally {
       setActingId(null)
     }
@@ -506,20 +507,26 @@ export default function DecisionsList() {
       setCommentDrafts((prev) => ({ ...prev, [id]: data.decision.decisionComment || '' }))
       showToast(t('adminOps.decisions.commentSaved'), 'success')
     } catch (err) {
-      window.alert((err as Error).message || t('common.error'))
+      showToast((err as Error).message || t('common.error'), 'error')
     } finally {
       setSavingCommentId(null)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm(t('adminOps.decisions.confirmDelete'))) return
+    const confirmed = await confirmDialog({
+      title: t('adminOps.decisions.deleteTitle'),
+      message: t('adminOps.decisions.confirmDelete'),
+      confirmLabel: t('adminOps.decisions.deleteAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setActingId(id)
     try {
       await apiFetch(`/api/admin/decisions/${id}`, { method: 'DELETE' })
       await loadDecisions()
     } catch (err) {
-      window.alert((err as Error).message || t('common.error'))
+      showToast((err as Error).message || t('common.error'), 'error')
     } finally {
       setActingId(null)
     }

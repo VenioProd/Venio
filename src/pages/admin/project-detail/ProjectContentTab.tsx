@@ -1,5 +1,6 @@
 import React from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import { usePendingSubmit } from '../../../hooks/usePendingSubmit'
 import type { MessageKey } from '../../../i18n'
 import CustomSelect from '../../../components/admin/CustomSelect'
 import FileDropZone from '../../../components/admin/FileDropZone'
@@ -52,6 +53,8 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
   onDownloadItem,
 }) => {
   const { t } = useI18n()
+  const addSection = usePendingSubmit(onAddSection)
+  const addItem = usePendingSubmit(onAddItem)
   const getItemTypeLabel = (type: string): string => (ITEM_TYPE_LABEL_KEYS[type] ? t(ITEM_TYPE_LABEL_KEYS[type]) : type)
 
   const getItemsBySection = (sectionId: string) => {
@@ -69,7 +72,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
         <div className="admin-form-section">
           <h2>{t('projects.content.addSection')}</h2>
           {canEditContent ? (
-            <form className="portal-list" onSubmit={onAddSection}>
+            <form className="portal-list" onSubmit={addSection.onSubmit}>
               <input
                 className="portal-input"
                 placeholder={t('projects.content.sectionTitlePlaceholder')}
@@ -93,7 +96,12 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
                 />
                 <span style={{ fontSize: '14px' }}>{t('projects.content.visibleToClient')}</span>
               </label>
-              <button className="portal-button" type="submit">
+              <button
+                className="portal-button"
+                type="submit"
+                disabled={addSection.pending}
+                aria-busy={addSection.pending || undefined}
+              >
                 {t('projects.content.createSection')}
               </button>
             </form>
@@ -113,7 +121,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
               : t('projects.content.addDocument')}
         </h2>
         {canEditContent || canUploadDocuments ? (
-          <form className="portal-list" onSubmit={onAddItem}>
+          <form className="portal-list" onSubmit={addItem.onSubmit}>
             <CustomSelect
               className="portal-input"
               value={itemForm.section as string}
@@ -207,7 +215,12 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
                 </label>
               </div>
             )}
-            <button className="portal-button" type="submit">
+            <button
+              className="portal-button"
+              type="submit"
+              disabled={addItem.pending}
+              aria-busy={addItem.pending || undefined}
+            >
               {canEditContent
                 ? t('projects.content.submitAddItem')
                 : editingItemId

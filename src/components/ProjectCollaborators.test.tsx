@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetDialogs } from './ui/dialogs'
 
 const apiFetch = vi.fn()
 
@@ -17,7 +18,10 @@ const viewer = {
 describe('ProjectCollaborators', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    act(() => resetDialogs())
   })
 
   it('does not expose collaborator management or request it for a non-owner', () => {
@@ -65,7 +69,9 @@ describe('ProjectCollaborators', () => {
     )
 
     fireEvent.click(within(screen.getByText('Alice Martin').closest('li')!).getByRole('button', { name: 'Révoquer' }))
-    expect(window.confirm).toHaveBeenCalledWith('Révoquer l’accès de Alice Martin ?')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Révoquer l’accès' })
+    expect(dialog).toHaveAccessibleDescription('Révoquer l’accès de Alice Martin ?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Révoquer l’accès' }))
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/api/projects/project-1/collaborators/member-1', { method: 'DELETE' }),
     )

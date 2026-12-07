@@ -34,6 +34,7 @@ import {
   type ListDocumentsParams,
   type DocumentCreatePayload,
 } from '../../../services/education'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 /**
  * VENIO-46 — Vue BDD documentaire pédagogique.
@@ -158,7 +159,13 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm(t('eduA.docs.deleteConfirm'))) return
+    const confirmed = await confirmDialog({
+      title: t('eduA.confirm.deleteDocument'),
+      message: t('eduA.docs.deleteConfirm'),
+      confirmLabel: t('eduA.confirm.deleteDocument'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       await deleteDocument(id)
       await refresh()

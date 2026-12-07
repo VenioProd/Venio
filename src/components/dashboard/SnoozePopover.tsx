@@ -1,4 +1,5 @@
 import { useI18n } from '../../context/I18nContext'
+import { promptDialog } from '../ui/dialogs'
 
 interface Props {
   onSnooze: (until: Date) => void
@@ -53,8 +54,20 @@ const SnoozePopover = ({ onSnooze, onClose }: Props) => {
       <button
         type="button"
         className="ix-snooze__opt"
-        onClick={() => {
-          const v = window.prompt(t('shared.dash.snoozeCustomPrompt'))
+        onClick={async () => {
+          // Champ date-heure plutôt que texte libre (audit UX-32).
+          const v = await promptDialog({
+            title: t('shared.dash.snoozeCustomTitle'),
+            label: t('shared.dash.snoozeCustomPrompt'),
+            inputType: 'datetime-local',
+            confirmLabel: t('shared.dash.snoozeCustomAction'),
+            validate: (value) => {
+              const date = new Date(value)
+              return Number.isNaN(date.getTime()) || date.getTime() <= Date.now()
+                ? t('shared.dash.snoozeCustomInvalid')
+                : null
+            },
+          })
           if (v) handle(new Date(v))
         }}
       >

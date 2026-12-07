@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import LoadError from '../../components/ui/LoadError'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
@@ -35,23 +36,25 @@ const ClientDocuments = () => {
   const [typeFilter, setTypeFilter] = useState('ALL')
   const [projectFilter, setProjectFilter] = useState('ALL')
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [documentsData, projectsData] = await Promise.all([
-          listClientDocuments(),
-          apiFetch<{ projects: Project[] }>('/api/projects'),
-        ])
-        setDocuments(documentsData.documents)
-        setProjects(projectsData.projects || [])
-      } catch (err: unknown) {
-        setError((err as Error).message || t('client.documents.loadError'))
-      } finally {
-        setLoading(false)
-      }
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      const [documentsData, projectsData] = await Promise.all([
+        listClientDocuments(),
+        apiFetch<{ projects: Project[] }>('/api/projects'),
+      ])
+      setDocuments(documentsData.documents)
+      setProjects(projectsData.projects || [])
+    } catch (err: unknown) {
+      setError((err as Error).message || t('client.documents.loadError'))
+    } finally {
+      setLoading(false)
     }
-    load()
   }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const filtered = useMemo(() => {
     let result = [...documents]
@@ -70,12 +73,7 @@ const ClientDocuments = () => {
 
       {loading && <SkeletonGrid count={4} className="client-dashboard-grid" />}
 
-      {error && (
-        <div className="client-dashboard-error">
-          <span className="client-dashboard-error-icon">!</span>
-          <p>{error}</p>
-        </div>
-      )}
+      {error && <LoadError message={error} onRetry={load} showContact />}
 
       {!loading && !error && (
         <>

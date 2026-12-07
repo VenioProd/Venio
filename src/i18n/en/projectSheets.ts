@@ -167,6 +167,7 @@ const en: Record<keyof typeof fr, string> = {
   'projectSheets.history.empty': 'No change recorded.',
   'projectSheets.history.system': 'System',
   'projectSheets.history.fields': 'Fields: {fields}',
+  'projectSheets.demo.deleteAction': 'Delete the demo access',
 }
 
 export default en

@@ -7,6 +7,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import type { MessageKey } from '../../../i18n'
 import { formatDate as formatDateIntl, formatMoney } from '../../../i18n/format'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatEur(n: unknown): string {
   const value = Number(n)
@@ -122,9 +123,18 @@ const DraftQueue = () => {
     }
   }
 
-  async function handleBulkValidate(ids: string[]) {
+  async function handleBulkValidate(ids: string[], confirmed = false) {
     if (!ids || ids.length === 0) return
-    if (!confirm(t('accAccounts.queue.confirmBulk', { count: ids.length }))) return
+    // « Tout valider » a déjà demandé confirmation : une seule question.
+    const confirmedNow =
+      confirmed ||
+      (await confirmDialog({
+        title: t('accAccounts.confirm.validateTitle'),
+        message: t('accAccounts.queue.confirmBulk', { count: ids.length }),
+        confirmLabel: t('accAccounts.confirm.validateCount', { count: ids.length }),
+        variant: 'warning',
+      }))
+    if (!confirmedNow) return
     setValidating(true)
     setError('')
     setSuccess('')
@@ -144,8 +154,14 @@ const DraftQueue = () => {
   async function handleValidateAll() {
     const ids = selectableEntries.map((e) => e._id)
     if (ids.length === 0) return
-    if (!confirm(t('accAccounts.queue.confirmAll', { count: ids.length }))) return
-    await handleBulkValidate(ids)
+    const ok = await confirmDialog({
+      title: t('accAccounts.confirm.validateTitle'),
+      message: t('accAccounts.queue.confirmAll', { count: ids.length }),
+      confirmLabel: t('accAccounts.confirm.validateCount', { count: ids.length }),
+      variant: 'warning',
+    })
+    if (!ok) return
+    await handleBulkValidate(ids, true)
   }
 
   return (

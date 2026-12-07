@@ -199,8 +199,9 @@ const en: Record<keyof typeof fr, string> = {
   'accAccounts.queue.colActions': 'Actions',
   'accAccounts.queue.open': 'Open',
   'accAccounts.queue.validateOne': '✓ Validate',
-  'accAccounts.queue.confirmBulk': '{count, plural, one {Validate # entry?} other {Validate # entries?}}',
-  'accAccounts.queue.confirmAll': 'Validate all {count} DRAFT entries shown on this page?',
+  'accAccounts.queue.confirmBulk':
+    '{count, plural, one {Validate # entry? It will become read-only.} other {Validate # entries? They will become read-only.}}',
+  'accAccounts.queue.confirmAll': 'Validate the {count} draft entries shown on this page? They will become read-only.',
   'accAccounts.queue.resultOk': '{ok, plural, one {# entry validated.} other {# entries validated.}}',
   'accAccounts.queue.resultWithErrors':
     '{ok, plural, one {# entry validated} other {# entries validated}}, {ko} failed.',
@@ -219,7 +220,7 @@ const en: Record<keyof typeof fr, string> = {
   'accAccounts.entries.searchPlaceholder': 'No. / label / document…',
   'accAccounts.entries.validateSelected': 'Validate {count} selected',
   'accAccounts.entries.confirmValidateSelected':
-    '{count, plural, one {Validate # selected entry?} other {Validate # selected entries?}}',
+    '{count, plural, one {Validate # selected entry? It will become read-only.} other {Validate # selected entries? They will become read-only.}}',
   'accAccounts.entries.empty': 'No entries match these filters.',
   'accAccounts.entries.createEntry': 'Create an entry →',
   'accAccounts.entry.title': 'Entry',
@@ -376,6 +377,12 @@ const en: Record<keyof typeof fr, string> = {
     'Reconciliation {code} created: {count, plural, one {# line} other {# lines}} reconciled for {amount}.',
   'accAccounts.recon.confirmUnreconcile': 'Unreconcile code {code}? The lines will become unreconciled again.',
   'accAccounts.recon.removed': 'Reconciliation {code} removed ({count, plural, one {# line} other {# lines}}).',
+  'accAccounts.confirm.validateTitle': 'Validate entries',
+  'accAccounts.confirm.validateCount': '{count, plural, one {Validate # entry} other {Validate # entries}}',
+  'accAccounts.confirm.validateEntry': 'Validate the entry',
+  'accAccounts.confirm.deleteDraft': 'Delete the draft',
+  'accAccounts.confirm.deactivateAccount': 'Deactivate the account',
+  'accAccounts.confirm.unreconcile': 'Unreconcile code {code}',
 }
 
 export default en

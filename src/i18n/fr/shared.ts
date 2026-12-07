@@ -185,6 +185,9 @@ const fr = {
   'shared.api.serverError': 'Erreur serveur',
   'shared.api.uploadError': 'Erreur upload',
   'shared.api.downloadError': 'Erreur téléchargement',
+  'shared.mfa.stepUpTitle': 'Confirmez votre identité',
+  'shared.mfa.stepUpLabel': 'Code à 6 chiffres ou code de secours',
+  'shared.mfa.stepUpAction': 'Vérifier',
   'shared.mfa.stepUpPrompt':
     'Action sensible : saisissez le code à 6 chiffres de votre application d’authentification (ou un code de secours).',
   'shared.mfa.stepUpRetry': 'Code refusé. Saisissez un nouveau code à 6 chiffres (ou un code de secours).',
@@ -295,13 +298,20 @@ const fr = {
   'shared.dash.inboxTitle': '⚡ INBOX — {count} à traiter',
   'shared.dash.inboxShortcuts': '↑↓ · A/R · S snooze · ⏎ ouvrir · F fait',
   'shared.dash.inboxEmpty': '🎉 Inbox vide',
-  'shared.dash.rejectReasonPrompt': 'Motif du rejet :',
+  'shared.dash.rejectReasonPrompt': 'Motif du rejet (facultatif)',
+  'shared.dash.rejectTitle': 'Rejeter la décision',
+  'shared.dash.rejectAction': 'Rejeter la décision',
   'shared.dash.snoozeLabel': 'Snooze :',
   'shared.dash.snoozeTonight': 'Ce soir 18h',
   'shared.dash.snoozeTomorrow': 'Demain 9h',
   'shared.dash.snoozeMonday': 'Lundi',
   'shared.dash.snoozeCustom': 'Personnalisé…',
-  'shared.dash.snoozeCustomPrompt': "Reporter jusqu'au (AAAA-MM-JJ HH:MM) :",
+  'shared.dash.snoozeCustomPrompt': 'Date et heure de reprise',
+  'shared.dash.snoozeCustomTitle': 'Reporter à une date précise',
+  'shared.dash.snoozeCustomAction': 'Reporter',
+  'shared.dash.snoozeCustomInvalid': 'Choisissez une date et une heure à venir.',
+  'shared.collaborators.revokeAction': 'Révoquer l’accès',
+  'shared.invitations.revokeAction': 'Révoquer le lien',
 } as const
 
 export default fr

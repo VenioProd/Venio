@@ -11,6 +11,7 @@ import {
   type SoftphoneSnapshot,
 } from './engine'
 import { SharedSoftphoneContext } from './shared'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 type ConfigState = 'loading' | 'enabled' | 'disabled' | 'error'
 
@@ -126,15 +127,31 @@ export function useLeaveGuard(active: boolean, stays?: (link: HTMLAnchorElement)
       event.preventDefault()
       event.returnValue = ''
     }
+    let replaying = false
     const click = (event: MouseEvent) => {
+      if (replaying) return
       const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
       if (!link || link.target === '_blank' || link.protocol === 'tel:' || link.protocol === 'mailto:') return
       if (link.origin === window.location.origin && link.pathname === window.location.pathname && link.hash) return
       if (link.origin === window.location.origin && staysRef.current?.(link)) return
-      if (!window.confirm(t('calls.leaveConfirm'))) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
+      // Boîte Venio asynchrone : on retient le clic, puis on le rejoue si l'utilisateur confirme.
+      event.preventDefault()
+      event.stopPropagation()
+      void confirmDialog({
+        title: t('calls.leaveTitle'),
+        message: t('calls.leaveConfirm'),
+        confirmLabel: t('calls.leaveAction'),
+        cancelLabel: t('calls.leaveStay'),
+        variant: 'danger',
+      }).then((leave) => {
+        if (!leave || !link.isConnected) return
+        replaying = true
+        try {
+          link.click()
+        } finally {
+          replaying = false
+        }
+      })
     }
     window.addEventListener('beforeunload', beforeUnload)
     document.addEventListener('click', click, true)

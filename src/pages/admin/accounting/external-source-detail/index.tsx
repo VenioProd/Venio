@@ -11,6 +11,7 @@ import InfoTab from './InfoTab'
 import RulesTab from './RulesTab'
 import TransactionsTab from './TransactionsTab'
 import RotateKeyModal from './RotateKeyModal'
+import { confirmDialog } from '../../../../components/ui/dialogs'
 
 const ExternalSourceDetail = () => {
   const { t } = useI18n()
@@ -20,10 +21,6 @@ const ExternalSourceDetail = () => {
   const [activeTab, setActiveTab] = useState<TabId>('info')
   const [saving, setSaving] = useState(false)
   const [rotateResult, setRotateResult] = useState<IRotateKeyResult | null>(null)
-  const [copyState, setCopyState] = useState<{ key: boolean; secret: boolean }>({
-    key: false,
-    secret: false,
-  })
 
   const {
     source,
@@ -82,7 +79,13 @@ const ExternalSourceDetail = () => {
     if (!source || !id) return
     const nextStatus: ExternalSourceStatus = source.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
     const confirmKey = nextStatus === 'PAUSED' ? 'accVat.src.confirmPause' : 'accVat.src.confirmResume'
-    if (!confirm(t(confirmKey, { name: source.name }))) return
+    const ok = await confirmDialog({
+      title: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      message: t(confirmKey, { name: source.name }),
+      confirmLabel: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      variant: 'warning',
+    })
+    if (!ok) return
     try {
       await updateExternalSource(id, { status: nextStatus })
       await reload()
@@ -93,7 +96,13 @@ const ExternalSourceDetail = () => {
 
   async function handleRotate() {
     if (!id) return
-    if (!confirm(t('accVat.esd.confirmRotate'))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.rotateKeys'),
+      message: t('accVat.esd.confirmRotate'),
+      confirmLabel: t('accVat.confirm.rotateKeys'),
+      variant: 'warning',
+    })
+    if (!ok) return
     setError('')
     try {
       const result = await rotateExternalSourceKey(id)
@@ -106,22 +115,18 @@ const ExternalSourceDetail = () => {
 
   async function handleDelete() {
     if (!source || !id) return
-    if (!confirm(t('accVat.esd.confirmDelete', { name: source.name }))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.deleteSource'),
+      message: t('accVat.esd.confirmDelete', { name: source.name }),
+      confirmLabel: t('accVat.confirm.deleteSource'),
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteExternalSource(id)
       navigate('/admin/comptabilite/sources-externes')
     } catch (err) {
       setError(err instanceof Error ? err.message : t('accVat.common.error'))
-    }
-  }
-
-  async function copyToClipboard(text: string, key: 'key' | 'secret') {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopyState((s) => ({ ...s, [key]: true }))
-      setTimeout(() => setCopyState((s) => ({ ...s, [key]: false })), 1500)
-    } catch {
-      // ignore
     }
   }
 
@@ -225,8 +230,6 @@ const ExternalSourceDetail = () => {
           apiKey={rotateResult.apiKey}
           webhookSecret={rotateResult.webhookSecret}
           warning={rotateResult.warning}
-          copyState={copyState}
-          onCopy={copyToClipboard}
           onClose={() => setRotateResult(null)}
         />
       )}

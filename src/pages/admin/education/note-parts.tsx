@@ -25,6 +25,7 @@ import { useEducationAutosave } from './useEducationAutosave'
 import { AutosaveStatus } from './AutosaveStatus'
 import { NoteEditor, type BacklinkEntry } from './NoteEditor'
 import { CorrectionMode } from './CorrectionMode'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -247,7 +248,13 @@ export function NotesView({
                 persist({ ...activeNote, blocks: [...activeNote.blocks, ...tplBlocks] })
               }}
               onDelete={async () => {
-                if (!confirm(t('eduA.notes.deleteConfirm'))) return
+                const confirmed = await confirmDialog({
+                  title: t('eduA.confirm.deleteNote'),
+                  message: t('eduA.notes.deleteConfirm'),
+                  confirmLabel: t('eduA.confirm.deleteNote'),
+                  variant: 'danger',
+                })
+                if (!confirmed) return
                 try {
                   if (!(await flush())) return
                   await deleteNote(activeNote._id)

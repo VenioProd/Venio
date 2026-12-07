@@ -86,6 +86,8 @@ export default tseslint.config(
       'no-constant-binary-expression': 'warn',
       'no-irregular-whitespace': 'warn',
       'prefer-const': 'warn',
+      // Dialogues natifs bannis : confirmDialog / alertDialog / promptDialog (audit UX-03).
+      'no-alert': 'error',
     },
   },
 

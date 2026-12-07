@@ -42,6 +42,7 @@ const fr = {
   'portfolio.queue.choose': 'Choisir…',
   'portfolio.unassigned': 'Non assigné',
   'portfolio.clients.title': 'Portefeuille clients',
+  'portfolio.views.deleted': 'Vue « {name} » supprimée',
   'portfolio.views.aria': 'Vues',
   'portfolio.views.all': 'Tous',
   'portfolio.views.mine': 'Mes projets',

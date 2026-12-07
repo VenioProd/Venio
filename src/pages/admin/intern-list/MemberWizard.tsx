@@ -11,6 +11,8 @@ import {
   type MemberKind,
   type MemberKindOption,
 } from './memberKinds'
+import Modal from '../../../components/ui/Modal'
+import { confirmDiscardChanges } from '../../../hooks/useUnsavedChanges'
 import './MemberWizard.css'
 
 interface Props {
@@ -184,233 +186,235 @@ export default function MemberWizard({ admins, actorRole, onClose, onCreated }: 
       </span>
     ) : null
 
+  // Assistant en cours de saisie : ni le fond ni Échap ne le ferment sans confirmation (audit UX-04).
+  const dirty = !done && (kind !== null || JSON.stringify(draft) !== JSON.stringify(EMPTY))
+  const requestClose = async () => {
+    if (submitting) return
+    if (!dirty || (await confirmDiscardChanges())) onClose()
+  }
+
   return (
-    <div className="confirm-modal-overlay" onClick={onClose}>
-      <div
-        className="mw"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('intern.member.wizard.title')}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header className="mw-head">
-          <h2>{t('intern.member.wizard.title')}</h2>
-          <button type="button" className="mw-close" onClick={onClose} aria-label={t('intern.member.wizard.close')}>
-            ×
+    <Modal
+      open
+      onClose={() => void requestClose()}
+      title={t('intern.member.wizard.title')}
+      closeLabel={t('intern.member.wizard.close')}
+      size="lg"
+      closeOnBackdrop={!dirty}
+      bodyClassName="mw-modal-body"
+    >
+      {done ? (
+        <div className="mw-body mw-done">
+          <p className="mw-done-title">{t('intern.member.done.title', { name: draft.name })}</p>
+          <p>
+            {!draft.sendInvitation
+              ? t('intern.member.done.noInvite')
+              : done.credentialsSent
+                ? t('intern.member.done.invited', { email: draft.email })
+                : t('intern.member.done.inviteFailed')}
+          </p>
+          <button type="button" className="ticket-new-btn" onClick={onClose}>
+            {t('intern.member.wizard.close')}
           </button>
-        </header>
+        </div>
+      ) : (
+        <>
+          <ol className="mw-steps" aria-label={t('intern.member.wizard.steps')}>
+            {steps.map((id, index) => (
+              <li key={id} className={index === stepIndex ? 'is-current' : index < stepIndex ? 'is-done' : ''}>
+                <span>{index + 1}</span> {t(STEP_LABELS[id])}
+              </li>
+            ))}
+          </ol>
 
-        {done ? (
-          <div className="mw-body mw-done">
-            <p className="mw-done-title">{t('intern.member.done.title', { name: draft.name })}</p>
-            <p>
-              {!draft.sendInvitation
-                ? t('intern.member.done.noInvite')
-                : done.credentialsSent
-                  ? t('intern.member.done.invited', { email: draft.email })
-                  : t('intern.member.done.inviteFailed')}
-            </p>
-            <button type="button" className="ticket-new-btn" onClick={onClose}>
-              {t('intern.member.wizard.close')}
-            </button>
-          </div>
-        ) : (
-          <>
-            <ol className="mw-steps" aria-label={t('intern.member.wizard.steps')}>
-              {steps.map((id, index) => (
-                <li key={id} className={index === stepIndex ? 'is-current' : index < stepIndex ? 'is-done' : ''}>
-                  <span>{index + 1}</span> {t(STEP_LABELS[id])}
-                </li>
-              ))}
-            </ol>
-
-            <div className="mw-body">
-              {step === 'kind' && (
-                <>
-                  {groups.map((group) => (
-                    <section key={group.key}>
-                      <h3 className="mw-group">{t(group.label)}</h3>
-                      <div className="mw-cards">
-                        {group.kinds.map((option) => (
-                          <button
-                            key={option.kind}
-                            type="button"
-                            className={`mw-card ${kind === option.kind ? 'is-selected' : ''}`}
-                            aria-pressed={kind === option.kind}
-                            onClick={() => togglePickKind(option.kind)}
-                          >
-                            <strong>{t(option.label)}</strong>
-                            <span>{t(option.hint)}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  ))}
-                  {touched && kind === null && <span className="mw-error">{t('intern.member.error.kind')}</span>}
-                </>
-              )}
-
-              {step === 'identity' && (
-                <div className="mw-grid">
-                  <label>
-                    {t('intern.form.fullName')}
-                    <input value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus />
-                    {fieldError('name')}
-                  </label>
-                  <label>
-                    {t('intern.form.email')}
-                    <input type="email" value={draft.email} onChange={(e) => set('email', e.target.value)} />
-                    {fieldError('email')}
-                  </label>
-                  <label>
-                    {t('intern.form.phone')}
-                    <input value={draft.phone} onChange={(e) => set('phone', e.target.value)} />
-                  </label>
-                  {!intern && (
-                    <label>
-                      {t('intern.member.field.jobTitle')}
-                      <input value={draft.jobTitle} onChange={(e) => set('jobTitle', e.target.value)} />
-                    </label>
-                  )}
-                </div>
-              )}
-
-              {step === 'mission' && (
-                <div className="mw-grid">
-                  <label>
-                    {t('intern.form.mission')}
-                    <input value={draft.poste} onChange={(e) => set('poste', e.target.value)} />
-                    {fieldError('poste')}
-                  </label>
-                  <label>
-                    {t('intern.form.department')}
-                    <input value={draft.departement} onChange={(e) => set('departement', e.target.value)} />
-                  </label>
-                  <label>
-                    {t('intern.form.tutor')}
-                    <select value={draft.tuteur} onChange={(e) => set('tuteur', e.target.value)}>
-                      <option value="">{t('intern.form.tutorOption')}</option>
-                      {admins.map((admin) => (
-                        <option key={admin._id} value={admin._id}>
-                          {admin.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <span />
-                  <label>
-                    {t('intern.form.startDate')}
-                    <input type="date" value={draft.dateDebut} onChange={(e) => set('dateDebut', e.target.value)} />
-                  </label>
-                  <label>
-                    {t('intern.form.endDate')}
-                    <input type="date" value={draft.dateFin} onChange={(e) => set('dateFin', e.target.value)} />
-                    {months !== null && (
-                      <span className="mw-hint">{t('intern.member.duration', { count: months })}</span>
-                    )}
-                  </label>
-                  {fieldError('dates')}
-                  <div className="mw-span">
-                    {t('intern.form.presenceDays')}
-                    <div className="mw-chips">
-                      {INTERN_DAYS.map((day) => (
+          <div className="mw-body">
+            {step === 'kind' && (
+              <>
+                {groups.map((group) => (
+                  <section key={group.key}>
+                    <h3 className="mw-group">{t(group.label)}</h3>
+                    <div className="mw-cards">
+                      {group.kinds.map((option) => (
                         <button
-                          key={day}
+                          key={option.kind}
                           type="button"
-                          className={`mw-chip ${draft.joursPresence.includes(day) ? 'is-on' : ''}`}
-                          aria-pressed={draft.joursPresence.includes(day)}
-                          onClick={() => toggleDay(day)}
+                          className={`mw-card ${kind === option.kind ? 'is-selected' : ''}`}
+                          aria-pressed={kind === option.kind}
+                          onClick={() => togglePickKind(option.kind)}
                         >
-                          {t(INTERN_DAY_LABEL_KEYS[day])}
+                          <strong>{t(option.label)}</strong>
+                          <span>{t(option.hint)}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="mw-chips">
-                      {PRESETS.map((preset) => (
-                        <button
-                          key={preset.key}
-                          type="button"
-                          className="mw-link"
-                          onClick={() => set('joursPresence', preset.days)}
-                        >
-                          {t(preset.key)}
-                        </button>
-                      ))}
-                    </div>
+                  </section>
+                ))}
+                {touched && kind === null && <span className="mw-error">{t('intern.member.error.kind')}</span>}
+              </>
+            )}
+
+            {step === 'identity' && (
+              <div className="mw-grid">
+                <label>
+                  {t('intern.form.fullName')}
+                  <input value={draft.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+                  {fieldError('name')}
+                </label>
+                <label>
+                  {t('intern.form.email')}
+                  <input type="email" value={draft.email} onChange={(e) => set('email', e.target.value)} />
+                  {fieldError('email')}
+                </label>
+                <label>
+                  {t('intern.form.phone')}
+                  <input value={draft.phone} onChange={(e) => set('phone', e.target.value)} />
+                </label>
+                {!intern && (
+                  <label>
+                    {t('intern.member.field.jobTitle')}
+                    <input value={draft.jobTitle} onChange={(e) => set('jobTitle', e.target.value)} />
+                  </label>
+                )}
+              </div>
+            )}
+
+            {step === 'mission' && (
+              <div className="mw-grid">
+                <label>
+                  {t('intern.form.mission')}
+                  <input value={draft.poste} onChange={(e) => set('poste', e.target.value)} />
+                  {fieldError('poste')}
+                </label>
+                <label>
+                  {t('intern.form.department')}
+                  <input value={draft.departement} onChange={(e) => set('departement', e.target.value)} />
+                </label>
+                <label>
+                  {t('intern.form.tutor')}
+                  <select value={draft.tuteur} onChange={(e) => set('tuteur', e.target.value)}>
+                    <option value="">{t('intern.form.tutorOption')}</option>
+                    {admins.map((admin) => (
+                      <option key={admin._id} value={admin._id}>
+                        {admin.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span />
+                <label>
+                  {t('intern.form.startDate')}
+                  <input type="date" value={draft.dateDebut} onChange={(e) => set('dateDebut', e.target.value)} />
+                </label>
+                <label>
+                  {t('intern.form.endDate')}
+                  <input type="date" value={draft.dateFin} onChange={(e) => set('dateFin', e.target.value)} />
+                  {months !== null && <span className="mw-hint">{t('intern.member.duration', { count: months })}</span>}
+                </label>
+                {fieldError('dates')}
+                <div className="mw-span">
+                  {t('intern.form.presenceDays')}
+                  <div className="mw-chips">
+                    {INTERN_DAYS.map((day) => (
+                      <button
+                        key={day}
+                        type="button"
+                        className={`mw-chip ${draft.joursPresence.includes(day) ? 'is-on' : ''}`}
+                        aria-pressed={draft.joursPresence.includes(day)}
+                        onClick={() => toggleDay(day)}
+                      >
+                        {t(INTERN_DAY_LABEL_KEYS[day])}
+                      </button>
+                    ))}
                   </div>
-                  <label>
-                    {t('intern.form.school')}
-                    <input value={draft.ecole} onChange={(e) => set('ecole', e.target.value)} />
-                  </label>
-                  <label>
-                    {t('intern.form.training')}
-                    <input value={draft.formation} onChange={(e) => set('formation', e.target.value)} />
-                  </label>
-                  <label className="mw-span">
-                    {t('intern.form.internalNotes')}
-                    <textarea rows={2} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
-                  </label>
+                  <div className="mw-chips">
+                    {PRESETS.map((preset) => (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        className="mw-link"
+                        onClick={() => set('joursPresence', preset.days)}
+                      >
+                        {t(preset.key)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              )}
+                <label>
+                  {t('intern.form.school')}
+                  <input value={draft.ecole} onChange={(e) => set('ecole', e.target.value)} />
+                </label>
+                <label>
+                  {t('intern.form.training')}
+                  <input value={draft.formation} onChange={(e) => set('formation', e.target.value)} />
+                </label>
+                <label className="mw-span">
+                  {t('intern.form.internalNotes')}
+                  <textarea rows={2} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
+                </label>
+              </div>
+            )}
 
-              {step === 'access' && (
-                <>
-                  <label className="mw-check">
-                    <input
-                      type="checkbox"
-                      checked={draft.sendInvitation}
-                      onChange={(e) => set('sendInvitation', e.target.checked)}
-                    />
-                    {t('intern.member.access.sendInvitation')}
-                  </label>
-                  <p className="mw-hint">{t('intern.member.access.explain')}</p>
-                  <dl className="mw-recap">
-                    <dt>{t('intern.member.recap.status')}</dt>
-                    <dd>{selected ? t(selected.label) : ''}</dd>
-                    <dt>{t('intern.form.fullName')}</dt>
-                    <dd>{draft.name}</dd>
-                    <dt>{t('intern.form.email')}</dt>
-                    <dd>{draft.email}</dd>
-                    {intern && (
-                      <>
-                        <dt>{t('intern.form.mission')}</dt>
-                        <dd>{draft.poste}</dd>
-                        <dt>{t('intern.member.recap.period')}</dt>
-                        <dd>
-                          {draft.dateDebut} → {draft.dateFin}
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                  {(kind === 'SUPER_ADMIN' || kind === 'ADMIN') && (
-                    <p className="mw-warn">{t('intern.member.access.sensitive')}</p>
+            {step === 'access' && (
+              <>
+                <label className="mw-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.sendInvitation}
+                    onChange={(e) => set('sendInvitation', e.target.checked)}
+                  />
+                  {t('intern.member.access.sendInvitation')}
+                </label>
+                <p className="mw-hint">{t('intern.member.access.explain')}</p>
+                <dl className="mw-recap">
+                  <dt>{t('intern.member.recap.status')}</dt>
+                  <dd>{selected ? t(selected.label) : ''}</dd>
+                  <dt>{t('intern.form.fullName')}</dt>
+                  <dd>{draft.name}</dd>
+                  <dt>{t('intern.form.email')}</dt>
+                  <dd>{draft.email}</dd>
+                  {intern && (
+                    <>
+                      <dt>{t('intern.form.mission')}</dt>
+                      <dd>{draft.poste}</dd>
+                      <dt>{t('intern.member.recap.period')}</dt>
+                      <dd>
+                        {draft.dateDebut} → {draft.dateFin}
+                      </dd>
+                    </>
                   )}
-                  {error && (
-                    <p className="mw-error" role="alert">
-                      {error}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
+                </dl>
+                {(kind === 'SUPER_ADMIN' || kind === 'ADMIN') && (
+                  <p className="mw-warn">{t('intern.member.access.sensitive')}</p>
+                )}
+                {error && (
+                  <p className="mw-error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
 
-            <footer className="mw-foot">
-              <button type="button" className="ticket-back-btn" onClick={stepIndex === 0 ? onClose : back}>
-                {stepIndex === 0 ? t('intern.form.cancel') : t('intern.member.wizard.back')}
+          <footer className="mw-foot">
+            <button
+              type="button"
+              className="ticket-back-btn"
+              onClick={stepIndex === 0 ? () => void requestClose() : back}
+            >
+              {stepIndex === 0 ? t('intern.form.cancel') : t('intern.member.wizard.back')}
+            </button>
+            {step === 'access' ? (
+              <button type="button" className="ticket-new-btn" disabled={submitting} onClick={submit}>
+                {submitting ? t('intern.form.submitting') : t('intern.member.wizard.create')}
               </button>
-              {step === 'access' ? (
-                <button type="button" className="ticket-new-btn" disabled={submitting} onClick={submit}>
-                  {submitting ? t('intern.form.submitting') : t('intern.member.wizard.create')}
-                </button>
-              ) : (
-                <button type="button" className="ticket-new-btn" onClick={next}>
-                  {t('intern.member.wizard.next')}
-                </button>
-              )}
-            </footer>
-          </>
-        )}
-      </div>
-    </div>
+            ) : (
+              <button type="button" className="ticket-new-btn" onClick={next}>
+                {t('intern.member.wizard.next')}
+              </button>
+            )}
+          </footer>
+        </>
+      )}
+    </Modal>
   )
 }

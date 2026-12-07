@@ -17,6 +17,7 @@ import {
 
 import { TemplateBodyEditor, TemplatePreview, templateBodyError } from './TemplateBodyEditor'
 import { TemplateApplyDrawer } from './TemplateApplyDrawer'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const TEMPLATE_KINDS: EducationTemplateKind[] = ['session', 'assignment', 'note', 'class']
 
@@ -305,7 +306,13 @@ function TemplateEditorDrawer({ template, kind: initialKind, onClose, onSaved }:
 
   async function remove() {
     if (!template) return
-    if (!confirm(t('eduA.templates.deleteConfirm', { name: template.name }))) return
+    const confirmed = await confirmDialog({
+      title: t('eduA.confirm.deleteTemplate'),
+      message: t('eduA.templates.deleteConfirm', { name: template.name }),
+      confirmLabel: t('eduA.confirm.deleteTemplate'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setSaving(true)
     setError(null)
     try {

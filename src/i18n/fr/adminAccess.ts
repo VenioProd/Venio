@@ -290,6 +290,11 @@ const fr = {
   'adminAccess.clientNew.tagsPlaceholder': 'premium, urgent, saas',
   'adminAccess.clientNew.creating': 'Création...',
   'adminAccess.clientNew.create': 'Créer le compte',
+  'adminAccess.messaging.deleteMessageTitle': 'Supprimer le message',
+  'adminAccess.messaging.deleteMessageMessage':
+    'Le contenu du message sera effacé pour tous les participants de la conversation.',
+  'adminAccess.messaging.deleteMessageAction': 'Supprimer le message',
+  'adminAccess.messaging.deleteMessageFailed': 'Le message n’a pas pu être supprimé. Réessayez.',
   'adminAccess.messaging.unknownError': 'Erreur inconnue',
   'adminAccess.messaging.searchPlaceholder': 'Rechercher dans les messages...',
   'adminAccess.messaging.clearSearch': 'Effacer la recherche',
@@ -345,6 +350,9 @@ const fr = {
   'adminAccess.clientDetail.archiveFailed': 'Erreur archivage',
   'adminAccess.clientDetail.addContactFailed': 'Erreur ajout contact',
   'adminAccess.clientDetail.removeContactFailed': 'Erreur suppression contact',
+  'adminAccess.clientDetail.removeContactTitle': 'Supprimer le contact',
+  'adminAccess.clientDetail.removeContactMessage': 'Le contact « {name} » sera retiré de la fiche client.',
+  'adminAccess.clientDetail.removeContactAction': 'Supprimer le contact',
   'adminAccess.clientDetail.breadcrumbList': 'Comptes clients',
   'adminAccess.clientDetail.loading': 'Chargement...',
   'adminAccess.clientDetail.companyMissing': 'Société non renseignée',
@@ -516,6 +524,7 @@ const fr = {
   'adminAccess.widgets.nextSessionEmpty': 'Aucune séance planifiée',
   'adminAccess.widgets.sessionFallback': 'Séance',
   'adminAccess.admins.genericError': 'Erreur',
+  'adminAccess.admins.resetTwoFactorAction': 'Réinitialiser la 2FA',
 } as const
 
 export default fr

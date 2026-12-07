@@ -7,6 +7,7 @@ import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { useToast } from '../../context/ToastContext'
 import ConfirmModal from '../../components/ConfirmModal'
+import { confirmDialog } from '../../components/ui/dialogs'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 import './Production.css'
@@ -217,6 +218,15 @@ export default function InternalProjectDetail() {
   }
 
   const handleDeleteMission = async (missionId: string) => {
+    const mission = missions.find((x) => x._id === missionId)
+    // Suppression lourde (étapes, livrables, fichiers) : confirmation nommée (audit UX-02).
+    const confirmed = await confirmDialog({
+      title: t('projB.page.deleteMissionTitle'),
+      message: t('projB.page.deleteMissionMessage', { title: mission?.title ?? '' }),
+      confirmLabel: t('projB.page.deleteMissionAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       await apiFetch(`/api/admin/internal-projects/${id}/missions/${missionId}`, { method: 'DELETE' })
       setMissions((m) => m.filter((x) => x._id !== missionId))
@@ -409,6 +419,14 @@ export default function InternalProjectDetail() {
   }
 
   const handleDeleteFile = async (missionId: string, fileId: string) => {
+    const file = missions.find((x) => x._id === missionId)?.files.find((f) => f._id === fileId)
+    const confirmed = await confirmDialog({
+      title: t('projB.page.deleteFileTitle'),
+      message: t('projB.page.deleteFileMessage', { name: file?.originalName ?? '' }),
+      confirmLabel: t('projB.page.deleteFileAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       await apiFetch(`/api/admin/internal-projects/${id}/missions/${missionId}/files/${fileId}`, { method: 'DELETE' })
       setMissions((m) =>

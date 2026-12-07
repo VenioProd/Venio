@@ -4,6 +4,8 @@ import { useEffect, useState, useRef } from 'react'
 import { apiFetch } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { useI18n } from '../../context/I18nContext'
+import { confirmDialog } from '../../components/ui/dialogs'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import type { MessageKey } from '../../i18n'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
@@ -58,6 +60,8 @@ export default function EmailComposer() {
 
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
+  // Contenu déjà envoyé : il ne compte plus comme saisie à protéger.
+  const [sentSnapshot, setSentSnapshot] = useState('')
   const [ctaUrl, setCtaUrl] = useState('')
   const [ctaLabel, setCtaLabel] = useState('')
   const [showCta, setShowCta] = useState(false)
@@ -120,6 +124,10 @@ export default function EmailComposer() {
     customInputRef.current?.focus()
   }
 
+  // Rédaction en cours protégée à la navigation et à la fermeture d'onglet (UX-04).
+  const draftDirty = (subject.trim() !== '' || body.trim() !== '') && `${subject}\n${body}` !== sentSnapshot
+  useUnsavedChanges(draftDirty && !sending)
+
   const handleSend = async () => {
     if (totalSelected === 0) {
       showToast(t('adminOps.email.noRecipient'), 'error')
@@ -135,6 +143,20 @@ export default function EmailComposer() {
     }
 
     const recipients = [...Array.from(selectedEmails), ...customEmails]
+    // Envoi externe et irréversible : récapitulatif avant de partir (audit UX-06).
+    const confirmed = await confirmDialog({
+      title: t('adminOps.email.confirmTitle'),
+      message: fromEmail
+        ? t('adminOps.email.confirmMessageFrom', {
+            count: recipients.length,
+            subject: subject.trim(),
+            email: fromEmail,
+          })
+        : t('adminOps.email.confirmMessage', { count: recipients.length, subject: subject.trim() }),
+      confirmLabel: t('adminOps.email.confirmAction', { count: recipients.length }),
+      variant: 'warning',
+    })
+    if (!confirmed) return
     setSending(true)
     setResults(null)
     try {
@@ -153,6 +175,7 @@ export default function EmailComposer() {
         }),
       })
       const blocked = data.blocked ?? []
+      setSentSnapshot(`${subject}\n${body}`)
       setResults([
         ...(data.results ?? []),
         ...blocked.map(

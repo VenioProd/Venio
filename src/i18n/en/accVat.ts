@@ -377,6 +377,15 @@ const en: Record<keyof typeof fr, string> = {
   'accVat.rules.enable': 'Enable',
   'accVat.rules.testSoon': 'Coming soon',
   'accVat.rules.test': 'Test',
+  'accVat.confirm.deleteReturn': 'Delete the return',
+  'accVat.confirm.pauseSource': 'Pause the source',
+  'accVat.confirm.resumeSource': 'Reactivate the source',
+  'accVat.confirm.rotateKeys': 'Regenerate the keys',
+  'accVat.confirm.deleteSource': 'Delete the source',
+  'accVat.confirm.replayTx': 'Replay the transaction',
+  'accVat.confirm.deleteRule': 'Delete the rule',
+  'accVat.confirm.seed': 'Initialise default data',
+  'accVat.confirm.closeYear': 'Close the fiscal year',
 }
 
 export default en

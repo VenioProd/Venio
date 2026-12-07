@@ -492,6 +492,8 @@ const fr = {
   'orgs.tickets.list.empty': 'Aucun ticket pour le moment',
   'orgs.tickets.list.emptyResolved': 'Aucun ticket résolu pour le moment',
   'orgs.tickets.list.emptyArchived': 'Aucun ticket archivé pour le moment',
+  'orgs.subsidiary.confirm.deleteCredential': 'Supprimer l’identifiant',
+  'orgs.subsidiary.confirm.deleteDocument': 'Supprimer le document',
 } as const
 
 export default fr

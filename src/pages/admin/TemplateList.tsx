@@ -4,6 +4,7 @@ import { fetchTemplates, createTemplate, deleteTemplate } from '../../services/t
 import type { ProjectTemplate } from '../../types/template.types'
 import { useToast } from '../../context/ToastContext'
 import { useI18n } from '../../context/I18nContext'
+import { usePendingSubmit } from '../../hooks/usePendingSubmit'
 import ConfirmModal from '../../components/ConfirmModal'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
@@ -48,6 +49,7 @@ export default function TemplateList() {
       showToast(t('adminAccess.templates.createFailed'), 'error')
     }
   }
+  const create = usePendingSubmit(handleCreate)
 
   const handleDelete = async () => {
     if (!deleteId) return
@@ -79,7 +81,7 @@ export default function TemplateList() {
 
       {showForm && (
         <div className="admin-form-section" style={{ marginTop: 24 }}>
-          <form onSubmit={handleCreate} className="portal-list">
+          <form onSubmit={create.onSubmit} className="portal-list">
             <input
               className="portal-input"
               placeholder={t('adminAccess.templates.namePlaceholder')}
@@ -95,7 +97,12 @@ export default function TemplateList() {
               rows={2}
               style={{ resize: 'vertical', fontFamily: 'inherit' }}
             />
-            <button className="portal-button" type="submit">
+            <button
+              className="portal-button"
+              type="submit"
+              disabled={create.pending}
+              aria-busy={create.pending || undefined}
+            >
               {t('adminAccess.templates.create')}
             </button>
           </form>

@@ -15,15 +15,22 @@ export type StepUpPrompt = (retry: boolean) => Promise<string | null>
 const MAX_ATTEMPTS = 3
 
 const defaultPrompt: StepUpPrompt = async (retry) => {
-  if (typeof window === 'undefined' || typeof window.prompt !== 'function') return null
-  const message = retry ? translate('shared.mfa.stepUpRetry') : translate('shared.mfa.stepUpPrompt')
-  return window.prompt(message)
+  if (typeof document === 'undefined') return null
+  // Import différé : garde ce module (chargé par api.ts) sans dépendance React au démarrage.
+  const { promptDialog } = await import('../components/ui/dialogs')
+  return promptDialog({
+    title: translate('shared.mfa.stepUpTitle'),
+    message: retry ? translate('shared.mfa.stepUpRetry') : translate('shared.mfa.stepUpPrompt'),
+    label: translate('shared.mfa.stepUpLabel'),
+    confirmLabel: translate('shared.mfa.stepUpAction'),
+    autoComplete: 'one-time-code',
+  })
 }
 
 let promptForCode: StepUpPrompt = defaultPrompt
 let inflight: Promise<boolean> | null = null
 
-/** Remplace la saisie (tests, ou une future modale). Renvoie la fonction de restauration. */
+/** Remplace la saisie (tests). Renvoie la fonction de restauration. */
 export function setStepUpPrompt(prompt: StepUpPrompt): () => void {
   promptForCode = prompt
   return () => {

@@ -211,6 +211,8 @@ const en: Record<keyof typeof fr, string> = {
   'commercial.recent.analysisReady': 'Transcript and analysis ready for {company}.',
   'commercial.detail.linkedCall': 'This exchange will be linked to the call that just ended ({duration}).',
   'commercial.detail.unlinkCall': 'Do not link',
+  'commercial.admin.reassignAllAction': '{count, plural, one {Reassign # lead} other {Reassign # leads}}',
+  'commercial.admin.markAllAction': 'Mark {amount} as paid',
 }
 
 export default en

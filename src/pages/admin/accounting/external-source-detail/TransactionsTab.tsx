@@ -5,6 +5,7 @@ import type { TxFilters } from './types'
 import { formatDateTime, TRANSACTION_STATUSES, txStatusClass } from './helpers'
 import { replayExternalTransaction } from '../../../../services/accounting'
 import { useI18n } from '../../../../context/I18nContext'
+import { confirmDialog } from '../../../../components/ui/dialogs'
 
 interface TransactionsTabProps {
   transactions: IExternalTransaction[]
@@ -31,7 +32,13 @@ export default function TransactionsTab({
   const txTotalPages = Math.max(1, Math.ceil(txTotal / filters.limit))
 
   async function handleReplay(tx: IExternalTransaction) {
-    if (!confirm(t('accVat.tx.confirmReplay', { id: tx.externalId ?? '—' }))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.replayTx'),
+      message: t('accVat.tx.confirmReplay', { id: tx.externalId ?? '—' }),
+      confirmLabel: t('accVat.confirm.replayTx'),
+      variant: 'warning',
+    })
+    if (!ok) return
     try {
       await replayExternalTransaction(tx._id)
       onReload()

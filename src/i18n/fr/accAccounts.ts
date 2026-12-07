@@ -197,8 +197,10 @@ const fr = {
   'accAccounts.queue.colActions': 'Actions',
   'accAccounts.queue.open': 'Ouvrir',
   'accAccounts.queue.validateOne': '✓ Valider',
-  'accAccounts.queue.confirmBulk': 'Valider {count} écriture(s) ?',
-  'accAccounts.queue.confirmAll': 'Valider toutes les {count} écritures DRAFT affichées sur cette page ?',
+  'accAccounts.queue.confirmBulk':
+    '{count, plural, one {Valider # écriture ? Elle deviendra non modifiable.} other {Valider # écritures ? Elles deviendront non modifiables.}}',
+  'accAccounts.queue.confirmAll':
+    'Valider les {count} écritures brouillon affichées sur cette page ? Elles deviendront non modifiables.',
   'accAccounts.queue.resultOk': '{ok} écriture(s) validée(s).',
   'accAccounts.queue.resultWithErrors': '{ok} écriture(s) validée(s), {ko} en erreur.',
   'accAccounts.col.piece': 'Pièce',
@@ -215,7 +217,8 @@ const fr = {
   'accAccounts.entries.allSources': 'Toutes sources',
   'accAccounts.entries.searchPlaceholder': 'N° / libellé / pièce…',
   'accAccounts.entries.validateSelected': 'Valider {count} sélectionnée(s)',
-  'accAccounts.entries.confirmValidateSelected': 'Valider {count} écriture(s) sélectionnée(s) ?',
+  'accAccounts.entries.confirmValidateSelected':
+    '{count, plural, one {Valider # écriture sélectionnée ? Elle deviendra non modifiable.} other {Valider # écritures sélectionnées ? Elles deviendront non modifiables.}}',
   'accAccounts.entries.empty': 'Aucune écriture pour ces filtres.',
   'accAccounts.entries.createEntry': 'Créer une écriture →',
   'accAccounts.entry.title': 'Écriture',
@@ -371,6 +374,12 @@ const fr = {
   'accAccounts.recon.created': 'Lettrage {code} créé : {count} ligne(s) lettrée(s) pour {amount}.',
   'accAccounts.recon.confirmUnreconcile': 'Délettrer le code {code} ? Les lignes redeviendront non lettrées.',
   'accAccounts.recon.removed': 'Lettrage {code} supprimé ({count} ligne(s)).',
+  'accAccounts.confirm.validateTitle': 'Valider des écritures',
+  'accAccounts.confirm.validateCount': '{count, plural, one {Valider # écriture} other {Valider # écritures}}',
+  'accAccounts.confirm.validateEntry': 'Valider l’écriture',
+  'accAccounts.confirm.deleteDraft': 'Supprimer le brouillon',
+  'accAccounts.confirm.deactivateAccount': 'Désactiver le compte',
+  'accAccounts.confirm.unreconcile': 'Délettrer le code {code}',
 } as const
 
 export default fr

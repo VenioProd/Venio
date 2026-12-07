@@ -7,6 +7,7 @@ import type { IChartOfAccount, IJournal } from '../../../types/accounting'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatMoney } from '../../../i18n/format'
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
 
 interface LineInput {
   account: string
@@ -47,6 +48,9 @@ const EntryForm = () => {
     notes: '',
     lines: [emptyLine(), emptyLine()],
   })
+  // Écriture en cours de saisie protégée (UX-04).
+  const [initialForm] = useState(() => JSON.stringify(form))
+  const { confirmLeave, markSaved } = useUnsavedChanges(!saving && JSON.stringify(form) !== initialForm)
 
   useEffect(() => {
     Promise.all([listJournals(), listAccounts({ active: true })])
@@ -86,6 +90,7 @@ const EntryForm = () => {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement> | MouseEvent<HTMLButtonElement>, validate = false) {
     e.preventDefault()
+    if (saving) return
     setError('')
     if (!totals.balanced) {
       setError(t('accAccounts.entryForm.unbalanced'))
@@ -110,6 +115,7 @@ const EntryForm = () => {
           })),
       }
       const r = await createEntry(payload)
+      markSaved()
       navigate(`/admin/comptabilite/ecritures/${r.entry._id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : translate('common.error'))
@@ -301,7 +307,9 @@ const EntryForm = () => {
           <button
             type="button"
             className="portal-button secondary"
-            onClick={() => navigate('/admin/comptabilite/ecritures')}
+            onClick={async () => {
+              if (await confirmLeave()) navigate('/admin/comptabilite/ecritures')
+            }}
           >
             {t('common.cancel')}
           </button>

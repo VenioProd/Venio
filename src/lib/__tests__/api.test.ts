@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { apiDownload, apiFetch, apiUpload, filenameFromContentDisposition } from '../api'
+import { apiDownload, apiFetch, apiUpload, filenameFromContentDisposition, isNetworkError } from '../api'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -105,6 +105,31 @@ describe('api client', () => {
   it('handles quoted filenames containing semicolons and rejects unsafe empty names', () => {
     expect(filenameFromContentDisposition('attachment; filename="budget; final.pdf"')).toBe('budget; final.pdf')
     expect(filenameFromContentDisposition('attachment; filename="../.."')).toBeNull()
+  })
+
+  it('turns a raw network failure into an understandable French message (audit UX-17)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+    const error = await apiFetch('/api/example').catch((caught: unknown) => caught)
+    expect(isNetworkError(error)).toBe(true)
+    expect(error).toMatchObject({ status: 0, message: expect.stringContaining('Connexion impossible') })
+    expect((error as Error).message).not.toContain('Failed to fetch')
+  })
+
+  it('lets a deliberate abort through untouched', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError')))
+    await expect(apiFetch('/api/example')).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('never surfaces a gateway HTML page as an error message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('<html><body>502 Bad Gateway</body></html>', { status: 502 })),
+    )
+    await expect(apiFetch('/api/example')).rejects.toMatchObject({
+      status: 502,
+      message: expect.stringContaining('momentanément indisponible'),
+    })
   })
 
   it('retains non-JSON download errors as their payload', async () => {

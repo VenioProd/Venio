@@ -243,6 +243,7 @@ function MessagingSurface() {
             )}
           </section>
           <MessageComposer
+            key={activeConversationId ?? 'none'}
             conversationId={activeConversationId}
             users={users}
             onSend={sendMessage}
