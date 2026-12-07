@@ -25,6 +25,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmPilot.set.s.analyse': 'Analysis and heat',
   'crmPilot.set.s.scripts': 'Script report',
   'crmPilot.set.s.conservation': 'Retention',
+  'crmPilot.set.s.rapport-conservation': 'Retention report',
   'crmPilot.set.s.opposes': 'Opted-out numbers',
 
   // ── Automations ───────────────────────────────────────────────────

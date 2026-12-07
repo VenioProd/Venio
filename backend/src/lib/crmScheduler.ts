@@ -654,12 +654,11 @@ export async function processInvoiceReminders(): Promise<InvoiceReminderResult> 
 
       const { remainingTtcCents } = await invoicePaymentBalance(invoice, null)
       if (remainingTtcCents <= 0) continue
-      const amountStr = `${(remainingTtcCents / 100).toLocaleString('fr-FR')} ${invoice.currency}`
       const result = await sendInvoiceReminderEmail({
         to: client.email,
         name: client.name || client.email,
         invoiceNumber: invoice.number,
-        amount: amountStr,
+        amount: { value: remainingTtcCents / 100, currency: invoice.currency },
         daysPastDue,
       })
 

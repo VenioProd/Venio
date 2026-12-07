@@ -24,6 +24,7 @@ export const SETTINGS_SECTION_IDS = [
   'analyse',
   'scripts',
   'conservation',
+  'rapport-conservation',
   'opposes',
 ] as const
 
@@ -49,7 +50,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{
     labelKey: 'crmPilot.set.group.calls',
     sections: ['appels', 'telephonie', 'enregistrement', 'transcription', 'analyse', 'scripts'],
   },
-  { id: 'data', labelKey: 'crmPilot.set.group.data', sections: ['conservation', 'opposes'] },
+  { id: 'data', labelKey: 'crmPilot.set.group.data', sections: ['conservation', 'rapport-conservation', 'opposes'] },
 ]
 
 export const settingsSectionLabelKey = (id: SettingsSectionId) => `crmPilot.set.s.${id}` as MessageKey

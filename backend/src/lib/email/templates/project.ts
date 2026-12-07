@@ -1,6 +1,7 @@
 import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
 import type { EmailResult } from '../transport.js'
+import { formatEmailDate, greeting, greetingHtml, pick, signature, signatureHtml, t } from '../i18n.js'
 
 /**
  * Envoie un email au client pour une mise à jour de projet.
@@ -31,28 +32,34 @@ export async function sendClientProjectUpdateEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Mise à jour sur votre projet : ${projectName}`,
+      subject: t(
+        `[${appName}] Mise à jour sur votre projet : ${projectName}`,
+        `[${appName}] Update on your project: ${projectName}`,
+      ),
       text: [
-        `Bonjour ${clientName},`,
+        greeting(clientName),
         '',
-        `Votre projet "${projectName}" a été mis à jour :`,
+        t(`Votre projet « ${projectName} » a été mis à jour :`, `Your project "${projectName}" has been updated:`),
         '',
         `${updateTitle}`,
         updateDescription ? `\n${updateDescription}` : '',
         '',
-        `Consulter votre espace : ${projectUrl}`,
+        t(`Consulter votre espace : ${projectUrl}`, `Go to your space: ${projectUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(clientName)},</p>`,
-        `<p>Votre projet <strong>${escapeHtml(projectName)}</strong> a été mis à jour :</p>`,
+        `<p>${greetingHtml(clientName)}</p>`,
+        t(
+          `<p>Votre projet <strong>${escapeHtml(projectName)}</strong> a été mis à jour :</p>`,
+          `<p>Your project <strong>${escapeHtml(projectName)}</strong> has been updated:</p>`,
+        ),
         `<div style="margin: 16px 0; padding: 16px; background: #f0fdf4; border-left: 4px solid #22c55e; border-radius: 4px;">`,
         `<p style="margin: 0 0 4px; font-weight: 600;">${escapeHtml(updateTitle)}</p>`,
         updateDescription ? `<p style="margin: 0; color: #666;">${escapeHtml(updateDescription)}</p>` : '',
         `</div>`,
-        `<p><a href="${escapeHtml(projectUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">Voir mon projet</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(projectUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">${t('Voir mon projet', 'View my project')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -88,31 +95,45 @@ export async function sendProjectStatusEmail({
   const baseUrl = getAdminBaseUrl()
   const projectUrl = `${baseUrl}/projets/${projectId}`
 
-  const STATUS_LABELS: Record<string, string> = { EN_COURS: 'En cours', EN_ATTENTE: 'En attente', TERMINE: 'Terminé' }
+  const statusLabels = pick<Record<string, string>>({
+    fr: { EN_COURS: 'En cours', EN_ATTENTE: 'En attente', TERMINE: 'Terminé' },
+    en: { EN_COURS: 'In progress', EN_ATTENTE: 'On hold', TERMINE: 'Completed' },
+  })
+  const oldLabel = statusLabels[oldStatus] || oldStatus
+  const newLabel = statusLabels[newStatus] || newStatus
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Projet "${projectName}" — ${STATUS_LABELS[newStatus] || newStatus}`,
+      subject: t(
+        `[${appName}] Projet « ${projectName} » : ${newLabel}`,
+        `[${appName}] Project "${projectName}": ${newLabel}`,
+      ),
       text: [
-        `Bonjour ${recipientName},`,
+        greeting(recipientName),
         '',
-        `Le statut du projet "${projectName}" a changé :`,
-        `  ${STATUS_LABELS[oldStatus] || oldStatus} → ${STATUS_LABELS[newStatus] || newStatus}`,
+        t(
+          `Le statut du projet « ${projectName} » a changé :`,
+          `The status of the project "${projectName}" has changed:`,
+        ),
+        `  ${oldLabel} → ${newLabel}`,
         '',
-        `Voir le projet : ${projectUrl}`,
+        t(`Voir le projet : ${projectUrl}`, `View the project: ${projectUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(recipientName)},</p>`,
-        `<p>Le statut du projet <strong>${escapeHtml(projectName)}</strong> a changé :</p>`,
+        `<p>${greetingHtml(recipientName)}</p>`,
+        t(
+          `<p>Le statut du projet <strong>${escapeHtml(projectName)}</strong> a changé :</p>`,
+          `<p>The status of the project <strong>${escapeHtml(projectName)}</strong> has changed:</p>`,
+        ),
         `<div style="margin: 16px 0; padding: 16px; background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px;">`,
-        `<p style="margin: 0;"><span style="color: #666;">${escapeHtml(STATUS_LABELS[oldStatus] || oldStatus)}</span> → <strong>${escapeHtml(STATUS_LABELS[newStatus] || newStatus)}</strong></p>`,
+        `<p style="margin: 0;"><span style="color: #666;">${escapeHtml(oldLabel)}</span> → <strong>${escapeHtml(newLabel)}</strong></p>`,
         `</div>`,
-        `<p><a href="${escapeHtml(projectUrl)}" style="display: inline-block; padding: 10px 20px; background: #f59e0b; color: white; text-decoration: none; border-radius: 6px;">Voir le projet</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(projectUrl)}" style="display: inline-block; padding: 10px 20px; background: #f59e0b; color: white; text-decoration: none; border-radius: 6px;">${t('Voir le projet', 'View the project')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -146,22 +167,34 @@ export async function sendProjectStartEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Votre projet "${projectName}" est lancé !`,
+      subject: t(
+        `[${appName}] Votre projet « ${projectName} » est lancé !`,
+        `[${appName}] Your project "${projectName}" has started!`,
+      ),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Bonne nouvelle ! Votre projet "${projectName}" vient de démarrer.`,
+        t(
+          `Bonne nouvelle ! Votre projet « ${projectName} » vient de démarrer.`,
+          `Good news! Your project "${projectName}" has just started.`,
+        ),
         '',
-        `Vous pouvez suivre l'avancement depuis votre espace client :`,
+        t(
+          "Vous pouvez suivre l'avancement depuis votre espace client :",
+          'You can follow its progress from your client space:',
+        ),
         portalUrl,
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Bonne nouvelle ! Votre projet <strong>"${escapeHtml(projectName)}"</strong> vient de démarrer.</p>`,
-        `<p><a href="${escapeHtml(portalUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">Suivre mon projet</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Bonne nouvelle ! Votre projet <strong>« ${escapeHtml(projectName)} »</strong> vient de démarrer.</p>`,
+          `<p>Good news! Your project <strong>"${escapeHtml(projectName)}"</strong> has just started.</p>`,
+        ),
+        `<p><a href="${escapeHtml(portalUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">${t('Suivre mon projet', 'Follow my project')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -190,30 +223,40 @@ export async function sendProjectCompleteEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
+  const thanks = t('Merci pour votre confiance !', 'Thank you for your trust!')
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Votre projet "${projectName}" est terminé !`,
+      subject: t(
+        `[${appName}] Votre projet « ${projectName} » est terminé !`,
+        `[${appName}] Your project "${projectName}" is complete!`,
+      ),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Votre projet "${projectName}" est maintenant terminé.`,
+        t(`Votre projet « ${projectName} » est maintenant terminé.`, `Your project "${projectName}" is now complete.`),
         '',
-        `Vous pouvez consulter les livrables depuis votre espace client :`,
+        t(
+          'Vous pouvez consulter les livrables depuis votre espace client :',
+          'You can view the deliverables from your client space:',
+        ),
         portalUrl,
         '',
-        `Merci pour votre confiance !`,
+        thanks,
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Votre projet <strong>"${escapeHtml(projectName)}"</strong> est maintenant terminé.</p>`,
-        `<p><a href="${escapeHtml(portalUrl)}" style="display: inline-block; padding: 10px 20px; background: #6366f1; color: white; text-decoration: none; border-radius: 6px;">Voir mon projet</a></p>`,
-        `<p>Merci pour votre confiance !</p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Votre projet <strong>« ${escapeHtml(projectName)} »</strong> est maintenant terminé.</p>`,
+          `<p>Your project <strong>"${escapeHtml(projectName)}"</strong> is now complete.</p>`,
+        ),
+        `<p><a href="${escapeHtml(portalUrl)}" style="display: inline-block; padding: 10px 20px; background: #6366f1; color: white; text-decoration: none; border-radius: 6px;">${t('Voir mon projet', 'View my project')}</a></p>`,
+        `<p>${thanks}</p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -248,25 +291,34 @@ export async function sendDeliverableNotificationEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouveau document sur "${projectName}"`,
+      subject: t(
+        `[${appName}] Nouveau document sur « ${projectName} »`,
+        `[${appName}] New document on "${projectName}"`,
+      ),
       text: [
-        `Bonjour ${name},`,
+        greeting(name),
         '',
-        `Un nouveau document a été ajouté à votre projet "${projectName}" :`,
+        t(
+          `Un nouveau document a été ajouté à votre projet « ${projectName} » :`,
+          `A new document has been added to your project "${projectName}":`,
+        ),
         `  ${deliverableName}`,
         '',
-        `Consultez votre espace client pour le télécharger.`,
+        t('Consultez votre espace client pour le télécharger.', 'Go to your client space to download it.'),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(name)},</p>`,
-        `<p>Un nouveau document a été ajouté à votre projet <strong>"${escapeHtml(projectName)}"</strong> :</p>`,
+        `<p>${greetingHtml(name)}</p>`,
+        t(
+          `<p>Un nouveau document a été ajouté à votre projet <strong>« ${escapeHtml(projectName)} »</strong> :</p>`,
+          `<p>A new document has been added to your project <strong>"${escapeHtml(projectName)}"</strong>:</p>`,
+        ),
         `<div style="margin: 16px 0; padding: 16px; background: #f0fdf4; border-left: 4px solid #22c55e; border-radius: 4px;">`,
         `<p style="margin: 0; font-weight: 600;">${escapeHtml(deliverableName)}</p>`,
         `</div>`,
-        `<p><a href="${escapeHtml(clientBaseUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">Voir mon espace</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(clientBaseUrl)}" style="display: inline-block; padding: 10px 20px; background: #22c55e; color: white; text-decoration: none; border-radius: 6px;">${t('Voir mon espace', 'Go to my space')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -306,38 +358,49 @@ export async function sendInternalProjectAssignedEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouveau projet interne : ${projectName}`,
+      subject: t(
+        `[${appName}] Nouveau projet interne : ${projectName}`,
+        `[${appName}] New internal project: ${projectName}`,
+      ),
       text: [
-        `Bonjour ${memberName},`,
+        greeting(memberName),
         '',
-        `Tu as été ajouté(e) au projet interne "${projectName}" (${entity}).`,
+        t(
+          `Tu as été ajouté(e) au projet interne « ${projectName} » (${entity}).`,
+          `You have been added to the internal project "${projectName}" (${entity}).`,
+        ),
         description ? `\n${description}\n` : '',
-        `Pôles concernés : ${polesText}`,
+        t(`Pôles concernés : ${polesText}`, `Teams involved: ${polesText}`),
         '',
-        `Des tâches te seront assignées prochainement. Consulte régulièrement ton espace pour suivre les missions et retours.`,
+        t(
+          'Des tâches te seront assignées prochainement. Consulte régulièrement ton espace pour suivre les missions et retours.',
+          'Tasks will be assigned to you soon. Check your space regularly to follow missions and feedback.',
+        ),
         '',
-        `Voir le projet : ${projectUrl}`,
-        `— L'équipe ${appName}`,
+        t(`Voir le projet : ${projectUrl}`, `View the project: ${projectUrl}`),
+        signature(appName),
       ].join('\n'),
       html: `
         <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e2e8f0;padding:32px;border-radius:12px;border:1px solid rgba(255,255,255,0.08)">
           <div style="margin-bottom:20px">
-            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(14,165,233,0.15);border:1px solid rgba(14,165,233,0.3);color:#38bdf8;letter-spacing:.5px">PROJET INTERNE</span>
+            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(14,165,233,0.15);border:1px solid rgba(14,165,233,0.3);color:#38bdf8;letter-spacing:.5px">${t('PROJET INTERNE', 'INTERNAL PROJECT')}</span>
             <span style="display:inline-block;margin-left:8px;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);color:#c4b5fd">${escapeHtml(entity)}</span>
           </div>
-          <p style="margin:0 0 8px">Bonjour <strong>${escapeHtml(memberName)}</strong>,</p>
-          <p style="margin:0 0 20px;color:rgba(255,255,255,0.7)">Tu as été ajouté(e) au projet interne :</p>
+          <p style="margin:0 0 8px">${greetingHtml(memberName, true)}</p>
+          <p style="margin:0 0 20px;color:rgba(255,255,255,0.7)">${t('Tu as été ajouté(e) au projet interne :', 'You have been added to the internal project:')}</p>
           <div style="margin:0 0 20px;padding:16px 20px;background:rgba(255,255,255,0.04);border-left:3px solid #0ea5e9;border-radius:6px">
             <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:6px">${escapeHtml(projectName)}</div>
             ${description ? `<div style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.5">${escapeHtml(description)}</div>` : ''}
-            ${poles.length > 0 ? `<div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4)">Pôles : <strong style="color:#c4b5fd">${escapeHtml(polesText)}</strong></div>` : ''}
+            ${poles.length > 0 ? `<div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4)">${t('Pôles :', 'Teams:')} <strong style="color:#c4b5fd">${escapeHtml(polesText)}</strong></div>` : ''}
           </div>
           <p style="margin:0 0 20px;color:rgba(255,255,255,0.7);font-size:14px;line-height:1.6">
-            Des tâches te seront assignées prochainement.<br>
-            <strong style="color:#fff">Consulte régulièrement ton espace</strong> pour suivre les missions, retours et mises à jour du projet.
+            ${t(
+              'Des tâches te seront assignées prochainement.<br>\n            <strong style="color:#fff">Consulte régulièrement ton espace</strong> pour suivre les missions, retours et mises à jour du projet.',
+              'Tasks will be assigned to you soon.<br>\n            <strong style="color:#fff">Check your space regularly</strong> to follow missions, feedback and project updates.',
+            )}
           </p>
-          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#0ea5e9;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px">Voir le projet →</a>
-          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">— L'équipe ${escapeHtml(appName)}</p>
+          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#0ea5e9;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px">${t('Voir le projet', 'View the project')} →</a>
+          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">${signatureHtml(appName)}</p>
         </div>`,
     })
     return { sent: true }
@@ -371,29 +434,35 @@ export async function sendResourcePublishedEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouveau document disponible : ${resourceName}`,
+      subject: t(
+        `[${appName}] Nouveau document disponible : ${resourceName}`,
+        `[${appName}] New document available: ${resourceName}`,
+      ),
       text: [
-        `Bonjour ${memberName},`,
+        greeting(memberName),
         '',
-        `Un nouveau document a été ajouté à l'espace Ressources : "${resourceName}" (${category}).`,
+        t(
+          `Un nouveau document a été ajouté à l'espace Ressources : « ${resourceName} » (${category}).`,
+          `A new document has been added to the Resources space: "${resourceName}" (${category}).`,
+        ),
         description ? `\n${description}\n` : '',
-        `Consulte-le ici : ${resourcesUrl}`,
-        `— L'équipe ${appName}`,
+        t(`Consulte-le ici : ${resourcesUrl}`, `View it here: ${resourcesUrl}`),
+        signature(appName),
       ].join('\n'),
       html: `
         <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e2e8f0;padding:32px;border-radius:12px;border:1px solid rgba(255,255,255,0.08)">
           <div style="margin-bottom:20px">
-            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:#6ee7b7;letter-spacing:.5px">NOUVEAU DOCUMENT</span>
+            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);color:#6ee7b7;letter-spacing:.5px">${t('NOUVEAU DOCUMENT', 'NEW DOCUMENT')}</span>
             <span style="display:inline-block;margin-left:8px;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.3);color:#38bdf8">${escapeHtml(category)}</span>
           </div>
-          <p style="margin:0 0 8px">Bonjour <strong>${escapeHtml(memberName)}</strong>,</p>
-          <p style="margin:0 0 20px;color:rgba(255,255,255,0.7)">Un nouveau document a été ajouté à l'espace Ressources :</p>
+          <p style="margin:0 0 8px">${greetingHtml(memberName, true)}</p>
+          <p style="margin:0 0 20px;color:rgba(255,255,255,0.7)">${t("Un nouveau document a été ajouté à l'espace Ressources :", 'A new document has been added to the Resources space:')}</p>
           <div style="margin:0 0 20px;padding:16px 20px;background:rgba(255,255,255,0.04);border-left:3px solid #10b981;border-radius:6px">
             <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:6px">${escapeHtml(resourceName)}</div>
             ${description ? `<div style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.5">${escapeHtml(description)}</div>` : ''}
           </div>
-          <a href="${escapeHtml(resourcesUrl)}" style="display:inline-block;padding:12px 24px;background:#10b981;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px">Voir les ressources →</a>
-          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">— L'équipe ${escapeHtml(appName)}</p>
+          <a href="${escapeHtml(resourcesUrl)}" style="display:inline-block;padding:12px 24px;background:#10b981;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px">${t('Voir les ressources', 'View resources')} →</a>
+          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">${signatureHtml(appName)}</p>
         </div>`,
     })
     return { sent: true }
@@ -429,42 +498,49 @@ export async function sendInternalMissionAssignedEmail({
 
   const appName = process.env.APP_NAME || 'Venio'
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'notifications@venio.paris'
-  const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString('fr-FR') : null
+  const dueDateStr = dueDate ? formatEmailDate(dueDate) : null
+  const deadlineWord = t('Échéance', 'Deadline')
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouvelle mission : ${missionTitle}`,
+      subject: t(`[${appName}] Nouvelle mission : ${missionTitle}`, `[${appName}] New mission: ${missionTitle}`),
       text: [
-        `Bonjour ${memberName},`,
+        greeting(memberName),
         '',
-        `Une nouvelle mission t'a été assignée dans le projet "${projectName}" (${entity}) :`,
+        t(
+          `Une nouvelle mission t'a été assignée dans le projet « ${projectName} » (${entity}) :`,
+          `A new mission has been assigned to you in the project "${projectName}" (${entity}):`,
+        ),
         '',
-        `Mission : ${missionTitle}`,
+        t(`Mission : ${missionTitle}`, `Mission: ${missionTitle}`),
         missionDescription ? missionDescription : '',
-        dueDateStr ? `Deadline : ${dueDateStr}` : '',
+        dueDateStr ? t(`${deadlineWord} : ${dueDateStr}`, `${deadlineWord}: ${dueDateStr}`) : '',
         '',
-        `Voir le projet : ${projectUrl}`,
-        `— L'équipe ${appName}`,
+        t(`Voir le projet : ${projectUrl}`, `View the project: ${projectUrl}`),
+        signature(appName),
       ]
         .filter(Boolean)
         .join('\n'),
       html: `
         <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e2e8f0;padding:32px;border-radius:12px;border:1px solid rgba(255,255,255,0.08)">
           <div style="margin-bottom:20px">
-            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(234,179,8,0.15);border:1px solid rgba(234,179,8,0.3);color:#fde047;letter-spacing:.5px">NOUVELLE MISSION</span>
+            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(234,179,8,0.15);border:1px solid rgba(234,179,8,0.3);color:#fde047;letter-spacing:.5px">${t('NOUVELLE MISSION', 'NEW MISSION')}</span>
             <span style="display:inline-block;margin-left:8px;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.3);color:#c4b5fd">${escapeHtml(entity)}</span>
           </div>
-          <p style="margin:0 0 8px">Bonjour <strong>${escapeHtml(memberName)}</strong>,</p>
-          <p style="margin:0 0 16px;color:rgba(255,255,255,0.7)">Une mission t'a été assignée dans le projet <strong style="color:#fff">${escapeHtml(projectName)}</strong> :</p>
+          <p style="margin:0 0 8px">${greetingHtml(memberName, true)}</p>
+          <p style="margin:0 0 16px;color:rgba(255,255,255,0.7)">${t(
+            `Une mission t'a été assignée dans le projet <strong style="color:#fff">${escapeHtml(projectName)}</strong> :`,
+            `A mission has been assigned to you in the project <strong style="color:#fff">${escapeHtml(projectName)}</strong>:`,
+          )}</p>
           <div style="margin:0 0 20px;padding:16px 20px;background:rgba(255,255,255,0.04);border-left:3px solid #eab308;border-radius:6px">
             <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:6px">${escapeHtml(missionTitle)}</div>
             ${missionDescription ? `<div style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.5">${escapeHtml(missionDescription)}</div>` : ''}
-            ${dueDateStr ? `<div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4)">Deadline : <strong style="color:#fde047">${escapeHtml(dueDateStr)}</strong></div>` : ''}
+            ${dueDateStr ? `<div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4)">${deadlineWord}${t(' :', ':')} <strong style="color:#fde047">${escapeHtml(dueDateStr)}</strong></div>` : ''}
           </div>
-          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">Voir le projet →</a>
-          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">— L'équipe ${escapeHtml(appName)}</p>
+          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">${t('Voir le projet', 'View the project')} →</a>
+          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">${signatureHtml(appName)}</p>
         </div>`,
     })
     return { sent: true }
@@ -503,35 +579,41 @@ export async function sendStepReviewRequestEmail({
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Vérification demandée : ${stepTitle}`,
+      subject: t(`[${appName}] Vérification demandée : ${stepTitle}`, `[${appName}] Review requested: ${stepTitle}`),
       text: [
-        `Bonjour ${adminName},`,
+        greeting(adminName),
         '',
-        `${memberName} a terminé une étape et demande votre vérification :`,
+        t(
+          `${memberName} a terminé une étape et demande votre vérification :`,
+          `${memberName} has completed a step and is asking for your review:`,
+        ),
         '',
-        `Mission : ${missionTitle}`,
-        `Étape : ${stepTitle}`,
-        `Projet : ${projectName}`,
+        t(`Mission : ${missionTitle}`, `Mission: ${missionTitle}`),
+        t(`Étape : ${stepTitle}`, `Step: ${stepTitle}`),
+        t(`Projet : ${projectName}`, `Project: ${projectName}`),
         '',
-        `Voir le projet : ${projectUrl}`,
-        `— L'équipe ${appName}`,
+        t(`Voir le projet : ${projectUrl}`, `View the project: ${projectUrl}`),
+        signature(appName),
       ].join('\n'),
       html: `
         <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0f;color:#e2e8f0;padding:32px;border-radius:12px;border:1px solid rgba(255,255,255,0.08)">
           <div style="margin-bottom:20px">
-            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(234,179,8,0.15);border:1px solid rgba(234,179,8,0.3);color:#fde047;letter-spacing:.5px">VÉRIFICATION DEMANDÉE</span>
+            <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;background:rgba(234,179,8,0.15);border:1px solid rgba(234,179,8,0.3);color:#fde047;letter-spacing:.5px">${t('VÉRIFICATION DEMANDÉE', 'REVIEW REQUESTED')}</span>
           </div>
-          <p style="margin:0 0 8px">Bonjour <strong>${escapeHtml(adminName)}</strong>,</p>
-          <p style="margin:0 0 16px;color:rgba(255,255,255,0.7)"><strong style="color:#fff">${escapeHtml(memberName)}</strong> a terminé une étape et demande votre vérification :</p>
+          <p style="margin:0 0 8px">${greetingHtml(adminName, true)}</p>
+          <p style="margin:0 0 16px;color:rgba(255,255,255,0.7)">${t(
+            `<strong style="color:#fff">${escapeHtml(memberName)}</strong> a terminé une étape et demande votre vérification :`,
+            `<strong style="color:#fff">${escapeHtml(memberName)}</strong> has completed a step and is asking for your review:`,
+          )}</p>
           <div style="margin:0 0 20px;padding:16px 20px;background:rgba(255,255,255,0.04);border-left:3px solid #eab308;border-radius:6px">
-            <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:4px">Mission</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:4px">${t('Mission', 'Mission')}</div>
             <div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:12px">${escapeHtml(missionTitle)}</div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:4px">Étape à vérifier</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:4px">${t('Étape à vérifier', 'Step to review')}</div>
             <div style="font-size:14px;font-weight:600;color:#fde047">${escapeHtml(stepTitle)}</div>
-            <div style="margin-top:8px;font-size:12px;color:rgba(255,255,255,0.4)">Projet : ${escapeHtml(projectName)}</div>
+            <div style="margin-top:8px;font-size:12px;color:rgba(255,255,255,0.4)">${t('Projet :', 'Project:')} ${escapeHtml(projectName)}</div>
           </div>
-          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">Voir et valider →</a>
-          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">— L'équipe ${escapeHtml(appName)}</p>
+          <a href="${escapeHtml(projectUrl)}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">${t('Voir et valider', 'Review and approve')} →</a>
+          <p style="margin:24px 0 0;font-size:12px;color:rgba(255,255,255,0.3)">${signatureHtml(appName)}</p>
         </div>`,
     })
     return { sent: true }

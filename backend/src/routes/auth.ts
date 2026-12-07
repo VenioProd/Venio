@@ -7,7 +7,18 @@ import { body, validationResult } from 'express-validator'
 import User from '../models/User.js'
 import AuditLog from '../models/AuditLog.js'
 import { ADMIN_ROLES, STAFF_ROLES, resolvePermissions } from '../lib/permissions.js'
-import { sendEmailChangedNotice, sendPasswordResetEmail } from '../lib/email.js'
+import {
+  sendEmailChangeConfirmation,
+  sendEmailChangedNotice,
+  sendEmailChangeRequestedNotice,
+  sendPasswordResetEmail,
+} from '../lib/email.js'
+import {
+  cancelEmailChange,
+  consumeEmailChangeToken,
+  issueEmailChangeToken,
+  pendingEmailChange,
+} from '../lib/auth/emailChange.js'
 import auth from '../middleware/auth.js'
 import { avatarsDir } from './avatars.js'
 import { requiresMfa } from '../lib/mfa.js'
@@ -337,7 +348,8 @@ router.patch(
         }
         const existing = await User.exists({ email: newEmail, _id: { $ne: user._id } })
         if (existing) return res.status(400).json({ error: 'Cet email est déjà utilisé' })
-        user.email = newEmail
+        // L'adresse ne change qu'au clic sur le lien envoyé à la nouvelle
+        // adresse (audit C-09) : on prouve qu'elle appartient bien au titulaire.
       }
       if (name !== undefined) user.name = name
       if (phone !== undefined) user.phone = phone
@@ -347,31 +359,115 @@ router.patch(
 
       await user.save()
 
+      let emailChange: { pending: true; newEmail: string; expiresAt: Date; sent: boolean } | null = null
       if (emailChanged) {
-        // Un lien de réinitialisation déjà parti vers l'ancienne adresse ne doit plus servir.
-        await invalidatePasswordResetTokens(user._id)
+        const { token, expiresAt } = await issueEmailChangeToken(user._id, newEmail)
+        let sent = false
+        try {
+          const result = await sendEmailChangeConfirmation({
+            to: newEmail,
+            name: user.name,
+            confirmUrl: appUrl(APP_PATHS.confirmEmailChange(token)),
+            expiresAt,
+            language: user.locale === 'en' ? 'en' : 'fr',
+          })
+          sent = result.sent
+          if (!sent) logger.warn({ userId: String(user._id) }, 'email change confirmation not sent')
+        } catch (err) {
+          logger.error({ err, userId: String(user._id) }, 'email change confirmation failed')
+        }
+        try {
+          await sendEmailChangeRequestedNotice({ to: previousEmail, name: user.name, newEmail })
+        } catch (err) {
+          logger.error({ err, userId: String(user._id) }, 'email change request notice failed')
+        }
         await recordAudit({
-          action: 'EMAIL_CHANGED',
+          action: 'EMAIL_CHANGE_REQUESTED',
           actor: buildActorFromReq(req),
           entityType: 'User',
           entityId: String(user._id),
-          entityRef: newEmail,
-          summary: 'Adresse email du compte modifiée',
+          entityRef: previousEmail,
+          summary: "Changement d'adresse e-mail demandé, en attente de confirmation",
           before: { email: previousEmail },
           after: { email: newEmail },
         })
-        try {
-          const sent = await sendEmailChangedNotice({ to: previousEmail, name: user.name, newEmail })
-          if (!sent.sent) logger.warn({ userId: String(user._id) }, 'email change notice not sent')
-        } catch (err) {
-          logger.error({ err, userId: String(user._id) }, 'email change notice failed')
-        }
+        emailChange = { pending: true, newEmail, expiresAt, sent }
       }
 
       const safeUser = await User.findById(user._id).select(
         '-passwordHash -twoFactorSecret -twoFactorRecoveryCodeHashes',
       )
-      return res.json({ user: safeUser })
+      return res.json({ user: safeUser, emailChange })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+// GET /api/auth/email-change — changement d'adresse en attente de confirmation.
+router.get('/email-change', auth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    return res.json({ pending: await pendingEmailChange(req.user!.id) })
+  } catch (err) {
+    return next(err)
+  }
+})
+
+// DELETE /api/auth/email-change — annule la demande en attente.
+router.delete('/email-change', auth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await cancelEmailChange(req.user!.id)
+    return res.status(204).send()
+  } catch (err) {
+    return next(err)
+  }
+})
+
+// POST /api/auth/confirm-email-change — clic sur le lien reçu à la nouvelle
+// adresse. Sans session : le lien peut être ouvert dans un autre navigateur ;
+// le jeton (à usage unique, 24 h, stocké haché) fait la preuve.
+router.post(
+  '/confirm-email-change',
+  body('token').isString().notEmpty(),
+  async (req: Request, res: Response, next: NextFunction) => {
+    const invalid = () =>
+      res.status(400).json({ error: 'Lien de confirmation expiré ou invalide.', code: 'EMAIL_CHANGE_TOKEN_INVALID' })
+    try {
+      if (!validationResult(req).isEmpty()) return invalid()
+      const entry = await consumeEmailChangeToken(req.body.token)
+      if (!entry) return invalid()
+      const user = await User.findById(entry.userId)
+      if (!user || user.isActive === false || user.status === 'ARCHIVE') return invalid()
+      // L'adresse a pu être prise entre la demande et le clic.
+      if (await User.exists({ email: entry.newEmail, _id: { $ne: user._id } })) {
+        return res.status(409).json({ error: 'Cet email est déjà utilisé', code: 'EMAIL_TAKEN' })
+      }
+      const previousEmail = user.email
+      user.email = entry.newEmail
+      await user.save()
+      // Un lien de réinitialisation déjà parti vers l'ancienne adresse ne doit plus servir.
+      await invalidatePasswordResetTokens(user._id)
+      await cancelEmailChange(user._id)
+      await recordAudit({
+        action: 'EMAIL_CHANGED',
+        actor: { ...buildActorFromReq(req), type: 'USER', userId: String(user._id), email: entry.newEmail },
+        entityType: 'User',
+        entityId: String(user._id),
+        entityRef: entry.newEmail,
+        summary: 'Adresse email du compte modifiée (lien de confirmation)',
+        before: { email: previousEmail },
+        after: { email: entry.newEmail },
+      })
+      try {
+        const sent = await sendEmailChangedNotice({ to: previousEmail, name: user.name, newEmail: entry.newEmail })
+        if (!sent.sent) logger.warn({ userId: String(user._id) }, 'email change notice not sent')
+      } catch (err) {
+        logger.error({ err, userId: String(user._id) }, 'email change notice failed')
+      }
+      return res.json({
+        email: entry.newEmail,
+        loginPath: STAFF_ROLES.includes(user.role) ? APP_PATHS.adminLogin() : APP_PATHS.clientLogin(),
+      })
     } catch (err) {
       return next(err)
     }
@@ -415,6 +511,8 @@ router.post(
       await user.save()
       await revokeUserSessions(user._id.toString())
       await invalidatePasswordResetTokens(user._id)
+      // Un changement d’adresse demandé avant ce nouveau mot de passe est annulé.
+      await cancelEmailChange(user._id)
       await revokeMfaChallenges(user._id)
       // Toutes les sessions tombent : aucun navigateur ne doit continuer à
       // recevoir les notifications du compte sans s'être reconnecté.
@@ -543,6 +641,7 @@ router.post(
       await user.save()
       await revokeUserSessions(user._id.toString())
       await invalidatePasswordResetTokens(user._id)
+      await cancelEmailChange(user._id)
       await revokeMfaChallenges(user._id)
 
       AuditLog.create({

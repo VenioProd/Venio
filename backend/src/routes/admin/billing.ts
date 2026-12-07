@@ -353,14 +353,12 @@ router.post(
         if (recipientEmail) {
           // Un payeur tiers n'a pas de compte client : il garde le lien de paiement.
           const downloadUrl = !doc.payer || doc.payer.kind === 'CLIENT' ? clientBillingUrl : undefined
-          const amountStr = `${doc.total.toLocaleString('fr-FR')} ${doc.currency}`
-          const dueDateStr = doc.dueAt ? doc.dueAt.toLocaleDateString('fr-FR') : 'Non définie'
           sendInvoiceEmail({
             to: recipientEmail,
             name: doc.payer?.billingContact.name || client?.name || recipientEmail,
             invoiceNumber: doc.number,
-            amount: amountStr,
-            dueDate: dueDateStr,
+            amount: { value: doc.total, currency: doc.currency },
+            dueDate: doc.dueAt ?? null,
             downloadUrl,
             paymentUrl: await paymentLinkUrl(doc),
           }).catch(() => {})
@@ -371,7 +369,7 @@ router.post(
           to: recipientEmail,
           name: doc.payer?.billingContact.name || client?.name || recipientEmail,
           quoteLabel: doc.number,
-          amount: `${doc.total.toLocaleString('fr-FR')} ${doc.currency}`,
+          amount: { value: doc.total, currency: doc.currency },
           projectName: project?.name,
           viewUrl: clientBillingUrl,
         }).catch(() => {})
@@ -439,7 +437,7 @@ router.post(
         to: recipientEmail,
         name: doc.payer?.billingContact.name || client?.name || recipientEmail,
         invoiceNumber: doc.number,
-        amount: `${(balance.remainingTtcCents / 100).toLocaleString('fr-FR')} ${doc.currency}`,
+        amount: { value: balance.remainingTtcCents / 100, currency: doc.currency },
         daysPastDue: Math.floor((Date.now() - doc.dueAt.getTime()) / 86400000),
       })
       if (!result.sent)

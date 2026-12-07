@@ -20,6 +20,7 @@ import ScoringSection from './ScoringSection'
 import DuplicatesSection from './DuplicatesSection'
 import ReportsSection from './ReportsSection'
 import RetentionSection from './RetentionSection'
+import RetentionReportSection from './RetentionReportSection'
 import SuppressionSection from './SuppressionSection'
 import TelephonySection from './TelephonySection'
 import RecordingSection from './RecordingSection'
@@ -183,6 +184,7 @@ export default function CrmSettings() {
     analyse: <AnalysisSection {...callAiProps} />,
     scripts: <ScriptReportSection {...callAiProps} />,
     conservation: <RetentionSection {...sectionProps} />,
+    'rapport-conservation': <RetentionReportSection canManage={canManage} />,
     opposes: <SuppressionSection canManage={canManage} />,
   }
   const section = settingsSectionOf(location.pathname)

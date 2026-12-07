@@ -22,6 +22,10 @@ export const APP_PATHS = {
   clientInvitation: () => '/espace-client/invitation',
   clientSecurity: () => '/espace-client/securite',
 
+  // Confirmation d'une nouvelle adresse e-mail (tout rôle)
+  // Jeton dans le fragment : jamais transmis au serveur, ni journalisé, ni dans le Referer.
+  confirmEmailChange: (token: string) => `/confirmer-email#${seg(token)}`,
+
   // Back-office
   adminLogin: () => '/admin/login',
   adminPasswordReset: (token: string) => `/admin/login?reset=${seg(token)}`,

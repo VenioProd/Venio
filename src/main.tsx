@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { AuthProvider } from './context/AuthContext'
 import App from './App'
@@ -14,14 +14,24 @@ import './styles/brutal-deco.css'
 import './styles/portail.css'
 import './styles/portal-primitives.css'
 
+// Routeur « data » (et non BrowserRouter) : seul ce type de routeur permet
+// `useBlocker`, qui retient le bouton Retour du navigateur sur un formulaire
+// modifié (hooks/useUnsavedChanges.ts). Les routes restent déclarées dans App.
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    ),
+  },
+])
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HelmetProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </HelmetProvider>
   </React.StrictMode>,
 )

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { UNSAFE_DataRouterContext, useBlocker, useNavigate, type BlockerFunction } from 'react-router-dom'
 import { confirmDialog } from '../components/ui/dialogs'
 import { translate } from '../i18n'
 
@@ -31,18 +31,53 @@ function internalTarget(anchor: HTMLAnchorElement): string | null {
   return next === current ? null : next
 }
 
+/** Bloqueur inerte, hors routeur « data » (tests sous MemoryRouter). */
+function useNoBlocker(_shouldBlock: BlockerFunction): null {
+  return null
+}
+
 /**
- * Garde-fou de saisie (audit UX-04). Le routeur de l'application est un
- * `BrowserRouter` (pas de `useBlocker`) : le hook protège donc
+ * Retient le bouton Retour / Suivant du navigateur (navigation « POP ») tant
+ * que le formulaire est modifié, et demande confirmation. `useBlocker` n'existe
+ * que sous un routeur « data » (main.tsx) : sous un autre routeur, le choix du
+ * hook est fixe pour tout l'arbre, l'ordre des hooks reste donc stable.
+ */
+function useBackButtonGuard(shouldBlock: () => boolean) {
+  const isDataRouter = useContext(UNSAFE_DataRouterContext) != null
+  const useGuard = isDataRouter ? useBlocker : useNoBlocker
+  const blocker = useGuard(({ historyAction }) => historyAction === 'POP' && shouldBlock())
+  const blockerRef = useRef(blocker)
+  useEffect(() => {
+    blockerRef.current = blocker
+  })
+  const state = blocker?.state
+
+  // Une seule question par navigation retenue, même si le bloqueur change d'identité.
+  useEffect(() => {
+    if (state !== 'blocked') return
+    void confirmDiscardChanges().then((leave) => {
+      const current = blockerRef.current
+      if (current?.state !== 'blocked') return
+      if (leave) current.proceed()
+      else current.reset()
+    })
+  }, [state])
+}
+
+/**
+ * Garde-fou de saisie (audit UX-04). Le hook protège
  * - la fermeture ou le rechargement de l'onglet (`beforeunload`) ;
  * - les clics sur les liens internes (sidebar, fil d'Ariane, « Annuler »…), interceptés
  *   avant React Router puis rejoués après confirmation ;
+ * - le bouton Retour / Suivant du navigateur (`useBlocker`, routeur « data ») ;
  * - la navigation programmatique, via `confirmLeave()` à appeler avant `navigate()`.
  */
 export function useUnsavedChanges(isDirty: boolean) {
   const navigate = useNavigate()
   const dirtyRef = useRef(isDirty)
   const bypassRef = useRef(false)
+
+  useBackButtonGuard(() => dirtyRef.current && !bypassRef.current)
 
   useEffect(() => {
     dirtyRef.current = isDirty

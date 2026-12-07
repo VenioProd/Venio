@@ -1,5 +1,6 @@
-import { getTransporter, escapeHtml } from '../transport.js'
+import { getTransporter } from '../transport.js'
 import type { EmailResult } from '../transport.js'
+import { greeting, greetingHtml, signature, signatureHtml, t } from '../i18n.js'
 
 export async function sendContactReceiptEmail({
   to,
@@ -13,25 +14,18 @@ export async function sendContactReceiptEmail({
 
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'contact@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const safeFirstName = escapeHtml(firstName)
+  const received = t(
+    'Nous avons bien reçu votre message. Notre équipe vous répondra sous 48 h ouvrées.',
+    'We have received your message. Our team will reply within 2 working days.',
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `Nous avons bien reçu votre message — ${appName}`,
-      text: [
-        `Bonjour ${firstName},`,
-        '',
-        'Nous avons bien reçu votre message. Notre équipe vous répondra sous 48 h ouvrées.',
-        '',
-        `— L'équipe ${appName}`,
-      ].join('\n'),
-      html: [
-        `<p>Bonjour ${safeFirstName},</p>`,
-        '<p>Nous avons bien reçu votre message. Notre équipe vous répondra sous 48 h ouvrées.</p>',
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
-      ].join(''),
+      subject: t(`Nous avons bien reçu votre message — ${appName}`, `We have received your message — ${appName}`),
+      text: [greeting(firstName), '', received, '', signature(appName)].join('\n'),
+      html: [`<p>${greetingHtml(firstName)}</p>`, `<p>${received}</p>`, `<p>${signatureHtml(appName)}</p>`].join(''),
     })
     return { sent: true }
   } catch {

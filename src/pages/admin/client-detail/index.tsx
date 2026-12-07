@@ -43,6 +43,7 @@ import ContactsTab from './ContactsTab'
 import InteractionTimeline from '../../../components/admin/InteractionTimeline'
 import BillingTab from './BillingTab'
 import FilesTab from './FilesTab'
+import ClientPrivacyPanel from './ClientPrivacyPanel'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 
@@ -565,6 +566,15 @@ const ClientAccountDetail = () => {
           </div>
         )}
       </div>
+
+      {client && !loading && (
+        <ClientPrivacyPanel
+          clientId={userId!}
+          client={client}
+          canErase={user?.role === 'SUPER_ADMIN'}
+          onErased={loadAll}
+        />
+      )}
     </div>
   )
 }

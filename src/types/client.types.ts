@@ -9,6 +9,8 @@ export interface Client {
   healthStatus?: string
   serviceType?: string
   ownerAdminId?: { _id: string; name: string }
+  /** Données personnelles effacées (RGPD) : le compte est anonymisé. */
+  anonymizedAt?: string | null
   createdAt?: string
   updatedAt?: string
 }

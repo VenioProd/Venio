@@ -50,6 +50,8 @@ export const EMAIL_POLICIES = {
   sendClientActivationEmail: transactional('account_access'),
   sendPasswordResetEmail: transactional('account_security'),
   sendEmailChangedNotice: transactional('account_security'),
+  sendEmailChangeConfirmation: transactional('account_security'),
+  sendEmailChangeRequestedNotice: transactional('account_security'),
   sendTestEmail: transactional('operator_test'),
   sendInvoiceEmail: transactional('client_billing'),
   sendInvoiceReminderEmail: transactional('client_billing'),
@@ -190,7 +192,11 @@ export function routeEmail<A, R>(
       if (!allowed.length) return { sent: false, skipped: 'preference' }
     }
 
-    const language: EmailLanguage = allowed.length === 1 ? (allowed[0]!.language ?? 'fr') : 'fr'
+    // Langue demandée par l'appelant quand l'adresse n'a pas (encore) de compte :
+    // confirmation d'une nouvelle adresse, envoyée dans la langue du compte.
+    const requested = (args as { language?: unknown } | null)?.language
+    const fallback: EmailLanguage = requested === 'en' || requested === 'fr' ? requested : 'fr'
+    const language: EmailLanguage = allowed.length === 1 ? (allowed[0]!.language ?? fallback) : fallback
     let nextArgs = args
     if (allowed.length !== accounts.length && Array.isArray(to)) {
       nextArgs = { ...(args as object), to: allowed.map((account) => account.email) } as A

@@ -19,6 +19,9 @@ export interface ConfirmOptions {
   confirmLabel?: string
   cancelLabel?: string
   variant?: ConfirmVariant
+  /** Texte à recopier avant que la confirmation ne s'active (action irréversible). */
+  requireText?: string
+  requireTextLabel?: ReactNode
 }
 
 export interface AlertOptions {
@@ -147,6 +150,8 @@ export function DialogHost({ standalone = false }: { standalone?: boolean }) {
         confirmLabel={options.confirmLabel}
         cancelLabel={options.cancelLabel}
         variant={options.variant ?? 'info'}
+        requireText={options.requireText}
+        requireTextLabel={options.requireTextLabel}
         onConfirm={() => {
           settle(current.id)
           current.resolve(true)

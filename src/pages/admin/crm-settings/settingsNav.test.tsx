@@ -30,7 +30,7 @@ describe('réglages CRM — sections et sous-chemins', () => {
     expect(SETTINGS_GROUPS).toHaveLength(4)
     const placed = SETTINGS_GROUPS.flatMap((group) => group.sections)
     expect([...placed].sort()).toEqual([...SETTINGS_SECTION_IDS].sort())
-    expect(SETTINGS_SECTION_IDS).toHaveLength(17)
+    expect(SETTINGS_SECTION_IDS).toHaveLength(18)
   })
 
   it('lit la section dans l’adresse, avec ou sans barre finale, sinon la première', () => {
@@ -47,7 +47,7 @@ describe('réglages CRM — navigation par sections', () => {
     await screen.findAllByRole('checkbox')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     const nav = screen.getByRole('navigation', { name: 'Sections des réglages' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(17)
+    expect(within(nav).getAllByRole('link')).toHaveLength(18)
     expect(
       within(nav)
         .getAllByRole('heading', { level: 3 })

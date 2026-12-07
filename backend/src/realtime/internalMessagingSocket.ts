@@ -3,10 +3,10 @@ import { Server, type Socket } from 'socket.io'
 import { z } from 'zod'
 import type { JwtPayload } from '../types/express.js'
 import { isAdminRole } from '../lib/permissions.js'
-import { authenticateSession, readSessionCookie } from '../lib/session.js'
+import { authenticateSessionWithAccount, readSessionCookie } from '../lib/session.js'
 import logger from '../lib/logger.js'
 import { canAccessConversation, createMessage, markConversationRead } from '../services/internalMessaging.js'
-import { setIo } from './ioSingleton.js'
+import { sessionRoom, setIo, userRoom } from './ioSingleton.js'
 
 // ─────────────────────────────────────────────────────────────
 // Validation des charges socket.io.
@@ -63,8 +63,10 @@ function on<S extends z.ZodType>(
 }
 
 /** Gestionnaires d'une connexion de messagerie interne (exporté pour les tests). */
-export function registerMessagingHandlers(io: Server, socket: Socket, user: JwtPayload): void {
-  socket.join(`user:${user.id}`)
+export function registerMessagingHandlers(io: Server, socket: Socket, user: JwtPayload, sessionId?: string): void {
+  socket.join(userRoom(user.id))
+  // Salon de la session : sa révocation ferme ce socket (lib/session.ts, audit S-16).
+  if (sessionId) socket.join(sessionRoom(sessionId))
 
   on(socket, 'conversation:join', conversationPayload, async ({ conversationId }, ack) => {
     try {
@@ -148,10 +150,11 @@ export function initInternalMessagingSocket(server: HttpServer, origin: string) 
     const token = readSessionCookie(socket.handshake.headers.cookie)
     if (!token) return next(new Error('Unauthorized'))
     try {
-      const payload = await authenticateSession(token)
-      if (!payload) return next(new Error('Unauthorized'))
-      if (!isAdminRole(payload.role)) return next(new Error('Forbidden'))
-      socket.data.user = payload
+      const session = await authenticateSessionWithAccount(token)
+      if (!session) return next(new Error('Unauthorized'))
+      if (!isAdminRole(session.payload.role)) return next(new Error('Forbidden'))
+      socket.data.user = session.payload
+      socket.data.sessionId = session.sessionId
       return next()
     } catch {
       return next(new Error('Unauthorized'))
@@ -159,7 +162,7 @@ export function initInternalMessagingSocket(server: HttpServer, origin: string) 
   })
 
   io.on('connection', (socket) => {
-    registerMessagingHandlers(io, socket, socket.data.user as JwtPayload)
+    registerMessagingHandlers(io, socket, socket.data.user as JwtPayload, socket.data.sessionId as string)
   })
 
   return io

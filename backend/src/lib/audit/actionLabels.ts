@@ -28,6 +28,7 @@ export const AUDIT_ACTION_META: Record<AuditAction, { label: string; family: Aud
   LOGOUT: { label: 'Déconnexion', family: 'auth' },
   PASSWORD_CHANGED: { label: 'Mot de passe modifié', family: 'auth' },
   EMAIL_CHANGED: { label: 'Adresse e-mail modifiée', family: 'auth' },
+  EMAIL_CHANGE_REQUESTED: { label: 'Changement d’adresse e-mail demandé', family: 'auth' },
   PASSWORD_RESET: { label: 'Mot de passe réinitialisé', family: 'auth' },
   PROFILE_UPDATED: { label: 'Profil modifié', family: 'auth' },
   MOBILE_DEVICE_REVOKED: { label: 'Appareil mobile révoqué', family: 'auth' },

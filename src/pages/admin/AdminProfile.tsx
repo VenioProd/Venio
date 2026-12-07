@@ -1,7 +1,7 @@
 import './AdminPortal.css'
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
@@ -53,6 +53,32 @@ const AdminProfile = () => {
   const [cropFile, setCropFile] = useState<File | null>(null)
 
   const emailChanged = form.email.trim().toLowerCase() !== (user?.email || '').toLowerCase()
+  // Changement d'adresse en attente : l'adresse ne change qu'au clic sur le lien
+  // envoyé à la nouvelle adresse (audit options-réglages C-09).
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    apiFetch<{ pending: { newEmail: string } | null }>('/api/auth/email-change')
+      .then((res) => {
+        if (active) setPendingEmail(res.pending?.newEmail ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const cancelEmailChange = async () => {
+    setError('')
+    try {
+      await apiFetch('/api/auth/email-change', { method: 'DELETE' })
+      setPendingEmail(null)
+      setSuccess(t('adminAccess.profile.emailChangeCancelled'))
+    } catch (err: unknown) {
+      setError((err as Error).message || t('adminAccess.profile.updateFailed'))
+    }
+  }
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,14 +86,23 @@ const AdminProfile = () => {
     setError('')
     setSuccess('')
     try {
-      await apiFetch('/api/auth/profile', {
+      const res = await apiFetch<{ emailChange?: { newEmail: string; sent: boolean } | null }>('/api/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify(emailChanged ? { ...form, currentPassword: emailPassword } : form),
       })
       setEmailPassword('')
       await refreshUser()
-      setSuccess(t('adminAccess.profile.profileUpdated'))
-      setTimeout(() => setSuccess(''), 4000)
+      const change = res?.emailChange
+      if (change) {
+        // L'adresse actuelle reste en place jusqu'à la confirmation.
+        setPendingEmail(change.newEmail)
+        setForm((prev) => ({ ...prev, email: user?.email || '' }))
+        if (change.sent) setSuccess(t('adminAccess.profile.emailChangeSent', { email: change.newEmail }))
+        else setError(t('adminAccess.profile.emailChangeNotSent', { email: change.newEmail }))
+      } else {
+        setSuccess(t('adminAccess.profile.profileUpdated'))
+        setTimeout(() => setSuccess(''), 4000)
+      }
     } catch (err: unknown) {
       setError((err as Error).message || t('adminAccess.profile.updateFailed'))
     } finally {
@@ -337,6 +372,14 @@ const AdminProfile = () => {
               required
             />
           </div>
+          {pendingEmail && (
+            <div className="admin-info" role="status" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <span style={{ flex: 1 }}>{t('adminAccess.profile.emailChangePending', { email: pendingEmail })}</span>
+              <button type="button" className="portal-button secondary" onClick={() => void cancelEmailChange()}>
+                {t('adminAccess.profile.emailChangeCancel')}
+              </button>
+            </div>
+          )}
           {emailChanged && (
             <div>
               <label

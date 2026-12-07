@@ -196,7 +196,8 @@ describe('changement d’email (S-07)', () => {
     expect((await User.findById(user._id))!.email).toBe(user.email)
   })
 
-  it('change l’email avec le mot de passe, journalise, prévient l’ancienne adresse et invalide les liens de réinitialisation', async () => {
+  it('avec le mot de passe, met le changement en attente sans toucher à l’adresse ni aux liens existants', async () => {
+    // Le changement effectif (après clic sur le lien) : email-change-confirmation.test.ts.
     const { user } = await createUser()
     const previous = user.email
     await issuePasswordResetToken(user._id)
@@ -205,14 +206,13 @@ describe('changement d’email (S-07)', () => {
       .set('Cookie', await cookieFor(String(user._id)))
       .send({ email: 'Nouvelle@Example.test', currentPassword: PASSWORD })
       .expect(200)
-    expect(res.body.user.email).toBe('nouvelle@example.test')
+    expect(res.body.user.email).toBe(previous)
     expect(res.body.user.passwordHash).toBeUndefined()
-    expect(sendEmailChangedNotice).toHaveBeenCalledWith(
-      expect.objectContaining({ to: previous, newEmail: 'nouvelle@example.test' }),
-    )
-    const audit = await AuditLog.findOne({ action: 'EMAIL_CHANGED', userId: user._id }).lean()
+    expect(res.body.emailChange).toMatchObject({ pending: true, newEmail: 'nouvelle@example.test' })
+    expect(sendEmailChangedNotice).not.toHaveBeenCalled()
+    const audit = await AuditLog.findOne({ action: 'EMAIL_CHANGE_REQUESTED', userId: user._id }).lean()
     expect(audit?.metadata).toMatchObject({ before: { email: previous }, after: { email: 'nouvelle@example.test' } })
-    expect(await PasswordResetToken.countDocuments({ userId: user._id, usedAt: null })).toBe(0)
+    expect(await PasswordResetToken.countDocuments({ userId: user._id, usedAt: null })).toBe(1)
   })
 })
 

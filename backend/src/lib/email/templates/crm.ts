@@ -1,6 +1,18 @@
 import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml } from '../transport.js'
 import type { EmailResult } from '../transport.js'
+import {
+  colon,
+  daysLabel,
+  formatEmailAmount,
+  formatEmailDate,
+  greeting,
+  greetingHtml,
+  pick,
+  signature,
+  signatureHtml,
+  t,
+} from '../i18n.js'
 
 interface LeadAssignmentLead {
   company: string
@@ -10,6 +22,48 @@ interface LeadAssignmentLead {
   source?: string
   priority?: string
   budget?: number | null
+}
+
+/** Libellés des priorités de lead (valeurs du modèle Lead). */
+function leadPriorityLabel(priority: string | undefined): string {
+  const labels = pick<Record<string, string>>({
+    fr: { URGENTE: 'Urgente', HAUTE: 'Haute', NORMALE: 'Normale', BASSE: 'Basse' },
+    en: { URGENTE: 'Urgent', HAUTE: 'High', NORMALE: 'Normal', BASSE: 'Low' },
+  })
+  const value = priority || 'NORMALE'
+  return labels[value] || value
+}
+
+/** Libellés des statuts de lead (valeurs du modèle Lead). */
+function leadStatusLabel(status: string): string {
+  const labels = pick<Record<string, string>>({
+    fr: {
+      LEAD: 'Lead',
+      QUALIFIED: 'Qualifié',
+      CONTACTED: 'Contacté',
+      DEMO: 'Démo',
+      PROPOSAL: 'Proposition',
+      WON: 'Gagné',
+      LOST: 'Perdu',
+    },
+    en: {
+      LEAD: 'Lead',
+      QUALIFIED: 'Qualified',
+      CONTACTED: 'Contacted',
+      DEMO: 'Demo',
+      PROPOSAL: 'Proposal',
+      WON: 'Won',
+      LOST: 'Lost',
+    },
+  })
+  return labels[status] || status
+}
+
+const notProvided = () => t('Non renseigné', 'Not provided')
+
+/** « (n) lead(s) » accordé selon la langue. */
+function countLabel(count: number, fr: [string, string], en: [string, string]): string {
+  return t(`${count} ${count > 1 ? fr[1] : fr[0]}`, `${count} ${count === 1 ? en[0] : en[1]}`)
 }
 
 /**
@@ -32,46 +86,59 @@ export async function sendLeadAssignmentEmail({
   const appName = process.env.APP_NAME || 'Venio'
   const crmUrl = appUrl(APP_PATHS.adminCrm())
 
-  const budgetStr = lead.budget != null ? `${lead.budget.toLocaleString('fr-FR')} €` : 'Non renseigné'
+  const budgetStr = lead.budget != null ? formatEmailAmount(lead.budget) : notProvided()
+  const rows: Array<[string, string]> = [
+    [t('Entreprise', 'Company'), lead.company],
+    [t('Contact', 'Contact'), lead.contactName || notProvided()],
+    [t('E-mail', 'Email'), lead.contactEmail || notProvided()],
+    [t('Téléphone', 'Phone'), lead.contactPhone || notProvided()],
+    [t('Source', 'Source'), lead.source || t('Non renseignée', 'Not provided')],
+    [t('Priorité', 'Priority'), leadPriorityLabel(lead.priority)],
+    [t('Budget', 'Budget'), budgetStr],
+  ]
+  const cell = (value: string, index: number) => {
+    if (index === 0) return `<strong>${escapeHtml(value)}</strong>`
+    if (index === 2 && lead.contactEmail) {
+      return `<a href="mailto:${escapeHtml(lead.contactEmail)}">${escapeHtml(lead.contactEmail)}</a>`
+    }
+    return escapeHtml(value)
+  }
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Nouveau lead assigné : ${lead.company}`,
+      subject: t(
+        `[${appName}] Nouveau lead assigné : ${lead.company}`,
+        `[${appName}] New lead assigned: ${lead.company}`,
+      ),
       text: [
-        `Bonjour ${assigneeName},`,
+        greeting(assigneeName),
         '',
-        `Un nouveau lead vous a été assigné sur ${appName}.`,
+        t(`Un nouveau lead vous a été assigné sur ${appName}.`, `A new lead has been assigned to you on ${appName}.`),
         '',
-        'Détails du lead :',
-        `  Entreprise : ${lead.company}`,
-        `  Contact    : ${lead.contactName || 'Non renseigné'}`,
-        `  Email      : ${lead.contactEmail || 'Non renseigné'}`,
-        `  Téléphone  : ${lead.contactPhone || 'Non renseigné'}`,
-        `  Source     : ${lead.source || 'Non renseignée'}`,
-        `  Priorité   : ${lead.priority || 'NORMALE'}`,
-        `  Budget     : ${budgetStr}`,
+        t('Détails du lead :', 'Lead details:'),
+        ...rows.map(([label, value]) => `  ${label}${colon()} ${value}`),
         '',
-        `Accéder au CRM : ${crmUrl}`,
+        t(`Accéder au CRM : ${crmUrl}`, `Open the CRM: ${crmUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(assigneeName)},</p>`,
-        `<p>Un nouveau lead vous a été assigné sur <strong>${escapeHtml(appName)}</strong>.</p>`,
-        '<p><strong>Détails du lead :</strong></p>',
+        `<p>${greetingHtml(assigneeName)}</p>`,
+        t(
+          `<p>Un nouveau lead vous a été assigné sur <strong>${escapeHtml(appName)}</strong>.</p>`,
+          `<p>A new lead has been assigned to you on <strong>${escapeHtml(appName)}</strong>.</p>`,
+        ),
+        `<p><strong>${t('Détails du lead :', 'Lead details:')}</strong></p>`,
         '<table style="border-collapse: collapse; margin: 16px 0;">',
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Entreprise</td><td style="padding: 4px 0;"><strong>${escapeHtml(lead.company)}</strong></td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Contact</td><td style="padding: 4px 0;">${escapeHtml(lead.contactName || 'Non renseigné')}</td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Email</td><td style="padding: 4px 0;">${lead.contactEmail ? `<a href="mailto:${escapeHtml(lead.contactEmail)}">${escapeHtml(lead.contactEmail)}</a>` : 'Non renseigné'}</td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Téléphone</td><td style="padding: 4px 0;">${escapeHtml(lead.contactPhone || 'Non renseigné')}</td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Source</td><td style="padding: 4px 0;">${escapeHtml(lead.source || 'Non renseignée')}</td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Priorité</td><td style="padding: 4px 0;">${escapeHtml(lead.priority || 'NORMALE')}</td></tr>`,
-        `<tr><td style="padding: 4px 12px 4px 0; color: #666;">Budget</td><td style="padding: 4px 0;">${escapeHtml(budgetStr)}</td></tr>`,
+        ...rows.map(
+          ([label, value], index) =>
+            `<tr><td style="padding: 4px 12px 4px 0; color: #666;">${escapeHtml(label)}</td><td style="padding: 4px 0;">${cell(value, index)}</td></tr>`,
+        ),
         '</table>',
-        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 6px;">Accéder au CRM</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 6px;">${t('Accéder au CRM', 'Open the CRM')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -105,44 +172,56 @@ export async function sendColdLeadsReminderEmail({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const crmUrl = appUrl(APP_PATHS.adminCrm())
+  const dayShort = t('j', 'd')
 
   const leadsList = leads
-    .map(
-      (l) => `- ${l.company} (${l.contactName || 'Contact non renseigné'}) — ${l.daysSinceContact} jours sans contact`,
+    .map((l) =>
+      t(
+        `- ${l.company} (${l.contactName || 'Contact non renseigné'}) — ${l.daysSinceContact} jours sans contact`,
+        `- ${l.company} (${l.contactName || 'No contact name'}) — ${l.daysSinceContact} days without contact`,
+      ),
     )
     .join('\n')
   const leadsHtml = leads
     .map(
       (l) =>
-        `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.company)}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.contactName || 'Non renseigné')}</td><td style="padding: 8px; border-bottom: 1px solid #eee; color: #f59e0b; font-weight: 600;">${l.daysSinceContact}j</td></tr>`,
+        `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.company)}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.contactName || notProvided())}</td><td style="padding: 8px; border-bottom: 1px solid #eee; color: #f59e0b; font-weight: 600;">${l.daysSinceContact}${dayShort}</td></tr>`,
     )
     .join('')
+  const count = countLabel(leads.length, ['lead froid', 'leads froids'], ['cold lead', 'cold leads'])
+  const countWithout = countLabel(leads.length, ['lead', 'leads'], ['lead', 'leads'])
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] ${leads.length} lead(s) froid(s) nécessitent votre attention`,
+      subject: t(
+        `[${appName}] ${count} ${leads.length > 1 ? 'nécessitent' : 'nécessite'} votre attention`,
+        `[${appName}] ${count} ${leads.length === 1 ? 'needs' : 'need'} your attention`,
+      ),
       text: [
-        `Bonjour ${assigneeName},`,
+        greeting(assigneeName),
         '',
-        `Vous avez ${leads.length} lead(s) sans contact récent :`,
+        t(`Vous avez ${countWithout} sans contact récent :`, `You have ${countWithout} with no recent contact:`),
         '',
         leadsList,
         '',
-        `Accéder au CRM : ${crmUrl}`,
+        t(`Accéder au CRM : ${crmUrl}`, `Open the CRM: ${crmUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(assigneeName)},</p>`,
-        `<p>Vous avez <strong>${leads.length} lead(s)</strong> sans contact récent :</p>`,
+        `<p>${greetingHtml(assigneeName)}</p>`,
+        t(
+          `<p>Vous avez <strong>${countWithout}</strong> sans contact récent :</p>`,
+          `<p>You have <strong>${countWithout}</strong> with no recent contact:</p>`,
+        ),
         '<table style="width: 100%; border-collapse: collapse; margin: 16px 0;">',
-        '<tr style="background: #f3f4f6;"><th style="padding: 8px; text-align: left;">Entreprise</th><th style="padding: 8px; text-align: left;">Contact</th><th style="padding: 8px; text-align: left;">Inactif</th></tr>',
+        `<tr style="background: #f3f4f6;"><th style="padding: 8px; text-align: left;">${t('Entreprise', 'Company')}</th><th style="padding: 8px; text-align: left;">${t('Contact', 'Contact')}</th><th style="padding: 8px; text-align: left;">${t('Inactif', 'Inactive')}</th></tr>`,
         leadsHtml,
         '</table>',
-        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 6px;">Accéder au CRM</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 6px;">${t('Accéder au CRM', 'Open the CRM')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -177,45 +256,53 @@ export async function sendOverdueActionsEmail({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const crmUrl = appUrl(APP_PATHS.adminCrm())
+  const dayShort = t('j', 'd')
 
   const leadsList = leads
-    .map(
-      (l) =>
-        `- ${l.company} — Action prévue le ${new Date(l.nextActionAt).toLocaleDateString('fr-FR')} (${l.daysOverdue}j de retard)`,
-    )
+    .map((l) => {
+      const date = formatEmailDate(l.nextActionAt)
+      return t(
+        `- ${l.company} — action prévue le ${date} (${l.daysOverdue} j de retard)`,
+        `- ${l.company} — action planned for ${date} (${l.daysOverdue} d overdue)`,
+      )
+    })
     .join('\n')
   const leadsHtml = leads
     .map(
       (l) =>
-        `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.company)}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${new Date(l.nextActionAt).toLocaleDateString('fr-FR')}</td><td style="padding: 8px; border-bottom: 1px solid #eee; color: #ef4444; font-weight: 600;">${l.daysOverdue}j</td></tr>`,
+        `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(l.company)}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(formatEmailDate(l.nextActionAt))}</td><td style="padding: 8px; border-bottom: 1px solid #eee; color: #ef4444; font-weight: 600;">${l.daysOverdue}${dayShort}</td></tr>`,
     )
     .join('')
+  const count = countLabel(leads.length, ['action', 'actions'], ['action', 'actions'])
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] ${leads.length} action(s) en retard sur vos leads`,
+      subject: t(`[${appName}] ${count} en retard sur vos leads`, `[${appName}] ${count} overdue on your leads`),
       text: [
-        `Bonjour ${assigneeName},`,
+        greeting(assigneeName),
         '',
-        `Vous avez ${leads.length} action(s) en retard :`,
+        t(`Vous avez ${count} en retard :`, `You have ${count} overdue:`),
         '',
         leadsList,
         '',
-        `Accéder au CRM : ${crmUrl}`,
+        t(`Accéder au CRM : ${crmUrl}`, `Open the CRM: ${crmUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(assigneeName)},</p>`,
-        `<p>Vous avez <strong>${leads.length} action(s)</strong> en retard :</p>`,
+        `<p>${greetingHtml(assigneeName)}</p>`,
+        t(
+          `<p>Vous avez <strong>${count}</strong> en retard :</p>`,
+          `<p>You have <strong>${count}</strong> overdue:</p>`,
+        ),
         '<table style="width: 100%; border-collapse: collapse; margin: 16px 0;">',
-        '<tr style="background: #f3f4f6;"><th style="padding: 8px; text-align: left;">Entreprise</th><th style="padding: 8px; text-align: left;">Date prévue</th><th style="padding: 8px; text-align: left;">Retard</th></tr>',
+        `<tr style="background: #f3f4f6;"><th style="padding: 8px; text-align: left;">${t('Entreprise', 'Company')}</th><th style="padding: 8px; text-align: left;">${t('Date prévue', 'Planned date')}</th><th style="padding: 8px; text-align: left;">${t('Retard', 'Overdue')}</th></tr>`,
         leadsHtml,
         '</table>',
-        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #ef4444; color: white; text-decoration: none; border-radius: 6px;">Voir les actions en retard</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #ef4444; color: white; text-decoration: none; border-radius: 6px;">${t('Voir les actions en retard', 'View overdue actions')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -254,39 +341,49 @@ export async function sendEscalationEmail({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const crmUrl = appUrl(APP_PATHS.adminCrm())
+  const days = daysLabel(daysSinceAssignment)
+  const details: Array<[string, string]> = [
+    [t('Entreprise', 'Company'), lead.company],
+    [t('Contact', 'Contact'), lead.contactName || notProvided()],
+    [t('Statut', 'Status'), leadStatusLabel(lead.status)],
+    [t('Priorité', 'Priority'), leadPriorityLabel(lead.priority)],
+  ]
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Escalade : Lead inactif depuis ${daysSinceAssignment} jours`,
+      subject: t(
+        `[${appName}] Escalade : lead inactif depuis ${days}`,
+        `[${appName}] Escalation: lead inactive for ${days}`,
+      ),
       text: [
-        `Bonjour ${managerName},`,
+        greeting(managerName),
         '',
-        `Le lead "${lead.company}" assigné à ${assigneeName} n'a pas eu d'activité depuis ${daysSinceAssignment} jours.`,
+        t(
+          `Le lead « ${lead.company} » assigné à ${assigneeName} n'a pas eu d'activité depuis ${days}.`,
+          `The lead "${lead.company}" assigned to ${assigneeName} has had no activity for ${days}.`,
+        ),
         '',
-        `Détails du lead :`,
-        `- Entreprise : ${lead.company}`,
-        `- Contact : ${lead.contactName || 'Non renseigné'}`,
-        `- Statut : ${lead.status}`,
-        `- Priorité : ${lead.priority}`,
+        t('Détails du lead :', 'Lead details:'),
+        ...details.map(([label, value]) => `- ${label}${colon()} ${value}`),
         '',
-        `Accéder au CRM : ${crmUrl}`,
+        t(`Accéder au CRM : ${crmUrl}`, `Open the CRM: ${crmUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(managerName)},</p>`,
-        `<p>Le lead <strong>"${escapeHtml(lead.company)}"</strong> assigné à <strong>${escapeHtml(assigneeName)}</strong> n'a pas eu d'activité depuis <strong>${daysSinceAssignment} jours</strong>.</p>`,
-        '<p><strong>Détails du lead :</strong></p>',
+        `<p>${greetingHtml(managerName)}</p>`,
+        t(
+          `<p>Le lead <strong>« ${escapeHtml(lead.company)} »</strong> assigné à <strong>${escapeHtml(assigneeName)}</strong> n'a pas eu d'activité depuis <strong>${days}</strong>.</p>`,
+          `<p>The lead <strong>"${escapeHtml(lead.company)}"</strong> assigned to <strong>${escapeHtml(assigneeName)}</strong> has had no activity for <strong>${days}</strong>.</p>`,
+        ),
+        `<p><strong>${t('Détails du lead :', 'Lead details:')}</strong></p>`,
         '<ul>',
-        `<li>Entreprise : ${escapeHtml(lead.company)}</li>`,
-        `<li>Contact : ${escapeHtml(lead.contactName || 'Non renseigné')}</li>`,
-        `<li>Statut : ${escapeHtml(lead.status)}</li>`,
-        `<li>Priorité : ${escapeHtml(lead.priority)}</li>`,
+        ...details.map(([label, value]) => `<li>${escapeHtml(label)}${colon()} ${escapeHtml(value)}</li>`),
         '</ul>',
-        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #f59e0b; color: white; text-decoration: none; border-radius: 6px;">Accéder au CRM</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #f59e0b; color: white; text-decoration: none; border-radius: 6px;">${t('Accéder au CRM', 'Open the CRM')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
@@ -320,29 +417,44 @@ export async function sendProposalReminderEmail({
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
   const crmUrl = appUrl(APP_PATHS.adminCrm())
+  const days = daysLabel(daysInProposal ?? 0)
+  const status = leadStatusLabel('PROPOSAL')
+  const followUp = t(
+    "Pensez à relancer ce prospect pour ne pas perdre l'opportunité.",
+    "Remember to follow up with this prospect so you don't lose the opportunity.",
+  )
 
   try {
     await transporter.sendMail({
       from: `"${appName}" <${from}>`,
       to,
-      subject: `[${appName}] Rappel : Proposition en attente depuis ${daysInProposal} jours`,
+      subject: t(
+        `[${appName}] Rappel : proposition en attente depuis ${days}`,
+        `[${appName}] Reminder: proposal pending for ${days}`,
+      ),
       text: [
-        `Bonjour ${assigneeName},`,
+        greeting(assigneeName),
         '',
-        `Le lead "${lead.company}" est en statut PROPOSITION depuis ${daysInProposal} jours.`,
+        t(
+          `Le lead « ${lead.company} » est au statut ${status} depuis ${days}.`,
+          `The lead "${lead.company}" has been at the ${status} stage for ${days}.`,
+        ),
         '',
-        `Pensez à relancer ce prospect pour ne pas perdre l'opportunité.`,
+        followUp,
         '',
-        `Accéder au CRM : ${crmUrl}`,
+        t(`Accéder au CRM : ${crmUrl}`, `Open the CRM: ${crmUrl}`),
         '',
-        `— L'équipe ${appName}`,
+        signature(appName),
       ].join('\n'),
       html: [
-        `<p>Bonjour ${escapeHtml(assigneeName)},</p>`,
-        `<p>Le lead <strong>"${escapeHtml(lead.company)}"</strong> est en statut <strong>PROPOSITION</strong> depuis <strong>${daysInProposal} jours</strong>.</p>`,
-        "<p>Pensez à relancer ce prospect pour ne pas perdre l'opportunité.</p>",
-        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #f97316; color: white; text-decoration: none; border-radius: 6px;">Voir la proposition</a></p>`,
-        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+        `<p>${greetingHtml(assigneeName)}</p>`,
+        t(
+          `<p>Le lead <strong>« ${escapeHtml(lead.company)} »</strong> est au statut <strong>${status}</strong> depuis <strong>${days}</strong>.</p>`,
+          `<p>The lead <strong>"${escapeHtml(lead.company)}"</strong> has been at the <strong>${status}</strong> stage for <strong>${days}</strong>.</p>`,
+        ),
+        `<p>${followUp}</p>`,
+        `<p><a href="${escapeHtml(crmUrl)}" style="display: inline-block; padding: 10px 20px; background: #f97316; color: white; text-decoration: none; border-radius: 6px;">${t('Voir la proposition', 'View the proposal')}</a></p>`,
+        `<p>${signatureHtml(appName)}</p>`,
       ].join(''),
     })
     return { sent: true }
