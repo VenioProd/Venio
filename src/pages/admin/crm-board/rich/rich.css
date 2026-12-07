@@ -768,6 +768,7 @@
 }
 
 .rich-table thead {
+  position: relative;
   z-index: 5;
 }
 .crm-rich-confirm {
