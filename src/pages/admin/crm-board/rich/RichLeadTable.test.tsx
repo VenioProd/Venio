@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RichLeadTable from './RichLeadTable'
 import { exportToCsv } from '../../../../lib/exportCsv'
-import { weightedOf, probabilityOf } from './columns'
+import { COLUMN_MAP, weightedOf, probabilityOf } from './columns'
 import type { Lead } from '../../../../types/crm.types'
 
 const apiFetch = vi.hoisted(() => vi.fn())
@@ -252,4 +252,38 @@ it('exporte les lignes filtrées et les colonnes affichées depuis le bouton de 
   // Colonnes par défaut, plus Secteur.
   expect(headers).toHaveLength(14)
   expect(rows[0]).toHaveLength(14)
+})
+
+it('ne re-rend que la ligne cochée (lignes mémoïsées)', () => {
+  const many: Lead[] = Array.from({ length: 30 }, (_, i) => ({
+    _id: `l${i}`,
+    company: `Société ${i}`,
+    status: 'LEAD',
+    project: 'ARROW',
+  }))
+  setup({ leads: many })
+  const companyCell = vi.spyOn(COLUMN_MAP.company, 'render')
+  try {
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner Société 7' }))
+    expect(screen.getByRole('checkbox', { name: 'Sélectionner Société 7' })).toBeChecked()
+    // Avant : les 30 lignes (× toutes les colonnes) étaient re-rendues à chaque case cochée.
+    expect([...new Set(companyCell.mock.calls.map(([lead]) => lead._id))]).toEqual(['l7'])
+  } finally {
+    companyCell.mockRestore()
+  }
+})
+
+it('signale des archives plafonnées par le serveur', async () => {
+  apiFetch.mockImplementation(async (path: string) =>
+    path.includes('archived=true')
+      ? { leads: [{ _id: 'old', company: 'Ancien lead', status: 'LEAD', archivedAt: '2026-01-01' }], truncated: true }
+      : { items: [] },
+  )
+  const props = setup()
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Vues enregistrées' })).getByRole('button', { name: 'Archivés' }),
+  )
+  await waitFor(() =>
+    expect(props.onError).toHaveBeenCalledWith('Seules les 1 fiches archivées les plus récentes sont affichées.'),
+  )
 })

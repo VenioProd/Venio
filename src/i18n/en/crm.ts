@@ -113,6 +113,7 @@ const en: Record<keyof typeof fr, string> = {
   'crm.detail.interactionLog': 'Interaction log',
   'crm.error.loadWorklist': 'Error loading your queue',
   'crm.error.load': 'Error loading CRM',
+  'crm.error.truncated': 'Only the {max} most recently updated leads are shown: narrow down by project or entity.',
   'crm.error.leadAction': 'Action not possible on this lead',
   'crm.error.create': 'Error creating lead',
   'crm.error.update': 'Error updating lead',

@@ -3,6 +3,7 @@ import type fr from '../fr/crmRich'
 const en: Record<keyof typeof fr, string> = {
   'crmRich.analytics.moved': 'Sales reporting is in the CRM',
   'crmRich.view.archived': 'Archived',
+  'crmRich.archived.truncated': 'Only the {max} most recent archived leads are shown.',
   'crmRich.bulk.restore': 'Restore',
   'crmRich.bulk.restoreConfirm': 'Restore the {count} selected leads?',
   'crmRich.bulk.more': 'More',
