@@ -21,6 +21,8 @@ export default tseslint.config(
       '**/.claude/**',
       '**/.superpowers/**',
       'backend/uploads/**',
+      // Sorties locales de xcodebuild (scripts/testflight.sh, build simulateur).
+      'apps/apple/.build/**',
       'design-backup/**',
       'docs/**',
       'scripts/**',
