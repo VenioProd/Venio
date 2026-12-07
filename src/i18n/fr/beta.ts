@@ -222,6 +222,9 @@ const fr = {
   'beta.relative.minutes': 'il y a {count} min',
   'beta.relative.hours': 'il y a {count} h',
   'beta.relative.days': 'il y a {count} j',
+  'beta.confirm.revokeTester': 'Révoquer le lien',
+  'beta.confirm.archiveScenario': 'Archiver le scénario',
+  'beta.confirm.saveTemplate': 'Enregistrer la trame',
 } as const
 
 export default fr

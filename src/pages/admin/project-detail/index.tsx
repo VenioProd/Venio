@@ -1,6 +1,7 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import React, { useEffect, useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import { useToast } from '../../../context/ToastContext'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { useParams } from 'react-router-dom'
 import { useTabState } from '../../../hooks/useTabState'
@@ -29,6 +30,7 @@ const ProjectAccountingTab = React.lazy(() => import('../accounting/projects/Pro
 
 const AdminProjectDetail = () => {
   const { t } = useI18n()
+  const { showToast } = useToast()
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const { confirm, ConfirmDialog } = useConfirm()
@@ -470,7 +472,7 @@ const AdminProjectDetail = () => {
                   a.click()
                   window.URL.revokeObjectURL(url)
                 } catch {
-                  alert(t('projects.detail.recapPdfAlert'))
+                  showToast(t('projects.detail.recapPdfAlert'), 'error')
                 }
               }}
             >

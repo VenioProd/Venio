@@ -308,6 +308,7 @@ const fr = {
   // Sauvegarde automatique
   'eduD.autosave.recovered': 'Brouillon local récupéré. Enregistrez-le pour reprendre.',
   'eduD.autosave.failed': 'Échec de sauvegarde',
+  'eduD.confirm.deleteStudent': 'Supprimer l’élève',
 } as const
 
 export default fr

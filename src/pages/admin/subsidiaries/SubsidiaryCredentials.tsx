@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext'
 import type { SubsidiaryCredential, SubsidiaryCredentialCategory } from '../../../types/subsidiary.types'
 import { CREDENTIAL_CATEGORY_LABEL_KEYS } from './labels'
 import { useI18n } from '../../../context/I18nContext'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 interface FormState {
   category: SubsidiaryCredentialCategory
@@ -86,7 +87,13 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
   }
 
   async function remove(c: SubsidiaryCredential) {
-    if (!confirm(t('orgs.subsidiary.credentials.confirmDelete', { label: c.label }))) return
+    const confirmed = await confirmDialog({
+      title: t('orgs.subsidiary.confirm.deleteCredential'),
+      message: t('orgs.subsidiary.credentials.confirmDelete', { label: c.label }),
+      confirmLabel: t('orgs.subsidiary.confirm.deleteCredential'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setBusyId(c._id)
     try {
       const res = await apiFetch<{ credentials: SubsidiaryCredential[] }>(

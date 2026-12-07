@@ -516,6 +516,7 @@ const fr = {
   'adminAccess.widgets.nextSessionEmpty': 'Aucune séance planifiée',
   'adminAccess.widgets.sessionFallback': 'Séance',
   'adminAccess.admins.genericError': 'Erreur',
+  'adminAccess.admins.resetTwoFactorAction': 'Réinitialiser la 2FA',
 } as const
 
 export default fr

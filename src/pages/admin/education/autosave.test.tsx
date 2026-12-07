@@ -5,6 +5,7 @@ import { fetchCalendarEventWorkspace, updateCalendarEventWorkspace } from '../..
 import { useEducationAutosave } from './useEducationAutosave'
 import { SessionDetailDrawer } from './SessionDetailDrawer'
 import { ClassWorkspace } from './ClassWorkspace'
+import { ToastProvider } from '../../../context/ToastContext'
 import { getClass, getClassHome, getSession, updateClass, updateSession } from '../../../services/education'
 
 vi.mock('../../../services/education', async (original) => ({
@@ -81,7 +82,11 @@ it('regression: changing name and level within 500ms should persist both fields'
   } as never)
   vi.mocked(getClassHome).mockResolvedValue({ note: { _id: 'n1', title: '', blocks: [], links: [] } } as never)
   vi.mocked(updateClass).mockResolvedValue({ class: {} } as never)
-  render(<ClassWorkspace classId="c1" onClose={() => {}} onChanged={() => {}} />)
+  render(
+    <ToastProvider>
+      <ClassWorkspace classId="c1" onClose={() => {}} onChanged={() => {}} />
+    </ToastProvider>,
+  )
   await act(async () => {})
   fireEvent.change(screen.getByLabelText('Nom de la classe'), { target: { value: 'New name' } })
   fireEvent.change(screen.getByPlaceholderText('BAC+1, M1…'), { target: { value: 'M2' } })

@@ -516,6 +516,7 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.widgets.nextSessionEmpty': 'No session scheduled',
   'adminAccess.widgets.sessionFallback': 'Session',
   'adminAccess.admins.genericError': 'Error',
+  'adminAccess.admins.resetTwoFactorAction': 'Reset 2FA',
 }
 
 export default en

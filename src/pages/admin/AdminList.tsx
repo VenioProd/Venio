@@ -13,6 +13,7 @@ import type { User } from '../../types/auth.types'
 import { CRM_ENTITIES } from './crm-board/constants'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
+import { confirmDialog } from '../../components/ui/dialogs'
 
 const ROLE_LABEL_KEYS: Record<string, MessageKey> = {
   SUPER_ADMIN: 'adminAccess.admins.roleSuperAdmin',
@@ -138,7 +139,13 @@ const AdminList = () => {
 
   // Authentificateur perdu : le super-admin retire la 2FA du membre (action auditée).
   const handleResetTwoFactor = async (adminId: string) => {
-    if (!window.confirm(t('adminAccess.admins.resetTwoFactorConfirm'))) return
+    const confirmed = await confirmDialog({
+      title: t('adminAccess.admins.resetTwoFactorAction'),
+      message: t('adminAccess.admins.resetTwoFactorConfirm'),
+      confirmLabel: t('adminAccess.admins.resetTwoFactorAction'),
+      variant: 'warning',
+    })
+    if (!confirmed) return
     setResettingTwoFactor(adminId)
     try {
       await apiFetch(`/api/admin/2fa/users/${adminId}/reset`, { method: 'POST' })

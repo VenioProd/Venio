@@ -1,5 +1,6 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { resetDialogs } from '../../../components/ui/dialogs'
 import { loadLazyMessages } from '../../../i18n'
 import { apiFetch } from '../../../lib/api'
 import DemoAccesses from './DemoAccesses'
@@ -27,6 +28,10 @@ function mount(props: Partial<React.ComponentProps<typeof DemoAccesses>> = {}) {
   )
   return { onChange, ...view }
 }
+
+afterEach(() => {
+  act(() => resetDialogs())
+})
 
 beforeEach(() => {
   mockedFetch.mockReset()
@@ -136,12 +141,16 @@ describe('Accès démo', () => {
 
   it('supprime après confirmation seulement', async () => {
     const { onChange } = mount()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    let dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(mockedFetch).not.toHaveBeenCalled()
+
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer l’accès démo' }))
     await waitFor(() => expect(onChange).toHaveBeenCalledWith([]))
     expect(mockedFetch).toHaveBeenCalledWith('/api/admin/project-sheets/sheet1/demo-accesses/d1', { method: 'DELETE' })
-    confirm.mockRestore()
   })
 })

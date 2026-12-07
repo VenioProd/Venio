@@ -4,6 +4,7 @@ import { useI18n } from '../context/I18nContext'
 import { translate, type MessageKey } from '../i18n'
 import { formatDateTime } from '../i18n/format'
 import type { ProjectCollaboratorRole, ProjectInvitation } from '../types/project.types'
+import { confirmDialog } from './ui/dialogs'
 
 interface ProjectInvitationsProps {
   projectId: string
@@ -96,7 +97,13 @@ export default function ProjectInvitations({ projectId, canManage }: ProjectInvi
   }
 
   const revokeInvitation = async (invitation: ProjectInvitation) => {
-    if (!window.confirm(t('shared.invitations.revokeConfirm'))) return
+    const confirmed = await confirmDialog({
+      title: t('shared.invitations.revokeAction'),
+      message: t('shared.invitations.revokeConfirm'),
+      confirmLabel: t('shared.invitations.revokeAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setError('')
     setPendingInvitationId(invitation._id)
     try {

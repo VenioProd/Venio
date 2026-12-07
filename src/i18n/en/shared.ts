@@ -304,6 +304,8 @@ const en: Record<keyof typeof fr, string> = {
   'shared.dash.snoozeMonday': 'Monday',
   'shared.dash.snoozeCustom': 'Custom…',
   'shared.dash.snoozeCustomPrompt': 'Snooze until (YYYY-MM-DD HH:MM):',
+  'shared.collaborators.revokeAction': 'Revoke access',
+  'shared.invitations.revokeAction': 'Revoke the link',
 }
 
 export default en

@@ -302,6 +302,8 @@ const fr = {
   'shared.dash.snoozeMonday': 'Lundi',
   'shared.dash.snoozeCustom': 'Personnalisé…',
   'shared.dash.snoozeCustomPrompt': "Reporter jusqu'au (AAAA-MM-JJ HH:MM) :",
+  'shared.collaborators.revokeAction': 'Révoquer l’accès',
+  'shared.invitations.revokeAction': 'Révoquer le lien',
 } as const
 
 export default fr

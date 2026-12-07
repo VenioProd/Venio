@@ -211,6 +211,8 @@ const en: Record<keyof typeof fr, string> = {
   'eduC.sections.open': 'Open',
   'eduC.sections.removeLink': 'Delete the link',
   'eduC.sections.addLink': 'Add a link',
+  'eduC.confirm.deleteClass': 'Delete the class',
+  'eduC.confirm.deleteSubpage': 'Delete the subpage',
 }
 
 export default en

@@ -310,6 +310,7 @@ const en: Record<keyof typeof fr, string> = {
   // Autosave
   'eduD.autosave.recovered': 'Local draft recovered. Save it to continue.',
   'eduD.autosave.failed': 'Save failed',
+  'eduD.confirm.deleteStudent': 'Delete the student',
 }
 
 export default en

@@ -14,6 +14,7 @@ import type { IVatDeclaration, IVatPreview, VatType } from '../../../types/accou
 import { useI18n } from '../../../context/I18nContext'
 import { formatDate as formatLocaleDate, formatMoney } from '../../../i18n/format'
 import type { MessageKey } from '../../../i18n'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatEur(n: unknown): string {
   const value = Number(n)
@@ -156,7 +157,13 @@ const VatDeclarations = () => {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm(t('accVat.list.confirmDelete'))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.deleteReturn'),
+      message: t('accVat.list.confirmDelete'),
+      confirmLabel: t('accVat.confirm.deleteReturn'),
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteVatDeclaration(id)
       await reload()

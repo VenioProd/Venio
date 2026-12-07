@@ -491,6 +491,8 @@ const en: Record<keyof typeof fr, string> = {
   'orgs.tickets.list.empty': 'No tickets yet',
   'orgs.tickets.list.emptyResolved': 'No resolved tickets yet',
   'orgs.tickets.list.emptyArchived': 'No archived tickets yet',
+  'orgs.subsidiary.confirm.deleteCredential': 'Delete the credential',
+  'orgs.subsidiary.confirm.deleteDocument': 'Delete the document',
 }
 
 export default en

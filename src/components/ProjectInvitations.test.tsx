@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetDialogs } from './ui/dialogs'
 
 const apiFetch = vi.fn()
 
@@ -18,9 +19,12 @@ const activeInvitation = {
 }
 
 describe('ProjectInvitations', () => {
+  afterEach(() => {
+    act(() => resetDialogs())
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
   })
 
@@ -70,6 +74,9 @@ describe('ProjectInvitations', () => {
     )
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Révoquer' })[0]!)
+    const dialog = await screen.findByRole('alertdialog', { name: 'Révoquer le lien' })
+    expect(dialog).toHaveAccessibleDescription('Révoquer ce lien d’invitation ?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Révoquer le lien' }))
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/api/projects/project-1/invitations/invitation-2', { method: 'DELETE' }),
     )

@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api'
 import { useI18n } from '../context/I18nContext'
 import { translate, type MessageKey } from '../i18n'
 import type { ProjectCollaborator, ProjectCollaboratorRole } from '../types/project.types'
+import { confirmDialog } from './ui/dialogs'
 
 interface ProjectCollaboratorsProps {
   projectId: string
@@ -89,7 +90,13 @@ export default function ProjectCollaborators({ projectId, canManage }: ProjectCo
   }
 
   const revoke = async (collaborator: ProjectCollaborator) => {
-    if (!window.confirm(t('shared.collaborators.revokeConfirm', { name: collaborator.user.name }))) return
+    const confirmed = await confirmDialog({
+      title: t('shared.collaborators.revokeAction'),
+      message: t('shared.collaborators.revokeConfirm', { name: collaborator.user.name }),
+      confirmLabel: t('shared.collaborators.revokeAction'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setError('')
     setPendingMemberId(collaborator._id)
     try {

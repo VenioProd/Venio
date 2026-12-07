@@ -46,8 +46,10 @@ import { SessionsTab } from './session-parts'
 import { AssignmentsTab } from './assignment-parts'
 import { CouncilPreparationPanel } from './CouncilPreparationPanel'
 import { useI18n } from '../../../context/I18nContext'
+import { useToast } from '../../../context/ToastContext'
 import { translate } from '../../../i18n'
 import { CLASS_STATUS_KEYS } from './eduCLabels'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 type WorkspaceTab = 'page' | 'students' | 'sessions' | 'assignments' | 'council'
 
@@ -107,6 +109,7 @@ export function ClassWorkspace({
   onTemplatesChanged?: () => void
 }) {
   const { t } = useI18n()
+  const { showToast } = useToast()
   const [klass, setKlass] = useState<EducationClass | null>(null)
   const [stats, setStats] = useState<{
     studentCount: number
@@ -211,10 +214,10 @@ export function ClassWorkspace({
         const r = await getNote(childId)
         setPageStack((s) => [...s, restore('note', r.note._id, r.note)])
       } catch {
-        alert(translate('eduC.workspace.subpageMissing'))
+        showToast(translate('eduC.workspace.subpageMissing'), 'error')
       }
     },
-    [flush, restore],
+    [flush, restore, showToast],
   )
 
   async function goToCrumb(index: number) {
@@ -224,14 +227,20 @@ export function ClassWorkspace({
 
   async function deleteCurrentSubpage() {
     if (!currentPage || depth === 0) return
-    if (!confirm(translate('eduC.workspace.deleteSubpageConfirm'))) return
+    const confirmed = await confirmDialog({
+      title: translate('eduC.confirm.deleteSubpage'),
+      message: translate('eduC.workspace.deleteSubpageConfirm'),
+      confirmLabel: translate('eduC.confirm.deleteSubpage'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       if (!(await flush())) return
       await deleteNote(currentPage._id)
       discard('note', currentPage._id)
       setPageStack((s) => s.slice(0, -1))
     } catch {
-      alert(translate('eduC.workspace.deleteFailed'))
+      showToast(translate('eduC.workspace.deleteFailed'), 'error')
     }
   }
 
@@ -266,7 +275,13 @@ export function ClassWorkspace({
   }
 
   async function handleDelete() {
-    if (!confirm(t('eduC.workspace.deleteClassConfirm', { name: klass!.name }))) return
+    const confirmed = await confirmDialog({
+      title: t('eduC.confirm.deleteClass'),
+      message: t('eduC.workspace.deleteClassConfirm', { name: klass!.name }),
+      confirmLabel: t('eduC.confirm.deleteClass'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     if (!(await flush())) return
     await deleteClass(classId)
     discard('class', classId)

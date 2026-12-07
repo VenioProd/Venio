@@ -12,6 +12,7 @@ import {
 } from '../../../services/beta'
 import { useI18n } from '../../../context/I18nContext'
 import { SCENARIO_STATUS_LABEL_KEY, scenarioTone, sortScenariosByAttention } from './helpers'
+import { confirmDialog, promptDialog } from '../../../components/ui/dialogs'
 
 interface Props {
   campaignId: string
@@ -70,7 +71,12 @@ export default function ScenarioPanel({ campaignId, scenarios, onChanged }: Prop
             type="button"
             className="beta-btn"
             onClick={async () => {
-              const name = window.prompt(t('beta.scenarios.templateName'))
+              const name = await promptDialog({
+                title: t('beta.scenarios.saveAsTemplate'),
+                label: t('beta.scenarios.templateName'),
+                confirmLabel: t('beta.confirm.saveTemplate'),
+                maxLength: 120,
+              })
               if (!name) return
               await createTemplate({ name, fromCampaign: campaignId })
               const { templates: loaded } = await listTemplates()
@@ -129,7 +135,13 @@ export default function ScenarioPanel({ campaignId, scenarios, onChanged }: Prop
                       className="beta-btn beta-btn-ghost"
                       aria-label={t('beta.scenarios.archiveAria', { title: scenario.title })}
                       onClick={async () => {
-                        if (!window.confirm(t('beta.scenarios.archiveConfirm', { title: scenario.title }))) return
+                        const confirmed = await confirmDialog({
+                          title: t('beta.confirm.archiveScenario'),
+                          message: t('beta.scenarios.archiveConfirm', { title: scenario.title }),
+                          confirmLabel: t('beta.confirm.archiveScenario'),
+                          variant: 'warning',
+                        })
+                        if (!confirmed) return
                         await archiveScenario(scenario._id)
                         onChanged()
                       }}

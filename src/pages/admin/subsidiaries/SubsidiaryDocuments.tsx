@@ -13,6 +13,7 @@ import { apiUpload, apiDownload, apiFetch, ApiError } from '../../../lib/api'
 import { useToast } from '../../../context/ToastContext'
 import { useI18n } from '../../../context/I18nContext'
 import type { SubsidiaryDocument, SubsidiaryDocumentCategory } from '../../../types/subsidiary.types'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatBytes(n: number, units: string[]): string {
   if (!n) return `0 ${units[0]}`
@@ -91,7 +92,13 @@ export default function SubsidiaryDocuments({ subsidiaryId, category, documents,
   }
 
   async function handleDelete(doc: SubsidiaryDocument) {
-    if (!confirm(t('orgs.subsidiary.documents.confirmDelete', { name: doc.originalName }))) return
+    const confirmed = await confirmDialog({
+      title: t('orgs.subsidiary.confirm.deleteDocument'),
+      message: t('orgs.subsidiary.documents.confirmDelete', { name: doc.originalName }),
+      confirmLabel: t('orgs.subsidiary.confirm.deleteDocument'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     setBusyId(doc._id)
     try {
       const res = await apiFetch<{ documents: SubsidiaryDocument[] }>(

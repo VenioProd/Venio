@@ -6,6 +6,7 @@ import type { ExternalSourceStatus, IExternalSource, IExternalSourceCreateResult
 import { useI18n } from '../../../context/I18nContext'
 import { formatDateTime as formatLocaleDateTime, formatNumber } from '../../../i18n/format'
 import type { MessageKey } from '../../../i18n'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatDateTime(d: string | undefined | null): string {
   if (!d) return '—'
@@ -151,7 +152,13 @@ const ExternalSources = () => {
   async function togglePause(source: IExternalSource) {
     const nextStatus: ExternalSourceStatus = source.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
     const confirmKey = nextStatus === 'PAUSED' ? 'accVat.src.confirmPause' : 'accVat.src.confirmResume'
-    if (!confirm(t(confirmKey, { name: source.name }))) return
+    const ok = await confirmDialog({
+      title: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      message: t(confirmKey, { name: source.name }),
+      confirmLabel: nextStatus === 'PAUSED' ? t('accVat.confirm.pauseSource') : t('accVat.confirm.resumeSource'),
+      variant: 'warning',
+    })
+    if (!ok) return
     setError('')
     try {
       await updateExternalSource(source._id, { status: nextStatus })

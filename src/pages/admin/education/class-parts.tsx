@@ -28,6 +28,7 @@ import { ClassExportActions } from './ClassExportActions'
 import { useI18n } from '../../../context/I18nContext'
 import { formatShortDate } from './eduFormat'
 import { CLASS_STATUS_KEYS } from './eduCLabels'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -378,7 +379,13 @@ export function ClassDetailDrawer({
   if (!klass) return null
 
   async function handleDelete() {
-    if (!confirm(t('eduC.classes.deleteConfirm', { name: klass!.name }))) return
+    const confirmed = await confirmDialog({
+      title: t('eduC.confirm.deleteClass'),
+      message: t('eduC.classes.deleteConfirm', { name: klass!.name }),
+      confirmLabel: t('eduC.confirm.deleteClass'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     await deleteClass(classId)
     onChanged()
     onClose()

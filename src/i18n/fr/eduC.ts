@@ -210,6 +210,8 @@ const fr = {
   'eduC.sections.open': 'Ouvrir',
   'eduC.sections.removeLink': 'Supprimer le lien',
   'eduC.sections.addLink': 'Ajouter un lien',
+  'eduC.confirm.deleteClass': 'Supprimer la classe',
+  'eduC.confirm.deleteSubpage': 'Supprimer la sous-page',
 } as const
 
 export default fr

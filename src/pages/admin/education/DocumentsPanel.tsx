@@ -20,6 +20,7 @@ import {
   type EducationDocument,
   type EducationDocumentParentType,
 } from '../../../services/education'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024 // 25 Mo — limite multer côté serveur
 
@@ -103,7 +104,13 @@ export function DocumentsPanel({
   }
 
   async function handleDelete(doc: EducationDocument) {
-    if (!confirm(translate('eduA.docsPanel.deleteConfirm', { name: doc.title || doc.originalName }))) return
+    const confirmed = await confirmDialog({
+      title: translate('eduA.confirm.deleteDocument'),
+      message: translate('eduA.docsPanel.deleteConfirm', { name: doc.title || doc.originalName }),
+      confirmLabel: translate('eduA.confirm.deleteDocument'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
     // Optimiste : retrait immédiat, rollback si l'API échoue.
     const prev = docs
     setDocs((d) => d.filter((x) => x._id !== doc._id))

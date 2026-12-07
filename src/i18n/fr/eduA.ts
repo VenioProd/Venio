@@ -344,6 +344,9 @@ const fr = {
   'eduA.apply.failed': 'Impossible d’appliquer le template',
   'eduA.apply.creating': 'Création…',
   'eduA.apply.create': 'Créer à partir du template',
+  'eduA.confirm.deleteNote': 'Supprimer la note',
+  'eduA.confirm.deleteTemplate': 'Supprimer le template',
+  'eduA.confirm.deleteDocument': 'Supprimer le document',
 } as const
 
 export default fr

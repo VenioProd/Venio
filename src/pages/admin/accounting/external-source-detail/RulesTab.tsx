@@ -11,6 +11,7 @@ import type { RuleForm } from './types'
 import { formatDateTime, RULE_TYPE_OPTIONS, EMPTY_RULE, parseTagsInput, tagsToInput } from './helpers'
 import { useI18n } from '../../../../context/I18nContext'
 import { formatNumber } from '../../../../i18n/format'
+import { confirmDialog } from '../../../../components/ui/dialogs'
 
 interface RulesTabProps {
   sourceId: string
@@ -142,7 +143,13 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
   }
 
   async function handleDeleteRule(rule: IClassificationRule) {
-    if (!confirm(t('accVat.rules.confirmDelete', { name: rule.name }))) return
+    const ok = await confirmDialog({
+      title: t('accVat.confirm.deleteRule'),
+      message: t('accVat.rules.confirmDelete', { name: rule.name }),
+      confirmLabel: t('accVat.confirm.deleteRule'),
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteClassificationRule(sourceId, rule._id)
       await reloadRules()

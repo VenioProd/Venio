@@ -11,6 +11,7 @@ import type { IChartOfAccount, ILetteredData, IUnletteredData } from '../../../t
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatDate as formatDateIntl, formatMoney } from '../../../i18n/format'
+import { confirmDialog } from '../../../components/ui/dialogs'
 
 function formatEur(n: unknown): string {
   const value = Number(n)
@@ -167,7 +168,13 @@ const Lettrage = () => {
   }
 
   async function handleUnletter(code: string) {
-    if (!confirm(t('accAccounts.recon.confirmUnreconcile', { code }))) return
+    const ok = await confirmDialog({
+      title: t('accAccounts.confirm.unreconcile', { code }),
+      message: t('accAccounts.recon.confirmUnreconcile', { code }),
+      confirmLabel: t('accAccounts.confirm.unreconcile', { code }),
+      variant: 'warning',
+    })
+    if (!ok) return
     setError('')
     setSuccess('')
     setInfo('')

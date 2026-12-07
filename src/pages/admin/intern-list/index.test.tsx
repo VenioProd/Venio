@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import InternList from './index'
+import { ToastProvider } from '../../../context/ToastContext'
 
 vi.mock('../../../context/AuthContext', () => ({
   useAuth: () => ({ user: { role: 'SUPER_ADMIN' } }),
@@ -22,9 +23,11 @@ vi.mock('../../../components/admin/InternKpi', () => ({ default: () => null }))
 describe('InternList', () => {
   it('ouvre l’assistant de création depuis n’importe quel onglet', async () => {
     render(
-      <MemoryRouter>
-        <InternList />
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter>
+          <InternList />
+        </MemoryRouter>
+      </ToastProvider>,
     )
 
     // Un super admin arrive sur le tableau de bord : l'assistant s'ouvre quand même
