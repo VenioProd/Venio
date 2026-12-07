@@ -3,6 +3,7 @@ import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js'
 import SuppressionEntry, { type SuppressionReason } from '../models/SuppressionEntry.js'
 import Call from '../models/Call.js'
 import { normalizePhone } from './callImports.js'
+import { suppressionHash } from './suppressionHash.js'
 import { telephonyError } from './telephony/index.js'
 import { callCountryRules, phoneTarget, type PhoneTarget } from './telephony/countries.js'
 import type { ICrmSettings, ILead } from '../types/models/index.js'
@@ -167,7 +168,39 @@ export async function isPhoneSuppressed(
   session: ClientSession | null = null,
 ): Promise<boolean> {
   const phoneNormalized = normalizePhone(phone, region)
-  return Boolean(phoneNormalized && (await SuppressionEntry.exists({ phoneNormalized }).session(session)))
+  return Boolean(
+    phoneNormalized &&
+    (await SuppressionEntry.exists({
+      phoneNormalized: { $in: [phoneNormalized, suppressionHash(phoneNormalized)] },
+    }).session(session)),
+  )
+}
+
+/**
+ * Opposition téléphonique gardée sous forme d'empreinte pour une fiche qui va être supprimée ; une inscription
+ * en clair du même numéro est remplacée (voir `addHashedEmailSuppression`).
+ */
+export async function addHashedPhoneSuppression(
+  phone: string,
+  opts: { reason: SuppressionReason; createdBy: string | Types.ObjectId | null; region?: string },
+): Promise<void> {
+  const phoneNormalized = normalizePhone(phone, opts.region ?? 'FR')
+  if (!phoneNormalized) return
+  const hashed = suppressionHash(phoneNormalized)
+  const existing = await SuppressionEntry.findOne({ phoneNormalized }).select('reason').lean()
+  await SuppressionEntry.updateOne(
+    { phoneNormalized: hashed },
+    {
+      $setOnInsert: {
+        phoneNormalized: hashed,
+        reason: existing?.reason ?? opts.reason,
+        createdBy: opts.createdBy,
+        leadId: null,
+      },
+    },
+    { upsert: true },
+  )
+  if (existing) await SuppressionEntry.deleteOne({ _id: existing._id })
 }
 
 /** Inscrit un numéro sur la liste d'opposition ; `true` si l'inscription est nouvelle. */

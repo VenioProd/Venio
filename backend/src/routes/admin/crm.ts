@@ -463,7 +463,7 @@ router.delete(
         return res.status(404).json({ error: 'Lead not found' })
       }
       // Historique, échanges, tâches et exécutions de règles partent avec le lead.
-      await deleteLeadCascade(lead)
+      await deleteLeadCascade(lead, { actor: req.user?.id ?? null })
       return res.json({ success: true })
     } catch (err) {
       if (isLeadChangeError(err)) return res.status(err.status).json({ error: err.message, code: err.code })

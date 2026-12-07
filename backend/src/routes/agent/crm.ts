@@ -605,15 +605,14 @@ router.delete(
     try {
       const lead = await Lead.findOne({ _id: req.params.id, ...agentLeadScope(req) })
       if (!lead) return respondError(res, 404, 'NOT_FOUND', 'Lead introuvable')
-      const before = lead.toObject()
       // Historique, échanges, tâches et exécutions de règles partent avec le lead.
-      await deleteLeadCascade(lead)
+      await deleteLeadCascade(lead, { actor: null })
       res.locals.audit = {
         entityType: 'Lead',
         entityId: String(lead._id),
-        entityRef: lead.company,
-        summary: `Suppression du lead "${lead.company}"`,
-        before,
+        // Effacement : ni copie de la fiche ni nom dans le journal (la société peut être le nom d'un particulier).
+        entityRef: 'Lead supprimé',
+        summary: 'Suppression du lead (données effacées)',
       }
       res.json({ ok: true, deletedId: String(lead._id) })
     } catch (err) {

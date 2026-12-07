@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
 import mongoose, { type ClientSession, type Types } from 'mongoose'
 import Lead, { LEAD_PROJECTS } from '../models/Lead.js'
 import SalesCommission from '../models/SalesCommission.js'
@@ -542,13 +544,63 @@ export function createLead(patch: Record<string, any>, ctx: LeadChangeContext): 
 }
 
 /**
+ * Ce que la suppression d'un lead doit effacer en plus des collections qui lui sont rattachées (R-03) :
+ * - l'opposition survit sous forme minimale : empreinte de l'adresse et du numéro dans la liste de suppression,
+ *   si la fiche était opposée (prospection, appels, retenue d'analyse) ou déjà inscrite ;
+ * - les appels : audio effacé chez l'opérateur, transcriptions et analyses supprimées, numéro neutralisé
+ *   (`eraseLeadCalls`, même étape que l'anonymisation), puis les fiches d'appel elles-mêmes ;
+ * - les enregistrements joints aux échanges (fichiers locaux) ;
+ * - les copies de la fiche dans le journal d'audit (l'entrée reste : qui, quand, quelle action).
+ */
+async function eraseLeadPersonalTraces(leadId: Types.ObjectId, actor: string | null): Promise<void> {
+  const lead = await Lead.findById(leadId)
+    .select('contactEmail contactPhone doNotContact doNotCall callHold consent')
+    .lean()
+  if (!lead) return
+  const { addHashedEmailSuppression, isEmailSuppressed, normalizeEmail, purgeLeadAudit } =
+    await import('./crmPrivacy.js')
+  const opposed =
+    Boolean(lead.doNotContact) || (lead.consent as { status?: string } | undefined)?.status === 'WITHDRAWN'
+  const email = normalizeEmail(lead.contactEmail)
+  if (email && (opposed || (await isEmailSuppressed(email)))) {
+    await addHashedEmailSuppression(email, { reason: 'OPPOSITION', createdBy: actor })
+  }
+  const phone = String(lead.contactPhone ?? '').trim()
+  if (phone) {
+    const { addHashedPhoneSuppression, isPhoneSuppressed } = await import('./callGuards.js')
+    const region = (await CrmSettings.getSettings()).callDefaultRegion
+    if (opposed || lead.doNotCall || lead.callHold || (await isPhoneSuppressed(phone, region))) {
+      await addHashedPhoneSuppression(phone, { reason: 'OPPOSITION', createdBy: actor, region })
+    }
+  }
+  const { eraseLeadCalls } = await import('./telephony/recording.js')
+  await eraseLeadCalls(leadId)
+  // Un audio que l'opérateur n'a pas pu effacer (opérateur injoignable) garde sa fiche d'appel : la purge des
+  // enregistrements (`recording.deleteAt` posé par `eraseLeadCalls`) le reprendra. Les autres partent.
+  const Call = (await import('../models/Call.js')).default
+  await Call.deleteMany({
+    lead: leadId,
+    'recording.status': { $nin: ['RECORDING', 'STOPPED', 'READY'] },
+  })
+  const recordings = await Interaction.find({ subjectType: 'LEAD', subjectId: leadId, audio: { $ne: null } })
+    .select('audio')
+    .lean()
+  for (const interaction of recordings) {
+    if (interaction.audio?.filename)
+      await fs.rm(path.resolve('uploads', 'interactions', path.basename(interaction.audio.filename)), { force: true })
+  }
+  await purgeLeadAudit(leadId, 'Lead supprimé')
+}
+
+/**
  * Supprime un lead et ce qui n'a de sens que rattaché à lui : historique,
- * échanges, tâches, exécutions de règles, inscriptions aux séquences. Les projets et devis restent (ils
- * portent du chiffre d'affaires).
+ * échanges, tâches, exécutions de règles, inscriptions aux séquences, appels, transcriptions, analyses et
+ * enregistrements (voir `eraseLeadPersonalTraces`). L'opposition éventuelle est gardée sous forme d'empreinte.
+ * Les projets et devis restent (ils portent du chiffre d'affaires).
  */
 export async function deleteLeadCascade(
   lead: Pick<LeadDoc, '_id'>,
-  opts: { afterMerge?: boolean } = {},
+  opts: { afterMerge?: boolean; actor?: string | null } = {},
 ): Promise<void> {
   // Une fusion a déjà déplacé commissions, comptes clients et CA vers la cible : sa source peut partir.
   if (!opts.afterMerge) {
@@ -565,6 +617,9 @@ export async function deleteLeadCascade(
       )
     }
   }
+  // Effacement (art. 17) : mêmes étapes que l'anonymisation pour ce qui ne part pas avec la fiche. Après une
+  // fusion, appels et historique ont été réattachés à la cible : rien à effacer de plus.
+  if (!opts.afterMerge) await eraseLeadPersonalTraces(lead._id, opts.actor ?? null)
   await Promise.all([
     LeadActivity.deleteMany({ leadId: lead._id }),
     Interaction.deleteMany({ subjectType: 'LEAD', subjectId: lead._id }),

@@ -5,6 +5,7 @@ import Lead, { LEAD_PROJECTS } from '../models/Lead.js'
 import LeadActivity from '../models/LeadActivity.js'
 import CrmSettings from '../models/CrmSettings.js'
 import SuppressionEntry from '../models/SuppressionEntry.js'
+import { suppressionLookupKeys } from './suppressionHash.js'
 import User from '../models/User.js'
 import { EXTERNAL_SALES_ROLE, repLeadFilter } from './externalSales.js'
 import { entityFromProject } from './groupEntities.js'
@@ -137,13 +138,15 @@ export async function importCallLeads(input: {
         const phone = typeof value === 'string' ? normalizePhone(value.trim(), region) : null
         return phone ? [phone] : []
       })
+      // Numéros inscrits en clair ou sous forme d'empreinte (fiche supprimée), ramenés à leur forme E.164.
+      const lookup = suppressionLookupKeys(candidates)
       const suppressed = new Set(
         (
-          await SuppressionEntry.find({ phoneNormalized: { $in: candidates } })
+          await SuppressionEntry.find({ phoneNormalized: { $in: lookup.keys } })
             .select('phoneNormalized')
             .session(session)
             .lean()
-        ).map((entry) => entry.phoneNormalized),
+        ).map((entry) => lookup.original.get(entry.phoneNormalized ?? '')),
       )
       const creates: Record<string, unknown>[] = []
       const report = { created: 0, duplicates: 0, rejected: 0, errors: [] as { row: number; reason: string }[] }

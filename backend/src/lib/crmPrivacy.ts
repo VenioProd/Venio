@@ -20,6 +20,7 @@ import { EXTERNAL_SALES_ROLE } from './externalSales.js'
 import { logLeadActivity } from './crmAutomations.js'
 import AuditLog from '../models/AuditLog.js'
 import { getPublicAppUrl } from './appUrls.js'
+import { suppressionHash, suppressionLookupKeys } from './suppressionHash.js'
 
 /**
  * Minimum RGPD du CRM (chantier 3D) : opposition (« ne pas contacter »), liste
@@ -60,20 +61,52 @@ export function normalizeEmail(value: unknown): string {
 
 // ───────────────────────── Liste de suppression ─────────────────────────
 
-/** Adresses (normalisées) de la liste qui figurent parmi `emails`. */
+/**
+ * Adresses (normalisées) de la liste qui figurent parmi `emails`, inscrites en clair ou sous forme d'empreinte
+ * (opposition conservée après suppression de la fiche).
+ */
 export async function suppressedAmong(emails: string[]): Promise<Set<string>> {
   const wanted = [...new Set(emails.map(normalizeEmail).filter(Boolean))]
   if (wanted.length === 0) return new Set()
-  const rows = await SuppressionEntry.find({ emailNormalized: { $in: wanted } })
+  const { keys, original } = suppressionLookupKeys(wanted)
+  const rows = await SuppressionEntry.find({ emailNormalized: { $in: keys } })
     .select('emailNormalized')
     .lean()
-  return new Set(rows.map((r) => r.emailNormalized!))
+  return new Set(rows.map((r) => original.get(r.emailNormalized!)!).filter(Boolean))
 }
 
 export async function isEmailSuppressed(email: unknown): Promise<boolean> {
   const normalized = normalizeEmail(email)
   if (!normalized) return false
-  return Boolean(await SuppressionEntry.exists({ emailNormalized: normalized }))
+  return Boolean(await SuppressionEntry.exists({ emailNormalized: { $in: [normalized, suppressionHash(normalized)] } }))
+}
+
+/**
+ * Garde une opposition sous forme minimale (empreinte), pour une fiche qui va être supprimée. Une inscription
+ * en clair existante est remplacée par son empreinte : la personne a demandé l'effacement, la liste n'a plus
+ * besoin de relire l'adresse, seulement de la reconnaître.
+ */
+export async function addHashedEmailSuppression(
+  email: unknown,
+  opts: { reason: SuppressionReason; createdBy?: string | null },
+): Promise<void> {
+  const normalized = normalizeEmail(email)
+  if (!normalized) return
+  const hashed = suppressionHash(normalized)
+  const existing = await SuppressionEntry.findOne({ emailNormalized: normalized }).select('reason').lean()
+  await SuppressionEntry.updateOne(
+    { emailNormalized: hashed },
+    {
+      $setOnInsert: {
+        emailNormalized: hashed,
+        reason: existing?.reason ?? opts.reason,
+        createdBy: opts.createdBy ?? null,
+        leadId: null,
+      },
+    },
+    { upsert: true },
+  )
+  if (existing) await SuppressionEntry.deleteOne({ _id: existing._id })
 }
 
 /** Inscrit une adresse (idempotent : une inscription existante garde sa raison et sa date). */
