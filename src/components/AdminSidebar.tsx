@@ -40,6 +40,7 @@ import { apiFetch } from '../lib/api'
 import { hasPermission } from '../lib/permissions'
 import { ADMIN_MODULE_PATHS } from '../lib/adminHubRoutes'
 import { useModalA11y } from '../hooks/useModalA11y'
+import { useVisibleInterval } from '../hooks/useVisibleInterval'
 import './AdminSidebar.css'
 
 export const ADMIN_NAV_ICONS: Record<AdminNavigationId, LucideIcon> = {
@@ -125,43 +126,33 @@ const AdminSidebar = ({
     }
   }, [drawerOpen, onDrawerClose])
 
-  useEffect(() => {
-    if (user?.role !== 'SUPER_ADMIN') return
-    let cancelled = false
-    const load = async () => {
+  // Badges rafraîchis chaque minute, onglet affiché seulement (rattrapés au retour sur l'onglet).
+  useVisibleInterval(
+    async () => {
       try {
         const res = await apiFetch<{ decisions: unknown[] }>('/api/admin/decisions?status=PENDING')
-        if (!cancelled) setPendingDecisionsCount(res?.decisions?.length ?? 0)
+        setPendingDecisionsCount(res?.decisions?.length ?? 0)
       } catch {
         /* Badge non bloquant. */
       }
-    }
-    void load()
-    const id = setInterval(load, 60_000)
-    return () => {
-      cancelled = true
-      clearInterval(id)
-    }
-  }, [user?.role])
+    },
+    60_000,
+    user?.role === 'SUPER_ADMIN',
+  )
 
-  useEffect(() => {
-    if (!hasPermission(user, 'view_change_requests')) return
-    let cancelled = false
-    const load = async () => {
+  useVisibleInterval(
+    async () => {
       try {
         const stats = await apiFetch<{ aTraiter: number }>('/api/admin/change-requests/stats')
-        if (!cancelled) setChangeRequestsToQualify(stats?.aTraiter ?? 0)
+        setChangeRequestsToQualify(stats?.aTraiter ?? 0)
       } catch {
         /* Badge non bloquant. */
       }
-    }
-    void load()
-    const id = setInterval(load, 60_000)
-    return () => {
-      cancelled = true
-      clearInterval(id)
-    }
-  }, [user])
+    },
+    60_000,
+    hasPermission(user, 'view_change_requests'),
+    [user],
+  )
 
   const navSections = getVisibleNavigationZones(user).map((zone) => (
     <section key={zone.id} className="admin-sb-section" aria-label={getZoneLabel(zone.id)}>

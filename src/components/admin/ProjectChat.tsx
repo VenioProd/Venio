@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate, formatTime as formatClock } from '../../i18n/format'
 import '../../styles/project-chat.css'
+import { useVisibleInterval } from '../../hooks/useVisibleInterval'
 
 interface MessageSender {
   _id: string
@@ -50,11 +51,8 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
     }
   }
 
-  useEffect(() => {
-    fetchMessages()
-    const interval = setInterval(fetchMessages, 10000)
-    return () => clearInterval(interval)
-  }, [projectId])
+  // Rafraîchi toutes les 10 s, onglet affiché seulement.
+  useVisibleInterval(fetchMessages, 10000, true, [projectId])
 
   useEffect(() => {
     scrollToBottom()
