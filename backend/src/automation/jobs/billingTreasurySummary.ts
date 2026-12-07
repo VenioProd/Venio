@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'billing.monthly_treasury_summary',
@@ -23,7 +24,7 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => `billing.treasury:${ctx.monthKey}`,
 
-  evaluate: async (ctx) => ctx.now.getDate() === 1,
+  evaluate: async (ctx) => parisParts(ctx.now).day === 1,
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
     const BillingDocument = mongoose.model('BillingDocument')

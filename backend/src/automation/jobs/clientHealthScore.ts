@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 type HealthStatus = 'EXCELLENT' | 'BON' | 'ATTENTION' | 'CRITIQUE'
 
@@ -60,7 +61,7 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => `client_health:${ctx.weekKey}`,
 
-  evaluate: async (ctx) => ctx.now.getDay() === 1,
+  evaluate: async (ctx) => parisParts(ctx.now).weekday === 1,
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
     const User = mongoose.model('User')

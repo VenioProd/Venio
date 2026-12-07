@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const ROTATION_DAYS = 90
 
@@ -25,7 +26,7 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => `toolaccess.rotation:${ctx.weekKey}`,
 
-  evaluate: async (ctx) => ctx.now.getDay() === 1,
+  evaluate: async (ctx) => parisParts(ctx.now).weekday === 1,
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
     const ToolAccess = mongoose.model('ToolAccess')

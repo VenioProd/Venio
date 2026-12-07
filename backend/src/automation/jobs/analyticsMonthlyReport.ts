@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 function trend(current: number, previous: number): string {
   if (previous === 0 && current === 0) return '='
@@ -32,7 +33,7 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => `analytics.monthly:${ctx.monthKey}`,
 
-  evaluate: async (ctx) => ctx.now.getDate() === 1,
+  evaluate: async (ctx) => parisParts(ctx.now).day === 1,
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
     const Project = mongoose.model('Project')

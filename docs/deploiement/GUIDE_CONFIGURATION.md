@@ -65,6 +65,105 @@ docker compose -f docker-compose.prod.yml up -d --build
 curl -fsS http://localhost:3000/api/health
 ```
 
+Le compose active `init: true` et laisse 45 s au conteneur pour s'arrêter
+(`stop_grace_period`). À la réception de `SIGTERM`, le serveur cesse
+d'accepter des connexions, arrête les planificateurs, ferme socket.io, laisse
+finir les requêtes et tâches en cours (30 s au plus, `SHUTDOWN_TIMEOUT_MS`),
+puis ferme MongoDB. Une tâche planifiée interrompue au-delà de ce délai est
+reprise au démarrage suivant (verrou `RUNNING` libéré, ou repris à l'échéance
+de son bail).
+
+## Sauvegarde MongoDB
+
+L'image de production contient `mongodump` et `mongorestore`
+(paquet Alpine `mongodb-tools`). L'automatisation `infra.auto_backup` crée
+chaque nuit à 01:00 (heure de Paris) une archive compressée
+`venio-backup-<date>.archive.gz` ; le bouton admin et la route agent
+`POST /api/v1/agent/backup/trigger` (scope `manage:backup`) font de même à la
+demande. Une seule sauvegarde tourne à la fois.
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `BACKUP_DIR` | `/app/backups` (image) | Dossier des archives, monté sur l'hôte |
+| `MAX_BACKUPS` | `7` | Nombre d'archives conservées (les plus anciennes sont supprimées) |
+| `BACKUP_TIMEOUT_MS` | `600000` (10 min) | Durée maximale d'un dump, au-delà il est interrompu |
+
+Le dossier `/app/backups` est monté sur `/opt/docker/venio-backups` de l'hôte :
+une archive survit donc à la recréation du conteneur. **Ce n'est pas une copie
+hors site** : copier régulièrement ce dossier hors du VPS (rsync, stockage
+objet chiffré), avec le volume `venio-uploads` et `/opt/docker/venio-files`.
+
+L'URI MongoDB n'est jamais passée en ligne de commande (fichier de
+configuration temporaire en `0600`) et n'apparaît dans aucun message d'erreur,
+journal, réponse HTTP ni notification : un échec renvoie un code fixe
+(`MONGODUMP_NOT_FOUND`, `TIMEOUT`, `MONGODUMP_FAILED`, `WRITE_FAILED`…), est
+enregistré en échec dans les journaux d'automatisation (visible dans
+`/api/admin/health`) et notifié aux super admins.
+
+### Préparer l'hôte (une fois)
+
+```bash
+sudo mkdir -p /opt/docker/venio-backups
+sudo chmod 700 /opt/docker/venio-backups
+```
+
+### Vérifier qu'une sauvegarde existe
+
+```bash
+# Sur le VPS : archives présentes, taille non nulle, date de la nuit
+ls -lh /opt/docker/venio-backups/
+# Dans le conteneur : l'outil est bien installé
+docker exec venio-app mongodump --version
+# Dernières exécutions de la tâche (statut SUCCESS attendu)
+docker logs venio-app 2>&1 | grep -E "Sauvegarde MongoDB|INFRA BACKUP" | tail
+```
+
+Par l'API agent : `GET /api/v1/agent/backup` (scope `read:backup`) liste les
+archives avec leur date et leur taille. Une archive de quelques octets, ou
+aucune archive datée de la nuit, signale un problème : consulter
+`/api/admin/health` et les journaux d'automatisation de `infra.auto_backup`.
+
+Pour s'assurer qu'une archive n'est pas tronquée (contrôle de l'enveloppe gzip) :
+
+```bash
+docker exec venio-app gzip -t /app/backups/<archive>.archive.gz && echo OK
+```
+
+Seule une restauration de test (ci-dessous) prouve qu'une archive est
+restaurable : la faire au moins une fois par mois.
+
+### Restaurer
+
+Restaurer d'abord dans une base **isolée** pour valider l'archive, puis, si
+nécessaire, sur la base de production. L'URI est lue depuis l'environnement du
+conteneur et passée par un fichier de configuration, jamais en argument.
+
+```bash
+docker exec -it venio-app sh
+# Dans le conteneur :
+umask 077
+printf 'uri: "%s"\n' "$MONGODB_URI" > /tmp/restore.yaml
+ARCHIVE=/app/backups/venio-backup-AAAA-MM-JJTHH-MM-SS.archive.gz
+
+# 1. Test : restaurer dans une base parallèle « venio_restore_test »
+mongorestore --config /tmp/restore.yaml --archive="$ARCHIVE" --gzip \
+  --nsFrom='venio.*' --nsTo='venio_restore_test.*'
+
+# 2. Production (après arrêt des écritures et sauvegarde de l'état courant) :
+#    --drop remplace chaque collection restaurée.
+mongorestore --config /tmp/restore.yaml --archive="$ARCHIVE" --gzip --drop
+
+rm -f /tmp/restore.yaml
+```
+
+Adapter `venio` au nom de la base de `MONGODB_URI`. Avant une restauration de
+production : arrêter les écritures (mode maintenance ou arrêt du conteneur
+applicatif après avoir lancé la restauration depuis un conteneur ponctuel de la
+même image), conserver une sauvegarde de l'état à remplacer, restaurer aussi les
+fichiers (`venio-uploads`, `/opt/docker/venio-files`) à la même date, puis
+relancer et contrôler `/api/health`. Supprimer ensuite la base
+`venio_restore_test`.
+
 ## Nettoyage des données de démo
 
 Le serveur ne supprime aucune donnée de démo à son démarrage. Le nettoyage est

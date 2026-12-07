@@ -8,17 +8,15 @@ import { registerAutomation } from '../registry.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import logger from '../../lib/logger.js'
 import { withActiveLeads } from './crmLeadScope.js'
-import { parisDateKey, serverScheduleForParis } from './crmParisTime.js'
+import { parisDateKey } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'crm.auto_archive_lost',
   title: 'Archivage automatique des leads perdus',
   domain: 'crm',
   triggerType: 'cron',
-  /** 03:00 heure de Paris, traduite à chaque passage en heure du serveur. */
-  get schedule() {
-    return serverScheduleForParis('03:00')
-  },
+  /** Heure de Paris : le planificateur lit l'heure de Paris. */
+  schedule: '03:00',
   channels: ['system_log'],
   recipientStrategy: ['super_admins'],
   retryable: true,

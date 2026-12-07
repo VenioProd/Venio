@@ -8,6 +8,8 @@ import type { Types } from 'mongoose'
 export type TriggerType = 'event' | 'cron' | 'status_change' | 'threshold' | 'health_check'
 export type Channel = 'in_app' | 'email' | 'system_log'
 export type ExecutionStatus = 'SUCCESS' | 'FAILED' | 'SKIPPED' | 'DEAD_LETTER'
+/** État d'un verrou d'idempotence : RUNNING tant que l'exécution n'est pas terminée. */
+export type LockStatus = ExecutionStatus | 'RUNNING'
 export type RecipientStrategy =
   | 'assigned_user'
   | 'project_manager'
@@ -32,6 +34,12 @@ export interface AutomationDefinition {
   maxRetries: number
   defaultEnabled: boolean
   permissionsScope: string[]
+
+  /**
+   * Durée (minutes) au-delà de laquelle une exécution restée RUNNING est tenue
+   * pour interrompue (processus tué) et peut être reprise. 30 min par défaut.
+   */
+  runningLeaseMinutes?: number
 
   /** Build idempotency key from context */
   buildIdempotencyKey: (ctx: AutomationContext) => string
@@ -94,7 +102,7 @@ export interface AutomationLogDoc {
 export interface AutomationLockDoc {
   idempotencyKey: string
   automationKey: string
-  status: ExecutionStatus
+  status: LockStatus
   createdAt: Date
   expiresAt: Date
 }

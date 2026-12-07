@@ -120,13 +120,19 @@ import User from './models/User.js'
 import StripeEvent from './models/StripeEvent.js'
 import InvoicePaymentLink from './models/InvoicePaymentLink.js'
 import SalesCommission from './models/SalesCommission.js'
-import { startScheduler } from './lib/crmScheduler.js'
+import { startScheduler, stopScheduler, waitForCrmSchedulerIdle } from './lib/crmScheduler.js'
 import { startCallPipeline } from './lib/telephony/recording.js'
 import { initAutomationEngine } from './automation/index.js'
-import { startSubscriptionInvoiceScheduler } from './lib/projectFinance/subscriptionScheduler.js'
-import { startAutoLockScheduler } from './lib/accounting/autoLock.js'
-import { startRepoQualityScheduler } from './lib/dev/repoQualityScheduler.js'
+import { stopAutomationScheduler } from './automation/scheduler.js'
+import { releaseInterruptedAutomations, waitForRunningAutomations } from './automation/engine.js'
+import {
+  startSubscriptionInvoiceScheduler,
+  stopSubscriptionInvoiceScheduler,
+} from './lib/projectFinance/subscriptionScheduler.js'
+import { startAutoLockScheduler, stopAutoLockScheduler } from './lib/accounting/autoLock.js'
+import { startRepoQualityScheduler, stopRepoQualityScheduler } from './lib/dev/repoQualityScheduler.js'
 import { initSentry, Sentry } from './lib/sentry.js'
+import { createShutdown, installProcessHandlers } from './lib/shutdown.js'
 import auth from './middleware/auth.js'
 import requireMfa from './middleware/mfa.js'
 import { requireAdmin } from './middleware/role.js'
@@ -137,6 +143,10 @@ dotenv.config()
 
 // Sentry — appelé tout en haut pour permettre l'instrumentation auto. No-op si pas de DSN.
 initSentry()
+
+// Filets globaux et arrêt propre (SIGTERM/SIGINT) : voir lib/shutdown.ts.
+let shutdown: ReturnType<typeof createShutdown> | null = null
+installProcessHandlers({ report: (err) => Sentry.captureException(err), getShutdown: () => shutdown })
 
 const app = express()
 const port = process.env.PORT || 3000
@@ -613,9 +623,36 @@ mongoose
   })
   .then(() => {
     const server = createServer(app)
-    initInternalMessagingSocket(server, corsOrigin)
+    const io = initInternalMessagingSocket(server, corsOrigin)
     // Flux audio de Twilio pour la transcription en direct (WebSocket signé).
-    attachLiveTranscriptionServer(server)
+    const liveStreams = attachLiveTranscriptionServer(server)
+    shutdown = createShutdown({
+      server,
+      stoppers: [
+        { name: 'crmScheduler', stop: stopScheduler },
+        { name: 'automationScheduler', stop: stopAutomationScheduler },
+        { name: 'autoLockScheduler', stop: stopAutoLockScheduler },
+        { name: 'subscriptionScheduler', stop: stopSubscriptionInvoiceScheduler },
+        { name: 'repoQualityScheduler', stop: stopRepoQualityScheduler },
+        { name: 'socket.io', stop: () => io.disconnectSockets(true) },
+        {
+          name: 'liveTranscription',
+          stop: () => {
+            for (const client of liveStreams.clients) client.terminate()
+            liveStreams.close()
+          },
+        },
+      ],
+      waiters: [
+        { name: 'automations', wait: waitForRunningAutomations },
+        { name: 'crmScheduler', wait: waitForCrmSchedulerIdle },
+      ],
+      onTimeout: releaseInterruptedAutomations,
+      finalizers: [
+        { name: 'mongodb', run: () => mongoose.disconnect() },
+        { name: 'sentry', run: () => Sentry.close(2000) },
+      ],
+    })
     server.listen(port, () => {
       logger.info({ port, version: APP_VERSION }, 'API listening')
       // Start CRM automation scheduler (legacy)

@@ -8,6 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import { sendWeeklyReportEmail } from '../../lib/email.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'report.weekly_manager_summary',
@@ -25,7 +26,7 @@ const definition: AutomationDefinition = {
   buildIdempotencyKey: (ctx) => `report.weekly_manager_summary:${ctx.weekKey}`,
 
   evaluate: async (ctx) => {
-    return ctx.now.getDay() === 1 // Monday only
+    return parisParts(ctx.now).weekday === 1 // Monday only
   },
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {

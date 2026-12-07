@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import logger from '../../lib/logger.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'analytics.weekly_snapshot',
@@ -23,7 +24,7 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => `analytics.snapshot:${ctx.weekKey}`,
 
-  evaluate: async (ctx) => ctx.now.getDay() === 1,
+  evaluate: async (ctx) => parisParts(ctx.now).weekday === 1,
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {
     const Project = mongoose.model('Project')

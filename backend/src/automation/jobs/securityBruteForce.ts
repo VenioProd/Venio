@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const THRESHOLD = 5 // failed attempts
 const WINDOW_MINUTES = 10
@@ -26,8 +27,9 @@ const definition: AutomationDefinition = {
 
   buildIdempotencyKey: (ctx) => {
     // Run every 5 minutes — use a 5-min block key
-    const block = Math.floor(ctx.now.getMinutes() / 5)
-    return `security.brute_force:${ctx.dateKey}:${ctx.now.getHours()}:${block}`
+    const { hour, minute } = parisParts(ctx.now)
+    const block = Math.floor(minute / 5)
+    return `security.brute_force:${ctx.dateKey}:${hour}:${block}`
   },
 
   evaluate: async () => true,

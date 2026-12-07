@@ -8,6 +8,7 @@
 
 import { registerAutomation } from '../registry.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -27,7 +28,7 @@ export const definition: AutomationDefinition = {
   // Une clé par tranche de 5 minutes : sinon le verrou d'idempotence bloquerait la journée.
   // Le verrou par étape (SchedulerLock) reste la vraie garantie d'unicité des envois.
   buildIdempotencyKey: (ctx) =>
-    `crm.sequences:${ctx.dateKey}:${pad(ctx.now.getHours())}:${pad(Math.floor(ctx.now.getMinutes() / 5) * 5)}`,
+    `crm.sequences:${ctx.dateKey}:${pad(parisParts(ctx.now).hour)}:${pad(Math.floor(parisParts(ctx.now).minute / 5) * 5)}`,
 
   evaluate: async () => true,
 

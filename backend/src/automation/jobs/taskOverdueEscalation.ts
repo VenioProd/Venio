@@ -40,15 +40,16 @@ const definition: AutomationDefinition = {
     const overdueTasks = await Task.find({
       dueDate: { $lt: now },
       status: { $nin: ['TERMINE', 'VALIDE'] },
+      isArchived: { $ne: true },
     })
-      .populate('assignedTo', 'email name')
+      .populate('assignee', 'email name')
       .populate('project', 'name assignedTo')
 
     const actionsExecuted: string[] = []
     const recipientsNotified: string[] = []
 
     for (const task of overdueTasks) {
-      const assignee = task.assignedTo as { _id: unknown; email?: string; name?: string } | null
+      const assignee = task.assignee as { _id: unknown; email?: string; name?: string } | null
       const project = task.project as { _id?: unknown; name?: string; assignedTo?: unknown } | null
       const daysOverdue = Math.floor((now.getTime() - new Date(task.dueDate).getTime()) / 86400_000)
 

@@ -1051,12 +1051,47 @@ let schedulerInterval: ReturnType<typeof setInterval> | null = null
 let lastSchedulerRunAt: string | null = null
 let lastSchedulerFailureAt: string | null = null
 
+// Passage en cours : le suivant est sauté tant qu'il n'est pas fini (une rafale
+// d'e-mails à 08:00 peut dépasser la minute), et l'arrêt du processus l'attend.
+let currentRun: Promise<void> | null = null
+
+/** Lance un passage, sauf si le précédent n'est pas terminé. */
+export function runScheduledJobsOnce(now: Date = new Date()): Promise<void> | null {
+  if (currentRun) {
+    logger.warn('[CRM Scheduler] Passage précédent encore en cours, passage sauté')
+    return null
+  }
+  currentRun = runScheduledJobs(now)
+    .catch((err) => {
+      lastSchedulerFailureAt = new Date().toISOString()
+      logger.error({ err }, '[CRM Scheduler] Passage en échec')
+    })
+    .finally(() => {
+      currentRun = null
+    })
+  return currentRun
+}
+
+/** Attend la fin du passage en cours, au plus `timeoutMs`. Renvoie true s'il est terminé. */
+export async function waitForCrmSchedulerIdle(timeoutMs: number): Promise<boolean> {
+  if (!currentRun) return true
+  let timer: NodeJS.Timeout | undefined
+  const done = await Promise.race([
+    currentRun.then(() => true),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs)
+    }),
+  ])
+  clearTimeout(timer)
+  return done
+}
+
 export function startScheduler(): void {
   if (schedulerInterval) return
   logger.info('[CRM Scheduler] Starting scheduler...')
-  schedulerInterval = setInterval(() => void runScheduledJobs(), 60 * 1000) // Every minute
+  schedulerInterval = setInterval(() => void runScheduledJobsOnce(), 60 * 1000) // Every minute
   // Run once immediately
-  void runScheduledJobs()
+  void runScheduledJobsOnce()
 }
 
 export function stopScheduler(): void {
