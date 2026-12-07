@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { io, Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import { translate } from '../i18n'
+import { acquireRealtimeSocket, releaseRealtimeSocket } from '../lib/realtimeSocket'
 import {
   fetchConversations as fetchConversationsApi,
   fetchMessages as fetchMessagesApi,
@@ -43,11 +44,15 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
   const [connected, setConnected] = useState(false)
   const [typingUsers, setTypingUsers] = useState<Record<string, string>>({})
   const socketRef = useRef<Socket | null>(null)
+  // Lu par les écouteurs du socket, abonnés une seule fois : pas de reconnexion à chaque changement de conversation.
+  const activeConversationRef = useRef<string | null>(null)
+  activeConversationRef.current = activeConversationId
 
+  // Aucune conversation n'est ouverte d'office : la coque admin ne charge que la liste (badge non lus).
+  // Ouvrir une conversation — et donc la marquer lue — reste un geste de l'utilisateur sur la messagerie.
   const refreshConversations = useCallback(async () => {
     const data = await fetchConversationsApi()
     setConversations(data)
-    setActiveConversationId((current) => current || data[0]?._id || null)
   }, [])
 
   const loadMessages = useCallback(async (conversationId: string) => {
@@ -55,7 +60,6 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await fetchMessagesApi(conversationId)
       setMessages(data)
-      socketRef.current?.emit('conversation:join', { conversationId })
     } finally {
       setLoading(false)
     }
@@ -80,22 +84,30 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       setMessages([])
       return
     }
+    const socket = socketRef.current
+    socket?.emit('conversation:join', { conversationId: activeConversationId })
+    setTypingUsers({})
     loadMessages(activeConversationId)
       .then(() => markRead(activeConversationId))
       .catch(() => {})
+    return () => {
+      socket?.emit('conversation:leave', { conversationId: activeConversationId })
+    }
   }, [activeConversationId, loadMessages, markRead])
 
   useEffect(() => {
-    const socket = io('/', {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      withCredentials: true,
-    })
+    const socket = acquireRealtimeSocket()
     socketRef.current = socket
 
-    socket.on('connect', () => setConnected(true))
-    socket.on('disconnect', () => setConnected(false))
-    socket.on('message:created', ({ message }: { message: InternalMessage }) => {
+    const onConnect = () => {
+      setConnected(true)
+      // Salon perdu à la reconnexion : on rejoint la conversation ouverte.
+      const conversationId = activeConversationRef.current
+      if (conversationId) socket.emit('conversation:join', { conversationId })
+    }
+    const onDisconnect = () => setConnected(false)
+    const onMessageCreated = ({ message }: { message: InternalMessage }) => {
+      const isActive = message.conversation === activeConversationRef.current
       setConversations((prev) =>
         prev.map((conversation) =>
           conversation._id === message.conversation
@@ -103,37 +115,54 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
                 ...conversation,
                 lastMessage: message,
                 lastMessageAt: message.createdAt,
-                unreadCount: message.conversation === activeConversationId ? 0 : conversation.unreadCount + 1,
+                unreadCount: isActive ? 0 : conversation.unreadCount + 1,
               }
             : conversation,
         ),
       )
-      if (message.conversation === activeConversationId) {
+      if (isActive) {
         setMessages((prev) => mergeMessage(prev, message))
         markConversationReadApi(message.conversation).catch(() => {})
       }
-    })
-    socket.on(
-      'typing:start',
-      ({ conversationId, userId, name }: { conversationId: string; userId: string; name: string }) => {
-        if (conversationId !== activeConversationId) return
-        setTypingUsers((prev) => ({ ...prev, [userId]: name }))
-      },
-    )
-    socket.on('typing:stop', ({ conversationId, userId }: { conversationId: string; userId: string }) => {
-      if (conversationId !== activeConversationId) return
+    }
+    const onTypingStart = ({
+      conversationId,
+      userId,
+      name,
+    }: {
+      conversationId: string
+      userId: string
+      name: string
+    }) => {
+      if (conversationId !== activeConversationRef.current) return
+      setTypingUsers((prev) => ({ ...prev, [userId]: name }))
+    }
+    const onTypingStop = ({ conversationId, userId }: { conversationId: string; userId: string }) => {
+      if (conversationId !== activeConversationRef.current) return
       setTypingUsers((prev) => {
         const next = { ...prev }
         delete next[userId]
         return next
       })
-    })
+    }
+
+    if (socket.connected) onConnect()
+    socket.on('connect', onConnect)
+    socket.on('disconnect', onDisconnect)
+    socket.on('message:created', onMessageCreated)
+    socket.on('typing:start', onTypingStart)
+    socket.on('typing:stop', onTypingStop)
 
     return () => {
-      socket.disconnect()
+      socket.off('connect', onConnect)
+      socket.off('disconnect', onDisconnect)
+      socket.off('message:created', onMessageCreated)
+      socket.off('typing:start', onTypingStart)
+      socket.off('typing:stop', onTypingStop)
       socketRef.current = null
+      releaseRealtimeSocket()
     }
-  }, [activeConversationId])
+  }, [])
 
   const sendMessage = useCallback(
     async (content: string, parentMessage?: string | null) => {
