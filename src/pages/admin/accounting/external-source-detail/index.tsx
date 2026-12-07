@@ -21,10 +21,6 @@ const ExternalSourceDetail = () => {
   const [activeTab, setActiveTab] = useState<TabId>('info')
   const [saving, setSaving] = useState(false)
   const [rotateResult, setRotateResult] = useState<IRotateKeyResult | null>(null)
-  const [copyState, setCopyState] = useState<{ key: boolean; secret: boolean }>({
-    key: false,
-    secret: false,
-  })
 
   const {
     source,
@@ -134,16 +130,6 @@ const ExternalSourceDetail = () => {
     }
   }
 
-  async function copyToClipboard(text: string, key: 'key' | 'secret') {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopyState((s) => ({ ...s, [key]: true }))
-      setTimeout(() => setCopyState((s) => ({ ...s, [key]: false })), 1500)
-    } catch {
-      // ignore
-    }
-  }
-
   if (loading) {
     return (
       <AccountingLayout title={t('accVat.esd.pageTitle')}>
@@ -244,8 +230,6 @@ const ExternalSourceDetail = () => {
           apiKey={rotateResult.apiKey}
           webhookSecret={rotateResult.webhookSecret}
           warning={rotateResult.warning}
-          copyState={copyState}
-          onCopy={copyToClipboard}
           onClose={() => setRotateResult(null)}
         />
       )}

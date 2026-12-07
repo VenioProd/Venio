@@ -195,6 +195,7 @@ const fr = {
   'shell.dialog.promptTitle': 'Saisie',
   'shell.toast.undo': 'Annuler',
   'shell.toast.region': 'Notifications',
+  'shell.secret.savedElsewhere': 'J’ai copié ou enregistré ce secret en lieu sûr',
   'shell.secret.unsavedTitle': 'Secret non copié',
   'shell.secret.unsavedMessage':
     'Ce secret ne sera plus jamais affiché. Fermez seulement si vous l’avez copié ou enregistré ailleurs.',

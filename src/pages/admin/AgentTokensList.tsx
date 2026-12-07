@@ -6,6 +6,8 @@ import { apiFetch } from '../../lib/api'
 import { useToast } from '../../context/ToastContext'
 import { useI18n } from '../../context/I18nContext'
 import ConfirmModal from '../../components/ConfirmModal'
+import Modal from '../../components/ui/Modal'
+import { confirmDiscardChanges } from '../../hooks/useUnsavedChanges'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 
@@ -47,13 +49,13 @@ const AgentTokensList: React.FC = () => {
 
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [formBaseline, setFormBaseline] = useState(() => JSON.stringify(emptyForm))
   const [editId, setEditId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   // Modal de révélation du secret après création
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null)
   const [revealedTokenName, setRevealedTokenName] = useState<string>('')
-  const [copied, setCopied] = useState(false)
 
   const [revokeTarget, setRevokeTarget] = useState<AgentToken | null>(null)
   const [authLogToken, setAuthLogToken] = useState<AgentToken | null>(null)
@@ -110,18 +112,21 @@ const AgentTokensList: React.FC = () => {
   const openCreate = () => {
     setEditId(null)
     setForm(emptyForm)
+    setFormBaseline(JSON.stringify(emptyForm))
     setFormOpen(true)
   }
 
   const openEdit = (t: AgentToken) => {
-    setEditId(t._id)
-    setForm({
+    const next = {
       name: t.name,
       scopes: [...t.scopes],
       rateLimitPerMin: t.rateLimitPerMin,
       expiresAt: t.expiresAt ? t.expiresAt.slice(0, 10) : '',
       notes: t.notes || '',
-    })
+    }
+    setEditId(t._id)
+    setForm(next)
+    setFormBaseline(JSON.stringify(next))
     setFormOpen(true)
   }
 
@@ -129,6 +134,14 @@ const AgentTokensList: React.FC = () => {
     setFormOpen(false)
     setEditId(null)
     setForm(emptyForm)
+    setFormBaseline(JSON.stringify(emptyForm))
+  }
+
+  // Formulaire modifié : la fermeture (Échap, ×, Annuler) demande confirmation (UX-04).
+  const requestCloseForm = async () => {
+    if (saving) return
+    if (JSON.stringify(form) !== formBaseline && !(await confirmDiscardChanges())) return
+    closeForm()
   }
 
   const toggleScope = (scope: string) => {
@@ -195,7 +208,6 @@ const AgentTokensList: React.FC = () => {
         })
         setRevealedSecret(data.plainSecret)
         setRevealedTokenName(data.token.name)
-        setCopied(false)
         closeForm()
         await load()
       }
@@ -203,17 +215,6 @@ const AgentTokensList: React.FC = () => {
       showToast((err as Error).message || tr('adminTech.agentTokens.saveError'), 'error')
     } finally {
       setSaving(false)
-    }
-  }
-
-  const copySecret = async () => {
-    if (!revealedSecret) return
-    try {
-      await navigator.clipboard.writeText(revealedSecret)
-      setCopied(true)
-      showToast(tr('adminTech.agentTokens.secretCopied'), 'success')
-    } catch {
-      showToast(tr('adminTech.agentTokens.copyFailed'), 'error')
     }
   }
 
@@ -439,214 +440,191 @@ const AgentTokensList: React.FC = () => {
       </div>
 
       {/* Modal création / édition */}
-      {formOpen && (
-        <div className="confirm-modal-overlay" onClick={closeForm}>
-          <div
-            className="confirm-modal"
-            style={{ maxWidth: 720, width: '100%' }}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="confirm-modal__header">
-              <h2 className="confirm-modal__title">
-                {editId ? tr('adminTech.agentTokens.editTitle') : tr('adminTech.agentTokens.createTitle')}
-              </h2>
+      <Modal
+        open={formOpen}
+        onClose={() => void requestCloseForm()}
+        title={editId ? tr('adminTech.agentTokens.editTitle') : tr('adminTech.agentTokens.createTitle')}
+        size="lg"
+        closeOnBackdrop={false}
+        onSubmit={handleSubmit}
+        footer={
+          <>
+            <button
+              type="button"
+              className="confirm-modal__btn confirm-modal__btn--cancel"
+              onClick={() => void requestCloseForm()}
+              disabled={saving}
+            >
+              {tr('common.cancel')}
+            </button>
+            <button
+              type="submit"
+              className="confirm-modal__btn confirm-modal__btn--confirm confirm-modal__btn--info"
+              disabled={saving}
+              aria-busy={saving || undefined}
+            >
+              {saving
+                ? tr('adminTech.agentTokens.saving')
+                : editId
+                  ? tr('adminTech.agentTokens.update')
+                  : tr('adminTech.agentTokens.create')}
+            </button>
+          </>
+        }
+      >
+        <div style={{ display: 'grid', gap: 16 }}>
+          <label>
+            <div style={{ marginBottom: 4 }}>
+              {tr('adminTech.agentTokens.nameLabel')} <span style={{ color: 'var(--critical)' }}>*</span>
+            </div>
+            <input
+              type="text"
+              value={form.name}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder={tr('adminTech.agentTokens.namePlaceholder')}
+              className="portal-input"
+              required
+              maxLength={120}
+            />
+          </label>
+
+          <div>
+            <div
+              style={{
+                marginBottom: 8,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                {tr('adminTech.agentTokens.scopesLabel')} <span style={{ color: 'var(--critical)' }}>*</span>{' '}
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                  {tr('adminTech.agentTokens.selectedCount', { count: form.scopes.length })}
+                </span>
+              </div>
               <button
                 type="button"
-                className="confirm-modal__close"
-                onClick={closeForm}
-                aria-label={tr('common.close')}
+                onClick={toggleAllScopes}
+                disabled={!scopesCatalog}
+                style={{
+                  background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--primary) 35%, transparent)',
+                  color: 'var(--primary)',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--r-sm)',
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                }}
               >
-                ✕
+                {allScopesSelected ? tr('adminTech.agentTokens.deselectAll') : tr('adminTech.agentTokens.selectAll')}
               </button>
             </div>
-            <form onSubmit={handleSubmit}>
-              <div className="confirm-modal__body" style={{ display: 'grid', gap: 16 }}>
-                <label>
-                  <div style={{ marginBottom: 4 }}>
-                    {tr('adminTech.agentTokens.nameLabel')} <span style={{ color: 'var(--critical)' }}>*</span>
-                  </div>
-                  <input
-                    type="text"
-                    value={form.name}
-                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                    placeholder={tr('adminTech.agentTokens.namePlaceholder')}
-                    className="portal-input"
-                    required
-                    maxLength={120}
-                  />
-                </label>
-
-                <div>
+            <div
+              style={{
+                maxHeight: 260,
+                overflowY: 'auto',
+                border: '1px solid var(--border-color, color-mix(in srgb, var(--text-primary) 10%, transparent))',
+                borderRadius: 'var(--r-md)',
+                padding: 12,
+                display: 'grid',
+                gap: 12,
+              }}
+            >
+              {groupedScopes.map((group) => (
+                <div key={group.module}>
                   <div
                     style={{
-                      marginBottom: 8,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      flexWrap: 'wrap',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                      textTransform: 'none',
+                      letterSpacing: 'normal',
+                      marginBottom: 4,
                     }}
                   >
-                    <div>
-                      {tr('adminTech.agentTokens.scopesLabel')} <span style={{ color: 'var(--critical)' }}>*</span>{' '}
-                      <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                        {tr('adminTech.agentTokens.selectedCount', { count: form.scopes.length })}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={toggleAllScopes}
-                      disabled={!scopesCatalog}
-                      style={{
-                        background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
-                        border: '1px solid color-mix(in srgb, var(--primary) 35%, transparent)',
-                        color: 'var(--primary)',
-                        padding: '4px 10px',
-                        borderRadius: 'var(--r-sm)',
-                        fontSize: '0.8rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {allScopesSelected
-                        ? tr('adminTech.agentTokens.deselectAll')
-                        : tr('adminTech.agentTokens.selectAll')}
-                    </button>
+                    {group.module === 'autre' ? tr('adminTech.agentTokens.groupOther') : group.module}
                   </div>
-                  <div
-                    style={{
-                      maxHeight: 260,
-                      overflowY: 'auto',
-                      border: '1px solid var(--border-color, color-mix(in srgb, var(--text-primary) 10%, transparent))',
-                      borderRadius: 'var(--r-md)',
-                      padding: 12,
-                      display: 'grid',
-                      gap: 12,
-                    }}
-                  >
-                    {groupedScopes.map((group) => (
-                      <div key={group.module}>
-                        <div
-                          style={{
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            color: 'var(--text-secondary)',
-                            textTransform: 'none',
-                            letterSpacing: 'normal',
-                            marginBottom: 4,
-                          }}
-                        >
-                          {group.module === 'autre' ? tr('adminTech.agentTokens.groupOther') : group.module}
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                          {group.scopes.map((s) => (
-                            <label
-                              key={s}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 6,
-                                padding: '6px 10px',
-                                background: form.scopes.includes(s)
-                                  ? 'color-mix(in srgb, var(--primary) 20%, transparent)'
-                                  : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                border: form.scopes.includes(s)
-                                  ? '1px solid color-mix(in srgb, var(--primary) 50%, transparent)'
-                                  : '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                                borderRadius: 'var(--r-sm)',
-                                cursor: 'pointer',
-                                fontSize: '0.85rem',
-                                fontFamily: 'var(--font-mono)',
-                              }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={form.scopes.includes(s)}
-                                onChange={() => toggleScope(s)}
-                              />
-                              {s}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {group.scopes.map((s) => (
+                      <label
+                        key={s}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 10px',
+                          background: form.scopes.includes(s)
+                            ? 'color-mix(in srgb, var(--primary) 20%, transparent)'
+                            : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
+                          border: form.scopes.includes(s)
+                            ? '1px solid color-mix(in srgb, var(--primary) 50%, transparent)'
+                            : '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
+                          borderRadius: 'var(--r-sm)',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                          fontFamily: 'var(--font-mono)',
+                        }}
+                      >
+                        <input type="checkbox" checked={form.scopes.includes(s)} onChange={() => toggleScope(s)} />
+                        {s}
+                      </label>
                     ))}
                   </div>
                 </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <label>
-                    <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.rateLimitLabel')}</div>
-                    <input
-                      type="number"
-                      min={1}
-                      max={10000}
-                      value={form.rateLimitPerMin}
-                      onChange={(e) =>
-                        setForm((p) => ({
-                          ...p,
-                          rateLimitPerMin: Number(e.target.value) || 120,
-                        }))
-                      }
-                      className="portal-input"
-                    />
-                  </label>
-                  <label>
-                    <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.expirationLabel')}</div>
-                    <input
-                      type="date"
-                      value={form.expiresAt}
-                      onChange={(e) => setForm((p) => ({ ...p, expiresAt: e.target.value }))}
-                      className="portal-input"
-                    />
-                  </label>
-                </div>
-
-                <label>
-                  <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.notesLabel')}</div>
-                  <textarea
-                    value={form.notes}
-                    onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                    placeholder={tr('adminTech.agentTokens.notesPlaceholder')}
-                    className="portal-input"
-                    rows={3}
-                    maxLength={1000}
-                  />
-                </label>
-              </div>
-              <div className="confirm-modal__footer">
-                <button
-                  type="button"
-                  className="confirm-modal__btn confirm-modal__btn--cancel"
-                  onClick={closeForm}
-                  disabled={saving}
-                >
-                  {tr('common.cancel')}
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-modal__btn confirm-modal__btn--confirm confirm-modal__btn--info"
-                  disabled={saving}
-                >
-                  {saving
-                    ? tr('adminTech.agentTokens.saving')
-                    : editId
-                      ? tr('adminTech.agentTokens.update')
-                      : tr('adminTech.agentTokens.create')}
-                </button>
-              </div>
-            </form>
+              ))}
+            </div>
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label>
+              <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.rateLimitLabel')}</div>
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                value={form.rateLimitPerMin}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    rateLimitPerMin: Number(e.target.value) || 120,
+                  }))
+                }
+                className="portal-input"
+              />
+            </label>
+            <label>
+              <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.expirationLabel')}</div>
+              <input
+                type="date"
+                value={form.expiresAt}
+                onChange={(e) => setForm((p) => ({ ...p, expiresAt: e.target.value }))}
+                className="portal-input"
+              />
+            </label>
+          </div>
+
+          <label>
+            <div style={{ marginBottom: 4 }}>{tr('adminTech.agentTokens.notesLabel')}</div>
+            <textarea
+              value={form.notes}
+              onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+              placeholder={tr('adminTech.agentTokens.notesPlaceholder')}
+              className="portal-input"
+              rows={3}
+              maxLength={1000}
+            />
+          </label>
         </div>
-      )}
+      </Modal>
 
       {/* Modal de révélation du secret (création réussie) */}
       {revealedSecret && (
         <SecretRevealModal
           secret={revealedSecret}
           tokenName={revealedTokenName}
-          copied={copied}
-          onCopy={copySecret}
           onClose={() => setRevealedSecret(null)}
         />
       )}

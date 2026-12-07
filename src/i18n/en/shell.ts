@@ -197,6 +197,7 @@ const en: Record<keyof typeof fr, string> = {
   'shell.dialog.promptTitle': 'Input',
   'shell.toast.undo': 'Undo',
   'shell.toast.region': 'Notifications',
+  'shell.secret.savedElsewhere': 'I have copied or stored this secret safely',
   'shell.secret.unsavedTitle': 'Secret not copied',
   'shell.secret.unsavedMessage':
     'This secret will never be shown again. Only close if you have copied or stored it elsewhere.',
