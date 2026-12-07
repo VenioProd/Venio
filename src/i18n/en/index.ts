@@ -4,6 +4,7 @@ import pubHome from './pubHome'
 import pubForms from './pubForms'
 import shell from './shell'
 import shared from './shared'
+import a11y from './a11y'
 
 const messages = {
   ...common,
@@ -11,6 +12,7 @@ const messages = {
   ...pubForms,
   ...shell,
   ...shared,
+  ...a11y,
 }
 
 export default messages
