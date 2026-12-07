@@ -16,6 +16,9 @@ export function useSpotlight<T extends HTMLElement = HTMLElement>(external?: Ref
     const root = ref.current
     if (!root) return
 
+    // Halo animé : absent quand le visiteur demande moins de mouvement.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
     const onMove = (event: PointerEvent) => {
       const target = event.target
       if (!(target instanceof Element)) return

@@ -393,7 +393,17 @@ p,
     opacity: 1;
   }
 }
+/* Moins de mouvement demandé (WCAG 2.2.2, 2.3.3 ; RGAA 13.8, audit A11Y-23) : règle
+   globale, quel que soit le thème (pages légales, questionnaires, pages sans classe de thème). */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .ui-drawer,
   .confirm-modal,
   .confirm-modal-overlay {
