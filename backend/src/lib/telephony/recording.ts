@@ -39,7 +39,7 @@ const BATCH = 50
 const STALE_CALL_MS = 30 * 60_000
 const TERMINAL_TRANSCRIPT = ['DONE', 'FAILED', 'SKIPPED']
 /** États où un audio peut encore exister chez l'opérateur. */
-const HELD_STATUSES = ['RECORDING', 'STOPPED', 'READY']
+export const HELD_STATUSES = ['RECORDING', 'STOPPED', 'READY']
 
 export function recordingSettings(settings: Pick<ICrmSettings, 'callRecording'>): ICrmSettings['callRecording'] {
   const value = settings.callRecording

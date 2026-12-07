@@ -124,6 +124,7 @@ import InvoicePaymentLink from './models/InvoicePaymentLink.js'
 import SalesCommission from './models/SalesCommission.js'
 import { startScheduler, stopScheduler, waitForCrmSchedulerIdle } from './lib/crmScheduler.js'
 import { startCallPipeline } from './lib/telephony/recording.js'
+import { ensureAuditLogTtl } from './lib/auditRetention.js'
 import { initAutomationEngine } from './automation/index.js'
 import { stopAutomationScheduler } from './automation/scheduler.js'
 import { releaseInterruptedAutomations, waitForRunningAutomations } from './automation/engine.js'
@@ -662,6 +663,8 @@ mongoose
       startScheduler()
       // Poste d'appel : fin de transcript → analyse, reprise de l'audio d'un enregistrement.
       startCallPipeline()
+      // RGPD : le journal d'audit expire au-delà de AUDIT_LOG_RETENTION_DAYS (730 jours par défaut).
+      ensureAuditLogTtl().catch((err: unknown) => logger.warn({ err }, '[audit-retention] index TTL non posé'))
       // Start new automation engine
       initAutomationEngine()
       // Verrouillage automatique des écritures comptables VALIDATED expirées

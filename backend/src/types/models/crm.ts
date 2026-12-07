@@ -181,6 +181,7 @@ export interface ICrmSettings extends Document {
   // ── RGPD (chantier 3D) ──
   retentionMonths: number
   retentionPurgeEnabled: boolean
+  callRetentionMonths: number
   // ── Transcription des appels (lot C) ──
   callTranscription: { enabled: boolean; language: string; retentionMonths: number; live: boolean }
   // ── Analyse d'appel (lot D) ──

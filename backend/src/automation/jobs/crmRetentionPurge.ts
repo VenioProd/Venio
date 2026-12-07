@@ -43,6 +43,12 @@ const definition: AutomationDefinition = {
           result.dryRun
             ? `retention_purge:dry_run:${result.eligible}_leads`
             : `retention_purge:${result.anonymized}_leads`,
+          ...result.categories
+            .filter((c) => !c.automatic && c.key !== 'leads')
+            .map(
+              (c) =>
+                `retention_purge:${result.dryRun ? 'dry_run:' : ''}${result.dryRun ? c.due : c.processed}_${c.key}`,
+            ),
         ],
         recipientsNotified: [],
         details: { ...result },
