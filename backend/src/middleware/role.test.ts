@@ -6,6 +6,7 @@ import User from '../models/User.js'
 vi.mock('../models/User.js', () => ({
   default: {
     findById: vi.fn(),
+    updateOne: vi.fn().mockResolvedValue({ modifiedCount: 1 }),
   },
 }))
 
@@ -15,6 +16,11 @@ function response() {
     json: vi.fn().mockReturnThis(),
   }
   return res as unknown as Response & { status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn> }
+}
+
+// Le compte est lu une fois par requête, en lean (lib/authAccount.ts).
+function leanUser(user: Record<string, unknown>) {
+  return { select: () => ({ lean: () => Promise.resolve(user) }) } as any
 }
 
 function req(overrides: Partial<Request> = {}) {
@@ -50,23 +56,27 @@ describe('admin MFA enrollment gate', () => {
   })
 
   it('sets a grace deadline and allows the first privileged request after rollout', async () => {
-    const user = { twoFactorEnabled: false, mfaGraceUntil: null, save: vi.fn() }
-    vi.mocked(User.findById).mockReturnValue({ select: () => Promise.resolve(user) } as any)
+    vi.mocked(User.findById).mockReturnValue(leanUser({ twoFactorEnabled: false, mfaGraceUntil: null }))
     const res = response()
     const next = vi.fn() as NextFunction
+    const request = req()
 
-    await requireAdmin(req(), res, next)
+    await requireAdmin(request, res, next)
 
     expect(next).toHaveBeenCalledOnce()
-    expect(user.mfaGraceUntil).toBeInstanceOf(Date)
-    expect(user.save).toHaveBeenCalledOnce()
+    expect(request.authAccount?.mfaGraceUntil).toBeInstanceOf(Date)
+    // Écriture conditionnelle : un délai déjà posé (requête concurrente) n'est pas repoussé.
+    expect(User.updateOne).toHaveBeenCalledOnce()
+    expect(User.updateOne).toHaveBeenCalledWith(
+      { _id: 'u1', mfaGraceUntil: null },
+      { $set: { mfaGraceUntil: expect.any(Date) } },
+    )
   })
 
   it('blocks privileged admins after the setup grace expires', async () => {
-    vi.mocked(User.findById).mockReturnValue({
-      select: () =>
-        Promise.resolve({ twoFactorEnabled: false, mfaGraceUntil: new Date(Date.now() - 1000), save: vi.fn() }),
-    } as any)
+    vi.mocked(User.findById).mockReturnValue(
+      leanUser({ twoFactorEnabled: false, mfaGraceUntil: new Date(Date.now() - 1000) }),
+    )
     const res = response()
     const next = vi.fn() as NextFunction
 
