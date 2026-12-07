@@ -39,13 +39,7 @@ import {
 import { getRoundRobinAssignee, ROUND_ROBIN_CURSOR } from '../lib/crmAutomations.js'
 import { resetSystemRuleCache, isSystemRuleActive, SEED_RULES, SYSTEM_RULE_FOR } from '../lib/crmRules.js'
 import { SOURCE_POLICY } from '../lib/crmLeadService.js'
-import {
-  parisDateKey,
-  parisParts,
-  parisWeekKey,
-  parisWallTimeToDate,
-  serverScheduleForParis,
-} from '../automation/jobs/crmParisTime.js'
+import { parisDateKey, parisParts, parisWeekKey, parisWallTimeToDate } from '../automation/jobs/crmParisTime.js'
 import { register as regProposal } from '../automation/jobs/crmProposalFollowup.js'
 import { register as regHot } from '../automation/jobs/crmHotLeadAlert.js'
 import { register as regDemo } from '../automation/jobs/crmPostDemoFollowup.js'
@@ -54,8 +48,6 @@ import { register as regArchive } from '../automation/jobs/crmAutoArchiveLost.js
 import { register as regDrop } from '../automation/jobs/crmConversionDropAlert.js'
 
 const DAY = 24 * 3600 * 1000
-const pad = (n: number) => String(n).padStart(2, '0')
-const localHHMM = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 /** Écrit des dates « techniques » sans que les timestamps de Mongoose les écrasent. */
 async function backdate(id: unknown, fields: Record<string, Date | null>) {
@@ -102,19 +94,16 @@ describe('heure de Paris', () => {
     expect(parisDateKey(new Date('2026-10-25T01:30:00Z'))).toBe('2026-10-25')
   })
 
-  it("traduit l'heure de Paris en heure locale du serveur pour le planificateur d'automatisations", () => {
-    const winter = new Date('2026-12-01T05:00:00Z')
-    const summer = new Date('2026-07-01T05:00:00Z')
-    expect(serverScheduleForParis('09:00', winter)).toBe(localHHMM(parisWallTimeToDate(2026, 12, 1, 9 * 60)))
-    expect(serverScheduleForParis('09:00', summer)).toBe(localHHMM(parisWallTimeToDate(2026, 7, 1, 9 * 60)))
-    if (new Date().getTimezoneOffset() === 0 && winter.getTimezoneOffset() === 0) {
-      // Serveur en UTC (production) : 09:00 Paris = 08:00 l'hiver, 07:00 l'été.
-      expect(serverScheduleForParis('09:00', winter)).toBe('08:00')
-      expect(serverScheduleForParis('09:00', summer)).toBe('07:00')
-      expect(serverScheduleForParis('monday:08:00', new Date('2026-11-02T05:00:00Z'))).toBe('monday:07:00')
-      // 00:30 Paris l'été = 22:30 UTC la veille : le jour suit.
-      expect(serverScheduleForParis('monday:00:30', new Date('2026-07-06T05:00:00Z'))).toBe('sunday:22:30')
-    }
+  it("le planificateur d'automatisations lit directement l'heure de Paris", async () => {
+    const { shouldRunNow } = await import('../automation/scheduler.js')
+    // 09:00 Paris = 08:00 UTC l'hiver, 07:00 UTC l'été, quel que soit le fuseau du serveur.
+    expect(shouldRunNow('09:00', new Date('2026-12-01T08:00:00Z'))).toBe(true)
+    expect(shouldRunNow('09:00', new Date('2026-12-01T07:59:00Z'))).toBe(false)
+    expect(shouldRunNow('09:00', new Date('2026-07-01T07:00:00Z'))).toBe(true)
+    expect(shouldRunNow('09:00', new Date('2026-07-01T06:59:00Z'))).toBe(false)
+    expect(shouldRunNow('monday:08:00', new Date('2026-11-02T07:00:00Z'))).toBe(true)
+    // Lundi 00:30 à Paris l'été = dimanche 22:30 UTC : c'est bien lundi.
+    expect(shouldRunNow('monday:00:30', new Date('2026-07-05T22:30:00Z'))).toBe(true)
   })
 
   it('semaine ISO du jour de Paris', () => {

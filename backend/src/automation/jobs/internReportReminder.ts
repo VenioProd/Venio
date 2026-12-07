@@ -5,6 +5,7 @@ import Intern from '../../models/Intern.js'
 import ActivityReport from '../../models/ActivityReport.js'
 import { sendInternReportReminderEmail } from '../../lib/email/templates/report.js'
 import { countWorkingDaysSince } from '../../lib/workingDays.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'intern.report_reminder',
@@ -35,7 +36,7 @@ const definition: AutomationDefinition = {
     }).populate('userId', 'name email')
 
     const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
-    const todayName = dayNames[ctx.now.getDay()]
+    const todayName = dayNames[parisParts(ctx.now).weekday]
 
     for (const intern of activeInterns) {
       const user = intern.userId as any

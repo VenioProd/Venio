@@ -8,6 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import logger from '../../lib/logger.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'security.permissions_review',
@@ -26,7 +27,8 @@ const definition: AutomationDefinition = {
 
   evaluate: async (ctx) => {
     // Only run on the first Monday of the month
-    return ctx.now.getDay() === 1 && ctx.now.getDate() <= 7
+    const today = parisParts(ctx.now)
+    return today.weekday === 1 && today.day <= 7
   },
 
   execute: async (ctx: AutomationContext): Promise<AutomationResult> => {

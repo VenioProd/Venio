@@ -8,7 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { withActiveLeads } from './crmLeadScope.js'
-import { parisDateKey, serverScheduleForParis } from './crmParisTime.js'
+import { parisDateKey } from './crmParisTime.js'
 import { crmJobAbstention } from './crmJobGuards.js'
 
 const definition: AutomationDefinition = {
@@ -16,10 +16,8 @@ const definition: AutomationDefinition = {
   title: 'Alerte leads chauds non traités',
   domain: 'crm',
   triggerType: 'cron',
-  /** 08:30 heure de Paris, traduite à chaque passage en heure du serveur. */
-  get schedule() {
-    return serverScheduleForParis('08:30')
-  },
+  /** Heure de Paris : le planificateur lit l'heure de Paris. */
+  schedule: '08:30',
   channels: ['in_app', 'email'],
   recipientStrategy: ['lead_owner', 'admins'],
   retryable: true,

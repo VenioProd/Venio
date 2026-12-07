@@ -5,6 +5,7 @@
 import { getCronAutomations } from './registry.js'
 import { runAutomation, buildContext } from './engine.js'
 import logger from '../lib/logger.js'
+import { parisDateKey, parisParts } from './jobs/crmParisTime.js'
 
 let intervalId: ReturnType<typeof setInterval> | null = null
 const attemptedOn = new Map<string, string>()
@@ -15,6 +16,9 @@ let lastFailureAt: string | null = null
 /**
  * Parse schedule string and check if it should run now.
  * Supports: "HH:MM", "monday:HH:MM", "daily HH:MM", "* * * * *", "*\/N * * * *"
+ *
+ * Les heures et les jours s'entendent en heure de Paris (Europe/Paris, heure
+ * d'été comprise), quel que soit le fuseau du serveur (UTC en production).
  */
 export function shouldRunNow(schedule: string | undefined, now: Date): boolean {
   if (!schedule) return false
@@ -25,11 +29,12 @@ export function shouldRunNow(schedule: string | undefined, now: Date): boolean {
   if (everyMinute) {
     const step = Number(everyMinute[1] || 1)
     if (!Number.isFinite(step) || step <= 1) return true
-    return now.getMinutes() % step === 0
+    return parisParts(now).minute % step === 0
   }
 
-  const hours = now.getHours()
-  const minutes = now.getMinutes()
+  const paris = parisParts(now)
+  const hours = paris.hour
+  const minutes = paris.minute
   const due = (time: string) => {
     const [hour, minute] = time.split(':').map(Number)
     const elapsed = hours * 60 + minutes - (hour * 60 + minute)
@@ -41,7 +46,7 @@ export function shouldRunNow(schedule: string | undefined, now: Date): boolean {
   if (dayMatch) {
     const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
     const targetDay = dayNames.indexOf(dayMatch[1].toLowerCase())
-    if (now.getDay() !== targetDay) return false
+    if (paris.weekday !== targetDay) return false
     return due(dayMatch[2])
   }
 
@@ -64,7 +69,7 @@ async function tick(): Promise<void> {
 
   // La fenêtre de rattrapage dure deux heures : chaque tâche n'est tentée qu'une fois par jour
   // dans ce processus ; le verrou en base couvre les redémarrages.
-  const day = now.toDateString()
+  const day = parisDateKey(now)
   const dueJobs = cronJobs.filter((job) => shouldRunNow(job.schedule, now) && attemptedOn.get(job.key) !== day)
   for (const job of dueJobs) attemptedOn.set(job.key, day)
 

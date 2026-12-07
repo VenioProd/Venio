@@ -8,6 +8,7 @@ import { createExecutionLog } from './models/AutomationLog.js'
 import { acquireLock, releaseLock, updateLockStatus } from './idempotency.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult, ExecutionStatus } from './types.js'
 import logger from '../lib/logger.js'
+import { parisParts, parisWeekKey } from './jobs/crmParisTime.js'
 
 /**
  * Run a single automation with full lifecycle:
@@ -146,22 +147,15 @@ export async function runAutomation(
  */
 export function buildContext(meta?: Record<string, unknown>): AutomationContext {
   const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, '0')
-  const dd = String(now.getDate()).padStart(2, '0')
-
-  // ISO week number
-  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  const dayNum = d.getUTCDay() || 7
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum)
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+  // Jour, semaine et mois de Paris : le serveur tourne en UTC, mais « aujourd'hui »
+  // pour l'équipe change à minuit heure de Paris.
+  const paris = parisParts(now)
 
   return {
     now,
-    dateKey: `${yyyy}-${mm}-${dd}`,
-    weekKey: `${yyyy}-W${String(weekNo).padStart(2, '0')}`,
-    monthKey: `${yyyy}-${mm}`,
+    dateKey: paris.dateKey,
+    weekKey: parisWeekKey(now),
+    monthKey: paris.dateKey.slice(0, 7),
     settings: null as unknown as AutomationContext['settings'], // filled by engine
     meta,
   }

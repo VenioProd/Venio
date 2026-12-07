@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { parisParts } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'security.suspicious_login_detector',
@@ -85,11 +86,11 @@ const definition: AutomationDefinition = {
         }
 
         // 2. Unusual hour (between 01:00 and 05:00)
-        const hour = new Date(login.createdAt).getHours()
+        const hour = parisParts(new Date(login.createdAt)).hour
         if (hour >= 1 && hour <= 5) {
           // Check if user normally logs in at this hour
           const nightLogins = historicalLogins.filter((l) => {
-            const h = new Date(l.createdAt).getHours()
+            const h = parisParts(new Date(l.createdAt)).hour
             return h >= 1 && h <= 5
           })
           if (nightLogins.length === 0) {

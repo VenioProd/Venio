@@ -8,17 +8,15 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { withActiveLeads } from './crmLeadScope.js'
-import { parisParts, parisWeekKey, serverScheduleForParis } from './crmParisTime.js'
+import { parisParts, parisWeekKey } from './crmParisTime.js'
 
 const definition: AutomationDefinition = {
   key: 'crm.conversion_drop_alert',
   title: 'Alerte chute du taux de conversion',
   domain: 'crm',
   triggerType: 'cron',
-  /** Lundi 08:00 heure de Paris, traduit à chaque passage en heure du serveur. */
-  get schedule() {
-    return serverScheduleForParis('monday:08:00')
-  },
+  /** Heure de Paris : le planificateur lit l'heure de Paris. */
+  schedule: 'monday:08:00',
   channels: ['in_app'],
   recipientStrategy: ['super_admins'],
   retryable: true,

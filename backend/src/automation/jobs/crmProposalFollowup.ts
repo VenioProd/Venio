@@ -8,7 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { withActiveLeads } from './crmLeadScope.js'
-import { parisDateKey, serverScheduleForParis } from './crmParisTime.js'
+import { parisDateKey } from './crmParisTime.js'
 import { crmJobAbstention } from './crmJobGuards.js'
 import { getProposalReminderDays, proposalReminderCutoff } from '../../lib/crmProposalReminder.js'
 
@@ -17,10 +17,8 @@ const definition: AutomationDefinition = {
   title: 'Relance suivi proposition commerciale',
   domain: 'crm',
   triggerType: 'cron',
-  /** 09:00 heure de Paris, traduite à chaque passage en heure du serveur. */
-  get schedule() {
-    return serverScheduleForParis('09:00')
-  },
+  /** Heure de Paris : le planificateur lit l'heure de Paris. */
+  schedule: '09:00',
   channels: ['in_app'],
   recipientStrategy: ['lead_owner'],
   retryable: true,

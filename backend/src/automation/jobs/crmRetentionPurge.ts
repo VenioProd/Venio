@@ -7,7 +7,7 @@
 import { registerAutomation } from '../registry.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { acquireSchedulerLock, releaseSchedulerLock } from '../../models/SchedulerLock.js'
-import { parisDateKey, serverScheduleForParis } from './crmParisTime.js'
+import { parisDateKey } from './crmParisTime.js'
 
 const DAILY_LOCK_TTL_MS = 3 * 24 * 3600_000
 
@@ -16,10 +16,8 @@ const definition: AutomationDefinition = {
   title: 'Conservation des données CRM (anonymisation)',
   domain: 'crm',
   triggerType: 'cron',
-  /** 04:00 heure de Paris, traduite à chaque passage en heure du serveur. */
-  get schedule() {
-    return serverScheduleForParis('04:00')
-  },
+  /** Heure de Paris : le planificateur lit l'heure de Paris. */
+  schedule: '04:00',
   channels: ['system_log'],
   recipientStrategy: ['super_admins'],
   retryable: true,

@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────
-// Heure de Paris pour les tâches planifiées du CRM.
+// Heure de Paris pour toutes les tâches planifiées (CRM et moteur
+// d'automatisations : automation/scheduler.ts et buildContext()).
 //
 // Le serveur tourne en UTC : « 08:00 » ou « aujourd'hui » lus avec getHours()
 // / toDateString() décalent les envois d'une ou deux heures selon la saison et
@@ -20,7 +21,6 @@ const formatter = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 })
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export interface ParisParts {
@@ -99,24 +99,4 @@ export function parisWallTimeToDate(year: number, month: number, day: number, mi
   const second = parisOffsetMinutes(t)
   t = guess - second * 60000
   return new Date(t)
-}
-
-/**
- * Traduit une heure de Paris (`"09:00"`, ou `"monday:08:00"`) en
- * planification lue par `automation/scheduler.ts`, qui compare l'heure LOCALE
- * du serveur. Recalculée à chaque passage du planificateur (getter
- * `schedule` des définitions CRM) : le résultat suit l'heure d'été et reste
- * juste quel que soit le fuseau du serveur.
- */
-export function serverScheduleForParis(spec: string, now: Date = new Date()): string {
-  const m = /^(?:(sunday|monday|tuesday|wednesday|thursday|friday|saturday):)?(\d{2}:\d{2})$/i.exec(spec)
-  if (!m) return spec
-  const today = parisParts(now)
-  const at = parisWallTimeToDate(today.year, today.month, today.day, parseHHMM(m[2], '00:00'))
-  const hhmm = `${pad(at.getHours())}:${pad(at.getMinutes())}`
-  if (!m[1]) return hhmm
-  // Jour visé à Paris ; le jour local du serveur peut différer près de minuit.
-  const targetDay = DAY_NAMES.indexOf(m[1].toLowerCase())
-  const shift = at.getDay() - today.weekday
-  return `${DAY_NAMES[(targetDay + shift + 7) % 7]}:${hhmm}`
 }

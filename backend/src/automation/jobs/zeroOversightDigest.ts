@@ -8,6 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { teamOnlyCondition } from '../../lib/crmScope.js'
+import { parisParts, parisWallTimeToDate } from './crmParisTime.js'
 
 interface DigestItem {
   category: string
@@ -72,10 +73,10 @@ const definition: AutomationDefinition = {
       }
 
       // 2. Taches dues aujourd'hui
-      const todayStart = new Date(ctx.now)
-      todayStart.setHours(0, 0, 0, 0)
-      const todayEnd = new Date(ctx.now)
-      todayEnd.setHours(23, 59, 59, 999)
+      // Bornes du jour de Paris, quel que soit le fuseau du serveur.
+      const today = parisParts(ctx.now)
+      const todayStart = parisWallTimeToDate(today.year, today.month, today.day, 0)
+      const todayEnd = new Date(parisWallTimeToDate(today.year, today.month, today.day + 1, 0).getTime() - 1)
 
       const dueTodayTasks = await Task.find({
         assignee: user._id,
