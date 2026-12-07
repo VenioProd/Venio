@@ -246,7 +246,7 @@ it('relance seulement une facture échue, sans écriture si SMTP échoue et sans
     to: 'payer@test.invalid',
     name: 'Payeur',
     invoiceNumber: invoice.number,
-    amount: '95 EUR',
+    amount: { value: 95, currency: 'EUR' },
     daysPastDue: 2,
   })
   expect(first.body.document.reminderSentAt).toBeTruthy()
