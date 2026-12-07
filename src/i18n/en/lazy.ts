@@ -51,6 +51,7 @@ import crmContacts from './crmContacts'
 import portfolio from './portfolio'
 import projectSheets from './projectSheets'
 import security from './security'
+import quoteAdmin from './quoteAdmin'
 
 const messages = {
   ...accAccounts,
@@ -105,6 +106,7 @@ const messages = {
   ...portfolio,
   ...projectSheets,
   ...security,
+  ...quoteAdmin,
 }
 
 export default messages

@@ -100,6 +100,8 @@ const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'))
 const AccountSecurity = lazy(() => import('./pages/account/AccountSecurity'))
 const CommercialBridgeSettings = lazy(() => import('./pages/commercial/callCountries/BridgeSettings'))
 const AdminChangeRequestDetail = lazy(() => import('./pages/admin/change-requests/ChangeRequestDetail'))
+const AdminQuoteProposalList = lazy(() => import('./pages/admin/quote-proposals'))
+const AdminQuoteProposalEditor = lazy(() => import('./pages/admin/quote-proposals/QuoteProposalEditor'))
 const AdminGuide = lazy(() => import('./pages/admin/AdminGuide'))
 const ClientGuide = lazy(() => import('./pages/espace-client/ClientGuide'))
 const InternDetail = lazy(() => import('./pages/admin/InternDetail'))
@@ -504,6 +506,30 @@ function AppShell() {
                         element={
                           <RequirePermission permission={PERMISSIONS.VIEW_CHANGE_REQUESTS} redirectTo="/admin">
                             <AdminChangeRequestDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="propositions-devis"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_BILLING} redirectTo="/admin">
+                            <AdminQuoteProposalList />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="propositions-devis/nouvelle"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_BILLING} redirectTo="/admin">
+                            <AdminQuoteProposalEditor />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="propositions-devis/:proposalId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_BILLING} redirectTo="/admin">
+                            <AdminQuoteProposalEditor />
                           </RequirePermission>
                         }
                       />

@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import { apiDownload } from '../../../lib/api'
 import {
   formatCurrency,
@@ -555,6 +556,19 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
               >
                 {t('projects.detailTab.generateInvoice')}
               </button>
+              {canManageBilling && project?._id && (
+                <>
+                  <Link
+                    className="portal-button secondary"
+                    to={`/admin/propositions-devis/nouvelle?projet=${project._id}`}
+                  >
+                    {t('quoteAdmin.action.new')}
+                  </Link>
+                  <Link className="portal-button secondary" to={`/admin/propositions-devis?projet=${project._id}`}>
+                    {t('quoteAdmin.action.viewAll')}
+                  </Link>
+                </>
+              )}
             </div>
             {!canManageBilling && (
               <div className="admin-info" style={{ marginBottom: 16 }}>

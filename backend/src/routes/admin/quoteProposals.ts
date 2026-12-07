@@ -264,6 +264,25 @@ router.patch(
       for (const field of ['title', 'intro', 'expiresAt', 'questions', 'lines'] as const) {
         if (req.body[field] !== undefined) proposal.set(field, req.body[field])
       }
+      // Un brouillon n'a pas encore été vu du client : ses options cochées par
+      // défaut et son cahier des charges suivent les lignes et questions éditées.
+      if (proposal.status === 'DRAFT') {
+        if (req.body.lines !== undefined) {
+          proposal.selectedOptionalLineIds = proposal.lines
+            .filter((line) => line.isOptional && line.isSelectedByDefault)
+            .map((line) => line._id)
+        }
+        const contentChanged = ['title', 'questions', 'lines'].some((field) => req.body[field] !== undefined)
+        if (contentChanged && !proposal.specification.isManual && req.body.specification === undefined) {
+          proposal.specification.content = buildSpecificationMarkdown({
+            title: proposal.title,
+            questions: proposal.questions.toObject(),
+            answers: [],
+            lines: proposal.lines.toObject(),
+            selectedOptionalLineIds: proposal.selectedOptionalLineIds,
+          })
+        }
+      }
       if (req.body.specification !== undefined) {
         proposal.specification.content = String(req.body.specification)
         proposal.specification.isManual = true

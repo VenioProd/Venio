@@ -180,6 +180,38 @@ describe('administration des propositions', () => {
       .expect(409)
   })
 
+  it('resynchronise les options cochées par défaut quand on édite les lignes d’un brouillon', async () => {
+    const cookie = await cookieFor(adminId)
+    const created = await request(app)
+      .post('/api/admin/quote-proposals')
+      .set('Cookie', cookie)
+      .send({
+        project: projectId,
+        title: 'Refonte',
+        lines: [{ description: 'Conception', quantity: 1, unitPrice: 1000, taxRate: 20 }],
+      })
+      .expect(201)
+    expect(created.body.proposal.selectedOptionalLineIds).toEqual([])
+
+    const updated = await request(app)
+      .patch(`/api/admin/quote-proposals/${created.body.proposal._id}`)
+      .set('Cookie', cookie)
+      .send({
+        lines: [
+          { _id: created.body.proposal.lines[0]._id, description: 'Conception', quantity: 1, unitPrice: 1000 },
+          { description: 'Maintenance', quantity: 1, unitPrice: 300, isOptional: true, isSelectedByDefault: true },
+          { description: 'Traduction', quantity: 1, unitPrice: 500, isOptional: true },
+        ],
+      })
+      .expect(200)
+
+    const maintenance = updated.body.proposal.lines.find(
+      (line: { description: string }) => line.description === 'Maintenance',
+    )
+    expect(updated.body.proposal.selectedOptionalLineIds).toEqual([maintenance._id])
+    expect(updated.body.proposal.specification.content).toContain('Maintenance')
+  })
+
   it('annule une proposition envoyée', async () => {
     const proposal = await QuoteProposal.create({
       project: projectId,
