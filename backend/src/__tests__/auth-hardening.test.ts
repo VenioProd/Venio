@@ -23,6 +23,17 @@ vi.mock('../lib/email.js', async (importOriginal) => ({
   sendPasswordResetEmail,
 }))
 
+// Coût bcrypt plafonné à 4 pendant ces tests. Chaque enrôlement hache dix codes
+// de secours au coût 12 en bcryptjs (JS pur) : quand la machine est chargée,
+// les tests 2FA dépassaient leur délai. Le code de production n'est pas touché.
+vi.mock('bcryptjs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('bcryptjs')>()
+  const real = actual.default
+  const hash = ((value: string, rounds: number | string) =>
+    real.hash(value, typeof rounds === 'number' ? Math.min(rounds, 4) : rounds)) as typeof real.hash
+  return { ...actual, hash, default: { ...real, hash } }
+})
+
 const app = express()
 app.use(express.json())
 app.use('/api/auth/mobile', mobileAuthRoutes)
@@ -52,10 +63,16 @@ async function enroll(email: string, password = STRONG) {
   const agent = request.agent(app)
   await agent.post('/api/auth/login').send({ email, password }).expect(200)
   const setup = await agent.post('/api/auth/2fa/setup').send({ password }).expect(200)
+  // Code du pas courant : le serveur, qui vérifie après la génération, est au
+  // même pas ou au suivant, donc toujours dans la fenêtre ±1. (Un code du pas
+  // précédent sortait de la fenêtre quand le test chevauchait une frontière de
+  // 30 s.) Le pas consommé est ensuite effacé, comme pour une 2FA activée plus
+  // tôt : les tests peuvent réutiliser le code courant.
   const confirm = await agent
     .post('/api/auth/2fa/confirm')
-    .send({ code: generateTotp(setup.body.secret, Date.now() - 30_000) })
+    .send({ code: generateTotp(setup.body.secret) })
     .expect(200)
+  await User.updateOne({ email }, { $set: { twoFactorLastUsedStep: null } })
   return { agent, secret: setup.body.secret as string, recoveryCodes: confirm.body.recoveryCodes as string[] }
 }
 
