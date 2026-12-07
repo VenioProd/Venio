@@ -373,9 +373,11 @@ export default function InternDocuments() {
             return (
               <div
                 key={doc._id}
-                onClick={() =>
-                  setPreview({ url: `/api/admin/interns/reports/files/${doc.filename}`, name: doc.originalName })
-                }
+                onClick={(event) => {
+                  // Confort souris : le nom du fichier est un bouton natif (A11Y-02).
+                  if (!(event.target as HTMLElement).closest('button'))
+                    setPreview({ url: `/api/admin/interns/reports/files/${doc.filename}`, name: doc.originalName })
+                }}
                 className="portal-card"
                 style={{ cursor: 'pointer', overflow: 'hidden', transition: 'border-color 0.2s' }}
                 onMouseEnter={(e) => (e.currentTarget.style.borderColor = cfg.color)}
@@ -409,8 +411,20 @@ export default function InternDocuments() {
                   )}
                 </div>
                 <div style={{ padding: '10px 12px' }}>
-                  <div
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreview({ url: `/api/admin/interns/reports/files/${doc.filename}`, name: doc.originalName })
+                    }
                     style={{
+                      display: 'block',
+                      width: '100%',
+                      padding: 0,
+                      border: 0,
+                      background: 'none',
+                      font: 'inherit',
+                      textAlign: 'left',
+                      cursor: 'pointer',
                       color: '#fff',
                       fontSize: 12,
                       fontWeight: 600,
@@ -420,7 +434,7 @@ export default function InternDocuments() {
                     }}
                   >
                     {doc.originalName}
-                  </div>
+                  </button>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
                     <span style={{ color: cfg.color, fontSize: 10, fontWeight: 600 }}>{t(cfg.labelKey)}</span>
                     <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10 }}>{fmtSize(doc.size)}</span>
@@ -442,7 +456,8 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
   const { t } = useI18n()
   const cfg = TYPE_CONFIG[doc.fileType] || TYPE_CONFIG.autre
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onPreview({ url: `/api/admin/interns/reports/files/${doc.filename}`, name: doc.originalName })}
       style={{
         display: 'flex',
@@ -454,6 +469,10 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
         border: '1px solid rgba(255,255,255,0.04)',
         transition: 'background 0.15s, border-color 0.15s',
         cursor: 'pointer',
+        width: '100%',
+        color: 'inherit',
+        font: 'inherit',
+        textAlign: 'left',
       }}
       onMouseEnter={(e) => {
         e.currentTarget.style.background = 'rgba(255,255,255,0.04)'
@@ -465,7 +484,7 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
       }}
     >
       {/* Icone type */}
-      <div
+      <span
         style={{
           width: 36,
           height: 36,
@@ -478,6 +497,7 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
         }}
       >
         <svg
+          aria-hidden="true"
           width="18"
           height="18"
           viewBox="0 0 24 24"
@@ -489,12 +509,13 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
         >
           <path d={cfg.icon} />
         </svg>
-      </div>
+      </span>
 
       {/* Nom fichier */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
+      <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+        <span
           style={{
+            display: 'block',
             color: '#fff',
             fontSize: 13,
             fontWeight: 600,
@@ -504,11 +525,11 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
           }}
         >
           {doc.originalName}
-        </div>
-        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>
+        </span>
+        <span style={{ display: 'block', color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>
           {doc.user?.name} — {fmtDate(doc.reportDate)}
-        </div>
-      </div>
+        </span>
+      </span>
 
       {/* Badge type */}
       <span
@@ -529,6 +550,6 @@ function DocRow({ doc, onPreview }: { doc: DocItem; onPreview: (p: { url: string
       <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, flexShrink: 0, minWidth: 55, textAlign: 'right' }}>
         {fmtSize(doc.size)}
       </span>
-    </div>
+    </button>
   )
 }

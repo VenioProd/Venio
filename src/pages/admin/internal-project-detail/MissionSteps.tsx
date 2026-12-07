@@ -118,7 +118,11 @@ export default function MissionSteps({
               >
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', cursor: 'pointer' }}
-                  onClick={() => setExpandedStep(isOpen ? null : step._id)}
+                  onClick={(event) => {
+                    // Confort souris : le titre de l'étape est un bouton natif aria-expanded (A11Y-02).
+                    if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, label'))
+                      setExpandedStep(isOpen ? null : step._id)
+                  }}
                 >
                   <input
                     type="checkbox"
@@ -160,16 +164,21 @@ export default function MissionSteps({
                       {stepAssignee.name[0]?.toUpperCase()}
                     </div>
                   )}
-                  <span
+                  <button
+                    type="button"
+                    className="a11y-inline-btn"
+                    aria-expanded={isOpen}
+                    onClick={() => setExpandedStep(isOpen ? null : step._id)}
                     style={{
                       fontSize: 12,
                       flex: 1,
+                      textAlign: 'left',
                       color: step.done ? 'var(--text-secondary)' : 'var(--text-primary)',
                       textDecoration: step.done ? 'line-through' : 'none',
                     }}
                   >
                     {step.title}
-                  </span>
+                  </button>
                   {step.description && <span style={{ fontSize: 10, opacity: 0.5 }}>📝</span>}
                   {step.waitingReview && !step.done && (
                     <span

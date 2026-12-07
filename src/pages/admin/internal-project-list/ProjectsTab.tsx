@@ -63,7 +63,10 @@ export default function ProjectsTab({ loading, projects, isSuperAdmin, onOpenPro
                 key={project._id}
                 className="admin-member-card"
                 style={{ cursor: 'pointer' }}
-                onClick={() => onOpenProject(project._id)}
+                onClick={(event) => {
+                  // Confort souris : le nom du projet est un bouton natif (A11Y-02).
+                  if (!(event.target as HTMLElement).closest('button, a, input')) onOpenProject(project._id)
+                }}
               >
                 <div
                   style={{
@@ -101,7 +104,14 @@ export default function ProjectsTab({ loading, projects, isSuperAdmin, onOpenPro
                   </span>
                 </div>
                 <h3 className="client-card-name" style={{ marginBottom: 4 }}>
-                  {project.name}
+                  <button
+                    type="button"
+                    className="a11y-inline-btn"
+                    onClick={() => onOpenProject(project._id)}
+                    style={{ textAlign: 'left' }}
+                  >
+                    {project.name}
+                  </button>
                 </h3>
                 {project.description && (
                   <p
@@ -178,11 +188,7 @@ export default function ProjectsTab({ loading, projects, isSuperAdmin, onOpenPro
                     </span>
                   )}
                 </div>
-                <div
-                  className="admin-card-actions"
-                  style={{ marginTop: 12 }}
-                  onClick={(event) => event.stopPropagation()}
-                >
+                <div className="admin-card-actions" style={{ marginTop: 12 }}>
                   <button className="admin-card-btn admin-card-btn--edit" type="button" onClick={() => onEdit(project)}>
                     {t('common.edit')}
                   </button>

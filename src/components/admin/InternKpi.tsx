@@ -596,7 +596,11 @@ export default function InternKpi() {
                 return (
                   <tr
                     key={d.intern._id}
-                    onClick={() => setExpandedIntern(isExpanded ? null : d.intern._id)}
+                    onClick={(event) => {
+                      // Confort souris : le nom est un bouton natif aria-expanded (A11Y-02).
+                      if (!(event.target as HTMLElement).closest('button, a, input, label'))
+                        setExpandedIntern(isExpanded ? null : d.intern._id)
+                    }}
                     style={{
                       borderBottom: '1px solid rgba(255,255,255,0.04)',
                       cursor: 'pointer',
@@ -625,7 +629,15 @@ export default function InternKpi() {
                           {d.intern.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div style={{ color: '#fff', fontWeight: 600 }}>{d.intern.name}</div>
+                          <button
+                            type="button"
+                            className="a11y-inline-btn"
+                            aria-expanded={isExpanded}
+                            onClick={() => setExpandedIntern(isExpanded ? null : d.intern._id)}
+                            style={{ display: 'block', color: '#fff', fontWeight: 600, textAlign: 'left' }}
+                          >
+                            {d.intern.name}
+                          </button>
                           <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11 }}>{d.intern.email}</div>
                         </div>
                       </div>

@@ -315,12 +315,21 @@ export default function DashboardTab({
                         borderTop: '1px solid color-mix(in srgb, var(--text-primary) 4%, transparent)',
                         cursor: 'pointer',
                       }}
-                      onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
+                      onClick={(event) => {
+                        // Confort souris : le nom est un bouton natif (A11Y-02).
+                        if (!(event.target as HTMLElement).closest('button, a, input, label'))
+                          navigate(`/admin/stagiaires/${di._id}`)
+                      }}
                     >
                       <td style={{ padding: '10px 16px' }}>
-                        <span style={{ color: 'var(--text-primary)', fontWeight: 500, fontSize: 13 }}>
+                        <button
+                          type="button"
+                          className="a11y-inline-btn"
+                          onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
+                          style={{ color: 'var(--text-primary)', fontWeight: 500, fontSize: 13 }}
+                        >
                           {(di.userId as any)?.name}
-                        </span>
+                        </button>
                         <span
                           style={{
                             display: 'inline-block',
@@ -448,7 +457,11 @@ export default function DashboardTab({
                   key={di._id}
                   className="portal-card"
                   style={{ cursor: 'pointer', borderLeft: `3px solid ${alertColor}`, transition: 'transform 0.15s' }}
-                  onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
+                  onClick={(event) => {
+                    // Confort souris : le nom est un bouton natif (A11Y-02).
+                    if (!(event.target as HTMLElement).closest('button, a, input, label'))
+                      navigate(`/admin/stagiaires/${di._id}`)
+                  }}
                 >
                   <div style={{ padding: '16px 20px' }}>
                     {/* Header */}
@@ -472,9 +485,14 @@ export default function DashboardTab({
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: 15 }}>
+                          <button
+                            type="button"
+                            className="a11y-inline-btn"
+                            onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
+                            style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: 15 }}
+                          >
                             {di.userId?.name}
-                          </span>
+                          </button>
                           <span
                             style={{
                               padding: '1px 7px',

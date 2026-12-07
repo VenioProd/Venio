@@ -341,8 +341,22 @@ const QualiopiQuestionnaires = () => {
               <h3 className="qq-section-title" style={{ margin: 0, border: 'none', padding: 0 }}>
                 {t('compA.qualiopi.creationLinks')}
               </h3>
-              <button className="qq-icon-btn" onClick={() => setShowCreationLinks(false)} title={t('common.close')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <button
+                type="button"
+                aria-label={t('common.close')}
+                className="qq-icon-btn"
+                onClick={() => setShowCreationLinks(false)}
+                title={t('common.close')}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
               </button>
@@ -392,11 +406,21 @@ const QualiopiQuestionnaires = () => {
                       {copiedCreation === link.token ? t('compA.qualiopi.copied') : t('compA.qualiopi.copy')}
                     </button>
                     <button
+                      type="button"
+                      aria-label={t('common.delete')}
                       className="qq-icon-btn qq-icon-btn-danger"
                       onClick={() => deleteCreationLink(link._id)}
                       title={t('common.delete')}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        aria-hidden="true"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                       </svg>
                     </button>
@@ -428,9 +452,23 @@ const QualiopiQuestionnaires = () => {
         ) : (
           <div className="qq-list">
             {questionnaires.map((q) => (
-              <div key={q._id} className="qq-card" onClick={() => openDetail(q._id)}>
+              <div
+                key={q._id}
+                className="qq-card"
+                onClick={(event) => {
+                  // Confort souris : le titre est un bouton natif (A11Y-02).
+                  if (!(event.target as HTMLElement).closest('button, a, input, .qq-card-right')) openDetail(q._id)
+                }}
+              >
                 <div className="qq-card-left">
-                  <div className="qq-card-title">{q.title}</div>
+                  <button
+                    type="button"
+                    className="qq-card-title a11y-inline-btn"
+                    onClick={() => openDetail(q._id)}
+                    style={{ textAlign: 'left' }}
+                  >
+                    {q.title}
+                  </button>
                   <div className="qq-card-meta">
                     {t('compA.qualiopi.cardMeta', {
                       questions: q.questionCount,
@@ -439,16 +477,26 @@ const QualiopiQuestionnaires = () => {
                     })}
                   </div>
                 </div>
-                <div className="qq-card-right" onClick={(e) => e.stopPropagation()}>
+                <div className="qq-card-right">
                   <span className={`qq-badge ${q.active ? 'qq-badge-active' : 'qq-badge-inactive'}`}>
                     {q.active ? t('compA.qualiopi.active') : t('compA.qualiopi.inactive')}
                   </span>
                   <button
+                    type="button"
+                    aria-label={q.active ? t('compA.qualiopi.deactivate') : t('compA.qualiopi.activate')}
                     className="qq-icon-btn"
                     onClick={() => toggleActive(q._id, q.active)}
                     title={q.active ? t('compA.qualiopi.deactivate') : t('compA.qualiopi.activate')}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       {q.active ? (
                         <>
                           <path d="M18.36 6.64A9 9 0 0 1 20.77 15" />
@@ -464,11 +512,21 @@ const QualiopiQuestionnaires = () => {
                     </svg>
                   </button>
                   <button
+                    type="button"
+                    aria-label={t('common.delete')}
                     className="qq-icon-btn qq-icon-btn-danger"
                     onClick={() => handleDelete(q._id)}
                     title={t('common.delete')}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                     </svg>
                   </button>
@@ -531,8 +589,21 @@ const QualiopiQuestionnaires = () => {
                   {t('compA.qualiopi.required')}
                 </label>
                 {formQuestions.length > 1 && (
-                  <button className="qq-remove-q" onClick={() => removeQuestion(i)}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <button
+                    type="button"
+                    aria-label={t('a11y.removeItem', { name: `Q${i + 1}` })}
+                    className="qq-remove-q"
+                    onClick={() => removeQuestion(i)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <path d="M18 6L6 18M6 6l12 12" />
                     </svg>
                   </button>
@@ -556,8 +627,13 @@ const QualiopiQuestionnaires = () => {
                           updateQuestion(i, { options: newOpts })
                         }}
                         placeholder={t('compA.qualiopi.optionPlaceholder', { n: oi + 1 })}
+                        aria-label={t('compA.qualiopi.optionPlaceholder', { n: oi + 1 })}
                       />
                       <button
+                        type="button"
+                        aria-label={t('a11y.removeItem', {
+                          name: opt || t('compA.qualiopi.optionPlaceholder', { n: oi + 1 }),
+                        })}
                         className="qq-remove-opt"
                         onClick={() => updateQuestion(i, { options: q.options.filter((_, j) => j !== oi) })}
                       >
@@ -696,11 +772,21 @@ const QualiopiQuestionnaires = () => {
                       PDF
                     </button>
                     <button
+                      type="button"
+                      aria-label={t('common.delete')}
                       className="qq-icon-btn qq-icon-btn-danger"
                       onClick={() => deleteResponse(selected._id, r._id)}
                       title={t('common.delete')}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        aria-hidden="true"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                       </svg>
                     </button>

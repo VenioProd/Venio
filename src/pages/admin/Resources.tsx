@@ -391,9 +391,14 @@ export default function Resources() {
                     }
                   }}
                 />
-                <div
+                <button
+                  type="button"
                   onClick={() => fileRef.current?.click()}
                   style={{
+                    display: 'block',
+                    width: '100%',
+                    color: 'inherit',
+                    font: 'inherit',
                     padding: '20px',
                     border: '2px dashed',
                     borderColor: file ? 'var(--primary)' : 'var(--border)',
@@ -405,25 +410,39 @@ export default function Resources() {
                   }}
                 >
                   {file ? (
-                    <div>
-                      <div style={{ fontSize: 24 }}>{fileIcon(file.type)}</div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', marginTop: 4 }}>
+                    <span style={{ display: 'block' }}>
+                      <span aria-hidden="true" style={{ display: 'block', fontSize: 24 }}>
+                        {fileIcon(file.type)}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: 'var(--primary)',
+                          marginTop: 4,
+                        }}
+                      >
                         {file.name}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{formatSize(file.size)}</div>
-                    </div>
+                      </span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--text-secondary)' }}>
+                        {formatSize(file.size)}
+                      </span>
+                    </span>
                   ) : (
-                    <div>
-                      <div style={{ fontSize: 24 }}>📁</div>
-                      <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    <span style={{ display: 'block' }}>
+                      <span aria-hidden="true" style={{ display: 'block', fontSize: 24 }}>
+                        📁
+                      </span>
+                      <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                         {t('adminTech.resources.chooseFile')}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      </span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
                         {t('adminTech.resources.fileHint')}
-                      </div>
-                    </div>
+                      </span>
+                    </span>
                   )}
-                </div>
+                </button>
                 {uploading && (
                   <div style={{ marginTop: 8 }}>
                     <div

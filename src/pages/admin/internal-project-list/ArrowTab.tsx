@@ -266,7 +266,8 @@ export default function ArrowTab() {
           {arrowPilotage.scorecard.map((label: any, index: number) => {
             const state = arrowScorecardStates[index] ?? false
             return (
-              <div
+              <button
+                type="button"
                 key={`${label}-${index}`}
                 onClick={() =>
                   index === 0
@@ -276,6 +277,14 @@ export default function ArrowTab() {
                       : openArrowSectionEditor('scorecard')
                 }
                 style={{
+                  width: '100%',
+                  borderTop: 0,
+                  borderLeft: 0,
+                  borderRight: 0,
+                  background: 'none',
+                  color: 'inherit',
+                  font: 'inherit',
+                  textAlign: 'left',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -301,7 +310,7 @@ export default function ArrowTab() {
                 >
                   {state ? 'OK' : t('projA.arrow.toScope')}
                 </span>
-              </div>
+              </button>
             )
           })}
         </div>
