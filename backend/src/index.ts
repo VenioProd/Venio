@@ -14,6 +14,7 @@ import mongoose from 'mongoose'
 import logger from './lib/logger.js'
 import { redactUrl } from './lib/security/redactUrl.js'
 import { checkAppUrlConfig } from './lib/appUrls.js'
+import { EnvValidationError, validateEnv } from './lib/env.js'
 
 // Version applicative pour les health checks et les headers
 import { existsSync, readFileSync } from 'fs'
@@ -144,6 +145,19 @@ import apiNotFound from './middleware/apiNotFound.js'
 import { jsonBodyErrorHandler } from './middleware/jsonBodyErrors.js'
 
 dotenv.config()
+
+// Variables d'environnement : refus de démarrer, message unique et lisible, si une
+// variable obligatoire manque ou est mal formée (voir lib/env.ts et .env.example).
+try {
+  validateEnv(process.env, { warn: (m) => logger.warn(m), info: (m) => logger.info(m) })
+} catch (err) {
+  if (err instanceof EnvValidationError) {
+    logger.fatal(err.message)
+    console.error(err.message)
+    process.exit(1)
+  }
+  throw err
+}
 
 // Sentry — appelé tout en haut pour permettre l'instrumentation auto. No-op si pas de DSN.
 initSentry()

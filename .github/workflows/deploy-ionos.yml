@@ -123,6 +123,12 @@ jobs:
             chmod 600 "$SHARED_ENV"
             grep -qE '^VAPID_PUBLIC_KEY=.+$' "$SHARED_ENV" || fail "VAPID_PUBLIC_KEY absente — l'ancien conteneur reste intact"
             grep -qE '^VAPID_PRIVATE_KEY=.+$' "$SHARED_ENV" || fail "VAPID_PRIVATE_KEY absente — l'ancien conteneur reste intact"
+            # Variables sans lesquelles le serveur refuse de démarrer (backend/src/lib/env.ts).
+            grep -qE '^MONGODB_URI=.+$' "$SHARED_ENV" || fail "MONGODB_URI absente — l'ancien conteneur reste intact"
+            grep -qE '^ENCRYPTION_KEY=["'\'']?[0-9a-fA-F]{64}["'\'']?[[:space:]]*$' "$SHARED_ENV" || fail "ENCRYPTION_KEY absente ou mal formée (64 hex) — l'ancien conteneur reste intact"
+            grep -qE '^(CREDENTIALS_KEY|JWT_SECRET)=.+$' "$SHARED_ENV" || fail "CREDENTIALS_KEY (ou JWT_SECRET) absente — l'ancien conteneur reste intact"
+            grep -qE '^(PUBLIC_APP_URL|APP_URL|FRONTEND_URL|CLIENT_URL|ADMIN_LOGIN_URL|CRM_URL|CORS_ORIGIN)=.+$' "$SHARED_ENV" || fail "PUBLIC_APP_URL absente — l'ancien conteneur reste intact"
+            grep -qE '^SENTRY_DSN=.+$' "$SHARED_ENV" || echo "⚠️ SENTRY_DSN absente : aucune alerte d'erreur en production"
 
             cd "$PROJECT_DIR"
             echo "📥 Récupération du commit testé $DEPLOY_SHA..."
