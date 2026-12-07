@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { logger } from './logger.js'
+import logger from './logger.js'
 import { Sentry } from './sentry.js'
 
 /**

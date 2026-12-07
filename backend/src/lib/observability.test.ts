@@ -14,7 +14,7 @@ vi.mock('./sentry.js', () => ({
   },
 }))
 const logged = vi.hoisted(() => [] as unknown[])
-vi.mock('./logger.js', () => ({ logger: { error: (...args: unknown[]) => logged.push(args) } }))
+vi.mock('./logger.js', () => ({ default: { error: (...args: unknown[]) => logged.push(args) } }))
 
 const { reportJobFailure, sendServerError } = await import('./observability.js')
 
