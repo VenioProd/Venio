@@ -160,6 +160,8 @@ const fr = {
   'compA.taskBoard.commentPlaceholder': 'Ecrire un commentaire... (utilisez @nom pour mentionner)',
   'compA.taskBoard.send': 'Envoyer',
   'compA.taskBoard.deleteTitle': 'Supprimer la tache',
+  'compA.taskBoard.deleteCommentLabel': 'Supprimer le commentaire de {name}',
+  'compA.taskBoard.commentLabel': 'Nouveau commentaire',
   'compA.taskBoard.deleteMessage': 'Cette action est irreversible. Voulez-vous continuer ?',
   'compA.internDocs.typeImage': 'Image',
   'compA.internDocs.typePDF': 'PDF',

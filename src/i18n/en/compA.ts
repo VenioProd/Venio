@@ -162,6 +162,8 @@ const en: Record<keyof typeof fr, string> = {
   'compA.taskBoard.commentPlaceholder': 'Write a comment... (use @name to mention)',
   'compA.taskBoard.send': 'Send',
   'compA.taskBoard.deleteTitle': 'Delete task',
+  'compA.taskBoard.deleteCommentLabel': 'Delete comment by {name}',
+  'compA.taskBoard.commentLabel': 'New comment',
   'compA.taskBoard.deleteMessage': 'This action cannot be undone. Do you want to continue?',
   'compA.internDocs.typeImage': 'Image',
   'compA.internDocs.typePDF': 'PDF',

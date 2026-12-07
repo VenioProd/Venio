@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { downloadMessageAttachment } from '../../../services/messaging'
 import type { InternalMessageAttachment } from '../../../types/messaging.types'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
+import { useModalA11y } from '../../../hooks/useModalA11y'
 
 interface AttachmentLightboxProps {
   messageId: string | null
@@ -88,9 +89,15 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const currentUrlRef = useRef<string | null>(null)
+  // Visionneuse plein écran : piège du focus, arrière-plan inerte et restitution du focus
+  // (A11Y-03, A11Y-11) ; focus initial sur « Fermer ».
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
 
   const current = attachments[index]
   const kind = current ? detectKind(current.mimeType, current.originalName) : 'other'
+  useModalA11y(Boolean(current), dialogRef, closeRef as RefObject<HTMLElement>)
 
   useEffect(() => {
     setIndex(initialIndex)
@@ -191,12 +198,21 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
   // des parents (ex. la conversation est dans un panel avec backdrop-filter qui
   // crée un contexte de stacking et limite la portée d'un position:fixed).
   return createPortal(
-    <div className="attachment-lightbox" role="dialog" aria-modal="true" aria-label={current.originalName}>
+    <div
+      ref={dialogRef}
+      className="attachment-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
       <div className="attachment-lightbox__overlay" onClick={onClose} aria-hidden="true" />
 
       <div className="attachment-lightbox__topbar">
         <div className="attachment-lightbox__meta">
-          <strong title={current.originalName}>{current.originalName}</strong>
+          <strong id={titleId} title={current.originalName}>
+            {current.originalName}
+          </strong>
           <span>
             {attachments.length > 1 ? `${index + 1} / ${attachments.length} · ` : ''}
             {current.mimeType?.split('/').pop()?.toUpperCase() || t('compB.msg.file')}
@@ -211,6 +227,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             aria-label={t('compB.lightbox.download')}
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -224,12 +241,14 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             </svg>
           </button>
           <button
+            ref={closeRef}
             type="button"
             className="attachment-lightbox__action"
             onClick={onClose}
             aria-label={t('common.close')}
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -244,12 +263,9 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
         </div>
       </div>
 
-      <div
-        className="attachment-lightbox__stage"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose()
-        }}
-      >
+      {/* La scène laisse passer les clics vers le fond (pointer-events) : un clic hors du média
+          ferme, en confort souris doublé par Échap et « Fermer ». */}
+      <div className="attachment-lightbox__stage">
         {attachments.length > 1 && (
           <button
             type="button"
@@ -259,6 +275,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             aria-label={t('common.previous')}
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -271,7 +288,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
           </button>
         )}
 
-        <div className="attachment-lightbox__content" onClick={(event) => event.stopPropagation()}>
+        <div className="attachment-lightbox__content">
           {loading && (
             <div className="attachment-lightbox__loader">
               <span className="messaging-spinner" aria-hidden="true" />
@@ -298,6 +315,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             <div className="attachment-lightbox__audio">
               <div className="attachment-lightbox__audio-icon" aria-hidden="true">
                 <svg
+                  aria-hidden="true"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -323,6 +341,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             <div className="attachment-lightbox__other">
               <div className="attachment-lightbox__other-icon" aria-hidden="true">
                 <svg
+                  aria-hidden="true"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -355,6 +374,7 @@ export default function AttachmentLightbox({ messageId, attachments, initialInde
             aria-label={t('common.next')}
           >
             <svg
+              aria-hidden="true"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
