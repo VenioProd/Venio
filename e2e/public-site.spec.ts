@@ -11,7 +11,7 @@ for (const viewport of [
     await page.goto('/')
     await expect(page).toHaveTitle(/Venio/i)
     await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('main, #root')).toBeVisible()
+    await expect(page.locator('main').first()).toBeVisible()
     await expect(page.locator('img:not([alt])')).toHaveCount(0)
     await page.screenshot({ path: `${captures}/home-${viewport.name}.png`, fullPage: true })
   })
