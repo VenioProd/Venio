@@ -1,5 +1,6 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
 import React, { useEffect, useMemo, useState } from 'react'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import FormField from '../../components/FormField'
@@ -73,6 +74,9 @@ const ClientAccountNew = () => {
     password: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
+  // Saisie protégée tant que le compte n'est pas créé (UX-04).
+  const [initialForm] = useState(() => JSON.stringify(form))
+  useUnsavedChanges(!createdClient && !loading && JSON.stringify(form) !== initialForm)
   const {
     errors: fieldErrors,
     validate,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { apiFetch } from '../../lib/api'
 import { createChangeRequest } from '../../services/changeRequests'
 import type { ChangeRequestPriority } from '../../types/changeRequest.types'
@@ -26,6 +27,10 @@ const ChangeRequestNew = () => {
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // Demande en cours de rédaction protégée à la navigation et à la fermeture d'onglet (UX-04).
+  const { markSaved } = useUnsavedChanges(
+    !submitting && (title.trim() !== '' || description.trim() !== '' || pageUrl.trim() !== '' || files.length > 0),
+  )
 
   useEffect(() => {
     apiFetch<{ projects: ProjectOption[] }>('/api/projects')
@@ -50,6 +55,7 @@ const ChangeRequestNew = () => {
         priority,
         files,
       })
+      markSaved()
       navigate(`/espace-client/demandes/${changeRequest._id}`)
     } catch (err) {
       setError((err as Error).message || t('client.crNew.sendError'))

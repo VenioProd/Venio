@@ -1,6 +1,7 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
 import React, { useEffect, useMemo, useState } from 'react'
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
@@ -104,6 +105,14 @@ const AdminEdit = () => {
     inclureEquipe: true,
   })
   const [admins, setAdmins] = useState<{ _id: string; name: string }[]>([])
+  // Garde-fou de saisie (UX-04) : instantané des champs après chargement et après chaque enregistrement.
+  const [loaded, setLoaded] = useState(false)
+  const [baseline, setBaseline] = useState<string | null>(null)
+  const snapshot = JSON.stringify({ form, customMode, customPermissions, crmEntities, isStagiaire, internForm })
+  useEffect(() => {
+    if (loaded && baseline === null) setBaseline(snapshot)
+  }, [loaded, baseline, snapshot])
+  const { confirmLeave } = useUnsavedChanges(baseline !== null && snapshot !== baseline && !loading)
 
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN'
   const roleDefaults = useMemo(() => getPermissionsForRole(form.role), [form.role])
@@ -159,6 +168,7 @@ const AdminEdit = () => {
             /* silent */
           }
         }
+        setLoaded(true)
       } catch (err: unknown) {
         setError((err as Error).message || t('projects.admin.loadError'))
       }
@@ -231,6 +241,7 @@ const AdminEdit = () => {
         setSavedPassword(form.password)
       }
       setForm((prev) => ({ ...prev, password: '' }))
+      setBaseline(null)
       showToast(t('projects.admin.savedToast'), 'success')
     } catch (err: unknown) {
       setError((err as Error).message || t('projects.admin.updateError'))
@@ -782,7 +793,13 @@ const AdminEdit = () => {
             <button className="portal-button" type="submit" disabled={loading}>
               {loading ? t('projects.admin.updating') : t('projects.admin.save')}
             </button>
-            <button className="portal-button secondary" type="button" onClick={() => navigate('/admin/equipe/comptes')}>
+            <button
+              className="portal-button secondary"
+              type="button"
+              onClick={async () => {
+                if (await confirmLeave()) navigate('/admin/equipe/comptes')
+              }}
+            >
               {t('projects.admin.back')}
             </button>
           </div>
