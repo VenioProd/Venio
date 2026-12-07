@@ -61,11 +61,12 @@ Catalogue figé dans `_middleware/scopes.ts`. La validation à la création de t
 
 Comportement :
 
-- À l'entrée du handler, `findOne({ tokenId, key })`.
-- Si trouvé :
-  - même méthode, même endpoint et `requestHash` identique (sha256 du body) → **rejouer** la réponse stockée (mêmes status + body).
+- À l'entrée du handler, la clé est **réservée** par insertion atomique (`{ tokenId, key }` unique) : deux requêtes simultanées avec la même clé n'exécutent jamais la mutation deux fois.
+- Si la clé existe déjà :
+  - même méthode, même endpoint et `requestHash` identique (sha256 du body) → **rejouer** la réponse stockée (mêmes status + body) ; si la première requête n'a pas encore répondu → `409 IDEMPOTENCY_IN_PROGRESS` (`Retry-After: 1`), réessayer avec la même clé.
   - autre méthode ou endpoint, ou `requestHash` différent → `409 IDEMPOTENCY_CONFLICT`.
-- Sinon : exécuter, puis stocker `{ status, body }` avec TTL Mongo 24h (`expireAfterSeconds`).
+- Base indisponible pendant ce contrôle → `503 IDEMPOTENCY_UNAVAILABLE` (`Retry-After: 5`), la mutation n'est pas exécutée.
+- Sinon : exécuter, stocker `{ status, body }` avec TTL Mongo 24h (`expireAfterSeconds`), puis répondre.
 - Réponses porteuses d'un secret (jeton testeur de `POST /beta/campaigns/:id/testers` et `POST /beta/testers/:id/rotate`) : le champ secret est remplacé par `null` avant stockage. Un rejeu renvoie donc `token: null` avec l'en-tête `Idempotency-Replay-Redacted: token` ; le jeton n'est lisible que dans la réponse d'origine (régénérez-le par `rotate` s'il a été perdu).
 
 Modèle séparé `AgentIdempotencyKey` avec index unique `(tokenId, key)`.
@@ -114,6 +115,8 @@ Format uniforme :
 | 403  | `INSUFFICIENT_SCOPE`       | scope manquant (renvoie `required` + `granted`) |
 | 404  | `NOT_FOUND`                | ressource inconnue                           |
 | 409  | `IDEMPOTENCY_CONFLICT`     | clé réutilisée sur une autre opération ou avec un body différent |
+| 409  | `IDEMPOTENCY_IN_PROGRESS`  | même clé, requête d'origine encore en cours   |
+| 503  | `IDEMPOTENCY_UNAVAILABLE`  | contrôle d'idempotence impossible (base)      |
 | 422  | `UNPROCESSABLE`            | sémantique invalide (ex : doublon contrainte) |
 | 413  | `PAYLOAD_TOO_LARGE`        | corps JSON agent supérieur à 8 MiB           |
 | 429  | `RATE_LIMITED`             | quota dépassé (header `Retry-After`)         |

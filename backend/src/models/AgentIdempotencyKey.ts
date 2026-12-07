@@ -6,11 +6,13 @@ import type { IAgentIdempotencyKey } from '../types/models/index.js'
  * l'idempotency des mutations (POST/PATCH/DELETE) côté API agent.
  *
  * Stockage : (tokenId, key) unique. À chaque mutation :
- *   1. findOne({ tokenId, key })
- *   2. si trouvé sur la même méthode, route et requestHash → rejouer
- *      responseStatus + responseBody
- *   3. sinon → 409 IDEMPOTENCY_CONFLICT
- *   4. sinon → exécuter, puis insérer { status, body }
+ *   1. insertion de la réservation (responseStatus null) : l'index unique
+ *      garantit qu'une seule requête s'exécute pour une clé donnée ;
+ *   2. clé déjà présente, même méthode, route et requestHash → rejouer
+ *      responseStatus + responseBody, ou 409 IDEMPOTENCY_IN_PROGRESS si la
+ *      première requête n'a pas fini ;
+ *   3. sinon → 409 IDEMPOTENCY_CONFLICT ;
+ *   4. réponse enregistrée avant d'être envoyée.
  *
  * TTL : 24h via index Mongo natif (`expireAfterSeconds: 86400` sur createdAt).
  */
@@ -25,7 +27,8 @@ const agentIdempotencyKeySchema = new mongoose.Schema<IAgentIdempotencyKey>(
     method: { type: String, required: true, maxlength: 10 },
     path: { type: String, required: true, maxlength: 500 },
     requestHash: { type: String, required: true, maxlength: 128 },
-    responseStatus: { type: Number, required: true },
+    // null tant que la requête qui a réservé la clé s'exécute (réservation atomique, audit S-11).
+    responseStatus: { type: Number, default: null },
     responseBody: { type: mongoose.Schema.Types.Mixed, default: null },
     // Champs secrets (ex. jeton testeur) remplacés par null avant stockage.
     redactedFields: { type: [String], default: undefined },

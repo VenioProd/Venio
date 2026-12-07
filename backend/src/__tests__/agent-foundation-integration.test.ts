@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import request from 'supertest'
 import type { Express } from 'express'
 import { setupMongo, teardownMongo, clearDb } from './helpers/mongoTestEnv.js'
@@ -99,11 +99,16 @@ describe('Agent integration / auth', () => {
     const { id, plainSecret } = await createAgentTokenInDb(['read:crm'])
     await request(app).get('/api/v1/agent/ping').set('Authorization', `Bearer ${plainSecret}`)
     await request(app).get('/api/v1/agent/ping').set('Authorization', `Bearer ${plainSecret}`)
-    // Laisser le fire-and-forget se déclencher
-    await new Promise((r) => setTimeout(r, 80))
-    const t = await AgentToken.findById(id).lean()
-    expect(t?.totalRequests).toBeGreaterThanOrEqual(2)
-    expect(t?.lastUsedAt).toBeInstanceOf(Date)
+    // Compteurs écrits sans attente (fire-and-forget) : on attend explicitement
+    // leur écriture au lieu d'un délai fixe, trop court sous charge.
+    await vi.waitFor(
+      async () => {
+        const t = await AgentToken.findById(id).lean()
+        expect(t?.totalRequests).toBeGreaterThanOrEqual(2)
+        expect(t?.lastUsedAt).toBeInstanceOf(Date)
+      },
+      { timeout: 5000, interval: 25 },
+    )
   })
 })
 
@@ -229,6 +234,46 @@ describe('Agent integration / idempotency', () => {
       details: { previousMethod: 'POST', previousPath: '/api/v1/agent/clients' },
     })
     expect(reused.body._id).toBeUndefined()
+  })
+
+  it('n’exécute qu’une fois deux requêtes simultanées avec la même clé (S-11)', async () => {
+    await AgentIdempotencyKey.init()
+    const { plainSecret } = await createAgentTokenInDb(['write:crm', 'read:crm'])
+    const key = uniqueIdempotencyKey()
+    const body = { email: 'concurrent@x.com', name: 'Concurrent' }
+    const send = () =>
+      request(app)
+        .post('/api/v1/agent/clients')
+        .set(authHeaders(plainSecret, { idempotencyKey: key }))
+        .send(body)
+    const responses = await Promise.all([send(), send(), send()])
+    const created = responses.filter((r) => r.status === 201)
+    // Les autres reçoivent soit la réponse rejouée, soit « en cours » : jamais un second client.
+    for (const r of responses) {
+      if (r.status === 201) expect(r.body._id).toBe(created[0]!.body._id)
+      else expect(r.body.code).toBe('IDEMPOTENCY_IN_PROGRESS')
+    }
+    expect(created.length).toBeGreaterThanOrEqual(1)
+    const { default: Client } = await import('../models/User.js')
+    expect(await Client.countDocuments({ email: 'concurrent@x.com' })).toBe(1)
+    // La réponse est enregistrée avant d'être envoyée : rejeu immédiat possible.
+    const replay = await send()
+    expect(replay.status).toBe(201)
+    expect(replay.body._id).toBe(created[0]!.body._id)
+  })
+
+  it('refuse proprement (503) quand la base d’idempotence est illisible, sans exécuter la mutation', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['write:crm', 'read:crm'])
+    const create = vi.spyOn(AgentIdempotencyKey, 'create').mockRejectedValueOnce(new Error('mongo down'))
+    const res = await request(app)
+      .post('/api/v1/agent/clients')
+      .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({ email: 'down@x.com', name: 'Down' })
+    create.mockRestore()
+    expect(res.status).toBe(503)
+    expect(res.body.code).toBe('IDEMPOTENCY_UNAVAILABLE')
+    const { default: Client } = await import('../models/User.js')
+    expect(await Client.countDocuments({ email: 'down@x.com' })).toBe(0)
   })
 })
 
