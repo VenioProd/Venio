@@ -7,17 +7,11 @@ import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import { apiFetch } from '../../lib/api'
 import '../espace-client/ClientPortal.css'
+import { safeReturnTo } from '../../lib/returnTo'
 
 interface SetupPayload {
   secret: string
   qrDataUrl: string
-}
-
-function safeReturnTo(value: string | null): string {
-  if (!value?.startsWith('/admin') || value.startsWith('/admin/login') || value.startsWith('/admin/mfa-setup')) {
-    return '/admin'
-  }
-  return value
 }
 
 export default function MfaSetup() {
@@ -33,7 +27,7 @@ export default function MfaSetup() {
   const [code, setCode] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
   const [error, setError] = useState('')
-  const returnTo = safeReturnTo(searchParams.get('returnTo'))
+  const returnTo = safeReturnTo(searchParams.get('returnTo'), ['/admin']) ?? '/admin'
 
   useEffect(() => {
     apiFetch<{ enabled: boolean }>('/api/admin/2fa/status')

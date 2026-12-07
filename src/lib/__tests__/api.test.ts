@@ -147,9 +147,13 @@ describe('api client', () => {
   it.each([
     ['/admin/login', null],
     ['/espace-client/login', null],
-    ['/admin/crm', '/admin/login'],
+    ['/admin/crm', '/admin/login?returnTo=%2Fadmin%2Fcrm'],
+    ['/commercial/leads', '/admin/login?returnTo=%2Fcommercial%2Fleads'],
+    ['/espace-client/projets/p1', '/espace-client/login?returnTo=%2Fespace-client%2Fprojets%2Fp1'],
+    ['/espace-client/invitation', '/espace-client/login?returnTo=%2Fespace-client%2Finvitation'],
+    ['/', null],
   ])('on 401 from %s, redirects to %s', async (pathname, expected) => {
-    const location = { pathname, search: '', href: 'unchanged' }
+    const location = { pathname, search: '', hash: '#secret', href: 'unchanged' }
     vi.stubGlobal('window', { location })
     vi.stubGlobal(
       'fetch',
@@ -163,5 +167,13 @@ describe('api client', () => {
 
     await expect(apiFetch('/api/auth/me')).rejects.toMatchObject({ status: 401 })
     expect(location.href).toBe(expected ?? 'unchanged')
+  })
+
+  it('keeps the query string but never the fragment in returnTo', async () => {
+    const location = { pathname: '/admin/crm', search: '?vue=pipeline', hash: '#jeton', href: 'unchanged' }
+    vi.stubGlobal('window', { location })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
+    await expect(apiFetch('/api/admin/crm')).rejects.toMatchObject({ status: 401 })
+    expect(location.href).toBe('/admin/login?returnTo=%2Fadmin%2Fcrm%3Fvue%3Dpipeline')
   })
 })

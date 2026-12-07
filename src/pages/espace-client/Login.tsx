@@ -4,6 +4,7 @@ import { useI18n } from '../../context/I18nContext'
 import { useAuth } from '../../context/AuthContext'
 import { apiFetch } from '../../lib/api'
 import { isAdminRole } from '../../lib/permissions'
+import { safeReturnTo } from '../../lib/returnTo'
 import './ClientPortal.css'
 import SecondFactorStep from '../../components/auth/SecondFactorStep'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
@@ -19,7 +20,9 @@ const ClientLogin = () => {
   const [searchParams] = useSearchParams()
 
   const resetToken = searchParams.get('reset')
-  const returnTo = searchParams.get('returnTo') === '/espace-client/invitation' ? '/espace-client/invitation' : null
+  // Audit parcours P5 : page de l'espace client à retrouver après connexion
+  // (session expirée, invitation à un projet). Chemin interne uniquement.
+  const returnTo = safeReturnTo(searchParams.get('returnTo'), ['/espace-client'])
   const [mode, setMode] = useState<Mode>(resetToken ? 'reset' : 'login')
 
   const [email, setEmail] = useState('')

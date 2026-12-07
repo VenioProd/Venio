@@ -1,6 +1,7 @@
 import type { ApiFetchOptions } from '../types/api.types'
 import { translate } from '../i18n'
 import { isStepUpRequired, requestStepUp } from './mfaStepUp'
+import { loginUrlWithReturnTo } from './returnTo'
 
 // ─── ApiError ───────────────────────────────────────────────────────────────
 
@@ -20,15 +21,15 @@ export class ApiError extends Error {
 function handleAuth401(path: string): void {
   if (path.includes('/auth/login') || path.includes('/auth/mfa/verify')) return
   if (typeof window === 'undefined') return
-  const currentPath = window.location.pathname
+  const { pathname, search } = window.location
   // Déjà sur une page de connexion : rediriger rechargerait la page en boucle
   // (chaque chargement appelle /auth/me, qui répond 401).
-  if (currentPath === '/admin/login' || currentPath === '/espace-client/login') return
-  if (currentPath.startsWith('/admin')) {
-    window.location.href = '/admin/login'
-  } else if (currentPath.startsWith('/espace-client')) {
-    window.location.href = '/espace-client/login'
-  }
+  if (pathname === '/admin/login' || pathname === '/espace-client/login') return
+  // Audit parcours P5 : on garde la page en cours (chemin + requête, jamais le
+  // fragment, qui peut porter un jeton) pour y revenir après la connexion.
+  // L'espace commercial (/commercial) se connecte par /admin/login.
+  const target = loginUrlWithReturnTo(pathname, search)
+  if (target) window.location.href = target
 }
 
 function isJsonResponse(response: Response): boolean {
