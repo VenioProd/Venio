@@ -43,6 +43,7 @@ const Confidentialite = () => {
             <ul>
               <li>Prenom et nom</li>
               <li>Adresse email</li>
+              <li>Numero de telephone (facultatif)</li>
               <li>Nom de l'entreprise (facultatif)</li>
               <li>Sujet et contenu du message</li>
             </ul>
@@ -81,7 +82,7 @@ const Confidentialite = () => {
             </p>
             <ul>
               <li>Token d'authentification pour l'espace client et l'espace administrateur</li>
-              <li>Preference de theme (clair/sombre)</li>
+              <li>Preference de theme (clair/sombre), conservee dans le stockage local du navigateur</li>
               <li>Consentement cookies</li>
             </ul>
             <p>
@@ -98,7 +99,11 @@ const Confidentialite = () => {
             </p>
             <ul>
               <li>A l'hebergeur du site (OVH / Ionos) pour l'hebergement technique</li>
-              <li>Au service d'envoi d'emails (EmailJS) pour le traitement du formulaire de contact</li>
+              <li>Au service d'envoi d'emails (serveur SMTP Ionos) pour l'envoi des messages et des notifications</li>
+              <li>
+                Aux prestataires techniques qui traitent les donnees pour le compte de Venio, dans la limite de leur
+                mission (paiement en ligne, telephonie, suivi des erreurs) ; leur liste est communiquee sur demande
+              </li>
               <li>Aux autorites competentes en cas d'obligation legale</li>
             </ul>
           </div>
@@ -155,7 +160,7 @@ const Confidentialite = () => {
             <h2>Modification de cette politique</h2>
             <p>
               Venio se reserve le droit de modifier la presente politique de confidentialite a tout moment. La version
-              en vigueur est celle accessible sur le site venio.paris. Derniere mise a jour : mars 2026.
+              en vigueur est celle accessible sur le site venio.paris. Derniere mise a jour : decembre 2026.
             </p>
           </div>
         </section>
