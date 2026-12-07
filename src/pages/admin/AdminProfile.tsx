@@ -2,7 +2,7 @@ import './AdminPortal.css'
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
@@ -24,8 +24,11 @@ const ROLE_LABELS: Record<string, { labelKey: MessageKey; color: string }> = {
 }
 
 const AdminProfile = () => {
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser, logout } = useAuth()
   const { t } = useI18n()
+  const navigate = useNavigate()
+  // Exigé par le serveur pour changer d'adresse email (audit S-07).
+  const [emailPassword, setEmailPassword] = useState('')
   const [form, setForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -48,6 +51,8 @@ const AdminProfile = () => {
   const [avatarError, setAvatarError] = useState('')
   const [cropFile, setCropFile] = useState<File | null>(null)
 
+  const emailChanged = form.email.trim().toLowerCase() !== (user?.email || '').toLowerCase()
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -56,8 +61,9 @@ const AdminProfile = () => {
     try {
       await apiFetch('/api/auth/profile', {
         method: 'PATCH',
-        body: JSON.stringify(form),
+        body: JSON.stringify(emailChanged ? { ...form, currentPassword: emailPassword } : form),
       })
+      setEmailPassword('')
       await refreshUser()
       setSuccess(t('adminAccess.profile.profileUpdated'))
       setTimeout(() => setSuccess(''), 4000)
@@ -93,10 +99,10 @@ const AdminProfile = () => {
           newPassword: passwordForm.newPassword,
         }),
       })
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-      setShowPasswords({ current: false, new: false, confirm: false })
-      setSuccess(t('adminAccess.profile.passwordChanged'))
-      setTimeout(() => setSuccess(''), 4000)
+      // Le serveur révoque toutes les sessions, celle-ci comprise : on repart
+      // de la connexion, qui affiche la confirmation (comme l'écran Sécurité).
+      await logout()
+      navigate('/admin/login?passwordChanged=1', { replace: true })
     } catch (err: unknown) {
       setPasswordError((err as Error).message || t('adminAccess.profile.passwordChangeFailed'))
     } finally {
@@ -326,6 +332,34 @@ const AdminProfile = () => {
               required
             />
           </div>
+          {emailChanged && (
+            <div>
+              <label
+                htmlFor="profile-email-password"
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                  marginBottom: '6px',
+                }}
+              >
+                {t('adminAccess.profile.emailPasswordLabel')}
+              </label>
+              <input
+                id="profile-email-password"
+                className="portal-input"
+                type="password"
+                autoComplete="current-password"
+                value={emailPassword}
+                onChange={(e) => setEmailPassword(e.target.value)}
+                required
+              />
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                {t('adminAccess.profile.emailPasswordHint')}
+              </p>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div>
               <label

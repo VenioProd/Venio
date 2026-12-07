@@ -70,7 +70,9 @@ async function userSession(role: UserRole = 'ADMIN') {
     role,
     twoFactorEnabled: true,
   })
-  return { user, bearer: await deviceSession(String(user._id)) }
+  // Un appareil d'un compte à 2FA n'est délivré qu'après le second facteur :
+  // la session porte donc toujours sa date de vérification MFA.
+  return { user, bearer: await deviceSession(String(user._id), new Date()) }
 }
 
 async function payment(
@@ -118,7 +120,7 @@ it('exige la MFA de l’appareil pour les seules lectures comptables autorisées
   vi.stubEnv('MFA_ENABLED', 'true')
   const missing = await request(app)
     .get('/api/admin/accounting/reports/dashboard')
-    .set('Authorization', bearer)
+    .set('Authorization', await deviceSession(author))
     .expect(403)
   expect(missing.body.error).toBe('MFA_STEP_UP_REQUIRED')
 

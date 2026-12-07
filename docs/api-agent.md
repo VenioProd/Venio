@@ -66,6 +66,7 @@ Comportement :
   - même méthode, même endpoint et `requestHash` identique (sha256 du body) → **rejouer** la réponse stockée (mêmes status + body).
   - autre méthode ou endpoint, ou `requestHash` différent → `409 IDEMPOTENCY_CONFLICT`.
 - Sinon : exécuter, puis stocker `{ status, body }` avec TTL Mongo 24h (`expireAfterSeconds`).
+- Réponses porteuses d'un secret (jeton testeur de `POST /beta/campaigns/:id/testers` et `POST /beta/testers/:id/rotate`) : le champ secret est remplacé par `null` avant stockage. Un rejeu renvoie donc `token: null` avec l'en-tête `Idempotency-Replay-Redacted: token` ; le jeton n'est lisible que dans la réponse d'origine (régénérez-le par `rotate` s'il a été perdu).
 
 Modèle séparé `AgentIdempotencyKey` avec index unique `(tokenId, key)`.
 

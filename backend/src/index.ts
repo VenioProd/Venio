@@ -12,6 +12,7 @@ import { pinoHttp } from 'pino-http'
 import dotenv from 'dotenv'
 import mongoose from 'mongoose'
 import logger from './lib/logger.js'
+import { redactUrl } from './lib/security/redactUrl.js'
 
 // Version applicative pour les health checks et les headers
 import { existsSync, readFileSync } from 'fs'
@@ -265,13 +266,11 @@ app.use(
   pinoHttp({
     logger,
     serializers: {
-      // Les liens de paiement portent un jeton secret dans l'URL : il ne doit jamais atteindre les journaux.
+      // Liens de paiement, testeur beta, questionnaire, désinscription, réinitialisation :
+      // les jetons portés par l'URL ne doivent jamais atteindre les journaux (audit S-10).
       req: (req: { url?: string; headers?: Record<string, unknown> }) => ({
         ...req,
-        // Idem pour le jeton des liens de désinscription du CRM.
-        url: req.url
-          ?.replace(/\/(payer|api\/public\/pay)\/[^/?#]+/, '/$1/[REDACTED]')
-          .replace(/(\/api\/public\/unsubscribe[^#]*[?&]token=)[^&#]*/, '$1[REDACTED]'),
+        url: redactUrl(req.url),
         headers: { ...req.headers, referer: undefined },
       }),
     },

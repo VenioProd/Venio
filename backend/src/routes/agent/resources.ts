@@ -7,6 +7,8 @@ import User from '../../models/User.js'
 import { requireScope } from './_middleware/auth.js'
 import { parsePagination, paginatedResponse } from './_middleware/pagination.js'
 import { respondError } from './_middleware/errors.js'
+import { isEncryptionConfigured } from '../../lib/crypto.js'
+import { sealToolPassword } from '../../lib/security/toolAccessSecret.js'
 
 /**
  * Routes agent pour les Resources d'entreprise (CompanyResource) et les
@@ -117,6 +119,16 @@ router.delete('/resources/:id', requireScope('write:resources'), param('id').isM
 const TOOL_CATEGORIES = ['IA', 'DESIGN', 'DEV', 'MARKETING', 'COMMUNICATION', 'GESTION', 'AUTRE'] as const
 
 /** Supprime le mot de passe des retours API agent. */
+/** Sans clé de chiffrement, on refuse d'écrire un mot de passe plutôt que de le stocker en clair. */
+function rejectWithoutEncryption(res: Response) {
+  return respondError(
+    res,
+    503,
+    'ENCRYPTION_NOT_CONFIGURED',
+    'ENCRYPTION_KEY absente : impossible de stocker un mot de passe chiffré',
+  )
+}
+
 function sanitizeToolAccess<T extends { password?: unknown }>(obj: T): Omit<T, 'password'> {
   if (obj && typeof obj === 'object') {
     const { password: _password, ...safe } = obj
@@ -155,6 +167,7 @@ router.post(
     .isIn(TOOL_CATEGORIES as unknown as string[]),
   async (req: Request, res: Response, next: NextFunction) => {
     if (emit(req, res)) return
+    if (!isEncryptionConfigured()) return rejectWithoutEncryption(res)
     try {
       const admin = await User.findOne({ role: 'SUPER_ADMIN' }).select('_id name email').lean()
       if (!admin) return respondError(res, 500, 'NO_ADMIN', 'Aucun SUPER_ADMIN pour addedBy')
@@ -162,7 +175,8 @@ router.post(
         name: String(req.body.name).trim(),
         url: typeof req.body.url === 'string' ? req.body.url : '',
         login: String(req.body.login).trim(),
-        password: String(req.body.password),
+        // Chiffré comme depuis l'admin (audit S-09) : jamais de secret en clair en base.
+        password: sealToolPassword(String(req.body.password)),
         category:
           typeof req.body.category === 'string' && (TOOL_CATEGORIES as readonly string[]).includes(req.body.category)
             ? req.body.category
@@ -187,6 +201,9 @@ router.post(
 
 router.patch('/tool-access/:id', requireScope('write:toolaccess'), param('id').isMongoId(), async (req, res, next) => {
   if (emit(req, res)) return
+  if (typeof req.body.password === 'string' && req.body.password.length > 0 && !isEncryptionConfigured()) {
+    return rejectWithoutEncryption(res)
+  }
   try {
     const t = await ToolAccess.findById(req.params.id)
     if (!t) return respondError(res, 404, 'NOT_FOUND', 'Tool introuvable')
@@ -201,7 +218,7 @@ router.patch('/tool-access/:id', requireScope('write:toolaccess'), param('id').i
       t.category = req.body.category as typeof t.category
     }
     if (typeof req.body.password === 'string' && req.body.password.length > 0) {
-      t.password = req.body.password
+      t.password = sealToolPassword(req.body.password)
       t.lastRotatedAt = new Date()
     }
     await t.save()

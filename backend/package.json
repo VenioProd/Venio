@@ -26,6 +26,8 @@
     "migrate:arrow-pilotage": "tsx src/scripts/migrateArrowPilotageToSubsidiary.ts",
     "migrate:arrow-pilotage:dry": "tsx src/scripts/migrateArrowPilotageToSubsidiary.ts --dry-run",
     "migrate:interns-role": "tsx src/scripts/migrateInternsToStagiaireRole.ts",
+    "migrate:tool-access-passwords": "tsx src/scripts/encryptToolAccessPasswords.ts --apply",
+    "migrate:tool-access-passwords:dry": "tsx src/scripts/encryptToolAccessPasswords.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",

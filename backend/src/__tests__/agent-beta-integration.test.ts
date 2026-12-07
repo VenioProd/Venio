@@ -12,6 +12,7 @@ import BetaScenario from '../models/BetaScenario.js'
 import BetaTester from '../models/BetaTester.js'
 import BetaRun from '../models/BetaRun.js'
 import { hashBetaTesterToken } from '../lib/beta/tokens.js'
+import AgentIdempotencyKey from '../models/AgentIdempotencyKey.js'
 
 let app: Express
 let adminId: string
@@ -135,6 +136,38 @@ describe('Agent / beta — testeurs', () => {
       .expect(200)
     expect(JSON.stringify(listed.body)).not.toContain(res.body.token)
     expect(JSON.stringify(listed.body)).not.toContain(stored!.tokenHash)
+  })
+
+  it('ne garde pas le lien en clair dans le cache d’idempotence, invitation comme rotation (S-11)', async () => {
+    const { body: campaign } = await createCampaign()
+    const inviteKey = uniqueIdempotencyKey()
+    const invited = await request(app)
+      .post(`/api/v1/agent/beta/campaigns/${campaign._id}/testers`)
+      .set(authHeaders(writeSecret, { idempotencyKey: inviteKey }))
+      .send({ name: 'Lea', email: 'lea@example.test' })
+      .expect(201)
+    const rotateKey = uniqueIdempotencyKey()
+    const rotated = await request(app)
+      .post(`/api/v1/agent/beta/testers/${invited.body.tester._id}/rotate`)
+      .set(authHeaders(writeSecret, { idempotencyKey: rotateKey }))
+      .expect(200)
+    expect(rotated.body.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
+
+    // Le stockage est fait en arrière-plan après la réponse.
+    await expect.poll(() => AgentIdempotencyKey.countDocuments({ key: { $in: [inviteKey, rotateKey] } })).toBe(2)
+    const cached = JSON.stringify(await AgentIdempotencyKey.find({ key: { $in: [inviteKey, rotateKey] } }).lean())
+    expect(cached).not.toContain(invited.body.token)
+    expect(cached).not.toContain(rotated.body.token)
+
+    // Le rejeu reste idempotent mais rend une réponse expurgée, signalée par un en-tête.
+    const replay = await request(app)
+      .post(`/api/v1/agent/beta/campaigns/${campaign._id}/testers`)
+      .set(authHeaders(writeSecret, { idempotencyKey: inviteKey }))
+      .send({ name: 'Lea', email: 'lea@example.test' })
+      .expect(201)
+    expect(replay.body.token).toBeNull()
+    expect(replay.body.tester._id).toBe(invited.body.tester._id)
+    expect(replay.headers['idempotency-replay-redacted']).toBe('token')
   })
 
   it('revoque un lien', async () => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import LanguageSelect from '../../components/LanguageSelect'
@@ -13,7 +13,8 @@ import { passwordIssue } from '../../lib/passwordPolicy'
 
 const ClientProfile = () => {
   const { t } = useI18n()
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser, logout } = useAuth()
+  const navigate = useNavigate()
   const [form, setForm] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -79,9 +80,10 @@ const ClientProfile = () => {
           newPassword: passwordForm.newPassword,
         }),
       })
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-      setSuccess(t('client.profile.passwordChanged'))
-      setTimeout(() => setSuccess(''), 4000)
+      // Le serveur révoque toutes les sessions, celle-ci comprise : on repart
+      // de la connexion, qui affiche la confirmation (comme l'écran Sécurité).
+      await logout()
+      navigate('/espace-client/login?passwordChanged=1', { replace: true })
     } catch (err: unknown) {
       setPasswordError((err as Error).message || t('client.profile.passwordError'))
     } finally {

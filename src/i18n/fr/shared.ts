@@ -185,6 +185,9 @@ const fr = {
   'shared.api.serverError': 'Erreur serveur',
   'shared.api.uploadError': 'Erreur upload',
   'shared.api.downloadError': 'Erreur téléchargement',
+  'shared.mfa.stepUpPrompt':
+    'Action sensible : saisissez le code à 6 chiffres de votre application d’authentification (ou un code de secours).',
+  'shared.mfa.stepUpRetry': 'Code refusé. Saisissez un nouveau code à 6 chiffres (ou un code de secours).',
 
   // Suivi dev (libellés de statuts, priorités, types)
   'shared.dev.effortLow': 'Bas',

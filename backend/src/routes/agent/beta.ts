@@ -6,6 +6,7 @@ import { body, param, validationResult } from 'express-validator'
 import { requireScope } from './_middleware/auth.js'
 import { parsePagination, paginatedResponse } from './_middleware/pagination.js'
 import { respondError } from './_middleware/errors.js'
+import { markSecretResponseFields } from './_middleware/idempotency.js'
 import User from '../../models/User.js'
 import DevProject from '../../models/DevProject.js'
 import BetaCampaign, { BETA_CAMPAIGN_STATUSES } from '../../models/BetaCampaign.js'
@@ -351,8 +352,10 @@ router.post(
         expiresAt: campaign.endsAt ?? new Date(Date.now() + DEFAULT_TESTER_TTL_MS),
       })
 
-      // Seule réponse où le secret est lisible : il n'est stocké que haché.
+      // Seule réponse où le secret est lisible : il n'est stocké que haché,
+      // et le cache d'idempotence n'en garde qu'une version expurgée.
       const { tokenHash: _hidden, ...safe } = tester.toObject()
+      markSecretResponseFields(res, ['token'])
       res.status(201).json({ tester: safe, token })
     } catch (err) {
       if ((err as { code?: number } | null)?.code === 11000) {
@@ -401,6 +404,7 @@ router.post(
       await tester.save()
 
       const { tokenHash: _hidden, ...safe } = tester.toObject()
+      markSecretResponseFields(res, ['token'])
       res.json({ tester: safe, token })
     } catch (err) {
       next(err)

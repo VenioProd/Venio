@@ -10,6 +10,27 @@ import logger from '../../../lib/logger.js'
  */
 const MUTATION_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
 
+/** En-tête posé sur un rejeu dont la réponse d'origine contenait un secret expurgé. */
+export const REDACTED_REPLAY_HEADER = 'Idempotency-Replay-Redacted'
+
+/**
+ * Déclare des champs de premier niveau de la réponse JSON qui portent un
+ * secret en clair (jeton testeur, mot de passe…). Ils sont remplacés par null
+ * dans le cache d'idempotence (conservé 24 h) : le secret n'est lisible que
+ * dans la réponse d'origine (audit S-11). Un rejeu renvoie la réponse
+ * expurgée, signalée par l'en-tête Idempotency-Replay-Redacted.
+ */
+export function markSecretResponseFields(res: Response, fields: string[]): void {
+  res.locals.idempotencySecretFields = fields
+}
+
+function redactBody(body: unknown, fields: string[]): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body
+  const copy: Record<string, unknown> = { ...(body as Record<string, unknown>) }
+  for (const field of fields) if (field in copy) copy[field] = null
+  return copy
+}
+
 /**
  * Middleware d'idempotency pour l'API agent.
  *
@@ -86,6 +107,7 @@ export default async function agentIdempotency(req: Request, res: Response, next
       return
     }
     // Rejouer la réponse stockée
+    if (existing.redactedFields?.length) res.setHeader(REDACTED_REPLAY_HEADER, existing.redactedFields.join(', '))
     res.status(existing.responseStatus).json(existing.responseBody)
     return
   }
@@ -97,6 +119,7 @@ export default async function agentIdempotency(req: Request, res: Response, next
   res.json = function wrappedJson(body: unknown): Response {
     // Persiste en arrière-plan (best-effort). On ne bloque pas la réponse.
     const status = res.statusCode || 200
+    const secretFields = res.locals.idempotencySecretFields as string[] | undefined
     AgentIdempotencyKey.create({
       tokenId: tokenObjId,
       key,
@@ -104,7 +127,8 @@ export default async function agentIdempotency(req: Request, res: Response, next
       path,
       requestHash,
       responseStatus: status,
-      responseBody: body,
+      responseBody: secretFields?.length ? redactBody(body, secretFields) : body,
+      ...(secretFields?.length ? { redactedFields: secretFields } : {}),
     }).catch((err: unknown) => {
       const e = err as { code?: number; message?: string }
       // Code 11000 = collision unique (race condition entre 2 requêtes

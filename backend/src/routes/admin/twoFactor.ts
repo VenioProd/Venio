@@ -16,6 +16,7 @@ import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import { securityPagePath } from '../accountSecurity.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { revokeSession, readSessionCookie, setSessionCookie } from '../../lib/session.js'
+import { secondFactorLimiter } from '../../lib/security/secondFactorLimiter.js'
 
 const router = express.Router()
 
@@ -54,54 +55,59 @@ router.post('/setup', requireMfaFeature, async (req: Request, res: Response, nex
 })
 
 // POST /api/admin/2fa/verify — Verify TOTP code and enable 2FA
-router.post('/verify', requireMfaFeature, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { code } = req.body
-    if (!code) return res.status(400).json({ error: 'Code requis' })
+router.post(
+  '/verify',
+  requireMfaFeature,
+  ...secondFactorLimiter,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { code } = req.body
+      if (!code) return res.status(400).json({ error: 'Code requis' })
 
-    const user = await loadTwoFactorUser(req.user!.id)
-    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
-    const outcome = await confirmTwoFactorEnrollment(user, code)
-    if ('error' in outcome) {
-      if (outcome.error === 'NO_PENDING_SETUP')
-        return res.status(400).json({ error: 'Aucune configuration 2FA en cours' })
-      if (outcome.error === 'ALREADY_ENABLED') return res.status(400).json({ error: '2FA déjà activé' })
-      return res.status(400).json({ error: 'Code invalide' })
+      const user = await loadTwoFactorUser(req.user!.id)
+      if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
+      const outcome = await confirmTwoFactorEnrollment(user, code)
+      if ('error' in outcome) {
+        if (outcome.error === 'NO_PENDING_SETUP')
+          return res.status(400).json({ error: 'Aucune configuration 2FA en cours' })
+        if (outcome.error === 'ALREADY_ENABLED') return res.status(400).json({ error: '2FA déjà activé' })
+        return res.status(400).json({ error: 'Code invalide' })
+      }
+      const recovery = { codes: outcome.recoveryCodes }
+
+      // The code has just been verified: rotate any enrollment-only or stale
+      // session into a normal, freshly stepped-up session.
+      const mfaVerifiedAt = new Date()
+      await revokeSession(readSessionCookie(req.headers.cookie))
+      await setSessionCookie(res, user._id.toString(), { mfaVerifiedAt })
+
+      AuditLog.create({
+        userId: user._id,
+        email: user.email,
+        action: 'MFA_ENABLED',
+        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        userAgent: req.headers['user-agent'] || '',
+      }).catch(() => {})
+
+      // Notif à l'utilisateur (confirmation sécurité)
+      createNotification({
+        recipient: user._id,
+        type: 'TWO_FACTOR_ENABLED',
+        title: `🔐 2FA activée`,
+        message: `L'authentification à deux facteurs est désormais active sur votre compte`,
+        link: `/admin/profile`,
+      }).catch(() => {})
+
+      // Recovery codes are intentionally returned exactly once, at enrollment.
+      return res.json({ enabled: true, recoveryCodes: recovery.codes })
+    } catch (err) {
+      return next(err)
     }
-    const recovery = { codes: outcome.recoveryCodes }
-
-    // The code has just been verified: rotate any enrollment-only or stale
-    // session into a normal, freshly stepped-up session.
-    const mfaVerifiedAt = new Date()
-    await revokeSession(readSessionCookie(req.headers.cookie))
-    await setSessionCookie(res, user._id.toString(), { mfaVerifiedAt })
-
-    AuditLog.create({
-      userId: user._id,
-      email: user.email,
-      action: 'MFA_ENABLED',
-      ip: req.headers['x-forwarded-for'] || req.ip || '',
-      userAgent: req.headers['user-agent'] || '',
-    }).catch(() => {})
-
-    // Notif à l'utilisateur (confirmation sécurité)
-    createNotification({
-      recipient: user._id,
-      type: 'TWO_FACTOR_ENABLED',
-      title: `🔐 2FA activée`,
-      message: `L'authentification à deux facteurs est désormais active sur votre compte`,
-      link: `/admin/profile`,
-    }).catch(() => {})
-
-    // Recovery codes are intentionally returned exactly once, at enrollment.
-    return res.json({ enabled: true, recoveryCodes: recovery.codes })
-  } catch (err) {
-    return next(err)
-  }
-})
+  },
+)
 
 // POST /api/admin/2fa/disable — Disable 2FA
-router.post('/disable', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/disable', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
@@ -144,7 +150,7 @@ router.post('/disable', async (req: Request, res: Response, next: NextFunction) 
 })
 
 // POST /api/admin/2fa/step-up — exchange a TOTP/recovery code for a 15 minute MFA claim.
-router.post('/step-up', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/step-up', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user?.twoFactorEnabled || !user.twoFactorSecret) return res.status(400).json({ error: 'MFA non configurée' })

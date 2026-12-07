@@ -8,6 +8,7 @@ import { graceEndsAt, isMfaEnabled, requiresMfa } from '../lib/mfa.js'
 import { STAFF_ROLES } from '../lib/permissions.js'
 import { requestIp } from '../lib/loginCredentials.js'
 import { readSessionCookie, revokeSession, setSessionCookie } from '../lib/session.js'
+import { secondFactorLimiter } from '../lib/security/secondFactorLimiter.js'
 import {
   clearTwoFactor,
   confirmTwoFactorEnrollment,
@@ -75,7 +76,7 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction) =>
 })
 
 // POST /api/auth/2fa/setup { password } — génère le secret et l'URI otpauth (non actifs avant confirmation).
-router.post('/setup', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/setup', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
@@ -92,7 +93,7 @@ router.post('/setup', async (req: Request, res: Response, next: NextFunction) =>
 })
 
 // POST /api/auth/2fa/confirm { code } — premier code : active la 2FA, renvoie les codes de secours une seule fois.
-router.post('/confirm', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/confirm', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
@@ -123,7 +124,7 @@ router.post('/confirm', async (req: Request, res: Response, next: NextFunction) 
 })
 
 // POST /api/auth/2fa/disable { password, code | recoveryCode }
-router.post('/disable', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/disable', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })
@@ -149,7 +150,7 @@ router.post('/disable', async (req: Request, res: Response, next: NextFunction) 
 })
 
 // POST /api/auth/2fa/recovery-codes { password, code } — nouveau jeu de 10 codes, les anciens sont invalidés.
-router.post('/recovery-codes', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/recovery-codes', ...secondFactorLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await loadTwoFactorUser(req.user!.id)
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' })

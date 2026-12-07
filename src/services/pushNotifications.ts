@@ -140,6 +140,27 @@ export async function unsubscribePush(): Promise<void> {
   }).catch(() => {})
 }
 
+/**
+ * Désabonne ce navigateur du push à la déconnexion et renvoie l'endpoint, que
+ * le serveur supprime avec la session (un poste partagé ne doit plus recevoir
+ * les notifications du compte). N'attend pas `serviceWorker.ready`, qui ne se
+ * résout jamais sans service worker enregistré : la déconnexion ne doit pas
+ * pouvoir rester bloquée ici.
+ */
+export async function detachPushSubscription(): Promise<string | null> {
+  if (!isPushSupported()) return null
+  try {
+    const registration = await navigator.serviceWorker.getRegistration()
+    const subscription = await registration?.pushManager.getSubscription()
+    if (!subscription) return null
+    const endpoint = subscription.endpoint
+    await subscription.unsubscribe().catch(() => false)
+    return endpoint
+  } catch {
+    return null
+  }
+}
+
 export interface PushStatus {
   supported: boolean
   permission: NotificationPermission | 'unsupported'
