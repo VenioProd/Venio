@@ -32,7 +32,8 @@ const definition: AutomationDefinition = {
     // Tasks not completed, with either no assignee or no due date
     const problemTasks = await Task.find({
       status: { $nin: ['TERMINE', 'VALIDE'] },
-      $or: [{ assignedTo: null }, { dueDate: null }],
+      isArchived: { $ne: true },
+      $or: [{ assignee: null }, { dueDate: null }],
     }).populate('project', 'name')
 
     if (problemTasks.length === 0) {
@@ -55,7 +56,7 @@ const definition: AutomationDefinition = {
       }
       byProject.get(projectId)!.tasks.push({
         title: task.title,
-        missingAssignee: !task.assignedTo,
+        missingAssignee: !task.assignee,
         missingDeadline: !task.dueDate,
       })
     }

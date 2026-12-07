@@ -38,16 +38,17 @@ const definition: AutomationDefinition = {
     const tasks = await Task.find({
       dueDate: { $gte: now, $lte: in3days },
       status: { $nin: ['TERMINE', 'VALIDE'] },
-      assignedTo: { $ne: null },
+      assignee: { $ne: null },
+      isArchived: { $ne: true },
     })
-      .populate('assignedTo', 'email name')
+      .populate('assignee', 'email name')
       .populate('project', 'name')
 
     const actionsExecuted: string[] = []
     const recipientsNotified: string[] = []
 
     for (const task of tasks) {
-      const assignee = task.assignedTo as { _id: unknown; email?: string; name?: string } | null
+      const assignee = task.assignee as { _id: unknown; email?: string; name?: string } | null
       if (!assignee?.email) continue
 
       const projectName = (task.project as { name?: string })?.name || ''

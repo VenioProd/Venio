@@ -55,7 +55,7 @@ const definition: AutomationDefinition = {
 
       // 1. Taches en retard assignees a cet utilisateur
       const overdueTasks = await Task.find({
-        assignedTo: user._id,
+        assignee: user._id,
         dueDate: { $lt: ctx.now },
         status: { $nin: ['TERMINE', 'VALIDE'] },
       })
@@ -78,7 +78,7 @@ const definition: AutomationDefinition = {
       todayEnd.setHours(23, 59, 59, 999)
 
       const dueTodayTasks = await Task.find({
-        assignedTo: user._id,
+        assignee: user._id,
         dueDate: { $gte: todayStart, $lte: todayEnd },
         status: { $nin: ['TERMINE', 'VALIDE'] },
       })
