@@ -414,6 +414,24 @@ p,
   width: 100%;
   margin-top: 12px;
 }
+.ui-load-error {
+  flex-wrap: wrap;
+}
+.ui-load-error__text {
+  flex: 1;
+  min-width: 200px;
+}
+.ui-load-error__text p {
+  margin: 0;
+}
+.ui-load-error__contact {
+  margin-top: 4px !important;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.ui-load-error__retry {
+  flex-shrink: 0;
+}
 .ui-secret-ack {
   display: flex;
   align-items: center;
