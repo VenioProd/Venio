@@ -72,10 +72,18 @@ const CriterionCard: React.FC<CriterionCardProps> = ({
   return (
     <div className="qualiopi-criterion">
       {/* Criterion header */}
+      {/* Clic sur l'en-tête : confort souris ; le bouton du titre porte l'accordéon au clavier (A11Y-02). */}
       <div
         className="qualiopi-criterion-header"
         style={{ borderLeftColor: color }}
-        onClick={() => onToggleCriterion(criterion._id)}
+        onClick={(event) => {
+          if (
+            !(event.target as HTMLElement).closest(
+              'button, a, input, textarea, select, .qualiopi-criterion-edit, .qualiopi-criterion-actions',
+            )
+          )
+            onToggleCriterion(criterion._id)
+        }}
       >
         <div className="qualiopi-criterion-title-row">
           <svg
@@ -85,6 +93,7 @@ const CriterionCard: React.FC<CriterionCardProps> = ({
             fill="none"
             stroke={color}
             strokeWidth="2.5"
+            aria-hidden="true"
             style={{
               transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
               transition: 'transform 0.2s',
@@ -95,12 +104,13 @@ const CriterionCard: React.FC<CriterionCardProps> = ({
           </svg>
           <div className="qualiopi-criterion-info">
             {editingCriterion === criterion._id ? (
-              <div className="qualiopi-criterion-edit" onClick={(e) => e.stopPropagation()}>
+              <div className="qualiopi-criterion-edit">
                 <span style={{ color, fontWeight: 700 }}>
                   {t('orgs.qualiopi.criterion.label', { number: criterion.number })} —{' '}
                 </span>
                 <input
                   className="qualiopi-criterion-edit-input"
+                  aria-label={t('orgs.qualiopi.criterion.editTitle')}
                   value={editTitle}
                   onChange={(e) => onSetEditTitle(e.target.value)}
                   onKeyDown={(e) => {
@@ -110,43 +120,79 @@ const CriterionCard: React.FC<CriterionCardProps> = ({
                   autoFocus
                 />
                 <button
+                  type="button"
+                  aria-label={t('orgs.qualiopi.criterion.save')}
                   className="qualiopi-criterion-edit-save"
                   onClick={() => onSaveEditCriterion(criterion._id)}
                   title={t('orgs.qualiopi.criterion.save')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </button>
                 <button
+                  type="button"
+                  aria-label={t('common.cancel')}
                   className="qualiopi-criterion-edit-cancel"
                   onClick={() => onCancelEdit()}
                   title={t('common.cancel')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <path d="M18 6L6 18M6 6l12 12" />
                   </svg>
                 </button>
               </div>
             ) : (
-              <div className="qualiopi-criterion-name">
+              <button
+                type="button"
+                className="qualiopi-criterion-name a11y-inline-btn"
+                aria-expanded={isExpanded}
+                onClick={() => onToggleCriterion(criterion._id)}
+                style={{ textAlign: 'left' }}
+              >
                 <span style={{ color, fontWeight: 700 }}>
                   {t('orgs.qualiopi.criterion.label', { number: criterion.number })}
                 </span>
                 <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}> — {criterion.title}</span>
-              </div>
+              </button>
             )}
             <div className="qualiopi-criterion-objective">{criterion.objective}</div>
           </div>
         </div>
         <div className="qualiopi-criterion-meta">
-          <div className="qualiopi-criterion-actions" onClick={(e) => e.stopPropagation()}>
+          <div className="qualiopi-criterion-actions">
             <button
+              type="button"
+              aria-label={t('orgs.qualiopi.criterion.editTitle')}
               className="qualiopi-criterion-action-btn"
               onClick={() => onStartEditCriterion(criterion)}
               title={t('orgs.qualiopi.criterion.editTitle')}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                aria-hidden="true"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
                 <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>

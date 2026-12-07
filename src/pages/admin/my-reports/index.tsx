@@ -182,7 +182,8 @@ const MyReports = () => {
                   if (fileRef.current) fileRef.current.value = ''
                 }}
               />
-              <div
+              <button
+                type="button"
                 onClick={() => fileRef.current?.click()}
                 onDragOver={(e) => {
                   e.preventDefault()
@@ -204,6 +205,10 @@ const MyReports = () => {
                   cursor: 'pointer',
                   transition: 'border-color 0.2s, background 0.2s',
                   background: 'var(--bg-card)',
+                  display: 'block',
+                  width: '100%',
+                  color: 'inherit',
+                  font: 'inherit',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--primary) 40%, transparent)'
@@ -224,18 +229,19 @@ const MyReports = () => {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{ marginBottom: 6 }}
+                  aria-hidden="true"
                 >
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                <div style={{ color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>
+                <span style={{ display: 'block', color: 'var(--primary)', fontSize: 13, fontWeight: 600 }}>
                   {t('adminOps.reports.dropPrompt')}
-                </div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>
+                </span>
+                <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>
                   {t('adminOps.reports.dropFormats')}
-                </div>
-              </div>
+                </span>
+              </button>
               {reportFiles.length > 0 && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                   {reportFiles.map((f, i) => {
@@ -271,6 +277,8 @@ const MyReports = () => {
                           {t('adminOps.reports.fileSize', { size: sizeMo })}
                         </span>
                         <button
+                          type="button"
+                          aria-label={t('a11y.removeItem', { name: f.name })}
                           onClick={(e) => {
                             e.stopPropagation()
                             setReportFiles(reportFiles.filter((_, j) => j !== i))
@@ -329,20 +337,21 @@ const MyReports = () => {
           }
           return (
             <div key={report._id} className="ticket-card" style={{ borderLeft: `3px solid ${sCfg.color}` }}>
-              <div
+              <button
+                type="button"
                 className="ticket-card-header"
+                aria-expanded={expanded}
                 onClick={() => setExpandedReport(expanded ? null : report._id)}
-                style={{ cursor: 'pointer' }}
               >
-                <div style={{ flex: 1 }}>
+                <span style={{ display: 'block', flex: 1 }}>
                   <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{formatDate(report.date)}</span>
                   {report.taches.length > 0 && (
                     <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 10 }}>
                       {t('adminOps.reports.taskCount', { count: report.taches.length })}
                     </span>
                   )}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {report.attachments.length > 0 && (
                     <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>📎 {report.attachments.length}</span>
                   )}
@@ -359,6 +368,7 @@ const MyReports = () => {
                     {t(sCfg.labelKey)}
                   </span>
                   <span
+                    aria-hidden="true"
                     style={{
                       color: 'var(--text-muted)',
                       transform: expanded ? 'rotate(180deg)' : 'none',
@@ -367,8 +377,8 @@ const MyReports = () => {
                   >
                     ▼
                   </span>
-                </div>
-              </div>
+                </span>
+              </button>
               {expanded && (
                 <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-color)' }}>
                   <div style={{ marginBottom: 12 }}>
