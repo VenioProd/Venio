@@ -313,6 +313,7 @@ const fr = {
   'shared.dash.snoozeCustomInvalid': 'Choisissez une date et une heure à venir.',
   'shared.collaborators.revokeAction': 'Révoquer l’accès',
   'shared.invitations.revokeAction': 'Révoquer le lien',
+  'shared.chat.messageLabel': 'Message',
 } as const
 
 export default fr

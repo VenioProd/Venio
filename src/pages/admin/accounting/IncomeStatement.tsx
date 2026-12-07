@@ -70,7 +70,14 @@ const GroupSection = ({ title, totalLabel, groups, total, details, color }: Grou
                         background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
                         cursor: hasLines ? 'pointer' : 'default',
                       }}
-                      onClick={hasLines ? () => toggle(g.group) : undefined}
+                      onClick={
+                        hasLines
+                          ? (event) => {
+                              // Confort souris : le libellé est un bouton natif aria-expanded (A11Y-02).
+                              if (!(event.target as HTMLElement).closest('button')) toggle(g.group)
+                            }
+                          : undefined
+                      }
                     >
                       <td
                         style={{
@@ -82,12 +89,23 @@ const GroupSection = ({ title, totalLabel, groups, total, details, color }: Grou
                           fontWeight: 600,
                         }}
                       >
-                        {hasLines && (
-                          <span style={{ marginRight: 6, display: 'inline-block', width: 12 }}>
-                            {isOpen ? '▾' : '▸'}
-                          </span>
+                        {hasLines ? (
+                          <button
+                            type="button"
+                            className="a11y-inline-btn"
+                            aria-expanded={isOpen}
+                            onClick={() => toggle(g.group)}
+                          >
+                            <span aria-hidden="true" style={{ marginRight: 6, display: 'inline-block', width: 12 }}>
+                              {isOpen ? '▾' : '▸'}
+                            </span>
+                            {g.group} — {g.label}
+                          </button>
+                        ) : (
+                          <>
+                            {g.group} — {g.label}
+                          </>
                         )}
-                        {g.group} — {g.label}
                       </td>
                       <td
                         className="amount"

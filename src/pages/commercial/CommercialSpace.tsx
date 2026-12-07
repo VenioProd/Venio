@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n, type MessageKey } from '../../context/I18nContext'
 import LanguageSelect from '../../components/LanguageSelect'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import '../espace-client/ClientPortal.css'
 import '../admin/AdminPortal.css'
 import './CommercialSpace.css'
@@ -23,6 +24,11 @@ const CommercialSpace = () => {
   const { t } = useI18n()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const activeTab =
+    TABS.filter((tab) => (tab.end ? pathname === tab.to || isLeadPath(pathname) : pathname.startsWith(tab.to))).sort(
+      (a, b) => b.to.length - a.to.length,
+    )[0] ?? TABS[0]
+  useDocumentTitle(`${t(activeTab.labelKey)} · ${t('commercial.shell.kicker')}`, 0)
 
   const handleLogout = async () => {
     await logout()
@@ -31,6 +37,9 @@ const CommercialSpace = () => {
 
   return (
     <div className="commercial-space">
+      <a className="skip-link" href="#commercial-main">
+        {t('a11y.skipToContent')}
+      </a>
       <header className="commercial-topbar">
         <div className="commercial-topbar-title">
           <span className="commercial-kicker">{t('commercial.shell.kicker')}</span>
@@ -43,7 +52,7 @@ const CommercialSpace = () => {
           </button>
         </div>
       </header>
-      <main className="commercial-main">
+      <main id="commercial-main" className="commercial-main" tabIndex={-1}>
         <nav className="admin-tabs commercial-tabs" aria-label={t('commercial.shell.nav')}>
           {TABS.map((tab) => (
             <NavLink

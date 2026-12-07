@@ -113,6 +113,7 @@ export function DutiesSection({ duties, onChange }: { duties: SessionDuty[]; onC
             <div key={d.id} className="edu-session-row">
               <input
                 type="checkbox"
+                aria-label={t('eduD.a11y.markDone', { name: d.label || t('eduC.sections.dutyPlaceholder') })}
                 checked={d.done}
                 onChange={(e) => {
                   const next = duties.slice()
@@ -122,6 +123,7 @@ export function DutiesSection({ duties, onChange }: { duties: SessionDuty[]; onC
               />
               <input
                 className="edu-input"
+                aria-label={t('eduC.sections.dutyPlaceholder')}
                 value={d.label}
                 placeholder={t('eduC.sections.dutyPlaceholder')}
                 onChange={(e) => {
@@ -203,6 +205,7 @@ export function RemindersSection({
             <div key={r.id} className="edu-session-row">
               <input
                 type="checkbox"
+                aria-label={t('eduD.a11y.markDone', { name: r.label || t('eduC.sections.reminderPlaceholder') })}
                 checked={r.done}
                 onChange={(e) => {
                   const next = reminders.slice()
@@ -212,6 +215,7 @@ export function RemindersSection({
               />
               <input
                 className="edu-input"
+                aria-label={t('eduC.sections.reminderPlaceholder')}
                 value={r.label}
                 placeholder={t('eduC.sections.reminderPlaceholder')}
                 onChange={(e) => {
@@ -296,6 +300,7 @@ export function RemarksSection({
           <div className="edu-row" style={{ gap: 6 }}>
             <input
               className="edu-input"
+              aria-label={t('eduC.sections.remarkPlaceholder')}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -367,6 +372,7 @@ export function LinksSection({ links, onChange }: { links: SessionLink[]; onChan
             <div key={l.id} className="edu-session-row">
               <input
                 className="edu-input"
+                aria-label={t('eduC.sections.linkLabelPlaceholder')}
                 value={l.label}
                 placeholder={t('eduC.sections.linkLabelPlaceholder')}
                 onChange={(e) => {
@@ -378,6 +384,8 @@ export function LinksSection({ links, onChange }: { links: SessionLink[]; onChan
               />
               <input
                 className="edu-input"
+                type="url"
+                aria-label={t('eduD.a11y.linkUrl')}
                 value={l.url}
                 placeholder="https://…"
                 onChange={(e) => {

@@ -7,6 +7,8 @@ import { isAdminRole } from '../../lib/permissions'
 import { safeReturnTo } from '../../lib/returnTo'
 import './ClientPortal.css'
 import SecondFactorStep from '../../components/auth/SecondFactorStep'
+import PasswordInput from '../../components/auth/PasswordInput'
+import FormField from '../../components/FormField'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
 import { MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import type { LoginResult } from '../../types/auth.types'
@@ -34,7 +36,19 @@ const ClientLogin = () => {
   )
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  // Erreur globale de soumission : annoncée (role="alert") et reliée aux champs.
+  const errorId = 'client-login-error'
+  const fieldErrorProps = error ? { 'aria-describedby': errorId, 'aria-invalid': true as const } : {}
+  const errorMessage = error ? (
+    <p id={errorId} className="portal-form-error" role="alert">
+      {error}
+    </p>
+  ) : null
+  const successMessage = success ? (
+    <p className="portal-form-success" role="status">
+      {success}
+    </p>
+  ) : null
 
   useEffect(() => {
     if (resetToken) setMode('reset')
@@ -123,47 +137,29 @@ const ClientLogin = () => {
             <h1>{t('client.login.title')}</h1>
             <p>{t('client.login.intro')}</p>
             <form onSubmit={handleLogin} className="portal-list">
-              <input
-                className="portal-input"
-                type="email"
-                placeholder={t('client.login.emailPlaceholder')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <div style={{ position: 'relative' }}>
+              <FormField label={t('client.login.emailPlaceholder')} htmlFor="client-login-email">
                 <input
                   className="portal-input"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={t('client.login.passwordPlaceholder')}
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  {...fieldErrorProps}
+                />
+              </FormField>
+              <FormField label={t('client.login.passwordPlaceholder')} htmlFor="client-login-password">
+                <PasswordInput
+                  className="portal-input"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  style={{ width: '100%', paddingRight: '44px' }}
+                  {...fieldErrorProps}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: 'rgba(255, 255, 255, 0.4)',
-                    cursor: 'pointer',
-                    fontSize: '16px',
-                    padding: '4px',
-                    lineHeight: 1,
-                  }}
-                  aria-label={showPassword ? t('client.login.hidePassword') : t('client.login.showPassword')}
-                >
-                  {showPassword ? '🙈' : '👁'}
-                </button>
-              </div>
-              {error && <p style={{ color: '#ef4444' }}>{error}</p>}
-              {success && <p style={{ color: '#22c55e' }}>{success}</p>}
+              </FormField>
+              {errorMessage}
+              {successMessage}
               <button className="portal-button" type="submit" disabled={loading}>
                 {loading ? t('client.login.signingIn') : t('client.login.signIn')}
               </button>
@@ -196,7 +192,6 @@ const ClientLogin = () => {
             <h1>{t('security.login.codeTitle')}</h1>
             <SecondFactorStep
               mfaToken={mfaToken}
-              errorStyle={{ color: '#ef4444' }}
               onVerified={afterSignIn}
               onRestart={(message) => {
                 setMfaToken(null)
@@ -212,16 +207,19 @@ const ClientLogin = () => {
             <h1>{t('client.login.forgotTitle')}</h1>
             <p>{t('client.login.forgotIntro')}</p>
             <form onSubmit={handleForgotPassword} className="portal-list">
-              <input
-                className="portal-input"
-                type="email"
-                placeholder={t('client.login.emailPlaceholder')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              {error && <p style={{ color: '#ef4444' }}>{error}</p>}
-              {success && <p style={{ color: '#22c55e' }}>{success}</p>}
+              <FormField label={t('client.login.emailPlaceholder')} htmlFor="client-forgot-email">
+                <input
+                  className="portal-input"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  {...fieldErrorProps}
+                />
+              </FormField>
+              {errorMessage}
+              {successMessage}
               <button className="portal-button" type="submit" disabled={loading}>
                 {loading ? t('client.login.sending') : t('client.login.sendLink')}
               </button>
@@ -253,19 +251,20 @@ const ClientLogin = () => {
             <h1>{t('client.login.resetTitle')}</h1>
             <p>{t('client.login.resetIntro')}</p>
             <form onSubmit={handleResetPassword} className="portal-list">
-              <input
-                className="portal-input"
-                type="password"
-                autoComplete="new-password"
-                placeholder={t('client.login.newPasswordPlaceholder')}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={MIN_PASSWORD_LENGTH}
-              />
+              <FormField label={t('client.login.newPasswordPlaceholder')} htmlFor="client-reset-password">
+                <PasswordInput
+                  className="portal-input"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={MIN_PASSWORD_LENGTH}
+                  {...fieldErrorProps}
+                />
+              </FormField>
               <PasswordStrengthMeter password={newPassword} />
-              {error && <p style={{ color: '#ef4444' }}>{error}</p>}
-              {success && <p style={{ color: '#22c55e' }}>{success}</p>}
+              {errorMessage}
+              {successMessage}
               <button className="portal-button" type="submit" disabled={loading}>
                 {loading ? t('client.login.resetting') : t('client.login.reset')}
               </button>

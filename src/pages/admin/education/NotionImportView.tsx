@@ -1,5 +1,5 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileText, Database, RefreshCw, Play, Eye } from 'lucide-react'
 import { ApiError } from '../../../lib/api'
 import { useI18n } from '../../../context/I18nContext'
@@ -65,6 +65,7 @@ function classLabel(log: NotionImportLog, classes: EducationClass[]): string {
 
 export function NotionImportView({ classes, onImported }: Props) {
   const { t } = useI18n()
+  const fieldId = useId()
   const [pageInput, setPageInput] = useState('')
   const [dbInput, setDbInput] = useState('')
   const [query, setQuery] = useState('')
@@ -193,11 +194,12 @@ export function NotionImportView({ classes, onImported }: Props) {
 
       <div className="edu-notion-form">
         <div className="edu-form-group">
-          <label>
+          <label htmlFor={`${fieldId}-page`}>
             <FileText size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
             {t('eduA.notion.pageLabel')}
           </label>
           <input
+            id={`${fieldId}-page`}
             className="edu-input"
             value={pageInput}
             onChange={(e) => setPageInput(e.target.value)}
@@ -212,11 +214,12 @@ export function NotionImportView({ classes, onImported }: Props) {
         </div>
 
         <div className="edu-form-group">
-          <label>
+          <label htmlFor={`${fieldId}-db`}>
             <Database size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
             {t('eduA.notion.dbLabel')}
           </label>
           <input
+            id={`${fieldId}-db`}
             className="edu-input"
             value={dbInput}
             onChange={(e) => setDbInput(e.target.value)}
@@ -228,8 +231,9 @@ export function NotionImportView({ classes, onImported }: Props) {
 
         <div className="edu-grid-2">
           <div className="edu-form-group">
-            <label>{t('eduA.notion.targetClass')}</label>
+            <label htmlFor={`${fieldId}-f1`}>{t('eduA.notion.targetClass')}</label>
             <select
+              id={`${fieldId}-f1`}
               className="edu-select"
               value={classId}
               onChange={(e) => setClassId(e.target.value)}
@@ -245,8 +249,9 @@ export function NotionImportView({ classes, onImported }: Props) {
             </select>
           </div>
           <div className="edu-form-group">
-            <label>{t('eduA.notion.nameFilter')}</label>
+            <label htmlFor={`${fieldId}-f2`}>{t('eduA.notion.nameFilter')}</label>
             <input
+              id={`${fieldId}-f2`}
               className="edu-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

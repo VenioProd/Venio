@@ -1,10 +1,9 @@
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
 import { useI18n } from '../../../context/I18nContext'
 import { intlLocale, translate } from '../../../i18n'
 import { useEducationAutosave } from './useEducationAutosave'
 import { AutosaveStatus } from './AutosaveStatus'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { X, Apple, MapPin, Clock, ExternalLink, Building2, BookOpen } from 'lucide-react'
+import { Apple, MapPin, Clock, ExternalLink, Building2, BookOpen } from 'lucide-react'
 import {
   fetchCalendarEventWorkspace,
   type AppleCalendarEvent,
@@ -21,6 +20,7 @@ import {
 import { formatShortDate } from './eduFormat'
 import { durationLabel, formatRange, monthName, weekdayLong } from './calendarFormat'
 import { DutiesSection, LinksSection, NotesSection, RemarksSection, RemindersSection } from './WorkspaceSections'
+import { EduDrawer } from './EduDrawer'
 
 /**
  * VENIO-44 — Fiche d'événement Apple Calendar exploitable.
@@ -128,25 +128,25 @@ export function CalendarEventWorkspaceDrawer({
   const suggestedClassName = defaultMatch && !workspace?.classId ? defaultMatch.className : null
 
   return (
-    <WorkspaceOverlayPortal>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <div>
-            <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-              {event.title || t('eduB.event.untitled')}
-            </h2>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              <Apple size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              Apple Calendar
-              {event.status && ` · ${event.status.toLowerCase()}`}
-              <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>{t('eduB.event.readOnly')}</span>
-            </div>
-          </div>
-          <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+    <>
+      <EduDrawer
+        open
+        onClose={() => void onClose()}
+        title={event.title || t('eduB.event.untitled')}
+        description={
+          <>
+            <Apple size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            Apple Calendar
+            {event.status && ` · ${event.status.toLowerCase()}`}
+            <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>{t('eduB.event.readOnly')}</span>
+          </>
+        }
+        headerActions={
+          <>
             <AutosaveStatus status={saveState} error={saveError} onRetry={flush} />
             {onCreateSession && (
               <button
+                type="button"
                 className="edu-btn"
                 onClick={async () => {
                   if (await flush()) onCreateSession()
@@ -155,168 +155,163 @@ export function CalendarEventWorkspaceDrawer({
                 {t('eduB.createSession.title')}
               </button>
             )}
-            <button className="edu-btn-icon" onClick={onClose} aria-label={t('common.close')}>
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-
-        <div className="edu-drawer-body">
-          {error && (
-            <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
-              {error}
-              <button
-                className="edu-btn ghost"
-                style={{ marginLeft: 12 }}
-                onClick={() => {
-                  setError(null)
-                  load()
-                }}
-              >
-                {t('eduB.shared.reload')}
-              </button>
-            </div>
-          )}
-
-          {/* Bloc métadonnées événement (read-only) */}
-          <div className="edu-calevt-meta">
-            <div className="edu-calevt-meta-row">
-              <Clock size={13} />
-              <span>
-                {dayLabel} · {formatRange(event.start, event.end, event.allDay)} · {durationLabel(event.durationMin)}
-              </span>
-            </div>
-            {event.location && (
-              <div className="edu-calevt-meta-row">
-                <MapPin size={13} />
-                <span>{event.location}</span>
-              </div>
-            )}
-            {(event.school || event.classLabel) && (
-              <div className="edu-calevt-meta-row">
-                <Building2 size={13} />
-                <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {event.school && <span className="edu-pill">{event.school}</span>}
-                  {event.classLabel && <span className="edu-pill">{event.classLabel}</span>}
-                </div>
-              </div>
-            )}
-            {event.description && (
-              <div className="edu-calevt-meta-block">
-                <div className="edu-calevt-meta-label">{t('eduB.event.appleDescription')}</div>
-                <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{event.description}</div>
-              </div>
-            )}
-            {event.url && (
-              <div className="edu-calevt-meta-row">
-                <ExternalLink size={13} />
-                <a href={event.url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)' }}>
-                  {event.url}
-                </a>
-              </div>
-            )}
-          </div>
-
-          {/* Rattachement classe (côté Venio, persisté) */}
-          <div className="edu-session-block">
-            <div className="edu-collapse-toggle" aria-disabled style={{ cursor: 'default' }}>
-              <BookOpen size={13} />
-              <span>{t('eduB.event.linkedClass')}</span>
-              {linkedClass && <span className="edu-side-badge">{linkedClass.name}</span>}
-            </div>
-            <div className="edu-session-block-body">
-              <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                <select
-                  className="edu-select"
-                  value={classId || ''}
-                  onChange={(e) => {
-                    const value = e.target.value || null
-                    setClassId(value)
-                    change({ classId: value })
-                  }}
-                  style={{ minWidth: 220 }}
-                  aria-label={t('eduB.event.linkToClass')}
-                >
-                  <option value="">{t('eduB.event.noClass')}</option>
-                  {classOptions.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                      {c.school ? ` · ${c.school}` : ''}
-                    </option>
-                  ))}
-                </select>
-                {linkedClass && onOpenClass && (
-                  <button
-                    className="edu-btn ghost"
-                    onClick={async () => {
-                      if (await flush()) onOpenClass(linkedClass._id)
-                    }}
-                    title={t('eduB.event.openClass')}
-                  >
-                    <ExternalLink size={13} /> {t('eduB.event.openClass')}
-                  </button>
-                )}
-              </div>
-              {suggestedClassName && (
-                <p className="edu-sub" style={{ marginTop: 6 }}>
-                  {t('eduB.event.matchHint', { name: suggestedClassName })}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Workspace exploitable (mêmes blocs qu'une séance interne) */}
-          <NotesSection
-            notes={notes}
-            onChange={(value) => {
-              setNotes(value)
-              change({ notes: value })
-            }}
-          />
-          <DutiesSection
-            duties={duties}
-            onChange={(value) => {
-              setDuties(value)
-              change({ duties: value })
-            }}
-          />
-          <RemindersSection
-            reminders={reminders}
-            onChange={(value) => {
-              setReminders(value)
-              change({ reminders: value })
-            }}
-          />
-          <RemarksSection
-            remarks={remarks}
-            onChange={(value) => {
-              setRemarks(value)
-              change({ remarks: value })
-            }}
-          />
-          <LinksSection
-            links={links}
-            onChange={(value) => {
-              setLinks(value)
-              change({ links: value })
-            }}
-          />
-
-          {workspace?.updatedAt && (
-            <p className="edu-sub" style={{ marginTop: 12, fontSize: 11.5, opacity: 0.55 }}>
-              {t('eduB.event.lastLocalSave', { date: formatShortDate(workspace.updatedAt, true) })}
-            </p>
-          )}
-        </div>
-
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+          </>
+        }
+        footer={
+          <button type="button" className="edu-btn ghost" onClick={() => void onClose()}>
             {t('common.close')}
           </button>
+        }
+      >
+        {error && (
+          <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
+            {error}
+            <button
+              type="button"
+              className="edu-btn ghost"
+              style={{ marginLeft: 12 }}
+              onClick={() => {
+                setError(null)
+                load()
+              }}
+            >
+              {t('eduB.shared.reload')}
+            </button>
+          </div>
+        )}
+
+        {/* Bloc métadonnées événement (read-only) */}
+        <div className="edu-calevt-meta">
+          <div className="edu-calevt-meta-row">
+            <Clock size={13} />
+            <span>
+              {dayLabel} · {formatRange(event.start, event.end, event.allDay)} · {durationLabel(event.durationMin)}
+            </span>
+          </div>
+          {event.location && (
+            <div className="edu-calevt-meta-row">
+              <MapPin size={13} />
+              <span>{event.location}</span>
+            </div>
+          )}
+          {(event.school || event.classLabel) && (
+            <div className="edu-calevt-meta-row">
+              <Building2 size={13} />
+              <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {event.school && <span className="edu-pill">{event.school}</span>}
+                {event.classLabel && <span className="edu-pill">{event.classLabel}</span>}
+              </div>
+            </div>
+          )}
+          {event.description && (
+            <div className="edu-calevt-meta-block">
+              <div className="edu-calevt-meta-label">{t('eduB.event.appleDescription')}</div>
+              <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{event.description}</div>
+            </div>
+          )}
+          {event.url && (
+            <div className="edu-calevt-meta-row">
+              <ExternalLink size={13} />
+              <a href={event.url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)' }}>
+                {event.url}
+              </a>
+            </div>
+          )}
         </div>
-      </div>
+
+        {/* Rattachement classe (côté Venio, persisté) */}
+        <div className="edu-session-block">
+          <div className="edu-collapse-toggle" style={{ cursor: 'default' }}>
+            <BookOpen size={13} />
+            <span>{t('eduB.event.linkedClass')}</span>
+            {linkedClass && <span className="edu-side-badge">{linkedClass.name}</span>}
+          </div>
+          <div className="edu-session-block-body">
+            <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <select
+                className="edu-select"
+                value={classId || ''}
+                onChange={(e) => {
+                  const value = e.target.value || null
+                  setClassId(value)
+                  change({ classId: value })
+                }}
+                style={{ minWidth: 220 }}
+                aria-label={t('eduB.event.linkToClass')}
+              >
+                <option value="">{t('eduB.event.noClass')}</option>
+                {classOptions.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name}
+                    {c.school ? ` · ${c.school}` : ''}
+                  </option>
+                ))}
+              </select>
+              {linkedClass && onOpenClass && (
+                <button
+                  className="edu-btn ghost"
+                  onClick={async () => {
+                    if (await flush()) onOpenClass(linkedClass._id)
+                  }}
+                  title={t('eduB.event.openClass')}
+                >
+                  <ExternalLink size={13} /> {t('eduB.event.openClass')}
+                </button>
+              )}
+            </div>
+            {suggestedClassName && (
+              <p className="edu-sub" style={{ marginTop: 6 }}>
+                {t('eduB.event.matchHint', { name: suggestedClassName })}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Workspace exploitable (mêmes blocs qu'une séance interne) */}
+        <NotesSection
+          notes={notes}
+          onChange={(value) => {
+            setNotes(value)
+            change({ notes: value })
+          }}
+        />
+        <DutiesSection
+          duties={duties}
+          onChange={(value) => {
+            setDuties(value)
+            change({ duties: value })
+          }}
+        />
+        <RemindersSection
+          reminders={reminders}
+          onChange={(value) => {
+            setReminders(value)
+            change({ reminders: value })
+          }}
+        />
+        <RemarksSection
+          remarks={remarks}
+          onChange={(value) => {
+            setRemarks(value)
+            change({ remarks: value })
+          }}
+        />
+        <LinksSection
+          links={links}
+          onChange={(value) => {
+            setLinks(value)
+            change({ links: value })
+          }}
+        />
+
+        {workspace?.updatedAt && (
+          <p className="edu-sub" style={{ marginTop: 12, fontSize: 11.5, opacity: 0.55 }}>
+            {t('eduB.event.lastLocalSave', { date: formatShortDate(workspace.updatedAt, true) })}
+          </p>
+        )}
+      </EduDrawer>
       <CalendarEventDrawerStyles />
-    </WorkspaceOverlayPortal>
+    </>
   )
 }
 

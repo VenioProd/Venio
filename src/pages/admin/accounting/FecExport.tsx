@@ -116,8 +116,13 @@ const FecExport = () => {
 
         <div className="accounting-form">
           <div className="accounting-form-field">
-            <label>{t('accAccounts.fec.fiscalYearLabel')}</label>
-            <select className="portal-input" value={fiscalYear} onChange={(e) => setFiscalYear(e.target.value)}>
+            <label htmlFor="fec-export-fec-fiscal-year">{t('accAccounts.fec.fiscalYearLabel')}</label>
+            <select
+              id="fec-export-fec-fiscal-year"
+              className="portal-input"
+              value={fiscalYear}
+              onChange={(e) => setFiscalYear(e.target.value)}
+            >
               <option value="">{t('accAccounts.fec.noFiscalYear')}</option>
               {fiscalYears.map((fy) => (
                 <option key={fy._id} value={fy._id}>
@@ -129,12 +134,24 @@ const FecExport = () => {
             </select>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accAccounts.fec.customStart')}</label>
-            <input type="date" className="portal-input" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <label htmlFor="fec-export-fec-custom-start">{t('accAccounts.fec.customStart')}</label>
+            <input
+              id="fec-export-fec-custom-start"
+              type="date"
+              className="portal-input"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accAccounts.fec.customEnd')}</label>
-            <input type="date" className="portal-input" value={to} onChange={(e) => setTo(e.target.value)} />
+            <label htmlFor="fec-export-fec-custom-end">{t('accAccounts.fec.customEnd')}</label>
+            <input
+              id="fec-export-fec-custom-end"
+              type="date"
+              className="portal-input"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
         </div>
 

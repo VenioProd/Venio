@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { CRM_STATUSES } from './constants'
 import CustomSelect from '../../../components/admin/CustomSelect'
 import { useI18n } from '../../../context/I18nContext'
@@ -21,6 +21,7 @@ import { callColorOf } from './callColor'
 import { useCallOutcomes } from './useCallOutcomes'
 import { OUTCOME_TONE } from './rich/columns'
 import { formatDateTime } from '../../../i18n/format'
+import { announce } from '../../../lib/announce'
 
 const ALERT_TONE: Record<string, CrmTone> = { cold: 'blue', overdue: 'red', stale: 'amber' }
 
@@ -51,6 +52,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
 }) => {
   const { t, locale } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<React.CSSProperties>({})
@@ -105,12 +107,17 @@ const LeadCard: React.FC<LeadCardProps> = ({
   const lastOutcomeLabel = lastOutcome ? lastOutcome[locale === 'en' ? 'en' : 'fr'] : (lead.lastCallOutcome ?? '')
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
     <div
       className={`crm-card ${isOverdue ? 'crm-overdue' : ''} ${isCold ? 'crm-card-cold' : ''} ${isStale ? 'crm-card-stale' : ''}`}
       data-lead-id={lead._id}
       data-call={(callColors && callColorOf(lead, outcomes)) || undefined}
       onClick={(event) => {
-        if (!(event.target as HTMLElement).closest('button, a, input, select, [role="combobox"], .crm-card-menu'))
+        if (
+          !(event.target as HTMLElement).closest(
+            'button, a, input, select, [role="combobox"], .crm-card-menu, .custom-select-menu',
+          )
+        )
           onOpenDetail(lead)
       }}
       draggable={canManageCrm}
@@ -125,7 +132,9 @@ const LeadCard: React.FC<LeadCardProps> = ({
           ref={triggerRef}
           className="crm-card-menu-trigger"
           aria-label={t('crm.card.actions', { company: lead.company })}
+          aria-haspopup="dialog"
           aria-expanded={menuOpen}
+          aria-controls={menuOpen ? menuId : undefined}
           onClick={() => setMenuOpen(!menuOpen)}
         >
           …
@@ -133,19 +142,32 @@ const LeadCard: React.FC<LeadCardProps> = ({
       )}
       {menuOpen &&
         createPortal(
-          <div ref={menuRef} className="crm-card-menu" style={menuPos} onClick={(event) => event.stopPropagation()}>
-            <label>
+          // Petit dialogue non modal (A11Y-10) : nommé, fermé par Échap, focus rendu au déclencheur.
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="dialog"
+            aria-label={t('crm.card.actions', { company: lead.company })}
+            className="crm-card-menu"
+            style={menuPos}
+          >
+            <span className="crm-card-menu-label" aria-hidden="true">
               {t('crm.detail.status')}
-              <CustomSelect
-                value={lead.status}
-                options={CRM_STATUSES.map((status) => ({ value: status.key, label: t(status.labelKey) }))}
-                onChange={(status) => {
-                  void onUpdateLead(lead._id, { status })
-                  setMenuOpen(false)
-                  triggerRef.current?.focus()
-                }}
-              />
-            </label>
+            </span>
+            <CustomSelect
+              label={t('crm.detail.status')}
+              value={lead.status}
+              options={CRM_STATUSES.map((status) => ({ value: status.key, label: t(status.labelKey) }))}
+              onChange={(status) => {
+                void onUpdateLead(lead._id, { status })
+                const target = CRM_STATUSES.find((item) => item.key === status)
+                if (status !== lead.status)
+                  announce(t('a11y.move.done', { name: lead.company, column: target ? t(target.labelKey) : status }))
+                setMenuOpen(false)
+                // CustomSelect rend le focus à son propre déclencheur après onChange : on passe après lui.
+                window.setTimeout(() => triggerRef.current?.focus(), 0)
+              }}
+            />
           </div>,
           document.body,
         )}
@@ -214,6 +236,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
         {canManageCrm && assigned && <Avatar name={assigned.name} />}
         {canManageCrm && (
           <CustomSelect
+            label={t('crm.detail.assignedTo')}
             value={lead.assignedTo || ''}
             onChange={(v) => onUpdateLead(lead._id, { assignedTo: v || null })}
             options={[

@@ -131,7 +131,7 @@ function MessagingSurface() {
             }
           }}
         />
-        <main className="messaging-main">
+        <div className="messaging-main">
           <ConversationHeader
             conversation={activeConversation}
             connected={connected}
@@ -155,6 +155,7 @@ function MessagingSurface() {
                   <path d="m21 21-4.3-4.3" />
                 </svg>
                 <input
+                  aria-label={t('adminAccess.messaging.searchPlaceholder')}
                   ref={searchInputRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -253,7 +254,7 @@ function MessagingSurface() {
             }}
             onTyping={emitTyping}
           />
-        </main>
+        </div>
       </div>
     </div>
   )

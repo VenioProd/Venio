@@ -8,7 +8,7 @@ export default function NotFound() {
   const { user } = useAuth()
   const { t } = useI18n()
   return (
-    <main style={{ maxWidth: 640, margin: '80px auto', padding: 24, fontWeight: 400 }}>
+    <div style={{ maxWidth: 640, margin: '80px auto', padding: 24, fontWeight: 400 }}>
       <Helmet>
         <title>{t('shell.notFound.title')}</title>
         <meta name="robots" content="noindex" />
@@ -23,6 +23,6 @@ export default function NotFound() {
           <Link to="/admin">{t('shell.nav.adminHome')}</Link>
         </p>
       )}
-    </main>
+    </div>
   )
 }

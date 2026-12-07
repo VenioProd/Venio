@@ -62,10 +62,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
       <h2>{t('projects.detailTab.heading')}</h2>
       <form className="portal-list" onSubmit={onSave}>
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-info-name"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.info.name')}
           </label>
           <input
+            id="project-details-tab-info-name"
             className="portal-input"
             placeholder={t('projects.detailTab.namePlaceholder')}
             value={form.name}
@@ -74,10 +78,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-detail-tab-description"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.detailTab.description')}
           </label>
           <textarea
+            id="project-details-tab-detail-tab-description"
             className="portal-input"
             placeholder={t('projects.detailTab.description')}
             value={form.description}
@@ -87,10 +95,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            id="project-details-tab-info-status-label"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.info.status')}
           </label>
           <CustomSelect
+            aria-labelledby="project-details-tab-info-status-label"
             className="portal-input"
             value={form.status}
             onChange={(v) => setForm({ ...form, status: v })}
@@ -103,10 +115,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-info-number"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.info.number')}
           </label>
           <input
+            id="project-details-tab-info-number"
             className="portal-input"
             placeholder={t('projects.detailTab.numberPlaceholder')}
             value={form.projectNumber ?? ''}
@@ -116,10 +132,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 160px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="project-details-tab-dates-start"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.form.dates.start')}
             </label>
             <input
+              id="project-details-tab-dates-start"
               className="portal-input"
               type="date"
               value={form.startDate ?? ''}
@@ -127,10 +147,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
             />
           </div>
           <div style={{ flex: '1 1 160px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="project-details-tab-dates-planned-end"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.form.dates.plannedEnd')}
             </label>
             <input
+              id="project-details-tab-dates-planned-end"
               className="portal-input"
               type="date"
               value={form.endDate ?? ''}
@@ -138,10 +162,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
             />
           </div>
           <div style={{ flex: '1 1 160px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="project-details-tab-dates-actual-delivery"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.form.dates.actualDelivery')}
             </label>
             <input
+              id="project-details-tab-dates-actual-delivery"
               className="portal-input"
               type="date"
               value={form.deliveredAt ?? ''}
@@ -151,10 +179,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            id="project-details-tab-mgmt-priority-label"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.mgmt.priority')}
           </label>
           <CustomSelect
+            aria-labelledby="project-details-tab-mgmt-priority-label"
             className="portal-input"
             value={form.priority ?? 'NORMALE'}
             onChange={(v) => setForm({ ...form, priority: v })}
@@ -168,10 +200,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            id="project-details-tab-detail-tab-owner-label"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.detailTab.ownerLabel')}
           </label>
           <CustomSelect
+            aria-labelledby="project-details-tab-detail-tab-owner-label"
             className="portal-input"
             value={form.assignedTo}
             onChange={(v) => setForm({ ...form, assignedTo: v })}
@@ -183,10 +219,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-detail-tab-summary"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.detailTab.summaryLabel')}
           </label>
           <input
+            id="project-details-tab-detail-tab-summary"
             className="portal-input"
             placeholder={t('projects.detailTab.summaryPlaceholder')}
             value={form.summary ?? ''}
@@ -195,10 +235,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-detail-tab-internal-notes"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.detailTab.internalNotesLabel')}
           </label>
           <textarea
+            id="project-details-tab-detail-tab-internal-notes"
             className="portal-input"
             placeholder={t('projects.detailTab.internalNotesPlaceholder')}
             value={form.internalNotes ?? ''}
@@ -211,7 +255,10 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         <h2 style={{ marginTop: 24, marginBottom: 16 }}>{t('projects.detailTab.moduleOptions')}</h2>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-types-service"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.types.service')}
           </label>
           <datalist id="detail-service-types-suggestions">
@@ -221,6 +268,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           </datalist>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <input
+              id="project-details-tab-types-service"
               className="portal-input"
               list="detail-service-types-suggestions"
               placeholder={t('projects.form.types.servicePlaceholder')}
@@ -248,7 +296,10 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-types-deliverable"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.types.deliverable')}
           </label>
           <datalist id="detail-deliverable-types-suggestions">
@@ -258,6 +309,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           </datalist>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <input
+              id="project-details-tab-types-deliverable"
               className="portal-input"
               list="detail-deliverable-types-suggestions"
               placeholder={t('projects.form.types.deliverablePlaceholder')}
@@ -297,6 +349,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
               <input
                 className="portal-input"
                 placeholder={t('projects.detailTab.labelPlaceholder')}
+                aria-label={t('projects.form.a11y.deadlineLabel', { n: i + 1 })}
                 value={d.label}
                 onChange={(e) => onUpdateDeadline(i, 'label', e.target.value)}
                 style={{ flex: 1 }}
@@ -306,6 +359,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
                   className="portal-input"
                   type="datetime-local"
                   value={deadlineDueAtDisplay(d.dueAt)}
+                  aria-label={t('projects.form.a11y.deadlineDate', { n: i + 1 })}
                   onChange={(e) => onUpdateDeadline(i, 'dueAt', e.target.value || '')}
                   style={{ width: 200 }}
                 />
@@ -330,6 +384,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
               type="text"
               inputMode="decimal"
               placeholder="0,00"
+              aria-label={t('projects.form.a11y.budgetAmount')}
               value={
                 form.budget?.amount !== '' && form.budget?.amount != null ? formatCurrency(form.budget.amount) : ''
               }
@@ -342,6 +397,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
             <CustomSelect
               className="portal-input"
               value={form.budget?.currency ?? 'EUR'}
+              aria-label={t('projects.form.a11y.budgetCurrency')}
               onChange={(v) => setForm({ ...form, budget: { ...form.budget, currency: v } })}
               options={[
                 { value: 'EUR', label: 'EUR' },
@@ -353,6 +409,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           <input
             className="portal-input"
             placeholder={t('projects.detailTab.budgetNotePlaceholder')}
+            aria-label={t('projects.form.a11y.budgetNote')}
             value={form.budget?.note ?? ''}
             onChange={(e) => setForm({ ...form, budget: { ...form.budget, note: e.target.value } })}
             style={{ marginTop: 8 }}
@@ -360,7 +417,10 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div style={{ marginTop: 20, marginBottom: 20 }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-mgmt-tags"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.mgmt.tags')}
           </label>
           <datalist id="detail-tags-suggestions">
@@ -370,6 +430,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           </datalist>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <input
+              id="project-details-tab-mgmt-tags"
               className="portal-input"
               list="detail-tags-suggestions"
               placeholder={t('projects.form.mgmt.tagPlaceholder')}
@@ -406,6 +467,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
               type="text"
               inputMode="decimal"
               placeholder="0,00"
+              aria-label={t('projects.form.a11y.invoicedAmount')}
               value={
                 form.billing?.amountInvoiced !== '' && form.billing?.amountInvoiced != null
                   ? formatCurrency(form.billing.amountInvoiced)
@@ -420,6 +482,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
             <CustomSelect
               className="portal-input"
               value={form.billing?.billingStatus ?? 'NON_FACTURE'}
+              aria-label={t('projects.form.a11y.billingStatus')}
               onChange={(v) => setForm({ ...form, billing: { ...form.billing, billingStatus: v } })}
               options={[
                 { value: 'NON_FACTURE', label: t('projects.form.budget.notBilled') },
@@ -431,6 +494,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           <input
             className="portal-input"
             placeholder={t('projects.detailTab.quoteRefPlaceholder')}
+            aria-label={t('projects.form.a11y.quoteRef')}
             value={form.billing?.quoteReference ?? ''}
             onChange={(e) => setForm({ ...form, billing: { ...form.billing, quoteReference: e.target.value } })}
             style={{ marginTop: 8 }}
@@ -438,11 +502,15 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <label
+            htmlFor="project-details-tab-dates-reminder"
+            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+          >
             {t('projects.form.dates.reminder')}
           </label>
           <div style={{ position: 'relative', display: 'inline-block' }}>
             <input
+              id="project-details-tab-dates-reminder"
               className="portal-input"
               type="datetime-local"
               value={toDateTimeLocal(form.reminderAt)}

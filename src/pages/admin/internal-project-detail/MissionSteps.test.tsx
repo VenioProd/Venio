@@ -63,7 +63,7 @@ describe('MissionSteps permissions', () => {
 
     expect(onRequestReview).toHaveBeenCalledWith('mission-1', 'step-1')
     expect(screen.queryByRole('button', { name: /valider/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '✕' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Supprimer « / })).not.toBeInTheDocument()
   })
 
   it('reserves validation and deletion of a waiting step to a super-admin', () => {
@@ -72,7 +72,7 @@ describe('MissionSteps permissions', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: /valider/i }))
-    fireEvent.click(screen.getByRole('button', { name: '✕' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Supprimer « / }))
 
     expect(onValidateStep).toHaveBeenCalledWith('mission-1', 'step-1')
     expect(onDeleteStep).toHaveBeenCalledWith('mission-1', expect.objectContaining({ _id: 'mission-1' }), 'step-1')

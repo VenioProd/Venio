@@ -19,7 +19,7 @@ html.theme-monolithe {
   --sy-line-2: rgba(255, 255, 255, 0.14);
   --sy-tx: #eef0f7;
   --sy-mut: #9aa1b4;
-  --sy-dim: #646b80;
+  --sy-dim: #727a92; /* ex-#646b80 (3,84:1) : ≥ 4,5:1 sur --sy-bg et --sy-bg-2 (A11Y-13) */
   --sy-vio: #a78bfa;
   --sy-sky: #38bdf8;
   --sy-teal: #5eead4;

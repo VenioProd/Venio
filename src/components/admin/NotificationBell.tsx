@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId, type FocusEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '../../context/NotificationContext'
 import { useI18n } from '../../context/I18nContext'
@@ -13,7 +13,36 @@ const NotificationBell = ({ onNavigate }: NotificationBellProps) => {
   const { unreadCount, notifications, markAsRead, markAllAsRead } = useNotifications()
   const [open, setOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const panelId = useId()
+  const titleId = `${panelId}-title`
+
+  // Dialogue non modal (A11Y-11) : le focus entre dans le panneau à l'ouverture,
+  // Échap le referme et rend le focus à la cloche, sortir du panneau au clavier le referme.
+  useEffect(() => {
+    if (open) panelRef.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      const focusInside = dropdownRef.current?.contains(document.activeElement)
+      if (!focusInside) return
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  const onWrapperBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Node | null
+    if (next && !dropdownRef.current?.contains(next)) setOpen(false)
+  }
 
   // Close on click outside
   useEffect(() => {
@@ -51,15 +80,26 @@ const NotificationBell = ({ onNavigate }: NotificationBellProps) => {
   }
 
   return (
-    <div className="notif-bell-wrapper" ref={dropdownRef}>
+    <div className="notif-bell-wrapper" ref={dropdownRef} onBlur={onWrapperBlur}>
       <button
+        ref={triggerRef}
+        type="button"
         className="notif-bell-btn"
         onClick={() => setOpen(!open)}
         aria-label={unreadCount > 0 ? t('compB.bell.titleUnread', { count: unreadCount }) : t('compB.bell.title')}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-controls={open ? panelId : undefined}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="notif-bell-icon">
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="notif-bell-icon"
+        >
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
@@ -67,11 +107,20 @@ const NotificationBell = ({ onNavigate }: NotificationBellProps) => {
       </button>
 
       {open && (
-        <div className="notif-dropdown" role="dialog" aria-label={t('compB.bell.title')}>
+        <div
+          ref={panelRef}
+          id={panelId}
+          className="notif-dropdown"
+          role="dialog"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+        >
           <div className="notif-dropdown-header">
-            <span className="notif-dropdown-title">{t('compB.bell.title')}</span>
+            <span id={titleId} className="notif-dropdown-title">
+              {t('compB.bell.title')}
+            </span>
             {unreadCount > 0 && (
-              <button className="notif-mark-all" onClick={markAllAsRead}>
+              <button type="button" className="notif-mark-all" onClick={markAllAsRead}>
                 {t('compB.bell.markAllRead')}
               </button>
             )}
@@ -83,6 +132,7 @@ const NotificationBell = ({ onNavigate }: NotificationBellProps) => {
             ) : (
               notifications.map((notif) => (
                 <button
+                  type="button"
                   key={notif._id}
                   className={`notif-item ${!notif.isRead ? 'notif-item-unread' : ''}`}
                   onClick={() => handleNotifClick(notif)}

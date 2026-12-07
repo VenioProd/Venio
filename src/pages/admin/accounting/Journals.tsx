@@ -129,8 +129,9 @@ const Journals = () => {
           <h2>{editId ? t('accAccounts.journals.editTitle') : t('accAccounts.journals.newTitle')}</h2>
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accAccounts.col.code')}</label>
+              <label htmlFor="journals-col-code">{t('accAccounts.col.code')}</label>
               <input
+                id="journals-col-code"
                 className="portal-input"
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
@@ -141,8 +142,9 @@ const Journals = () => {
               />
             </div>
             <div className="accounting-form-field" style={{ gridColumn: 'span 2' }}>
-              <label>{t('accAccounts.col.label')}</label>
+              <label htmlFor="journals-col">{t('accAccounts.col.label')}</label>
               <input
+                id="journals-col"
                 className="portal-input"
                 value={form.label}
                 onChange={(e) => setForm({ ...form, label: e.target.value })}
@@ -150,8 +152,9 @@ const Journals = () => {
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accAccounts.accounts.type')}</label>
+              <label htmlFor="journals-accounts-type">{t('accAccounts.accounts.type')}</label>
               <select
+                id="journals-accounts-type"
                 className="portal-input"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as JournalType })}
@@ -164,8 +167,9 @@ const Journals = () => {
               </select>
             </div>
             <div className="accounting-form-field">
-              <label>{t('accAccounts.journals.counterAccountLabel')}</label>
+              <label htmlFor="journals-journals-counter-account">{t('accAccounts.journals.counterAccountLabel')}</label>
               <input
+                id="journals-journals-counter-account"
                 className="portal-input"
                 value={form.counterAccount}
                 onChange={(e) => setForm({ ...form, counterAccount: e.target.value })}
@@ -173,8 +177,9 @@ const Journals = () => {
               />
             </div>
             <div className="accounting-form-field full">
-              <label>{t('accAccounts.col.description')}</label>
+              <label htmlFor="journals-col-description">{t('accAccounts.col.description')}</label>
               <input
+                id="journals-col-description"
                 className="portal-input"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}

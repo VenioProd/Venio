@@ -198,6 +198,8 @@ export default function AccountSecurity() {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required
+        aria-describedby={passwordError ? 'security-password-error' : undefined}
+        aria-invalid={passwordError ? true : undefined}
       />
     </label>
   )
@@ -255,7 +257,7 @@ export default function AccountSecurity() {
             'new-password',
           )}
           {passwordError && (
-            <div role="alert" className="admin-error">
+            <div id="security-password-error" role="alert" className="admin-error">
               {passwordError}
             </div>
           )}

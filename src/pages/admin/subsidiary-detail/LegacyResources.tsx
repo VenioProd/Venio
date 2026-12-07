@@ -233,6 +233,7 @@ function ContexteTab({
                   <code>{info.value}</code>
                   {info.value && (
                     <button
+                      aria-label={t('orgs.subsidiary.detail.infosCopy')}
                       type="button"
                       className="sub-icon-btn"
                       onClick={() => copy(info.value)}

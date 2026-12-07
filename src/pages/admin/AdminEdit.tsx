@@ -12,6 +12,7 @@ import { getPermissionsForRole, PERMISSIONS } from '../../lib/permissions'
 import { permissionOverrides } from '../../lib/teamAccess'
 import type { User } from '../../types/auth.types'
 import CustomSelect from '../../components/admin/CustomSelect'
+import PasswordInput from '../../components/auth/PasswordInput'
 import { CRM_ENTITIES } from './crm-board/constants'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
@@ -67,7 +68,6 @@ const AdminEdit = () => {
   const { user: currentUser } = useAuth()
   const { showToast } = useToast()
   const [admin, setAdmin] = useState<User | null>(null)
-  const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState<{
     name: string
     title: string
@@ -368,10 +368,14 @@ const AdminEdit = () => {
       <div className="portal-card" style={{ marginTop: 24 }}>
         <form className="portal-list" onSubmit={handleSubmit}>
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="admin-edit-admin-full-name"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.admin.fullName')}
             </label>
             <input
+              id="admin-edit-admin-full-name"
               className="portal-input"
               placeholder={t('projects.admin.fullName')}
               value={form.name}
@@ -380,11 +384,15 @@ const AdminEdit = () => {
             />
           </div>
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="admin-edit-admin-title"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.admin.titleLabel')}{' '}
               <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{t('projects.admin.titleHint')}</span>
             </label>
             <input
+              id="admin-edit-admin-title"
               className="portal-input"
               placeholder={t('projects.admin.titlePlaceholder')}
               value={form.title}
@@ -392,10 +400,14 @@ const AdminEdit = () => {
             />
           </div>
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              id="admin-edit-admin-role-label"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.admin.roleLabel')}
             </label>
             <CustomSelect
+              aria-labelledby="admin-edit-admin-role-label"
               className="portal-input"
               value={form.role}
               onChange={(v) => setForm({ ...form, role: v })}
@@ -538,11 +550,15 @@ const AdminEdit = () => {
                   <span style={{ fontWeight: 600 }}>{t('projects.admin.teamMember')}</span>
                 </label>
                 {isStagiaire && (
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('projects.admin.contractType')}
+                    style={{ display: 'flex', gap: 6 }}
+                  >
                     {(['STAGIAIRE', 'ALTERNANT'] as const).map((kind) => (
-                      <span
+                      <label
                         key={kind}
-                        onClick={() => setInternForm({ ...internForm, type: kind })}
+                        className="a11y-choice"
                         style={{
                           cursor: 'pointer',
                           padding: '3px 10px',
@@ -565,8 +581,16 @@ const AdminEdit = () => {
                           userSelect: 'none',
                         }}
                       >
+                        <input
+                          type="radio"
+                          className="sr-only"
+                          name="admin-edit-intern-type"
+                          value={kind}
+                          checked={internForm.type === kind}
+                          onChange={() => setInternForm({ ...internForm, type: kind })}
+                        />
                         {kind === 'STAGIAIRE' ? t('projects.admin.typeIntern') : t('projects.admin.typeApprentice')}
-                      </span>
+                      </label>
                     ))}
                   </div>
                 )}
@@ -582,10 +606,14 @@ const AdminEdit = () => {
                 >
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-position"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.position')}
                       </label>
                       <input
+                        id="admin-edit-admin-position"
                         className="portal-input"
                         placeholder={t('projects.admin.positionPlaceholder')}
                         value={internForm.poste}
@@ -593,10 +621,14 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-department"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.department')}
                       </label>
                       <input
+                        id="admin-edit-admin-department"
                         className="portal-input"
                         placeholder={t('projects.admin.department')}
                         value={internForm.departement}
@@ -604,10 +636,14 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-start-date"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.startDate')}
                       </label>
                       <input
+                        id="admin-edit-admin-start-date"
                         className="portal-input"
                         type="date"
                         value={internForm.dateDebut}
@@ -615,10 +651,14 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-end-date"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.endDate')}
                       </label>
                       <input
+                        id="admin-edit-admin-end-date"
                         className="portal-input"
                         type="date"
                         value={internForm.dateFin}
@@ -626,10 +666,14 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-tutor"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.tutor')}
                       </label>
                       <select
+                        id="admin-edit-admin-tutor"
                         className="portal-input"
                         value={internForm.tuteur}
                         onChange={(e) => setInternForm({ ...internForm, tuteur: e.target.value })}
@@ -645,10 +689,14 @@ const AdminEdit = () => {
                       </select>
                     </div>
                     <div>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-school"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.school')}
                       </label>
                       <input
+                        id="admin-edit-admin-school"
                         className="portal-input"
                         placeholder={t('projects.admin.schoolPlaceholder')}
                         value={internForm.ecole}
@@ -656,10 +704,14 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <label
+                        htmlFor="admin-edit-admin-training"
+                        style={{ display: 'block', marginBottom: 4, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.training')}
                       </label>
                       <input
+                        id="admin-edit-admin-training"
                         className="portal-input"
                         placeholder={t('projects.admin.training')}
                         value={internForm.formation}
@@ -667,21 +719,23 @@ const AdminEdit = () => {
                       />
                     </div>
                     <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ display: 'block', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+                      <span
+                        id="admin-edit-presence-days"
+                        style={{ display: 'block', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)' }}
+                      >
                         {t('projects.admin.presenceDays')}
-                      </label>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      </span>
+                      <div
+                        role="group"
+                        aria-labelledby="admin-edit-presence-days"
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
+                      >
                         {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((jour) => {
                           const checked = internForm.joursPresence.includes(jour)
                           return (
-                            <span
+                            <label
                               key={jour}
-                              onClick={() => {
-                                const next = checked
-                                  ? internForm.joursPresence.filter((j) => j !== jour)
-                                  : [...internForm.joursPresence, jour]
-                                setInternForm({ ...internForm, joursPresence: next })
-                              }}
+                              className="a11y-choice"
                               style={{
                                 cursor: 'pointer',
                                 padding: '5px 12px',
@@ -696,15 +750,26 @@ const AdminEdit = () => {
                                 transition: 'all 0.15s',
                               }}
                             >
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={checked}
+                                onChange={() => {
+                                  const next = checked
+                                    ? internForm.joursPresence.filter((j) => j !== jour)
+                                    : [...internForm.joursPresence, jour]
+                                  setInternForm({ ...internForm, joursPresence: next })
+                                }}
+                              />
                               {DAY_LABEL_KEYS[jour] ? t(DAY_LABEL_KEYS[jour]) : jour}
-                            </span>
+                            </label>
                           )
                         })}
                       </div>
                     </div>
                     <div style={{ gridColumn: 'span 2' }}>
                       <label
-                        onClick={() => setInternForm({ ...internForm, inclureEquipe: !internForm.inclureEquipe })}
+                        className="a11y-choice"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -713,7 +778,15 @@ const AdminEdit = () => {
                           userSelect: 'none',
                         }}
                       >
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          className="sr-only"
+                          checked={internForm.inclureEquipe}
+                          onChange={(e) => setInternForm({ ...internForm, inclureEquipe: e.target.checked })}
+                        />
                         <div
+                          aria-hidden="true"
                           style={{
                             width: 36,
                             height: 20,
@@ -756,38 +829,22 @@ const AdminEdit = () => {
           )}
 
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="admin-edit-admin-new-password"
+              style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}
+            >
               {t('projects.admin.newPassword')}
             </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                className="portal-input"
-                type={showPassword ? 'text' : 'password'}
-                placeholder={t('projects.admin.keepPasswordPlaceholder')}
-                value={form.password}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setForm({ ...form, password: event.target.value })
-                }
-                style={{ paddingRight: 44 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: 10,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--text-secondary)',
-                  fontSize: 18,
-                }}
-              >
-                {showPassword ? '🙈' : '👁'}
-              </button>
-            </div>
+            <PasswordInput
+              id="admin-edit-admin-new-password"
+              className="portal-input"
+              autoComplete="new-password"
+              placeholder={t('projects.admin.keepPasswordPlaceholder')}
+              value={form.password}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setForm({ ...form, password: event.target.value })
+              }
+            />
           </div>
           <div className="admin-button-group">
             <button className="portal-button" type="submit" disabled={loading}>

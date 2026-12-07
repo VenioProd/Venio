@@ -1806,6 +1806,8 @@
   position: relative;
   z-index: 1;
   flex: 1;
+  /* Les clics hors du média tombent sur le fond, qui ferme la visionneuse. */
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1841,6 +1843,10 @@
 .attachment-lightbox__nav svg {
   width: 22px;
   height: 22px;
+}
+
+.attachment-lightbox__stage > * {
+  pointer-events: auto;
 }
 
 .attachment-lightbox__content {

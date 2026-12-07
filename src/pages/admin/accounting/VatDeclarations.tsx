@@ -200,8 +200,9 @@ const VatDeclarations = () => {
 
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accVat.list.typeLabel')}</label>
+              <label htmlFor="vat-declarations-list-type">{t('accVat.list.typeLabel')}</label>
               <select
+                id="vat-declarations-list-type"
                 className="portal-input"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as VatType })}
@@ -211,8 +212,9 @@ const VatDeclarations = () => {
               </select>
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.list.periodStart')}</label>
+              <label htmlFor="vat-declarations-list-period-start">{t('accVat.list.periodStart')}</label>
               <input
+                id="vat-declarations-list-period-start"
                 type="date"
                 className="portal-input"
                 value={form.periodStart}
@@ -220,8 +222,9 @@ const VatDeclarations = () => {
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.list.periodEnd')}</label>
+              <label htmlFor="vat-declarations-list-period-end">{t('accVat.list.periodEnd')}</label>
               <input
+                id="vat-declarations-list-period-end"
                 type="date"
                 className="portal-input"
                 value={form.periodEnd}
@@ -229,8 +232,9 @@ const VatDeclarations = () => {
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.list.previousCredit')}</label>
+              <label htmlFor="vat-declarations-list-previous-credit">{t('accVat.list.previousCredit')}</label>
               <input
+                id="vat-declarations-list-previous-credit"
                 type="number"
                 step="0.01"
                 min="0"
@@ -241,8 +245,9 @@ const VatDeclarations = () => {
               />
             </div>
             <div className="accounting-form-field full">
-              <label>{t('accVat.list.notes')}</label>
+              <label htmlFor="vat-declarations-list-notes">{t('accVat.list.notes')}</label>
               <textarea
+                id="vat-declarations-list-notes"
                 className="portal-input"
                 rows={3}
                 placeholder={t('accVat.list.notesPlaceholder')}

@@ -863,17 +863,19 @@ const DevWorkspace = () => {
   const renderRow = (issue: DevIssue) => {
     const project = typeof issue.project === 'object' ? issue.project : null
     return (
+      // Clic sur la ligne : confort souris ; le titre est un bouton natif (Entrée et Espace, A11Y-02).
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
       <div
         key={issue._id}
         className={`dev-row${selectedIssue?._id === issue._id ? ' selected' : ''}`}
-        onClick={() => handleSelectIssue(issue)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && handleSelectIssue(issue)}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest('button, a, input')) handleSelectIssue(issue)
+        }}
       >
         <input
           type="checkbox"
           className="dev-row-check"
+          aria-label={t('bulk.selectRowAria', { name: issue.title })}
           checked={selectedIds.has(issue._id)}
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => toggleSelect(issue._id, (e.nativeEvent as MouseEvent).shiftKey)}
@@ -895,7 +897,9 @@ const DevWorkspace = () => {
             className={`dev-row-status-dot${issue.status === 'DONE' || issue.status === 'CANCELLED' ? ' filled' : ''}`}
           />
         </span>
-        <span className="dev-row-title">{issue.title}</span>
+        <button type="button" className="dev-row-title dev-row-title-btn" onClick={() => handleSelectIssue(issue)}>
+          {issue.title}
+        </button>
         <span className="dev-row-type" style={{ ['--type-color' as never]: TYPE_COLOR[issue.type] }}>
           {TYPE_LABEL[issue.type]}
         </span>
@@ -943,7 +947,13 @@ const DevWorkspace = () => {
           subtitle={t('devA.workspace.subtitle', { projects: stats?.totalProjects ?? 0, open: stats?.open ?? 0 })}
           actions={
             <div className="dev-header-actions">
-              <button className="dev-btn subtle" onClick={refreshWorkspace} title={t('devA.workspace.refreshTitle')}>
+              <button
+                type="button"
+                aria-label={t('devA.workspace.refreshTitle')}
+                className="dev-btn subtle"
+                onClick={refreshWorkspace}
+                title={t('devA.workspace.refreshTitle')}
+              >
                 <RefreshCw size={13} />
               </button>
               {(stats?.byStatus?.IN_REVIEW ?? 0) > 0 && (
@@ -1537,7 +1547,13 @@ const DevWorkspace = () => {
           {bulkError ? (
             <>
               <span className="dev-bulk-error">{bulkError}</span>
-              <button className="dev-btn subtle" onClick={() => setBulkError(null)} title={t('common.close')}>
+              <button
+                type="button"
+                aria-label={t('common.close')}
+                className="dev-btn subtle"
+                onClick={() => setBulkError(null)}
+                title={t('common.close')}
+              >
                 <X size={12} />
               </button>
             </>
@@ -1607,7 +1623,13 @@ const DevWorkspace = () => {
               >
                 <Trash2 size={12} /> {t('devA.bulk.delete')}
               </button>
-              <button className="dev-btn subtle" onClick={() => setSelectedIds(new Set())} title={t('devA.bulk.clear')}>
+              <button
+                type="button"
+                aria-label={t('devA.bulk.clear')}
+                className="dev-btn subtle"
+                onClick={() => setSelectedIds(new Set())}
+                title={t('devA.bulk.clear')}
+              >
                 <X size={12} />
               </button>
             </>
@@ -1645,6 +1667,7 @@ const DevWorkspace = () => {
         >
           <span>{deleteError}</span>
           <button
+            aria-label={t('common.close')}
             type="button"
             className="dev-undo-toast-btn"
             onClick={() => setDeleteError(null)}

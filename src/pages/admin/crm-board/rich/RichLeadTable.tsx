@@ -1316,7 +1316,6 @@ export default function RichLeadTable({
               maxLength={40}
               value={tag}
               onChange={(e) => setTag(e.target.value)}
-              autoFocus
             />
             <div className="crm-auto-row">
               <button type="button" className="crm-ui-btn crm-ui-btn--sm" onClick={() => setTagOpen(false)}>

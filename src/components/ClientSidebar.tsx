@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../context/I18nContext'
 import type { MessageKey } from '../i18n'
 import UserAvatar from './UserAvatar'
+import { useModalA11y } from '../hooks/useModalA11y'
 import './ClientSidebar.css'
 
 interface ClientNavItem {
@@ -57,6 +58,11 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
   const { t } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
+  // Tiroir mobile modal (A11Y-12) : focus déplacé sur « Fermer », piégé dans le tiroir,
+  // arrière-plan inerte, focus rendu au bouton d'ouverture à la fermeture.
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement>(null)
+  useModalA11y(drawerOpen, drawerRef, drawerCloseRef as RefObject<HTMLElement>)
   useEffect(() => {
     onDrawerClose?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,13 +152,21 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
         createPortal(
           <>
             <div className="client-sb-drawer-overlay" onClick={onDrawerClose} aria-hidden />
-            <aside className="client-sb-drawer" aria-label={t('shell.client.mobileNavAria')}>
+            <div
+              ref={drawerRef}
+              className="client-sb-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('shell.client.mobileNavAria')}
+              tabIndex={-1}
+            >
               <div className="client-sb-drawer-header">
                 <button type="button" className="client-sb-brand" onClick={() => navigate('/espace-client')}>
                   <span className="client-sb-logo">V</span>
                   <span className="client-sb-brand-name">Venio</span>
                 </button>
                 <button
+                  ref={drawerCloseRef}
                   type="button"
                   className="client-sb-drawer-close"
                   onClick={onDrawerClose}
@@ -165,7 +179,7 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
                 {nav}
               </nav>
               <div className="client-sb-drawer-footer">{footer}</div>
-            </aside>
+            </div>
           </>,
           document.body,
         )}

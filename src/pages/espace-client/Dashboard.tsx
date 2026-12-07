@@ -351,6 +351,7 @@ const ClientDashboard = () => {
                     className="portal-input"
                     type="text"
                     placeholder={t('client.dashboard.searchPlaceholder')}
+                    aria-label={t('client.filters.projectSearch')}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     style={{ paddingLeft: '36px' }}
@@ -360,6 +361,7 @@ const ClientDashboard = () => {
                   className="portal-input"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label={t('client.filters.status')}
                   style={{ flex: '0 0 auto', width: 'auto', minWidth: '140px' }}
                 >
                   <option value="ALL">{t('client.dashboard.allStatuses')}</option>
@@ -372,6 +374,7 @@ const ClientDashboard = () => {
                   className="portal-input"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
+                  aria-label={t('client.filters.sort')}
                   style={{ flex: '0 0 auto', width: 'auto', minWidth: '140px' }}
                 >
                   <option value="recent">{t('client.dashboard.sortRecent')}</option>

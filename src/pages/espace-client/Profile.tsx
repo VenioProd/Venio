@@ -9,6 +9,7 @@ import NotificationSettings from '../../components/NotificationSettings'
 import NotificationPreferencesPanel from '../../components/NotificationPreferencesPanel'
 import UserAvatar from '../../components/UserAvatar'
 import AvatarCropModal from '../../components/AvatarCropModal'
+import FormField from '../../components/FormField'
 import './ClientPortal.css'
 import { passwordIssue } from '../../lib/passwordPolicy'
 
@@ -146,6 +147,12 @@ const ClientProfile = () => {
     }
   }
 
+  // Erreurs de soumission reliées aux champs de chaque formulaire (A11Y-09).
+  const profileErrorProps = error ? { 'aria-describedby': 'profile-error', 'aria-invalid': true as const } : {}
+  const passwordErrorProps = passwordError
+    ? { 'aria-describedby': 'profile-password-error', 'aria-invalid': true as const }
+    : {}
+
   return (
     <div className="portal-container" style={{ maxWidth: '800px', margin: '0 auto' }}>
       <div style={{ marginBottom: '24px' }}>
@@ -222,7 +229,7 @@ const ClientProfile = () => {
                 style={{
                   background: 'none',
                   border: '1px solid rgba(239,68,68,0.4)',
-                  color: '#ef4444',
+                  color: 'var(--critical)',
                   borderRadius: '8px',
                   padding: '6px 14px',
                   fontSize: '13px',
@@ -233,7 +240,11 @@ const ClientProfile = () => {
                 {t('client.profile.removePhoto')}
               </button>
             )}
-            {avatarError && <p style={{ color: '#ef4444', fontSize: '13px', margin: 0 }}>{avatarError}</p>}
+            {avatarError && (
+              <p role="alert" style={{ color: 'var(--critical)', fontSize: '13px', margin: 0 }}>
+                {avatarError}
+              </p>
+            )}
             <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: 0 }}>{t('client.profile.photoHint')}</p>
           </div>
         </div>
@@ -243,104 +254,75 @@ const ClientProfile = () => {
         <h2 style={{ fontSize: '18px', marginBottom: '20px' }}>{t('client.profile.generalTitle')}</h2>
         <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.fullName')}
-            </label>
-            <input
-              className="portal-input"
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              required
-            />
+            <FormField label={t('client.profile.fullName')} htmlFor="profile-name">
+              <input
+                className="portal-input"
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+                autoComplete="name"
+                {...profileErrorProps}
+              />
+            </FormField>
           </div>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.email')}
-            </label>
-            <input className="portal-input" type="email" value={user?.email || ''} disabled style={{ opacity: 0.5 }} />
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              {t('client.profile.emailLocked')}
-            </p>
+            <FormField label={t('client.profile.email')} htmlFor="profile-email" hint={t('client.profile.emailLocked')}>
+              <input
+                className="portal-input"
+                type="email"
+                value={user?.email || ''}
+                disabled
+                style={{ opacity: 0.5 }}
+                autoComplete="email"
+              />
+            </FormField>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  marginBottom: '6px',
-                }}
-              >
-                {t('client.profile.phone')}
-              </label>
-              <input
-                className="portal-input"
-                type="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="06 12 34 56 78"
-              />
+              <FormField label={t('client.profile.phone')} htmlFor="profile-phone">
+                <input
+                  className="portal-input"
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  placeholder="06 12 34 56 78"
+                  autoComplete="tel"
+                  {...profileErrorProps}
+                />
+              </FormField>
             </div>
             <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  marginBottom: '6px',
-                }}
-              >
-                {t('client.profile.website')}
-              </label>
-              <input
-                className="portal-input"
-                type="url"
-                value={form.website}
-                onChange={(e) => setForm({ ...form, website: e.target.value })}
-                placeholder="https://..."
-              />
+              <FormField label={t('client.profile.website')} htmlFor="profile-website">
+                <input
+                  className="portal-input"
+                  type="url"
+                  value={form.website}
+                  onChange={(e) => setForm({ ...form, website: e.target.value })}
+                  placeholder="https://..."
+                  autoComplete="url"
+                  {...profileErrorProps}
+                />
+              </FormField>
             </div>
           </div>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.company')}
-            </label>
-            <input
-              className="portal-input"
-              type="text"
-              value={form.companyName}
-              onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-            />
+            <FormField label={t('client.profile.company')} htmlFor="profile-company">
+              <input
+                className="portal-input"
+                type="text"
+                value={form.companyName}
+                onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                autoComplete="organization"
+                {...profileErrorProps}
+              />
+            </FormField>
           </div>
-          {error && <p style={{ color: '#ef4444', fontSize: '14px' }}>{error}</p>}
+          {error && (
+            <p id="profile-error" role="alert" style={{ color: 'var(--critical)', fontSize: '14px' }}>
+              {error}
+            </p>
+          )}
           <button className="portal-button" type="submit" disabled={saving} style={{ alignSelf: 'flex-start' }}>
             {saving ? t('client.profile.saving') : t('client.profile.saveChanges')}
           </button>
@@ -378,67 +360,50 @@ const ClientProfile = () => {
         </p>
         <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.currentPassword')}
-            </label>
-            <input
-              className="portal-input"
-              type="password"
-              value={passwordForm.currentPassword}
-              onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-              required
-            />
+            <FormField label={t('client.profile.currentPassword')} htmlFor="profile-current-password">
+              <input
+                className="portal-input"
+                type="password"
+                value={passwordForm.currentPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                required
+                autoComplete="current-password"
+                {...passwordErrorProps}
+              />
+            </FormField>
           </div>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.newPassword')}
-            </label>
-            <input
-              className="portal-input"
-              type="password"
-              value={passwordForm.newPassword}
-              onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-              required
-              minLength={6}
-            />
+            <FormField label={t('client.profile.newPassword')} htmlFor="profile-new-password">
+              <input
+                className="portal-input"
+                type="password"
+                value={passwordForm.newPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                {...passwordErrorProps}
+              />
+            </FormField>
           </div>
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '6px',
-              }}
-            >
-              {t('client.profile.confirmPassword')}
-            </label>
-            <input
-              className="portal-input"
-              type="password"
-              value={passwordForm.confirmPassword}
-              onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-              required
-            />
+            <FormField label={t('client.profile.confirmPassword')} htmlFor="profile-confirm-password">
+              <input
+                className="portal-input"
+                type="password"
+                value={passwordForm.confirmPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                required
+                autoComplete="new-password"
+                {...passwordErrorProps}
+              />
+            </FormField>
           </div>
-          {passwordError && <p style={{ color: '#ef4444', fontSize: '14px' }}>{passwordError}</p>}
+          {passwordError && (
+            <p id="profile-password-error" role="alert" style={{ color: 'var(--critical)', fontSize: '14px' }}>
+              {passwordError}
+            </p>
+          )}
           <button className="portal-button" type="submit" disabled={savingPassword} style={{ alignSelf: 'flex-start' }}>
             {savingPassword ? t('client.profile.changing') : t('client.profile.passwordTitle')}
           </button>

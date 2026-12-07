@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api'
 import { listClientFiles, uploadClientFiles, deleteClientFile, clientFileDownloadUrl } from '../../services/clientFiles'
 import { useToast } from '../../context/ToastContext'
 import ConfirmModal from '../../components/ConfirmModal'
+import FormField from '../../components/FormField'
 import type { ClientUploadFile } from '../../types/clientVault.types'
 import type { Project } from '../../types/project.types'
 import './ClientPortal.css'
@@ -106,35 +107,42 @@ const ClientMyFiles = () => {
 
       <div className="portal-card" style={{ marginBottom: 24 }}>
         <form onSubmit={handleUpload} style={{ display: 'grid', gap: 12 }}>
-          <input
-            className="portal-input"
-            type="file"
-            multiple
-            onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
-          />
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>{t('client.files.limits')}</p>
-          <select className="portal-input" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {Object.entries(CATEGORY_LABEL_KEYS).map(([value, labelKey]) => (
-              <option key={value} value={value}>
-                {t(labelKey)}
-              </option>
-            ))}
-          </select>
-          <select className="portal-input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">{t('client.files.noProject')}</option>
-            {projects.map((project) => (
-              <option key={project._id} value={project._id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-          <textarea
-            className="portal-input"
-            placeholder={t('client.files.notePlaceholder')}
-            rows={2}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+          <FormField label={t('client.files.filesLabel')} htmlFor="client-files-input" hint={t('client.files.limits')}>
+            <input
+              className="portal-input"
+              type="file"
+              multiple
+              onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
+            />
+          </FormField>
+          <FormField label={t('client.files.categoryLabel')} htmlFor="client-files-category">
+            <select className="portal-input" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {Object.entries(CATEGORY_LABEL_KEYS).map(([value, labelKey]) => (
+                <option key={value} value={value}>
+                  {t(labelKey)}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label={t('client.files.projectLabel')} htmlFor="client-files-project">
+            <select className="portal-input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <option value="">{t('client.files.noProject')}</option>
+              {projects.map((project) => (
+                <option key={project._id} value={project._id}>
+                  {project.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label={t('client.files.noteLabel')} htmlFor="client-files-note">
+            <textarea
+              className="portal-input"
+              placeholder={t('client.files.notePlaceholder')}
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </FormField>
           <button className="portal-button" type="submit" disabled={uploading || selectedFiles.length === 0}>
             {uploading ? t('client.files.uploading') : t('client.files.upload')}
           </button>

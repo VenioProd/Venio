@@ -119,4 +119,14 @@ export const publicRoutes = [
     h1: 'Politique de confidentialité',
     content: 'Informations sur la collecte, l’utilisation et la protection des données personnelles par Venio.',
   },
+  {
+    path: '/accessibilite',
+    priority: '0.3',
+    changefreq: 'yearly',
+    title: 'Déclaration d’accessibilité | Venio',
+    description:
+      'Déclaration d’accessibilité de Venio : état de conformité au RGAA 4.1, non-conformités connues et contact.',
+    h1: 'Déclaration d’accessibilité',
+    content: 'État de conformité au RGAA 4.1, contenus non accessibles, contact et voies de recours.',
+  },
 ]

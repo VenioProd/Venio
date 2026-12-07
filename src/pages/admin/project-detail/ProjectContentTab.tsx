@@ -74,6 +74,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
           {canEditContent ? (
             <form className="portal-list" onSubmit={addSection.onSubmit}>
               <input
+                aria-label={t('projects.content.sectionTitlePlaceholder')}
                 className="portal-input"
                 placeholder={t('projects.content.sectionTitlePlaceholder')}
                 value={sectionForm.title}
@@ -81,6 +82,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
                 required
               />
               <textarea
+                aria-label={t('projects.content.descriptionOptional')}
                 className="portal-input"
                 placeholder={t('projects.content.descriptionOptional')}
                 value={sectionForm.description}
@@ -149,6 +151,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
               ].filter((option) => canEditContent || !['LIVRABLE', 'LIEN', 'NOTE'].includes(option.value))}
             />
             <input
+              aria-label={t('projects.content.titlePlaceholder')}
               className="portal-input"
               placeholder={t('projects.content.titlePlaceholder')}
               value={itemForm.title as string}
@@ -156,6 +159,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
               required
             />
             <textarea
+              aria-label={t('projects.content.descriptionPlaceholder')}
               className="portal-input"
               placeholder={t('projects.content.descriptionPlaceholder')}
               value={itemForm.description as string}
@@ -165,6 +169,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
             />
             {itemForm.type === 'LIEN' && (
               <input
+                aria-label={t('projects.content.urlPlaceholder')}
                 className="portal-input"
                 placeholder={t('projects.content.urlPlaceholder')}
                 value={itemForm.url as string}
@@ -173,6 +178,7 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
             )}
             {itemForm.type === 'NOTE' && (
               <textarea
+                aria-label={t('projects.content.noteContentPlaceholder')}
                 className="portal-input"
                 placeholder={t('projects.content.noteContentPlaceholder')}
                 value={itemForm.content as string}

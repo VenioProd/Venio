@@ -62,6 +62,7 @@ const fr = {
   'compA.gKpi.thReceived': 'Recus',
   'compA.gKpi.thFinished': 'Termines',
   'compA.gKpi.thRate': 'Taux',
+  'compA.gKanban.priority': 'Priorité : {priority}',
   'compA.priority.low': 'Basse',
   'compA.priority.normal': 'Normale',
   'compA.priority.high': 'Haute',
@@ -160,6 +161,8 @@ const fr = {
   'compA.taskBoard.commentPlaceholder': 'Ecrire un commentaire... (utilisez @nom pour mentionner)',
   'compA.taskBoard.send': 'Envoyer',
   'compA.taskBoard.deleteTitle': 'Supprimer la tache',
+  'compA.taskBoard.deleteCommentLabel': 'Supprimer le commentaire de {name}',
+  'compA.taskBoard.commentLabel': 'Nouveau commentaire',
   'compA.taskBoard.deleteMessage': 'Cette action est irreversible. Voulez-vous continuer ?',
   'compA.internDocs.typeImage': 'Image',
   'compA.internDocs.typePDF': 'PDF',
@@ -297,6 +300,7 @@ const fr = {
   'compA.qualiopi.responsesCount': 'Reponses ({n})',
   'compA.qualiopi.noResponse': 'Aucune reponse pour le moment',
   'compA.qualiopi.downloadPdf': 'Telecharger PDF',
+  'compA.qualiopi.removeQuestionN': 'Supprimer la question {n}',
 } as const
 
 export default fr

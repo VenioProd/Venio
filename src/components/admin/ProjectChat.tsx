@@ -164,6 +164,7 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
       </div>
       <div className="project-chat-input">
         <textarea
+          aria-label={t('compB.chat.placeholder')}
           className="project-chat-textarea"
           placeholder={t('compB.chat.placeholder')}
           value={newMessage}
@@ -172,9 +173,24 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
           rows={1}
           disabled={sending}
         />
-        <button className="project-chat-send" onClick={handleSend} disabled={!newMessage.trim() || sending}>
+        <button
+          type="button"
+          className="project-chat-send"
+          onClick={handleSend}
+          disabled={!newMessage.trim() || sending}
+          aria-label={t('a11y.send')}
+          aria-busy={sending || undefined}
+        >
           {sending ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
               <circle cx="12" cy="12" r="10" opacity="0.3" />
               <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round">
                 <animateTransform
@@ -189,6 +205,7 @@ const ProjectChat = ({ projectId }: ProjectChatProps) => {
             </svg>
           ) : (
             <svg
+              aria-hidden="true"
               width="20"
               height="20"
               viewBox="0 0 24 24"

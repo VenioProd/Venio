@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { FileText, RefreshCw, Save } from 'lucide-react'
 import { createNote, getClassCouncilPreparation, type EducationCouncilPreparation } from '../../../services/education'
 import { useI18n } from '../../../context/I18nContext'
@@ -38,6 +38,7 @@ function councilSummary(report: EducationCouncilPreparation): string {
  */
 export function CouncilPreparationPanel({ classId }: { classId: string }) {
   const { t } = useI18n()
+  const fieldId = useId()
   const [report, setReport] = useState<EducationCouncilPreparation | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -182,8 +183,13 @@ export function CouncilPreparationPanel({ classId }: { classId: string }) {
 
       {draft && (
         <div className="edu-form-group" style={{ marginTop: 16 }}>
-          <label>{t('eduD.council.draftLabel')}</label>
-          <textarea className="edu-textarea" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <label htmlFor={`${fieldId}-draft`}>{t('eduD.council.draftLabel')}</label>
+          <textarea
+            id={`${fieldId}-draft`}
+            className="edu-textarea"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
           {error && (
             <div className="edu-banner-error" role="alert" style={{ marginTop: 8 }}>
               {error}

@@ -9,7 +9,9 @@ import { useEffect } from 'react'
 export function useReveal(selector: string, visibleClass: string, refreshKey?: unknown) {
   useEffect(() => {
     const els = document.querySelectorAll(selector)
-    if (typeof IntersectionObserver === 'undefined') {
+    // Moins de mouvement demandé : tout est visible d'emblée, sans apparition au défilement.
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || typeof IntersectionObserver === 'undefined') {
       els.forEach((el) => el.classList.add(visibleClass))
       return
     }

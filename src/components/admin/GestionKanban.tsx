@@ -3,6 +3,7 @@ import type { Task, TaskStatus } from '../../types/task.types'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
+import CardMoveMenu from '../ui/CardMoveMenu'
 
 const COLUMNS: { key: TaskStatus; labelKey: MessageKey; color: string }[] = [
   { key: 'A_FAIRE', labelKey: 'compA.taskStatus.todo', color: '#64748b' },
@@ -19,6 +20,14 @@ const PRIORITY_COLORS: Record<string, string> = {
   NORMALE: 'var(--primary)',
   HAUTE: '#f59e0b',
   URGENTE: '#ef4444',
+}
+
+// La couleur seule ne suffit pas (RGAA 3.1, A11Y-26) : libellé textuel de la priorité.
+const PRIORITY_LABELS: Record<string, MessageKey> = {
+  BASSE: 'compA.priority.low',
+  NORMALE: 'compA.priority.normal',
+  HAUTE: 'compA.priority.high',
+  URGENTE: 'compA.priority.urgent',
 }
 
 interface Props {
@@ -46,20 +55,21 @@ export default function GestionKanban({ tasks, loading, onMove, getProjectId, re
     setDraggingId(taskId)
   }
 
+  // Même chemin pour le glisser-déposer et le menu « Déplacer vers… » (alternative clavier, A11Y-04).
+  const moveTask = (taskId: string, status: TaskStatus) => {
+    const task = tasks.find((t) => t._id === taskId)
+    if (!task || task.status === status) return
+    const order = tasks.filter((t) => t.status === status).length
+    return onMove(getProjectId(task), taskId, status, order)
+  }
+
   const handleDrop = (e: DragEvent, status: TaskStatus) => {
     e.preventDefault()
-    const taskId = e.dataTransfer.getData('taskId')
-    const task = tasks.find((t) => t._id === taskId)
-    if (!task || task.status === status) {
-      setDraggingId(null)
-      return
-    }
-
-    const colTasks = tasks.filter((t) => t.status === status)
-    const order = colTasks.length
-    onMove(getProjectId(task), taskId, status, order)
+    void moveTask(e.dataTransfer.getData('taskId'), status)
     setDraggingId(null)
   }
+
+  const moveColumns = COLUMNS.map((col) => ({ id: col.key, label: t(col.labelKey) }))
 
   const handleDragOver = (e: DragEvent) => {
     e.preventDefault()
@@ -94,9 +104,25 @@ export default function GestionKanban({ tasks, loading, onMove, getProjectId, re
                     <span
                       className="gestion-kanban-priority"
                       style={{ background: PRIORITY_COLORS[task.priority] }}
-                      title={task.priority}
+                      title={PRIORITY_LABELS[task.priority] ? t(PRIORITY_LABELS[task.priority]) : task.priority}
+                      aria-hidden="true"
                     />
+                    <span className="sr-only">
+                      {t('compA.gKanban.priority', {
+                        priority: PRIORITY_LABELS[task.priority] ? t(PRIORITY_LABELS[task.priority]) : task.priority,
+                      })}
+                    </span>
                     {getProjectName(task) && <span className="gestion-kanban-project">{getProjectName(task)}</span>}
+                    {!readOnly && (
+                      <span style={{ marginLeft: 'auto' }}>
+                        <CardMoveMenu
+                          name={task.title}
+                          columns={moveColumns}
+                          currentColumn={task.status}
+                          onMove={(status) => moveTask(task._id, status as TaskStatus)}
+                        />
+                      </span>
+                    )}
                   </div>
                   <div className="gestion-kanban-card-title">{task.title}</div>
                   <div className="gestion-kanban-card-meta">

@@ -1,7 +1,7 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import '../OrganisationSysteme.css'
 import { useEffect, useState, useCallback } from 'react'
-import ReactDOM from 'react-dom'
+import Modal from '../../../components/ui/Modal'
 import { useConfirm } from '../../../hooks/useConfirm'
 
 import { apiDownload, apiFetch, apiUpload } from '../../../lib/api'
@@ -632,8 +632,10 @@ const QualiopiBoard = () => {
                                   onClick={() => previewFile(item.file._id, item.file.originalName, item.file.mimeType)}
                                   className="qualiopi-file-action-btn"
                                   title={t('orgs.qualiopi.file.preview')}
+                                  aria-label={t('orgs.qualiopi.file.preview')}
                                 >
                                   <svg
+                                    aria-hidden="true"
                                     width="14"
                                     height="14"
                                     viewBox="0 0 24 24"
@@ -649,8 +651,10 @@ const QualiopiBoard = () => {
                                   onClick={() => downloadFile(item.file._id, item.file.originalName)}
                                   className="qualiopi-file-action-btn"
                                   title={t('orgs.qualiopi.file.download')}
+                                  aria-label={t('orgs.qualiopi.file.download')}
                                 >
                                   <svg
+                                    aria-hidden="true"
                                     width="14"
                                     height="14"
                                     viewBox="0 0 24 24"
@@ -671,8 +675,10 @@ const QualiopiBoard = () => {
                                   }
                                   className="qualiopi-file-action-btn qualiopi-file-action-delete"
                                   title={t('orgs.qualiopi.file.delete')}
+                                  aria-label={t('orgs.qualiopi.file.delete')}
                                 >
                                   <svg
+                                    aria-hidden="true"
                                     width="14"
                                     height="14"
                                     viewBox="0 0 24 24"
@@ -700,63 +706,59 @@ const QualiopiBoard = () => {
       {activeTab === 'questionnaires' && <QualiopiQuestionnaires />}
 
       {/* Preview modal — portal pour eviter les contextes d'empilement du layout */}
-      {preview &&
-        ReactDOM.createPortal(
-          <div className="qualiopi-preview-overlay" onClick={closePreview}>
-            <div className="qualiopi-preview-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="qualiopi-preview-header">
-                <span className="qualiopi-preview-title">{preview.name}</span>
-                <div className="qualiopi-preview-actions">
-                  <a
-                    href={preview.url}
-                    download={preview.name}
-                    className="qualiopi-preview-dl"
-                    title={t('orgs.qualiopi.file.download')}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                  </a>
-                  <button className="qualiopi-preview-close" onClick={closePreview}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
+      {/* Aperçu : Modal partagée (rôle, titre relié, Échap, piège et restitution du focus). */}
+      {preview && (
+        <Modal
+          open
+          onClose={closePreview}
+          title={preview.name}
+          size="xl"
+          headerActions={
+            <a
+              href={preview.url}
+              download={preview.name}
+              className="qualiopi-preview-dl"
+              title={t('orgs.qualiopi.file.download')}
+              aria-label={t('orgs.qualiopi.file.download')}
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </a>
+          }
+        >
+          <div className="qualiopi-preview-body" style={{ height: '75vh' }}>
+            {preview.mime.startsWith('image/') ? (
+              <img src={preview.url} alt={preview.name} className="qualiopi-preview-img" />
+            ) : preview.mime === 'application/pdf' ? (
+              <iframe src={preview.url} className="qualiopi-preview-iframe" title={preview.name} />
+            ) : preview.mime === 'application/json' || preview.mime.startsWith('text/') ? (
+              <iframe src={preview.url} className="qualiopi-preview-iframe" title={preview.name} />
+            ) : (
+              <div className="qualiopi-preview-unsupported">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                  <path d="M14 2v6h6" />
+                </svg>
+                <p>{t('orgs.qualiopi.board.previewUnsupported')}</p>
+                <a href={preview.url} download={preview.name} className="qualiopi-preview-dl-btn">
+                  {t('orgs.qualiopi.board.downloadFile')}
+                </a>
               </div>
-              <div className="qualiopi-preview-body">
-                {preview.mime.startsWith('image/') ? (
-                  <img src={preview.url} alt={preview.name} className="qualiopi-preview-img" />
-                ) : preview.mime === 'application/pdf' ? (
-                  <iframe src={preview.url} className="qualiopi-preview-iframe" title={preview.name} />
-                ) : preview.mime === 'application/json' || preview.mime.startsWith('text/') ? (
-                  <iframe src={preview.url} className="qualiopi-preview-iframe" title={preview.name} />
-                ) : (
-                  <div className="qualiopi-preview-unsupported">
-                    <svg
-                      width="48"
-                      height="48"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="var(--primary)"
-                      strokeWidth="1.5"
-                    >
-                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                      <path d="M14 2v6h6" />
-                    </svg>
-                    <p>{t('orgs.qualiopi.board.previewUnsupported')}</p>
-                    <a href={preview.url} download={preview.name} className="qualiopi-preview-dl-btn">
-                      {t('orgs.qualiopi.board.downloadFile')}
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+            )}
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, LoaderCircle, Play, ShieldCheck, X } from 'lucide-react'
+import { Bot, LoaderCircle, Play, ShieldCheck } from 'lucide-react'
 import { ApiError } from '../../../lib/api'
 import {
   fetchDevAgentLaunchAvailability,
@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
+import Modal from '../../../components/ui/Modal'
 import './AgentLaunchControl.css'
 
 interface AgentLaunchControlProps {
@@ -114,106 +115,88 @@ export default function AgentLaunchControl({
         onClick={() => setOpen(true)}
         title={t('devB.agent.prepareTitle', { agent: availability.target.agent, model: availability.target.model })}
       >
-        <Bot size={compact ? 12 : 14} /> {t('devB.agent.launch')}
+        <Bot size={compact ? 12 : 14} aria-hidden="true" /> {t('devB.agent.launch')}
       </button>
 
-      {open && (
-        <div className="agent-launch-overlay" role="presentation" onMouseDown={close}>
-          <section
-            className="agent-launch-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="agent-launch-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <header className="agent-launch-header">
+      <Modal open={open} onClose={close} title={t('devB.agent.confirmTitle')} className="agent-launch-modal">
+        <span className="agent-launch-kicker">
+          <ShieldCheck size={13} aria-hidden="true" /> {t('devB.agent.scoped')}
+        </span>
+        {result ? (
+          <div className="agent-launch-result" role="status">
+            <strong>{t('devB.agent.execution', { status: result.status.toLowerCase() })}</strong>
+            <span>
+              {t('devB.agent.idLabel')} <code>{result.executionId}</code>
+            </span>
+            {result.replayed && <span>{t('devB.agent.replayed')}</span>}
+            <button type="button" className="agent-launch-button" onClick={close}>
+              {t('common.close')}
+            </button>
+          </div>
+        ) : (
+          <>
+            <dl className="agent-launch-scope">
               <div>
-                <span className="agent-launch-kicker">
-                  <ShieldCheck size={13} /> {t('devB.agent.scoped')}
-                </span>
-                <h2 id="agent-launch-title">{t('devB.agent.confirmTitle')}</h2>
+                <dt>{t('devB.agent.dtAgent')}</dt>
+                <dd>
+                  {availability.target.agent} · {availability.target.model}
+                </dd>
               </div>
-              <button type="button" className="agent-launch-close" onClick={close} aria-label={t('common.close')}>
-                <X size={16} />
-              </button>
-            </header>
-
-            {result ? (
-              <div className="agent-launch-result" role="status">
-                <strong>{t('devB.agent.execution', { status: result.status.toLowerCase() })}</strong>
-                <span>
-                  {t('devB.agent.idLabel')} <code>{result.executionId}</code>
-                </span>
-                {result.replayed && <span>{t('devB.agent.replayed')}</span>}
-                <button type="button" className="agent-launch-button" onClick={close}>
-                  {t('common.close')}
-                </button>
+              <div>
+                <dt>Issue</dt>
+                <dd>
+                  {issueIdentifier} · {issueTitle}
+                </dd>
               </div>
-            ) : (
-              <>
-                <dl className="agent-launch-scope">
-                  <div>
-                    <dt>{t('devB.agent.dtAgent')}</dt>
-                    <dd>
-                      {availability.target.agent} · {availability.target.model}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Issue</dt>
-                    <dd>
-                      {issueIdentifier} · {issueTitle}
-                    </dd>
-                  </div>
-                  {recommendationId && (
-                    <div>
-                      <dt>{t('devB.agent.dtOrigin')}</dt>
-                      <dd>{t('devB.agent.originValue')}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>{t('devB.agent.dtScope')}</dt>
-                    <dd>
-                      {t('devB.agent.scopeValue', {
-                        repository: availability.scope.repository,
-                        branch: availability.scope.baseBranch,
-                      })}
-                    </dd>
-                  </div>
-                </dl>
-                <div className="agent-launch-limits">
-                  <strong>{t('devB.agent.limits')}</strong>
-                  <ul>
-                    {availability.limitations.map((limitation) => (
-                      <li key={limitation}>{limitation}</li>
-                    ))}
-                  </ul>
+              {recommendationId && (
+                <div>
+                  <dt>{t('devB.agent.dtOrigin')}</dt>
+                  <dd>{t('devB.agent.originValue')}</dd>
                 </div>
-                {error && (
-                  <p className="agent-launch-error" role="alert">
-                    {error}
-                  </p>
-                )}
-                <footer className="agent-launch-actions">
-                  <button type="button" className="agent-launch-cancel" onClick={close} disabled={submitting}>
-                    {t('common.cancel')}
-                  </button>
-                  <button type="button" className="agent-launch-button primary" onClick={submit} disabled={submitting}>
-                    {submitting ? (
-                      <>
-                        <LoaderCircle size={14} className="agent-launch-spin" /> {t('devB.agent.preparing')}
-                      </>
-                    ) : (
-                      <>
-                        <Play size={14} /> {t('devB.agent.confirmLaunch')}
-                      </>
-                    )}
-                  </button>
-                </footer>
-              </>
+              )}
+              <div>
+                <dt>{t('devB.agent.dtScope')}</dt>
+                <dd>
+                  {t('devB.agent.scopeValue', {
+                    repository: availability.scope.repository,
+                    branch: availability.scope.baseBranch,
+                  })}
+                </dd>
+              </div>
+            </dl>
+            <div className="agent-launch-limits">
+              <strong>{t('devB.agent.limits')}</strong>
+              <ul>
+                {availability.limitations.map((limitation) => (
+                  <li key={limitation}>{limitation}</li>
+                ))}
+              </ul>
+            </div>
+            {error && (
+              <p className="agent-launch-error" role="alert">
+                {error}
+              </p>
             )}
-          </section>
-        </div>
-      )}
+            <footer className="agent-launch-actions">
+              <button type="button" className="agent-launch-cancel" onClick={close} disabled={submitting}>
+                {t('common.cancel')}
+              </button>
+              <button type="button" className="agent-launch-button primary" onClick={submit} disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <LoaderCircle size={14} className="agent-launch-spin" aria-hidden="true" />{' '}
+                    {t('devB.agent.preparing')}
+                  </>
+                ) : (
+                  <>
+                    <Play size={14} aria-hidden="true" /> {t('devB.agent.confirmLaunch')}
+                  </>
+                )}
+              </button>
+            </footer>
+          </>
+        )}
+      </Modal>
     </>
   )
 }

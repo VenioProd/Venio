@@ -182,6 +182,10 @@ const fr = {
   'projA.drawer.open': 'Ouvrir',
   'projA.drawer.uploading': 'Envoi…',
   'projA.drawer.editDeadline': 'Modifier la deadline',
+  'projA.drawer.progressPercent': 'Progression globale (%)',
+  'projA.drawer.memberProgressOf': 'Avancement de {name} (%)',
+  'projA.drawer.addStep': 'Ajouter l’étape',
+  'projA.drawer.addDeliverable': 'Ajouter le livrable',
 } as const
 
 export default fr

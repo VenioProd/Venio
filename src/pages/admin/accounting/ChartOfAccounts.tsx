@@ -150,8 +150,9 @@ const ChartOfAccounts = () => {
           <h2>{editId ? t('accAccounts.accounts.editTitle') : t('accAccounts.accounts.newTitle')}</h2>
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accAccounts.col.code')}</label>
+              <label htmlFor="chart-of-accounts-col-code">{t('accAccounts.col.code')}</label>
               <input
+                id="chart-of-accounts-col-code"
                 className="portal-input"
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
@@ -161,8 +162,9 @@ const ChartOfAccounts = () => {
               />
             </div>
             <div className="accounting-form-field" style={{ gridColumn: 'span 2' }}>
-              <label>{t('accAccounts.col.label')}</label>
+              <label htmlFor="chart-of-accounts-col">{t('accAccounts.col.label')}</label>
               <input
+                id="chart-of-accounts-col"
                 className="portal-input"
                 value={form.label}
                 onChange={(e) => setForm({ ...form, label: e.target.value })}
@@ -170,8 +172,9 @@ const ChartOfAccounts = () => {
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accAccounts.accounts.class')}</label>
+              <label htmlFor="chart-of-accounts-accounts-class">{t('accAccounts.accounts.class')}</label>
               <select
+                id="chart-of-accounts-accounts-class"
                 className="portal-input"
                 value={form.accountClass}
                 onChange={(e) => setForm({ ...form, accountClass: Number(e.target.value) })}
@@ -184,8 +187,9 @@ const ChartOfAccounts = () => {
               </select>
             </div>
             <div className="accounting-form-field">
-              <label>{t('accAccounts.accounts.type')}</label>
+              <label htmlFor="chart-of-accounts-accounts-type">{t('accAccounts.accounts.type')}</label>
               <select
+                id="chart-of-accounts-accounts-type"
                 className="portal-input"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as AccountType })}
@@ -208,8 +212,11 @@ const ChartOfAccounts = () => {
               </label>
             </div>
             <div className="accounting-form-field full">
-              <label>{t('accAccounts.accounts.descriptionOptional')}</label>
+              <label htmlFor="chart-of-accounts-accounts-description-optional">
+                {t('accAccounts.accounts.descriptionOptional')}
+              </label>
               <input
+                id="chart-of-accounts-accounts-description-optional"
                 className="portal-input"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -238,6 +245,7 @@ const ChartOfAccounts = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <input
+            aria-label={t('accAccounts.accounts.searchPlaceholder')}
             className="portal-input"
             placeholder={t('accAccounts.accounts.searchPlaceholder')}
             value={search}

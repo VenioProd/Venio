@@ -1,0 +1,28 @@
+/* Tiroir de détail de mission (Drawer partagé) : l'en-tête et les sections portent
+   leurs propres marges, le corps du tiroir n'en ajoute pas. */
+.ui-drawer .mission-detail-drawer__body {
+  padding: 0;
+}
+
+/* En-tête d'étape : le bouton du titre s'étend sur toute la ligne (clic n'importe où),
+   case à cocher et bouton « Valider » restent au-dessus. */
+.mdd-step-head {
+  position: relative;
+}
+.mdd-step-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mdd-step-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.mdd-step-head > :not(.mdd-step-toggle) {
+  position: relative;
+  z-index: 1;
+}

@@ -297,6 +297,7 @@ export default function EmailComposer() {
             {/* Recherche */}
             <div className="ticket-form-field" style={{ marginBottom: 10 }}>
               <input
+                aria-label={t('adminOps.email.searchPlaceholder')}
                 type="text"
                 placeholder={t('adminOps.email.searchPlaceholder')}
                 value={search}
@@ -471,6 +472,7 @@ export default function EmailComposer() {
               <div style={{ display: 'flex', gap: 6 }}>
                 <div className="ticket-form-field" style={{ flex: 1, marginBottom: 0 }}>
                   <input
+                    aria-label={t('adminOps.email.externalPlaceholder')}
                     ref={customInputRef}
                     type="email"
                     placeholder={t('adminOps.email.externalPlaceholder')}
@@ -480,6 +482,8 @@ export default function EmailComposer() {
                   />
                 </div>
                 <button
+                  type="button"
+                  aria-label={t('common.add')}
                   onClick={addCustomEmail}
                   style={{
                     padding: '10px 14px',
@@ -515,6 +519,8 @@ export default function EmailComposer() {
                     >
                       {e}
                       <button
+                        type="button"
+                        aria-label={t('a11y.removeItem', { name: e })}
                         onClick={() => setCustomEmails((p) => p.filter((x) => x !== e))}
                         style={{
                           background: 'none',
@@ -542,8 +548,9 @@ export default function EmailComposer() {
           {/* Objet */}
           <div className="portal-card" style={{ padding: '20px 24px' }}>
             <div className="ticket-form-field" style={{ marginBottom: 0 }}>
-              <label>{t('adminOps.email.subjectLabel')}</label>
+              <label htmlFor="email-composer-email-subject">{t('adminOps.email.subjectLabel')}</label>
               <input
+                id="email-composer-email-subject"
                 type="text"
                 placeholder={t('adminOps.email.subjectPlaceholder')}
                 value={subject}
@@ -641,6 +648,7 @@ export default function EmailComposer() {
             ) : (
               <div className="ticket-form-field" style={{ marginBottom: 0 }}>
                 <textarea
+                  aria-label={t('adminOps.email.bodyPlaceholder')}
                   placeholder={t('adminOps.email.bodyPlaceholder')}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -666,8 +674,9 @@ export default function EmailComposer() {
             {showCta && (
               <div className="ticket-form-row" style={{ marginTop: 14, marginBottom: 0 }}>
                 <div className="ticket-form-field" style={{ marginBottom: 0 }}>
-                  <label>{t('adminOps.email.ctaLabelLabel')}</label>
+                  <label htmlFor="email-composer-email-cta-label">{t('adminOps.email.ctaLabelLabel')}</label>
                   <input
+                    id="email-composer-email-cta-label"
                     type="text"
                     placeholder={t('adminOps.email.ctaLabelPlaceholder')}
                     value={ctaLabel}
@@ -675,8 +684,9 @@ export default function EmailComposer() {
                   />
                 </div>
                 <div className="ticket-form-field" style={{ marginBottom: 0 }}>
-                  <label>{t('adminOps.email.ctaUrlLabel')}</label>
+                  <label htmlFor="email-composer-email-cta-url">{t('adminOps.email.ctaUrlLabel')}</label>
                   <input
+                    id="email-composer-email-cta-url"
                     type="url"
                     placeholder="https://..."
                     value={ctaUrl}

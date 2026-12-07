@@ -5,8 +5,8 @@
  * un follow-up — voir issue #87). Un découpage par domaine (classes/students/
  * sessions/assignments/notes) est suggéré pour atteindre le DOD strict.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search, X, Trash2, Upload } from 'lucide-react'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Plus, Search, Trash2, Upload } from 'lucide-react'
 import {
   listStudents,
   createStudent,
@@ -20,6 +20,7 @@ import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
 import { StudentProfileDrawer } from './StudentProfileDrawer'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import { EduDrawer } from './EduDrawer'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -75,10 +76,10 @@ export function StudentsTab({ classId, onChanged }: { classId: string; onChanged
         <strong>{t('eduD.students.count', { count: total })}</strong>
         <div className="edu-row" style={{ gap: 6 }}>
           <button className="edu-btn ghost" onClick={() => setShowImport(true)}>
-            <Upload size={14} /> {t('eduD.students.importCsv')}
+            <Upload size={14} aria-hidden="true" /> {t('eduD.students.importCsv')}
           </button>
           <button className="edu-btn" onClick={() => setShowAdd(true)}>
-            <Plus size={14} /> {t('common.add')}
+            <Plus size={14} aria-hidden="true" /> {t('common.add')}
           </button>
         </div>
       </div>
@@ -120,21 +121,18 @@ export function StudentsTab({ classId, onChanged }: { classId: string; onChanged
           </thead>
           <tbody>
             {students.map((s) => (
-              <tr
-                key={s._id}
-                onClick={() => setProfileStudent(s)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    setProfileStudent(s)
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={t('eduD.students.openProfile', { name: studentDisplayName(s) })}
-                style={{ cursor: 'pointer' }}
-              >
-                <td>{studentDisplayName(s)}</td>
+              // Ligne cliquable : le bouton de la 1re cellule s'étend à toute la ligne (.edu-row-clickable).
+              <tr key={s._id} className="edu-row-clickable">
+                <td>
+                  <button
+                    type="button"
+                    className="edu-row-link"
+                    onClick={() => setProfileStudent(s)}
+                    aria-label={t('eduD.students.openProfile', { name: studentDisplayName(s) })}
+                  >
+                    {studentDisplayName(s)}
+                  </button>
+                </td>
                 <td style={{ color: 'var(--text-secondary)' }}>{s.email || '—'}</td>
                 <td>
                   <span style={{ color: 'var(--good)' }}>{s.attendanceCount}</span>
@@ -170,7 +168,7 @@ export function StudentsTab({ classId, onChanged }: { classId: string; onChanged
                       }
                     }}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </td>
               </tr>
@@ -246,80 +244,77 @@ export function QuickAddStudent({
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fieldId = useId()
+  async function submit() {
+    if (!form.lastName.trim() || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      await createStudent({ classId, ...form })
+      onSaved()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.error'))
+    } finally {
+      setSaving(false)
+    }
+  }
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div
-        className="edu-drawer"
-        style={{ width: 'min(480px, 90vw)' }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quick-add-student-title"
-      >
-        <div className="edu-drawer-head">
-          <h2 id="quick-add-student-title" className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduD.students.newTitle')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose} aria-label={t('eduD.students.closeForm')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduD.students.firstName')}</label>
-              <input
-                className="edu-input"
-                autoFocus
-                value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduD.common.name')}</label>
-              <input
-                className="edu-input"
-                value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-              />
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduD.common.email')}</label>
-            <input
-              className="edu-input"
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </div>
-          {error && <div style={{ color: 'var(--critical)', fontSize: 13 }}>{error}</div>}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      className="edu-drawer--narrow"
+      title={t('eduD.students.newTitle')}
+      closeLabel={t('eduD.students.closeForm')}
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button
-            className="edu-btn"
-            disabled={!form.lastName.trim() || saving}
-            onClick={async () => {
-              setSaving(true)
-              setError(null)
-              try {
-                await createStudent({ classId, ...form })
-                onSaved()
-              } catch (err) {
-                setError(err instanceof Error ? err.message : t('common.error'))
-              } finally {
-                setSaving(false)
-              }
-            }}
-          >
+          <button type="submit" className="edu-btn" disabled={!form.lastName.trim() || saving}>
             {saving ? t('eduD.students.adding') : t('common.add')}
           </button>
+        </>
+      }
+    >
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-first`}>{t('eduD.students.firstName')}</label>
+          <input
+            id={`${fieldId}-first`}
+            className="edu-input"
+            value={form.firstName}
+            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-last`}>{t('eduD.common.name')}</label>
+          <input
+            id={`${fieldId}-last`}
+            className="edu-input"
+            required
+            value={form.lastName}
+            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+          />
         </div>
       </div>
-    </>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-email`}>{t('eduD.common.email')}</label>
+        <input
+          id={`${fieldId}-email`}
+          className="edu-input"
+          type="email"
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+      </div>
+      {error && (
+        <div role="alert" style={{ color: 'var(--critical)', fontSize: 13 }}>
+          {error}
+        </div>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -364,72 +359,75 @@ export function CsvImport({
   }
 
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div
-        className="edu-drawer"
-        style={{ width: 'min(640px, 96vw)' }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="csv-import-title"
-      >
-        <div className="edu-drawer-head">
-          <h2 id="csv-import-title" className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduD.students.csvTitle')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose} aria-label={t('eduD.students.csvClose')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          <p className="edu-sub" style={{ marginTop: 0 }}>
-            {t('eduD.students.csvHelpColumns')} <code>prenom</code>, <code>nom</code>, <code>email</code>,{' '}
-            <code>telephone</code>, <code>id</code>. {t('eduD.students.csvHelpSeparator')} <code>,</code> <code>;</code>{' '}
-            {t('eduD.students.csvHelpOrTab')}
-          </p>
-          <textarea
-            className="edu-textarea"
-            style={{ minHeight: 240, fontFamily: 'var(--font-mono)', fontSize: 12 }}
-            value={csv}
-            onChange={(e) => {
-              setCsv(e.target.value)
-              setPreview(null)
-              setResult(null)
-            }}
-            aria-label={t('eduD.students.csvAria')}
-          />
-          {error && <div style={{ color: 'var(--critical)', fontSize: 13, marginTop: 8 }}>{error}</div>}
-          {result && <div style={{ color: 'var(--good)', fontSize: 13, marginTop: 8 }}>{result}</div>}
-          {preview && (
-            <div className="edu-empty" style={{ marginTop: 10 }}>
-              <strong>{t('eduD.students.csvReady', { count: preview.valid || 0 })}</strong>
-              <div className="edu-sub">
-                {t('eduD.students.csvStats', { total: preview.totalRows || 0, skipped: preview.skipped })}
-              </div>
-              {preview.errors.length > 0 && (
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-                  {preview.errors.slice(0, 8).map((rowError) => (
-                    <li key={`${rowError.row}-${rowError.error}`}>
-                      {t('eduD.students.csvRowError', { row: rowError.row, error: rowError.error })}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      className="edu-drawer--medium"
+      title={t('eduD.students.csvTitle')}
+      closeLabel={t('eduD.students.csvClose')}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.close')}
           </button>
-          <button className="edu-btn ghost" disabled={importing} onClick={() => runImport(true)}>
+          <button type="button" className="edu-btn ghost" disabled={importing} onClick={() => runImport(true)}>
             {importing ? t('eduD.students.analyzing') : t('eduD.students.preview')}
           </button>
-          <button className="edu-btn" disabled={importing || !preview?.valid} onClick={() => runImport(false)}>
+          <button
+            type="button"
+            className="edu-btn"
+            disabled={importing || !preview?.valid}
+            onClick={() => runImport(false)}
+          >
             {importing ? t('eduD.students.importing') : t('eduD.students.importCount', { count: preview?.valid || 0 })}
           </button>
+        </>
+      }
+    >
+      <p className="edu-sub" style={{ marginTop: 0 }}>
+        {t('eduD.students.csvHelpColumns')} <code>prenom</code>, <code>nom</code>, <code>email</code>,{' '}
+        <code>telephone</code>, <code>id</code>. {t('eduD.students.csvHelpSeparator')} <code>,</code> <code>;</code>{' '}
+        {t('eduD.students.csvHelpOrTab')}
+      </p>
+      <textarea
+        className="edu-textarea"
+        style={{ minHeight: 240, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+        value={csv}
+        onChange={(e) => {
+          setCsv(e.target.value)
+          setPreview(null)
+          setResult(null)
+        }}
+        aria-label={t('eduD.students.csvAria')}
+      />
+      {error && (
+        <div role="alert" style={{ color: 'var(--critical)', fontSize: 13, marginTop: 8 }}>
+          {error}
         </div>
-      </div>
-    </>
+      )}
+      {result && (
+        <div role="status" style={{ color: 'var(--good)', fontSize: 13, marginTop: 8 }}>
+          {result}
+        </div>
+      )}
+      {preview && (
+        <div className="edu-empty" style={{ marginTop: 10 }}>
+          <strong>{t('eduD.students.csvReady', { count: preview.valid || 0 })}</strong>
+          <div className="edu-sub">
+            {t('eduD.students.csvStats', { total: preview.totalRows || 0, skipped: preview.skipped })}
+          </div>
+          {preview.errors.length > 0 && (
+            <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+              {preview.errors.slice(0, 8).map((rowError) => (
+                <li key={`${rowError.row}-${rowError.error}`}>
+                  {t('eduD.students.csvRowError', { row: rowError.row, error: rowError.error })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </EduDrawer>
   )
 }

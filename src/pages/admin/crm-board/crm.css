@@ -551,7 +551,8 @@
   cursor: pointer;
 }
 
-.crm-worklist-popover button:hover {
+.crm-worklist-popover button:hover,
+.crm-worklist-popover button:focus-visible {
   background: var(--bg-card-hover);
 }
 

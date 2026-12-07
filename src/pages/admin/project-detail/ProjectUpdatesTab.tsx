@@ -20,6 +20,7 @@ const ProjectUpdatesTab: React.FC<ProjectUpdatesTabProps> = ({
         {canEditProjects ? (
           <form className="portal-list" onSubmit={addUpdate.onSubmit}>
             <input
+              aria-label={t('projects.updates.titlePlaceholder')}
               className="portal-input"
               placeholder={t('projects.updates.titlePlaceholder')}
               value={updateForm.title}
@@ -27,6 +28,7 @@ const ProjectUpdatesTab: React.FC<ProjectUpdatesTabProps> = ({
               required
             />
             <textarea
+              aria-label={t('projects.updates.descriptionPlaceholder')}
               className="portal-input"
               placeholder={t('projects.updates.descriptionPlaceholder')}
               value={updateForm.description}

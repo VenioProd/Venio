@@ -1,0 +1,73 @@
+/* Bouton de menu accessible (MenuButton.tsx). */
+.ui-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.ui-menu-trigger:hover,
+.ui-menu-trigger[aria-expanded='true'] {
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.06));
+  color: var(--text-primary);
+}
+.ui-menu {
+  min-width: 200px;
+  max-width: 280px;
+  max-height: min(360px, calc(100dvh - 16px));
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--bg-secondary, #0a0a0a);
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  box-shadow: var(--overlay-shadow, 0 12px 32px rgba(0, 0, 0, 0.45));
+}
+.ui-menu:focus {
+  outline: none;
+}
+.ui-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-menu__item:hover,
+.ui-menu__item:focus {
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.06));
+}
+.ui-menu__item:focus-visible {
+  outline: 2px solid var(--accent-ring, var(--primary));
+  outline-offset: -2px;
+}
+.ui-menu__item[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-menu__item[aria-checked='true'] {
+  font-weight: 600;
+}
+.ui-menu__item--danger {
+  color: var(--critical, #ef4444);
+}
+.ui-menu__icon {
+  display: inline-flex;
+  width: 16px;
+}

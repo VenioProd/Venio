@@ -331,6 +331,7 @@ const fr = {
   'accVat.esd.webhookSecret': 'Secret de signature webhook',
   'accVat.tx.confirmReplay': 'Rejouer la transaction {id} ?',
   'accVat.tx.filter': 'Filtrer',
+  'accVat.tx.externalIdFilter': 'Identifiant externe',
   'accVat.tx.empty': 'Aucune transaction reçue pour ces filtres.',
   'accVat.tx.colReceivedAt': 'Reçue le',
   'accVat.tx.colAutoValidated': 'Auto-validée',

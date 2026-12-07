@@ -231,7 +231,10 @@ export default function MissionsTab() {
                         background: isSelected ? 'color-mix(in srgb, var(--primary) 4%, transparent)' : 'transparent',
                         transition: 'background .15s',
                       }}
-                      onClick={() => setSelectedMission(m._id)}
+                      onClick={(event) => {
+                        // Confort souris : le titre est un bouton natif (A11Y-02).
+                        if (!(event.target as HTMLElement).closest('button, a, input, label')) setSelectedMission(m._id)
+                      }}
                     >
                       <td style={{ padding: '11px 14px' }}>
                         <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 13 }}>
@@ -243,7 +246,15 @@ export default function MissionsTab() {
                       </td>
                       <td style={{ padding: '11px 14px', maxWidth: 220 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 14 }}>{m.title}</span>
+                          <button
+                            type="button"
+                            className="a11y-inline-btn"
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedMission(m._id)}
+                            style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 14, textAlign: 'left' }}
+                          >
+                            {m.title}
+                          </button>
                           {reviewCount > 0 && (
                             <span
                               style={{

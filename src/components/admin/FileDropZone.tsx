@@ -65,39 +65,55 @@ export default function FileDropZone({ onFile, accept, maxSizeMB = 20, currentFi
   const displayFile = currentFile
 
   return (
-    <div
-      className={`file-dropzone ${dragOver ? 'file-dropzone-active' : ''}`}
-      onDrop={handleDrop}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onClick={handleClick}
-    >
+    <div>
       <input ref={inputRef} type="file" accept={accept} onChange={handleChange} style={{ display: 'none' }} />
+      {/* Zone de dépôt = bouton natif qui ouvre le sélecteur de fichiers (A11Y-02). */}
+      <button
+        type="button"
+        className={`file-dropzone ${dragOver ? 'file-dropzone-active' : ''}`}
+        style={{ display: 'block', width: '100%', color: 'inherit', font: 'inherit' }}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onClick={handleClick}
+      >
+        {preview && (
+          <span className="file-dropzone-preview" style={{ display: 'block' }}>
+            <img src={preview} alt="" />
+          </span>
+        )}
 
-      {preview && (
-        <div className="file-dropzone-preview">
-          <img src={preview} alt="Preview" />
+        {displayFile ? (
+          <span className="file-dropzone-info">
+            <span className="file-dropzone-name">{displayFile.name}</span>
+            <span className="file-dropzone-size">{formatFileSize(displayFile.size)}</span>
+          </span>
+        ) : (
+          <span className="file-dropzone-placeholder">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span style={{ fontSize: 14 }}>{t('compB.dropZone.prompt')}</span>
+            <span className="file-dropzone-limit">{t('compB.dropZone.max', { max: maxSizeMB })}</span>
+          </span>
+        )}
+      </button>
+
+      {error && (
+        <div className="file-dropzone-error" role="alert">
+          {error}
         </div>
       )}
-
-      {displayFile ? (
-        <div className="file-dropzone-info">
-          <span className="file-dropzone-name">{displayFile.name}</span>
-          <span className="file-dropzone-size">{formatFileSize(displayFile.size)}</span>
-        </div>
-      ) : (
-        <div className="file-dropzone-placeholder">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <p>{t('compB.dropZone.prompt')}</p>
-          <span className="file-dropzone-limit">{t('compB.dropZone.max', { max: maxSizeMB })}</span>
-        </div>
-      )}
-
-      {error && <div className="file-dropzone-error">{error}</div>}
     </div>
   )
 }

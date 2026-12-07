@@ -11,9 +11,27 @@ interface CustomSelectProps {
   value: string
   onChange: (value: string) => void
   className?: string
+  /** Libellé du champ : nom du combobox et de la liste (sinon, la liste prend la valeur courante). */
+  label?: string
+  /** Id du déclencheur (pour un `<label htmlFor>`). */
+  id?: string
+  /** Nom accessible du champ (A11Y-01) : libellé visible relié ou, à défaut, texte. */
+  'aria-labelledby'?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
 }
 
-const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps) => {
+const CustomSelect = ({
+  options,
+  value,
+  onChange,
+  className,
+  label,
+  id: triggerId,
+  'aria-labelledby': labelledBy,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+}: CustomSelectProps) => {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const id = useId()
@@ -118,6 +136,10 @@ const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps
       <button
         type="button"
         ref={triggerRef}
+        id={triggerId}
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : (ariaLabel ?? label)}
+        aria-describedby={describedBy}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -154,9 +176,13 @@ const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps
             role="listbox"
             className="custom-select-menu"
             style={menuPos}
-            aria-label={selected?.label || '—'}
+            aria-labelledby={labelledBy}
+            aria-label={labelledBy ? undefined : label || ariaLabel || selected?.label || '—'}
           >
             {options.map((opt, index) => (
+              // Motif combobox/listbox : le clavier reste sur le combobox (aria-activedescendant),
+              // l'option ne reçoit jamais le focus.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
               <div
                 key={opt.value}
                 id={`${id}-${index}`}

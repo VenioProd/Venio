@@ -6,8 +6,8 @@ import PageHeader from '../../../components/admin/ui/PageHeader'
  * un follow-up — voir issue #87). Un découpage par domaine (classes/students/
  * sessions/assignments/notes) est suggéré pour atteindre le DOD strict.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Plus, Search } from 'lucide-react'
 import {
   listAssignments,
   getAssignment,
@@ -33,6 +33,8 @@ import type { MessageKey } from '../../../i18n'
 import { formatNumber } from '../../../i18n/format'
 import { formatShortDate } from './eduFormat'
 import { ASSIGNMENT_KIND_KEYS, ASSIGNMENT_STATUS_KEYS, SUBMISSION_STATUS_KEYS } from './eduCLabels'
+import { EduDrawer } from './EduDrawer'
+import CardMoveMenu from '../../../components/ui/CardMoveMenu'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -46,7 +48,9 @@ const KANBAN_COLS: { status: EducationAssignmentStatus; labelKey: MessageKey }[]
 
 /**
  * Kanban devoirs partagé (AssignmentsTab + AssignmentsView) avec drag-and-drop
- * HTML5 natif : déplacement optimiste, rollback si l'API échoue.
+ * HTML5 natif : déplacement optimiste, rollback si l'API échoue. Chaque carte a aussi
+ * un menu « Déplacer vers… » (CardMoveMenu) : alternative clavier et pointeur simple
+ * au glisser (A11Y-04, WCAG 2.1.1 et 2.5.7).
  */
 function AssignmentKanban({
   items,
@@ -63,6 +67,7 @@ function AssignmentKanban({
   const [dragOver, setDragOver] = useState<EducationAssignmentStatus | null>(null)
   const [local, setLocal] = useState(items)
   useEffect(() => setLocal(items), [items])
+  const columns = KANBAN_COLS.map((col) => ({ id: col.status, label: t(col.labelKey) }))
 
   async function drop(status: EducationAssignmentStatus, id: string) {
     const a = local.find((x) => x._id === id)
@@ -108,20 +113,44 @@ function AssignmentKanban({
               return (
                 <div
                   key={a._id}
-                  className="edu-kanban-card"
+                  className="edu-kanban-card edu-kanban-card--with-menu"
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', a._id)
                     e.dataTransfer.effectAllowed = 'move'
                   }}
-                  onClick={() => onOpen(a._id)}
                 >
-                  <div className="edu-kanban-card-title">{a.title}</div>
-                  <div className="edu-kanban-card-meta">
-                    {cls && <span style={{ color: cls.color }}>● </span>}
-                    {t(ASSIGNMENT_KIND_KEYS[a.kind])}
-                    {a.deadline && ` · ${formatShortDate(a.deadline)}`}
+                  {/* Zone d'ouverture en role="button" (et non <button>) : un bouton natif ne
+                      déclenche pas le glisser de la carte dans tous les navigateurs. */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="edu-kanban-card-open"
+                    onClick={() => onOpen(a._id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        onOpen(a._id)
+                      }
+                    }}
+                  >
+                    <div className="edu-kanban-card-title">{a.title}</div>
+                    <div className="edu-kanban-card-meta">
+                      {cls && (
+                        <span style={{ color: cls.color }} aria-hidden="true">
+                          ●{' '}
+                        </span>
+                      )}
+                      {t(ASSIGNMENT_KIND_KEYS[a.kind])}
+                      {a.deadline && ` · ${formatShortDate(a.deadline)}`}
+                    </div>
                   </div>
+                  <CardMoveMenu
+                    name={a.title}
+                    columns={columns}
+                    currentColumn={a.status}
+                    onMove={(status) => drop(status as EducationAssignmentStatus, a._id)}
+                  />
                 </div>
               )
             })}
@@ -159,7 +188,7 @@ export function AssignmentsTab({
       <div className="edu-row between" style={{ marginBottom: 12 }}>
         <strong>{t('eduC.shared.assignmentCount', { count: items.length })}</strong>
         <button className="edu-btn" onClick={() => setShowCreate(true)}>
-          <Plus size={14} /> {t('eduC.shared.newAssignment')}
+          <Plus size={14} aria-hidden="true" /> {t('eduC.shared.newAssignment')}
         </button>
       </div>
 
@@ -256,158 +285,173 @@ export function AssignmentForm({
     }))
   }
 
+  const fieldId = useId()
+  const canSave = !!form.title.trim() && !!classChoice && !saving
+  async function save() {
+    if (!canSave) return
+    setSaving(true)
+    try {
+      const r = await createAssignment({
+        classId: classChoice,
+        title: form.title,
+        kind: form.kind,
+        status: form.status,
+        instructions: form.instructions,
+        deadline: form.deadline ? new Date(form.deadline).toISOString() : null,
+        maxGrade: form.maxGrade,
+        weight: form.weight,
+        rubric: form.rubric,
+        expectedDeliverables: form.expectedDeliverables,
+      })
+      onSaved(r.assignment)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer" style={{ width: 'min(560px, 92vw)' }}>
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduC.shared.newAssignment')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          {templates && templates.length > 0 && (
-            <div className="edu-form-group">
-              <label>{t('eduC.assignment.fromTemplate')}</label>
-              <select className="edu-select" value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
-                <option value="">{t('eduC.assignment.noTemplate')}</option>
-                {templates.map((t) => (
-                  <option key={t._id} value={t._id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {!classId && (
-            <div className="edu-form-group">
-              <label>{t('eduC.assignment.classRequired')}</label>
-              <select className="edu-select" value={classChoice} onChange={(e) => setClassChoice(e.target.value)}>
-                <option value="">{t('eduC.assignment.chooseClass')}</option>
-                {(classes ?? []).map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="edu-form-group">
-            <label>{t('eduC.assignment.fieldTitle')}</label>
-            <input
-              className="edu-input"
-              autoFocus
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-            />
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduC.assignment.fieldType')}</label>
-              <select
-                className="edu-select"
-                value={form.kind}
-                onChange={(e) => setForm({ ...form, kind: e.target.value as EducationAssignment['kind'] })}
-              >
-                {Object.entries(ASSIGNMENT_KIND_KEYS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {t(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduC.shared.status')}</label>
-              <select
-                className="edu-select"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as EducationAssignmentStatus })}
-              >
-                {Object.entries(ASSIGNMENT_STATUS_KEYS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {t(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduC.shared.dueDate')}</label>
-              <input
-                type="datetime-local"
-                className="edu-input"
-                value={form.deadline}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduC.assignment.fieldMaxGrade')}</label>
-              <input
-                type="number"
-                className="edu-input"
-                value={form.maxGrade}
-                onChange={(e) => setForm({ ...form, maxGrade: Number(e.target.value) })}
-              />
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduC.shared.instructions')}</label>
-            <textarea
-              className="edu-textarea"
-              value={form.instructions}
-              onChange={(e) => setForm({ ...form, instructions: e.target.value })}
-            />
-          </div>
-          {form.rubric.length > 0 && (
-            <p className="edu-sub" style={{ marginTop: 4 }}>
-              {t('eduC.assignment.templateRubric', {
-                items: form.rubric.map((r) => `${r.label} (${formatNumber(r.max)})`).join(' · '),
-              })}
-            </p>
-          )}
-          {form.expectedDeliverables.length > 0 && (
-            <p className="edu-sub" style={{ marginTop: 4 }}>
-              {t('eduC.assignment.expectedDeliverables', { items: form.expectedDeliverables.join(' · ') })}
-            </p>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      className="edu-drawer--form"
+      title={t('eduC.shared.newAssignment')}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button
-            className="edu-btn"
-            disabled={!form.title.trim() || !classChoice || saving}
-            onClick={async () => {
-              setSaving(true)
-              try {
-                const r = await createAssignment({
-                  classId: classChoice,
-                  title: form.title,
-                  kind: form.kind,
-                  status: form.status,
-                  instructions: form.instructions,
-                  deadline: form.deadline ? new Date(form.deadline).toISOString() : null,
-                  maxGrade: form.maxGrade,
-                  weight: form.weight,
-                  rubric: form.rubric,
-                  expectedDeliverables: form.expectedDeliverables,
-                })
-                onSaved(r.assignment)
-              } finally {
-                setSaving(false)
-              }
-            }}
-          >
+          <button type="submit" className="edu-btn" disabled={!canSave}>
             {saving ? t('eduC.assignment.creating') : t('eduC.assignment.create')}
           </button>
+        </>
+      }
+    >
+      {templates && templates.length > 0 && (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-template`}>{t('eduC.assignment.fromTemplate')}</label>
+          <select
+            id={`${fieldId}-template`}
+            className="edu-select"
+            value={templateId}
+            onChange={(e) => applyTemplate(e.target.value)}
+          >
+            <option value="">{t('eduC.assignment.noTemplate')}</option>
+            {templates.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!classId && (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-class`}>{t('eduC.assignment.classRequired')}</label>
+          <select
+            id={`${fieldId}-class`}
+            required
+            className="edu-select"
+            value={classChoice}
+            onChange={(e) => setClassChoice(e.target.value)}
+          >
+            <option value="">{t('eduC.assignment.chooseClass')}</option>
+            {(classes ?? []).map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-title`}>{t('eduC.assignment.fieldTitle')}</label>
+        <input
+          id={`${fieldId}-title`}
+          className="edu-input"
+          data-autofocus
+          required
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+        />
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-kind`}>{t('eduC.assignment.fieldType')}</label>
+          <select
+            id={`${fieldId}-kind`}
+            className="edu-select"
+            value={form.kind}
+            onChange={(e) => setForm({ ...form, kind: e.target.value as EducationAssignment['kind'] })}
+          >
+            {Object.entries(ASSIGNMENT_KIND_KEYS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {t(v)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-status`}>{t('eduC.shared.status')}</label>
+          <select
+            id={`${fieldId}-status`}
+            className="edu-select"
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value as EducationAssignmentStatus })}
+          >
+            {Object.entries(ASSIGNMENT_STATUS_KEYS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {t(v)}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
-    </>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-deadline`}>{t('eduC.shared.dueDate')}</label>
+          <input
+            id={`${fieldId}-deadline`}
+            type="datetime-local"
+            className="edu-input"
+            value={form.deadline}
+            onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-max`}>{t('eduC.assignment.fieldMaxGrade')}</label>
+          <input
+            id={`${fieldId}-max`}
+            type="number"
+            className="edu-input"
+            value={form.maxGrade}
+            onChange={(e) => setForm({ ...form, maxGrade: Number(e.target.value) })}
+          />
+        </div>
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-instructions`}>{t('eduC.shared.instructions')}</label>
+        <textarea
+          id={`${fieldId}-instructions`}
+          className="edu-textarea"
+          value={form.instructions}
+          onChange={(e) => setForm({ ...form, instructions: e.target.value })}
+        />
+      </div>
+      {form.rubric.length > 0 && (
+        <p className="edu-sub" style={{ marginTop: 4 }}>
+          {t('eduC.assignment.templateRubric', {
+            items: form.rubric.map((r) => `${r.label} (${formatNumber(r.max)})`).join(' · '),
+          })}
+        </p>
+      )}
+      {form.expectedDeliverables.length > 0 && (
+        <p className="edu-sub" style={{ marginTop: 4 }}>
+          {t('eduC.assignment.expectedDeliverables', { items: form.expectedDeliverables.join(' · ') })}
+        </p>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -440,186 +484,182 @@ export function AssignmentDetailDrawer({
   const { assignment, submissions, stats } = data
 
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <div>
-            <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-              {assignment.title}
-            </h2>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              {t(ASSIGNMENT_KIND_KEYS[assignment.kind])}
-              {assignment.deadline &&
-                ` · ${t('eduC.assignment.dueOn', { date: formatShortDate(assignment.deadline) })}`}
-            </div>
-          </div>
-          <div className="edu-row" style={{ gap: 6 }}>
-            <select
-              className="edu-select"
-              style={{ width: 'auto' }}
-              value={assignment.status}
-              onChange={async (e) => {
-                await updateAssignment(assignmentId, { status: e.target.value as EducationAssignmentStatus })
-                await refresh()
-                onChanged()
-              }}
-            >
-              {Object.entries(ASSIGNMENT_STATUS_KEYS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {t(v)}
-                </option>
-              ))}
-            </select>
-            {onStartCorrection && (
-              <button
-                className="edu-btn"
-                onClick={() => onStartCorrection(assignmentId)}
-                title={t('eduC.assignment.openCorrectionTitle')}
-              >
-                {t('eduC.assignment.correctionMode')}
-              </button>
-            )}
+    <EduDrawer
+      open
+      onClose={onClose}
+      title={assignment.title}
+      description={`${t(ASSIGNMENT_KIND_KEYS[assignment.kind])}${
+        assignment.deadline ? ` · ${t('eduC.assignment.dueOn', { date: formatShortDate(assignment.deadline) })}` : ''
+      }`}
+      headerActions={
+        <>
+          <select
+            className="edu-select"
+            style={{ width: 'auto' }}
+            aria-label={t('eduC.shared.status')}
+            value={assignment.status}
+            onChange={async (e) => {
+              await updateAssignment(assignmentId, { status: e.target.value as EducationAssignmentStatus })
+              await refresh()
+              onChanged()
+            }}
+          >
+            {Object.entries(ASSIGNMENT_STATUS_KEYS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {t(v)}
+              </option>
+            ))}
+          </select>
+          {onStartCorrection && (
             <button
-              className="edu-btn ghost"
-              onClick={() =>
-                void downloadAssignmentExport(assignmentId).catch(() => {
-                  // Le parcours de téléchargement affiche déjà les erreurs API
-                  // dans les surfaces qui le pilotent ; ici il ne doit pas fermer le tiroir.
-                })
-              }
-              title={t('eduC.assignment.exportTitle')}
+              type="button"
+              className="edu-btn"
+              onClick={() => onStartCorrection(assignmentId)}
+              title={t('eduC.assignment.openCorrectionTitle')}
             >
-              {t('eduC.shared.exportCsv')}
+              {t('eduC.assignment.correctionMode')}
             </button>
-            <button className="edu-btn-icon" onClick={onClose}>
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="edu-drawer-body">
-          <div className="edu-kpi-grid">
-            <Kpi label={t('eduC.assignment.kpiSubmitted')} value={`${stats.rendu} / ${stats.total}`} />
-            <Kpi label={t('eduC.shared.late')} value={stats.retard} />
-            <Kpi label={t('eduC.shared.graded')} value={stats.corrige} />
-            <Kpi
-              label={t('eduC.assignment.kpiAverage')}
-              value={stats.moyenne != null ? formatNumber(stats.moyenne) : '—'}
-              sub={`/ ${formatNumber(assignment.maxGrade)}`}
-            />
-          </div>
-
-          {assignment.instructions && (
-            <>
-              <h2 className="edu-h2">{t('eduC.shared.instructions')}</h2>
-              <div
-                style={{
-                  whiteSpace: 'pre-wrap',
-                  fontSize: 13.5,
-                  color: 'var(--text-primary)',
-                  background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                  padding: 12,
-                  borderRadius: 'var(--r-md)',
-                }}
-              >
-                {assignment.instructions}
-              </div>
-            </>
           )}
-
-          {/* Pièces jointes (documents uploadés) */}
-          <h2 className="edu-h2">{t('eduC.assignment.attachments')}</h2>
-          <DocumentsPanel parentType="assignment" parentId={assignmentId} />
-
-          <h2 className="edu-h2">{t('eduC.assignment.followUp')}</h2>
-          {submissions.length === 0 ? (
-            <div className="edu-empty">
-              {t('eduC.assignment.draftHintLead')}
-              <strong>{t(ASSIGNMENT_STATUS_KEYS.OUVERT)}</strong>
-              {t('eduC.assignment.draftHintTail')}
-            </div>
-          ) : (
-            <table className="edu-table">
-              <thead>
-                <tr>
-                  <th>{t('eduC.assignment.colStudent')}</th>
-                  <th>{t('eduC.shared.status')}</th>
-                  <th>{t('eduC.assignment.colGrade')}</th>
-                  <th>{t('eduC.assignment.colFeedback')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {submissions.map((s) => {
-                  const stu = typeof s.studentId === 'string' ? null : s.studentId
-                  return (
-                    <tr key={s._id}>
-                      <td>{stu ? studentDisplayName(stu) : '—'}</td>
-                      <td>
-                        <select
-                          className="edu-select"
-                          style={{ width: 'auto', minWidth: 130 }}
-                          value={s.status}
-                          onChange={async (e) => {
-                            const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
-                            await updateSubmission(assignmentId, studentId, {
-                              status: e.target.value as EducationSubmission['status'],
-                            })
-                            await refresh()
-                          }}
-                        >
-                          {Object.entries(SUBMISSION_STATUS_KEYS).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {t(v)}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="edu-input"
-                          style={{ width: 80 }}
-                          step="0.5"
-                          max={assignment.maxGrade}
-                          min={0}
-                          value={s.grade ?? ''}
-                          onChange={async (e) => {
-                            const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
-                            const v = e.target.value === '' ? null : Number(e.target.value)
-                            await updateSubmission(assignmentId, studentId, {
-                              grade: v,
-                              status: v != null ? 'CORRIGE' : s.status,
-                            })
-                            await refresh()
-                            onChanged()
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="edu-input"
-                          style={{ minWidth: 200 }}
-                          value={s.feedback}
-                          placeholder={t('eduC.assignment.feedbackPlaceholder')}
-                          onBlur={async (e) => {
-                            const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
-                            if (e.target.value !== s.feedback) {
-                              await updateSubmission(assignmentId, studentId, { feedback: e.target.value })
-                              await refresh()
-                            }
-                          }}
-                          defaultValue={s.feedback}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+          <button
+            type="button"
+            className="edu-btn ghost"
+            onClick={() =>
+              void downloadAssignmentExport(assignmentId).catch(() => {
+                // Le parcours de téléchargement affiche déjà les erreurs API
+                // dans les surfaces qui le pilotent ; ici il ne doit pas fermer le tiroir.
+              })
+            }
+            title={t('eduC.assignment.exportTitle')}
+          >
+            {t('eduC.shared.exportCsv')}
+          </button>
+        </>
+      }
+    >
+      <div className="edu-kpi-grid">
+        <Kpi label={t('eduC.assignment.kpiSubmitted')} value={`${stats.rendu} / ${stats.total}`} />
+        <Kpi label={t('eduC.shared.late')} value={stats.retard} />
+        <Kpi label={t('eduC.shared.graded')} value={stats.corrige} />
+        <Kpi
+          label={t('eduC.assignment.kpiAverage')}
+          value={stats.moyenne != null ? formatNumber(stats.moyenne) : '—'}
+          sub={`/ ${formatNumber(assignment.maxGrade)}`}
+        />
       </div>
-    </>
+
+      {assignment.instructions && (
+        <>
+          <h2 className="edu-h2">{t('eduC.shared.instructions')}</h2>
+          <div
+            style={{
+              whiteSpace: 'pre-wrap',
+              fontSize: 13.5,
+              color: 'var(--text-primary)',
+              background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
+              padding: 12,
+              borderRadius: 'var(--r-md)',
+            }}
+          >
+            {assignment.instructions}
+          </div>
+        </>
+      )}
+
+      {/* Pièces jointes (documents uploadés) */}
+      <h2 className="edu-h2">{t('eduC.assignment.attachments')}</h2>
+      <DocumentsPanel parentType="assignment" parentId={assignmentId} />
+
+      <h2 className="edu-h2">{t('eduC.assignment.followUp')}</h2>
+      {submissions.length === 0 ? (
+        <div className="edu-empty">
+          {t('eduC.assignment.draftHintLead')}
+          <strong>{t(ASSIGNMENT_STATUS_KEYS.OUVERT)}</strong>
+          {t('eduC.assignment.draftHintTail')}
+        </div>
+      ) : (
+        <table className="edu-table">
+          <thead>
+            <tr>
+              <th>{t('eduC.assignment.colStudent')}</th>
+              <th>{t('eduC.shared.status')}</th>
+              <th>{t('eduC.assignment.colGrade')}</th>
+              <th>{t('eduC.assignment.colFeedback')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {submissions.map((s) => {
+              const stu = typeof s.studentId === 'string' ? null : s.studentId
+              const studentName = stu ? studentDisplayName(stu) : '—'
+              return (
+                <tr key={s._id}>
+                  <td>{studentName}</td>
+                  <td>
+                    <select
+                      className="edu-select"
+                      aria-label={t('eduD.a11y.submissionStatus', { name: studentName })}
+                      style={{ width: 'auto', minWidth: 130 }}
+                      value={s.status}
+                      onChange={async (e) => {
+                        const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
+                        await updateSubmission(assignmentId, studentId, {
+                          status: e.target.value as EducationSubmission['status'],
+                        })
+                        await refresh()
+                      }}
+                    >
+                      {Object.entries(SUBMISSION_STATUS_KEYS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {t(v)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      className="edu-input"
+                      aria-label={t('eduD.a11y.submissionGrade', { name: studentName })}
+                      style={{ width: 80 }}
+                      step="0.5"
+                      max={assignment.maxGrade}
+                      min={0}
+                      value={s.grade ?? ''}
+                      onChange={async (e) => {
+                        const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
+                        const v = e.target.value === '' ? null : Number(e.target.value)
+                        await updateSubmission(assignmentId, studentId, {
+                          grade: v,
+                          status: v != null ? 'CORRIGE' : s.status,
+                        })
+                        await refresh()
+                        onChanged()
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="edu-input"
+                      aria-label={t('eduD.a11y.submissionFeedback', { name: studentName })}
+                      style={{ minWidth: 200 }}
+                      value={s.feedback}
+                      placeholder={t('eduC.assignment.feedbackPlaceholder')}
+                      onBlur={async (e) => {
+                        const studentId = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
+                        if (e.target.value !== s.feedback) {
+                          await updateSubmission(assignmentId, studentId, { feedback: e.target.value })
+                          await refresh()
+                        }
+                      }}
+                      defaultValue={s.feedback}
+                    />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -673,6 +713,7 @@ export function AssignmentsView({
                 <select
                   className="edu-select"
                   style={{ width: 220 }}
+                  aria-label={t('eduD.a11y.filterByClass')}
                   value={filterClass}
                   onChange={(e) => setFilterClass(e.target.value)}
                 >
@@ -684,7 +725,7 @@ export function AssignmentsView({
                   ))}
                 </select>
                 <button className="edu-btn" onClick={() => setShowCreate(true)}>
-                  <Plus size={14} /> {t('eduC.shared.newAssignment')}
+                  <Plus size={14} aria-hidden="true" /> {t('eduC.shared.newAssignment')}
                 </button>
               </div>
             </>

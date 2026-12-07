@@ -318,6 +318,8 @@ const DevProjectCockpit = () => {
         actions={
           <div className="cockpit-header-actions">
             <button
+              type="button"
+              aria-label={t('devB.cockpit.backTitle')}
               className="cockpit-back"
               onClick={() => navigate('/admin/dev/workspace')}
               title={t('devB.cockpit.backTitle')}

@@ -1,8 +1,9 @@
 import { createPortal } from 'react-dom'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useI18n } from '../../../../context/I18nContext'
 import type { MessageKey } from '../../../../i18n'
+import { focusMenuItem, useMenuButton } from '../../../../components/ui/MenuButton'
 
 /** Heure par défaut d'une relance reportée : début de journée ouvrée. */
 const FOLLOW_UP_HOUR = 9
@@ -29,87 +30,90 @@ interface PostponeMenuProps {
 
 const PostponeMenu: React.FC<PostponeMenuProps> = ({ disabled, ariaLabel, onPostpone }) => {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<React.CSSProperties>({})
-
-  useEffect(() => {
-    if (!open) return
-    const reposition = () => {
-      const anchor = containerRef.current?.getBoundingClientRect()
-      if (!anchor) return
-      const height = menuRef.current?.scrollHeight || 200
-      const upwards = window.innerHeight - anchor.bottom < height + 16 && anchor.top > height
-      setPosition({
-        position: 'fixed',
-        top: upwards ? anchor.top - height - 6 : anchor.bottom + 6,
-        left: Math.max(8, Math.min(anchor.right - 200, window.innerWidth - 208)),
-        width: 200,
-        maxHeight: 'calc(100dvh - 16px)',
-        overflowY: 'auto',
-      })
-    }
-    reposition()
-    window.addEventListener('scroll', reposition, true)
-    window.addEventListener('resize', reposition)
-    const onPointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node) && !menuRef.current?.contains(event.target as Node))
-        setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('scroll', reposition, true)
-      window.removeEventListener('resize', reposition)
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  // Motif « bouton de menu » (A11Y-32) : flèches entre les reports prédéfinis, Tab mène au champ
+  // date, Échap ferme et rend le focus au bouton.
+  const { open, close, triggerProps, menuProps, menuRef } = useMenuButton({ align: 'end' })
+  const dateRef = useRef<HTMLInputElement>(null)
 
   const choose = (date: Date) => {
-    setOpen(false)
+    close(true)
     onPostpone(date)
   }
 
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target === dateRef.current) {
+      // Le champ date garde ses flèches ; Maj+Tab revient aux reports, Tab ou Échap ferment.
+      if (event.key === 'Tab' && event.shiftKey) {
+        event.preventDefault()
+        focusMenuItem(menuRef.current, 'last')
+      } else if (event.key === 'Tab' || event.key === 'Escape') {
+        menuProps.onKeyDown(event)
+      }
+      return
+    }
+    if (event.key === 'Tab' && !event.shiftKey) {
+      event.preventDefault()
+      dateRef.current?.focus()
+      return
+    }
+    menuProps.onKeyDown(event)
+  }
+
   return (
-    <div className="crm-worklist-postpone" ref={containerRef}>
+    <div className="crm-worklist-postpone">
       <button
-        type="button"
+        {...triggerProps}
         className="crm-ui-btn crm-ui-btn--ghost crm-ui-btn--sm"
         disabled={disabled}
         aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen((v) => !v)}
       >
         {t('crm.postpone.button')}
         <ChevronDown aria-hidden="true" />
       </button>
       {open &&
         createPortal(
-          <div ref={menuRef} className="crm-worklist-popover" role="menu" style={position}>
+          <div
+            {...menuProps}
+            role="menu"
+            tabIndex={-1}
+            onKeyDown={onMenuKeyDown}
+            aria-label={t('crm.postpone.button')}
+            className="crm-worklist-popover"
+            style={{
+              ...menuProps.style,
+              zIndex: 1200,
+              width: 200,
+              maxHeight: 'calc(100dvh - 16px)',
+              overflowY: 'auto',
+            }}
+          >
             {PRESETS.map((preset) => (
-              <button key={preset.days} type="button" role="menuitem" onClick={() => choose(inDays(preset.days))}>
+              <button
+                key={preset.days}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => choose(inDays(preset.days))}
+              >
                 {t(preset.labelKey)}
               </button>
             ))}
-            <label className="crm-worklist-popover-date">
-              <span>{t('crm.postpone.exactDate')}</span>
-              <input
-                type="date"
-                onChange={(event) => {
-                  // Découpage manuel : `new Date('2026-08-30')` serait lu comme
-                  // minuit UTC, donc la veille dans les fuseaux à l'ouest.
-                  const [year, month, day] = event.target.value.split('-').map(Number)
-                  if (!year || !month || !day) return
-                  choose(new Date(year, month - 1, day, FOLLOW_UP_HOUR, 0, 0, 0))
-                }}
-              />
-            </label>
+            <div role="group">
+              <label className="crm-worklist-popover-date">
+                <span>{t('crm.postpone.exactDate')}</span>
+                <input
+                  ref={dateRef}
+                  type="date"
+                  onChange={(event) => {
+                    // Découpage manuel : `new Date('2026-08-30')` serait lu comme
+                    // minuit UTC, donc la veille dans les fuseaux à l'ouest.
+                    const [year, month, day] = event.target.value.split('-').map(Number)
+                    if (!year || !month || !day) return
+                    choose(new Date(year, month - 1, day, FOLLOW_UP_HOUR, 0, 0, 0))
+                  }}
+                />
+              </label>
+            </div>
           </div>,
           document.body,
         )}

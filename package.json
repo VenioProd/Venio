@@ -24,7 +24,7 @@
     "test:backend": "npm --prefix backend test",
     "test:all": "npm run test:frontend && npm run test:backend",
     "test:admin-role-recipe": "vitest run src/lib/__tests__/admin-role-recipe.test.ts && npm --prefix backend test -- admin-role-recipe.test.ts",
-    "test:admin-accessibility": "vitest run src/components/AdminCommandPalette.test.tsx src/components/AdminSidebar.test.tsx",
+    "test:admin-accessibility": "vitest run src/components/AdminCommandPalette.test.tsx src/components/AdminSidebar.test.tsx src/components/ui src/pages/login.a11y.test.tsx src/styles/contrast.test.ts src/lib/routeFocus.test.ts src/hooks/useDocumentTitle.test.tsx",
     "report:admin-role-recipe": "node scripts/generate-admin-role-recipe-report.mjs",
     "recipe:admin-roles": "npm run test:admin-role-recipe && node scripts/generate-admin-role-recipe-report.mjs --validated",
     "test:watch": "vitest",
@@ -57,14 +57,16 @@
     "@commitlint/cli": "^19.6.1",
     "@commitlint/config-conventional": "^19.6.0",
     "@eslint/js": "9.39.0",
+    "@playwright/test": "1.62.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
-    "@playwright/test": "1.62.1",
     "@vitejs/plugin-react": "^6.0.2",
+    "axe-core": "4.11.0",
     "eslint": "9.39.0",
     "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.4",
@@ -78,7 +80,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "8.67.0",
     "vite": "^8.3.0",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.7",
+    "vitest-axe": "0.1.0"
   },
   "engines": {
     "node": "^22.13.0 || >=24.0.0"

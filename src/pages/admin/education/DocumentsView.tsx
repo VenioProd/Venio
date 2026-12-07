@@ -1,10 +1,9 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { apiDownload } from '../../../lib/api'
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
 import { useI18n } from '../../../context/I18nContext'
 import { intlLocale, translate, type MessageKey } from '../../../i18n'
 import { formatFileSize, formatShortDate } from './eduFormat'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   FolderOpen,
   Upload,
@@ -13,7 +12,6 @@ import {
   RefreshCw,
   Trash2,
   Pencil,
-  X,
   Download,
   ExternalLink,
   FileText,
@@ -35,6 +33,7 @@ import {
   type DocumentCreatePayload,
 } from '../../../services/education'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import { EduDrawer } from './EduDrawer'
 
 /**
  * VENIO-46 — Vue BDD documentaire pédagogique.
@@ -205,13 +204,13 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
             <>
               <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <button className="edu-btn ghost" onClick={() => refresh()} title={t('eduA.docs.refresh')}>
-                  <RefreshCw size={14} /> {t('eduA.docs.refresh')}
+                  <RefreshCw size={14} aria-hidden="true" /> {t('eduA.docs.refresh')}
                 </button>
                 <button className="edu-btn ghost" onClick={() => setShowCreate('url')}>
-                  <Link2 size={14} /> {t('eduA.docs.addUrl')}
+                  <Link2 size={14} aria-hidden="true" /> {t('eduA.docs.addUrl')}
                 </button>
                 <button className="edu-btn" onClick={() => setShowCreate('file')}>
-                  <Upload size={14} /> {t('eduA.docs.importFile')}
+                  <Upload size={14} aria-hidden="true" /> {t('eduA.docs.importFile')}
                 </button>
               </div>
             </>
@@ -224,6 +223,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
         <button
           type="button"
           className={`edu-doc-counter ${category === '' ? 'is-active' : ''}`}
+          aria-pressed={category === ''}
           onClick={() => setCategory('')}
         >
           <span className="edu-doc-counter-value">
@@ -236,6 +236,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
             key={cat}
             type="button"
             className={`edu-doc-counter ${category === cat ? 'is-active' : ''}`}
+            aria-pressed={category === cat}
             onClick={() => setCategory(category === cat ? '' : cat)}
           >
             <span className="edu-doc-counter-value">{categoryCounts[cat] ?? 0}</span>
@@ -247,9 +248,11 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
       {/* Barre de filtres */}
       <div className="edu-doc-filters">
         <div className="edu-doc-filter-search">
-          <Search size={14} />
+          <Search size={14} aria-hidden="true" />
           <input
             className="edu-input"
+            type="search"
+            aria-label={t('eduA.docs.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('eduA.docs.searchPlaceholder')}
@@ -257,6 +260,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
         </div>
         <select
           className="edu-select"
+          aria-label={t('eduA.docs.col.status')}
           value={status}
           onChange={(e) => setStatus(e.target.value as EducationDocumentStatus | '')}
         >
@@ -267,7 +271,12 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
             </option>
           ))}
         </select>
-        <select className="edu-select" value={school} onChange={(e) => setSchool(e.target.value)}>
+        <select
+          className="edu-select"
+          aria-label={t('eduA.docs.field.school')}
+          value={school}
+          onChange={(e) => setSchool(e.target.value)}
+        >
           <option value="">{t('eduA.docs.allSchools')}</option>
           {schools.map((s) => (
             <option key={s} value={s}>
@@ -275,7 +284,12 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
             </option>
           ))}
         </select>
-        <select className="edu-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
+        <select
+          className="edu-select"
+          aria-label={t('eduD.a11y.filterByClass')}
+          value={classId}
+          onChange={(e) => setClassId(e.target.value)}
+        >
           <option value="">{t('eduA.docs.allClasses')}</option>
           {classes.map((c) => (
             <option key={c._id} value={c._id}>
@@ -286,6 +300,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
         </select>
         <input
           className="edu-input"
+          aria-label={t('eduA.docs.field.tags')}
           value={tag}
           onChange={(e) => setTag(e.target.value)}
           placeholder={t('eduA.docs.tagPlaceholder')}
@@ -293,7 +308,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
         />
         {(search || category || status || school || classId || tag) && (
           <button className="edu-btn ghost" onClick={resetFilters} title={t('eduA.docs.resetFilters')}>
-            <Filter size={13} /> {t('eduA.docs.reset')}
+            <Filter size={13} aria-hidden="true" /> {t('eduA.docs.reset')}
           </button>
         )}
       </div>
@@ -313,7 +328,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
       ) : items.length === 0 ? (
         <div className="edu-empty">
           <div className="edu-empty-icon">
-            <FolderOpen size={20} />
+            <FolderOpen size={20} aria-hidden="true" />
           </div>
           <div>{t('eduA.docs.emptyTitle')}</div>
           <div className="edu-empty-sub">{t('eduA.docs.emptyText')}</div>
@@ -387,7 +402,7 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
                         <div className="edu-doc-tags">
                           {doc.tags.slice(0, 3).map((t) => (
                             <span key={t} className="edu-doc-tag">
-                              <TagIcon size={10} /> {t}
+                              <TagIcon size={10} aria-hidden="true" /> {t}
                             </span>
                           ))}
                           {doc.tags.length > 3 && <span className="edu-doc-tag-more">+{doc.tags.length - 3}</span>}
@@ -405,21 +420,35 @@ export function DocumentsView({ classes }: DocumentsViewProps) {
                     <td>
                       <div className="edu-row" style={{ gap: 2, justifyContent: 'flex-end' }}>
                         <button
+                          type="button"
                           className="edu-btn-icon"
                           title={t('eduA.docs.openDownload')}
+                          aria-label={t('eduD.a11y.openDocument', { name: doc.title || doc.originalName })}
                           onClick={() => handleOpen(doc)}
                         >
-                          {doc.url && !doc.storagePath ? <ExternalLink size={14} /> : <Download size={14} />}
-                        </button>
-                        <button className="edu-btn-icon" title={t('common.edit')} onClick={() => setEditing(doc)}>
-                          <Pencil size={14} />
+                          {doc.url && !doc.storagePath ? (
+                            <ExternalLink size={14} aria-hidden="true" />
+                          ) : (
+                            <Download size={14} aria-hidden="true" />
+                          )}
                         </button>
                         <button
+                          type="button"
+                          className="edu-btn-icon"
+                          title={t('common.edit')}
+                          aria-label={t('eduD.a11y.editItem', { name: doc.title || doc.originalName })}
+                          onClick={() => setEditing(doc)}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
                           className="edu-btn-icon"
                           title={t('common.delete')}
+                          aria-label={t('a11y.removeItem', { name: doc.title || doc.originalName })}
                           onClick={() => handleDelete(doc._id)}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -551,152 +580,163 @@ function DocumentCreateDrawer({
     }
   }
 
+  const fieldId = useId()
   return (
-    <WorkspaceOverlayPortal>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {mode === 'file' ? t('eduA.docs.importFile') : t('eduA.docs.addUrl')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose} aria-label={t('common.close')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          {mode === 'file' ? (
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.fileLabel')}</label>
-              <input type="file" className="edu-input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              {file && (
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                  {file.name} · {formatFileSize(file.size)}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.urlLabel')}</label>
-              <input
-                className="edu-input"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://drive.google.com/…"
-                autoFocus
-              />
-            </div>
-          )}
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.title')}</label>
-            <input
-              className="edu-input"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder={file?.name || t('eduA.docs.titlePlaceholder')}
-            />
-          </div>
-
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.category')}</label>
-              <select
-                className="edu-select"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value as EducationDocumentCategory })}
-              >
-                {CATEGORY_ORDER.map((c) => (
-                  <option key={c} value={c}>
-                    {t(CATEGORY_LABEL_KEYS[c])}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.col.status')}</label>
-              <select
-                className="edu-select"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as EducationDocumentStatus })}
-              >
-                {STATUS_ORDER.map((s) => (
-                  <option key={s} value={s}>
-                    {t(STATUS_LABEL_KEYS[s])}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.school')}</label>
-              <input
-                className="edu-input"
-                list="edu-doc-schools-create"
-                value={form.school}
-                onChange={(e) => setForm({ ...form, school: e.target.value })}
-              />
-              <datalist id="edu-doc-schools-create">
-                {schools.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.classOptional')}</label>
-              <select
-                className="edu-select"
-                value={form.classId}
-                onChange={(e) => setForm({ ...form, classId: e.target.value })}
-              >
-                <option value="">—</option>
-                {classes.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                    {c.school ? ` · ${c.school}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.description')}</label>
-            <textarea
-              className="edu-textarea"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder={t('eduA.docs.descriptionPlaceholder')}
-            />
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.tags')}</label>
-            <input
-              className="edu-input"
-              value={form.tags}
-              onChange={(e) => setForm({ ...form, tags: e.target.value })}
-              placeholder={t('eduA.docs.tagsPlaceholder')}
-            />
-          </div>
-
-          {error && (
-            <div className="edu-banner-error" role="alert">
-              {error}
-            </div>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose} disabled={saving}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      title={mode === 'file' ? t('eduA.docs.importFile') : t('eduA.docs.addUrl')}
+      onSubmit={() => {
+        if (!saving) void submit()
+      }}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </button>
-          <button className="edu-btn" onClick={submit} disabled={saving}>
+          <button type="submit" className="edu-btn" disabled={saving}>
             {saving ? t('eduA.common.saving') : mode === 'file' ? t('eduA.docs.import') : t('common.add')}
           </button>
+        </>
+      }
+    >
+      {mode === 'file' ? (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f1`}>{t('eduA.docs.fileLabel')}</label>
+          <input
+            id={`${fieldId}-f1`}
+            type="file"
+            className="edu-input"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+          {file && (
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+              {file.name} · {formatFileSize(file.size)}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f2`}>{t('eduA.docs.urlLabel')}</label>
+          <input
+            id={`${fieldId}-f2`}
+            className="edu-input"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://drive.google.com/…"
+            data-autofocus
+          />
+        </div>
+      )}
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f3`}>{t('eduA.docs.field.title')}</label>
+        <input
+          id={`${fieldId}-f3`}
+          className="edu-input"
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder={file?.name || t('eduA.docs.titlePlaceholder')}
+        />
+      </div>
+
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f4`}>{t('eduA.docs.field.category')}</label>
+          <select
+            id={`${fieldId}-f4`}
+            className="edu-select"
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value as EducationDocumentCategory })}
+          >
+            {CATEGORY_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {t(CATEGORY_LABEL_KEYS[c])}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f5`}>{t('eduA.docs.col.status')}</label>
+          <select
+            id={`${fieldId}-f5`}
+            className="edu-select"
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value as EducationDocumentStatus })}
+          >
+            {STATUS_ORDER.map((s) => (
+              <option key={s} value={s}>
+                {t(STATUS_LABEL_KEYS[s])}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
-    </WorkspaceOverlayPortal>
+
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f6`}>{t('eduA.docs.field.school')}</label>
+          <input
+            id={`${fieldId}-f6`}
+            className="edu-input"
+            list="edu-doc-schools-create"
+            value={form.school}
+            onChange={(e) => setForm({ ...form, school: e.target.value })}
+          />
+          <datalist id="edu-doc-schools-create">
+            {schools.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f7`}>{t('eduA.docs.field.classOptional')}</label>
+          <select
+            id={`${fieldId}-f7`}
+            className="edu-select"
+            value={form.classId}
+            onChange={(e) => setForm({ ...form, classId: e.target.value })}
+          >
+            <option value="">—</option>
+            {classes.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+                {c.school ? ` · ${c.school}` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f8`}>{t('eduA.docs.field.description')}</label>
+        <textarea
+          id={`${fieldId}-f8`}
+          className="edu-textarea"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder={t('eduA.docs.descriptionPlaceholder')}
+        />
+      </div>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f9`}>{t('eduA.docs.field.tags')}</label>
+        <input
+          id={`${fieldId}-f9`}
+          className="edu-input"
+          value={form.tags}
+          onChange={(e) => setForm({ ...form, tags: e.target.value })}
+          placeholder={t('eduA.docs.tagsPlaceholder')}
+        />
+      </div>
+
+      {error && (
+        <div className="edu-banner-error" role="alert">
+          {error}
+        </div>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -757,171 +797,179 @@ function DocumentEditDrawer({
     }
   }
 
+  const fieldId = useId()
   return (
-    <WorkspaceOverlayPortal>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduA.docs.editTitle')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose} aria-label={t('common.close')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          <div className="edu-doc-edit-meta">
-            <div>
-              <strong>{t('eduA.docs.meta.file')}</strong> {doc.originalName || '—'}
-            </div>
-            <div>
-              <strong>{t('eduA.docs.meta.size')}</strong> {formatFileSize(doc.size)}
-            </div>
-            <div>
-              <strong>{t('eduA.docs.meta.type')}</strong> {doc.mimeType || '—'}
-            </div>
-            <div>
-              <strong>{t('eduA.docs.meta.added')}</strong> {formatShortDate(doc.createdAt, true)}
-            </div>
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.title')}</label>
-            <input
-              className="edu-input"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-            />
-          </div>
-
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.category')}</label>
-              <select
-                className="edu-select"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value as EducationDocumentCategory })}
-              >
-                {CATEGORY_ORDER.map((c) => (
-                  <option key={c} value={c}>
-                    {t(CATEGORY_LABEL_KEYS[c])}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.col.status')}</label>
-              <select
-                className="edu-select"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as EducationDocumentStatus })}
-              >
-                {STATUS_ORDER.map((s) => (
-                  <option key={s} value={s}>
-                    {t(STATUS_LABEL_KEYS[s])}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.school')}</label>
-              <input
-                className="edu-input"
-                list="edu-doc-schools-edit"
-                value={form.school}
-                onChange={(e) => setForm({ ...form, school: e.target.value })}
-              />
-              <datalist id="edu-doc-schools-edit">
-                {schools.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.class')}</label>
-              <select
-                className="edu-select"
-                value={form.classId}
-                onChange={(e) => setForm({ ...form, classId: e.target.value })}
-              >
-                <option value="">—</option>
-                {classes.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                    {c.school ? ` · ${c.school}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.documentDate')}</label>
-              <input
-                type="date"
-                className="edu-input"
-                value={form.documentDate}
-                onChange={(e) => setForm({ ...form, documentDate: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduA.docs.field.dueDateOptional')}</label>
-              <input
-                type="date"
-                className="edu-input"
-                value={form.dueDate}
-                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.description')}</label>
-            <textarea
-              className="edu-textarea"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-            />
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.tags')}</label>
-            <input
-              className="edu-input"
-              value={form.tags}
-              onChange={(e) => setForm({ ...form, tags: e.target.value })}
-            />
-          </div>
-
-          <div className="edu-form-group">
-            <label>{t('eduA.docs.field.externalUrl')}</label>
-            <input
-              className="edu-input"
-              value={form.url}
-              onChange={(e) => setForm({ ...form, url: e.target.value })}
-              placeholder="https://…"
-            />
-          </div>
-
-          {error && (
-            <div className="edu-banner-error" role="alert">
-              {error}
-            </div>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose} disabled={saving}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      title={t('eduA.docs.editTitle')}
+      onSubmit={() => {
+        if (!saving) void save()
+      }}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </button>
-          <button className="edu-btn" onClick={save} disabled={saving}>
+          <button type="submit" className="edu-btn" disabled={saving}>
             {saving ? t('eduA.common.saving') : t('common.save')}
           </button>
+        </>
+      }
+    >
+      <div className="edu-doc-edit-meta">
+        <div>
+          <strong>{t('eduA.docs.meta.file')}</strong> {doc.originalName || '—'}
+        </div>
+        <div>
+          <strong>{t('eduA.docs.meta.size')}</strong> {formatFileSize(doc.size)}
+        </div>
+        <div>
+          <strong>{t('eduA.docs.meta.type')}</strong> {doc.mimeType || '—'}
+        </div>
+        <div>
+          <strong>{t('eduA.docs.meta.added')}</strong> {formatShortDate(doc.createdAt, true)}
         </div>
       </div>
-    </WorkspaceOverlayPortal>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f1`}>{t('eduA.docs.field.title')}</label>
+        <input
+          id={`${fieldId}-f1`}
+          className="edu-input"
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+        />
+      </div>
+
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f2`}>{t('eduA.docs.field.category')}</label>
+          <select
+            id={`${fieldId}-f2`}
+            className="edu-select"
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value as EducationDocumentCategory })}
+          >
+            {CATEGORY_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {t(CATEGORY_LABEL_KEYS[c])}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f3`}>{t('eduA.docs.col.status')}</label>
+          <select
+            id={`${fieldId}-f3`}
+            className="edu-select"
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value as EducationDocumentStatus })}
+          >
+            {STATUS_ORDER.map((s) => (
+              <option key={s} value={s}>
+                {t(STATUS_LABEL_KEYS[s])}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f4`}>{t('eduA.docs.field.school')}</label>
+          <input
+            id={`${fieldId}-f4`}
+            className="edu-input"
+            list="edu-doc-schools-edit"
+            value={form.school}
+            onChange={(e) => setForm({ ...form, school: e.target.value })}
+          />
+          <datalist id="edu-doc-schools-edit">
+            {schools.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f5`}>{t('eduA.docs.field.class')}</label>
+          <select
+            id={`${fieldId}-f5`}
+            className="edu-select"
+            value={form.classId}
+            onChange={(e) => setForm({ ...form, classId: e.target.value })}
+          >
+            <option value="">—</option>
+            {classes.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+                {c.school ? ` · ${c.school}` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f6`}>{t('eduA.docs.field.documentDate')}</label>
+          <input
+            id={`${fieldId}-f6`}
+            type="date"
+            className="edu-input"
+            value={form.documentDate}
+            onChange={(e) => setForm({ ...form, documentDate: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f7`}>{t('eduA.docs.field.dueDateOptional')}</label>
+          <input
+            id={`${fieldId}-f7`}
+            type="date"
+            className="edu-input"
+            value={form.dueDate}
+            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f8`}>{t('eduA.docs.field.description')}</label>
+        <textarea
+          id={`${fieldId}-f8`}
+          className="edu-textarea"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+        />
+      </div>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f9`}>{t('eduA.docs.field.tags')}</label>
+        <input
+          id={`${fieldId}-f9`}
+          className="edu-input"
+          value={form.tags}
+          onChange={(e) => setForm({ ...form, tags: e.target.value })}
+        />
+      </div>
+
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f10`}>{t('eduA.docs.field.externalUrl')}</label>
+        <input
+          id={`${fieldId}-f10`}
+          className="edu-input"
+          value={form.url}
+          onChange={(e) => setForm({ ...form, url: e.target.value })}
+          placeholder="https://…"
+        />
+      </div>
+
+      {error && (
+        <div className="edu-banner-error" role="alert">
+          {error}
+        </div>
+      )}
+    </EduDrawer>
   )
 }

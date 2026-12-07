@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePrefersReducedMotion } from './usePrefersReducedMotion'
+
+// Mouvement lié au défilement : neutralisé quand le visiteur demande moins de mouvement
+// (WCAG 2.3.3, RGAA 13.8).
 
 export const useParallax = (speed = 0.5) => {
   const elementRef = useRef<HTMLElement | null>(null)
   const [offset, setOffset] = useState(0)
+  const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
+    if (reduced) return
     const handleScroll = () => {
       if (!elementRef.current) return
 
@@ -28,9 +34,9 @@ export const useParallax = (speed = 0.5) => {
       window.removeEventListener('scroll', handleScroll)
       window.removeEventListener('resize', handleScroll)
     }
-  }, [speed])
+  }, [speed, reduced])
 
-  return { elementRef, offset }
+  return { elementRef, offset: reduced ? 0 : offset }
 }
 
 interface ParallaxElement {
@@ -41,8 +47,10 @@ interface ParallaxElement {
 
 export const useParallaxMulti = (elements: ParallaxElement[] = []) => {
   const [offsets, setOffsets] = useState<Record<string, number>>({})
+  const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
+    if (reduced) return
     const handleScroll = () => {
       const scrolled = window.pageYOffset
       const windowHeight = window.innerHeight
@@ -70,7 +78,7 @@ export const useParallaxMulti = (elements: ParallaxElement[] = []) => {
       window.removeEventListener('scroll', handleScroll)
       window.removeEventListener('resize', handleScroll)
     }
-  }, [elements])
+  }, [elements, reduced])
 
-  return offsets
+  return reduced ? {} : offsets
 }

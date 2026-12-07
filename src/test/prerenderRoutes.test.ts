@@ -35,6 +35,7 @@ const ROUTE_TO_PAGE: Record<string, string> = {
   '/cgu': 'CGU',
   '/cgv': 'CGV',
   '/confidentialite': 'Confidentialite',
+  '/accessibilite': 'Accessibilite',
 }
 
 /**

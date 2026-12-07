@@ -317,22 +317,37 @@ export default function GestionBriefs({ projects, user }: Props) {
             const sc = STATUS_CONFIG[brief.statut] || STATUS_CONFIG.A_FAIRE
             return (
               <div key={brief._id} className="gestion-brief-card">
-                <div className="gestion-brief-card-header" onClick={() => setExpandedId(isExpanded ? null : brief._id)}>
-                  <div className="gestion-brief-card-left">
+                <button
+                  type="button"
+                  className="gestion-brief-card-header"
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedId(isExpanded ? null : brief._id)}
+                  style={{
+                    width: '100%',
+                    border: 0,
+                    background: 'none',
+                    color: 'inherit',
+                    font: 'inherit',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span className="gestion-brief-card-left">
                     <span className="gestion-brief-status-badge" style={{ background: sc.color }}>
                       {t(sc.labelKey)}
                     </span>
                     <span className="gestion-brief-priority-badge">{brief.briefPriority}</span>
                     <strong>{brief.intitule}</strong>
-                  </div>
-                  <div className="gestion-brief-card-right">
+                  </span>
+                  <span className="gestion-brief-card-right">
                     <span className="gestion-brief-entity">{brief.entity}</span>
                     <span>{getProjectName(brief.project)}</span>
                     <span>→ {getName(brief.destinataire)}</span>
                     <span>{formatShortDate(brief.deadline)}</span>
-                    <span className="gestion-brief-expand">{isExpanded ? '▲' : '▼'}</span>
-                  </div>
-                </div>
+                    <span className="gestion-brief-expand" aria-hidden="true">
+                      {isExpanded ? '▲' : '▼'}
+                    </span>
+                  </span>
+                </button>
 
                 {isExpanded && (
                   <div className="gestion-brief-card-body">

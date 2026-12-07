@@ -212,6 +212,7 @@ const CommercialLeadDetail = () => {
             {confirmHandoff ? (
               <>
                 <textarea
+                  aria-label={t('commercial.detail.readyPlaceholder')}
                   className="portal-input"
                   rows={3}
                   placeholder={t('commercial.detail.readyPlaceholder')}
@@ -352,12 +353,14 @@ const CommercialLeadDetail = () => {
                 options={Object.entries(KIND_LABEL_KEYS).map(([value, key]) => ({ value, label: t(key) }))}
               />
               <input
+                aria-label={t('commercial.detail.exchangeSubject')}
                 className="portal-input"
                 placeholder={t('commercial.detail.exchangeSubject')}
                 value={exchange.subject}
                 onChange={(event) => setExchange({ ...exchange, subject: event.target.value })}
               />
               <textarea
+                aria-label={t('commercial.detail.exchangeBody')}
                 className="portal-input"
                 rows={3}
                 placeholder={t('commercial.detail.exchangeBody')}

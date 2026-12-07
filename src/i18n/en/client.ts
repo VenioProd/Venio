@@ -235,8 +235,6 @@ const en: Record<keyof typeof fr, string> = {
   'client.login.intro': 'Sign in to access your projects.',
   'client.login.emailPlaceholder': 'Email',
   'client.login.passwordPlaceholder': 'Password',
-  'client.login.hidePassword': 'Hide password',
-  'client.login.showPassword': 'Show password',
   'client.login.signingIn': 'Signing in...',
   'client.login.signIn': 'Sign in',
   'client.login.forgotLink': 'Forgot your password?',
@@ -405,6 +403,17 @@ const en: Record<keyof typeof fr, string> = {
   'client.project.loadMore': 'Load more',
   'client.project.docsEmptyTitle': 'No documents',
   'client.project.docsEmptyBody': 'Documents related to your project will be available here.',
+  'client.filters.projectSearch': 'Search projects',
+  'client.filters.status': 'Filter by status',
+  'client.filters.sort': 'Sort by',
+  'client.filters.documentSearch': 'Search documents',
+  'client.filters.type': 'Filter by type',
+  'client.filters.project': 'Filter by project',
+  'client.files.filesLabel': 'Files to upload',
+  'client.files.categoryLabel': 'Category',
+  'client.files.projectLabel': 'Project',
+  'client.files.noteLabel': 'Note',
+  'client.phases.commentLabel': 'Comment on the “{title}” phase',
 }
 
 export default en

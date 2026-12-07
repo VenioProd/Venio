@@ -182,6 +182,10 @@ const en: Record<keyof typeof fr, string> = {
   'projA.drawer.open': 'Open',
   'projA.drawer.uploading': 'Uploading…',
   'projA.drawer.editDeadline': 'Edit deadline',
+  'projA.drawer.progressPercent': 'Overall progress (%)',
+  'projA.drawer.memberProgressOf': '{name} progress (%)',
+  'projA.drawer.addStep': 'Add step',
+  'projA.drawer.addDeliverable': 'Add deliverable',
 }
 
 export default en

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useId } from 'react'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
@@ -16,6 +16,8 @@ import {
   deleteAttachment,
 } from '../../services/adminTasks'
 import ConfirmModal from '../ConfirmModal'
+import Modal from '../ui/Modal'
+import CardMoveMenu from '../ui/CardMoveMenu'
 import { useMultiSelect } from './ui/useMultiSelect'
 import { RowCheckbox } from './ui/RowCheckbox'
 import TaskBulkBar from './TaskBulkBar'
@@ -74,6 +76,7 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
   const [commentLoading, setCommentLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fieldId = useId()
 
   // Cartes visibles dans l'ordre des colonnes : maj+clic prend la plage telle qu'affichée.
   const visibleTasks = TASK_COLUMNS.flatMap((column) =>
@@ -110,10 +113,8 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
     e.dataTransfer.setData('text/plain', taskId)
   }
 
-  const handleDrop = async (e: React.DragEvent<HTMLDivElement>, status: TaskStatus) => {
-    e.preventDefault()
-    const taskId = e.dataTransfer.getData('text/plain')
-    if (!taskId) return
+  // Déplacement commun au glisser-déposer et au menu « Déplacer vers… » (A11Y-04) : en fin de colonne.
+  const moveToColumn = async (taskId: string, status: TaskStatus) => {
     try {
       const targetTasks = tasksByStatus(status)
       const order = targetTasks.length
@@ -123,6 +124,27 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
       setError((err as Error).message || t('compA.taskBoard.moveError'))
     }
   }
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>, status: TaskStatus) => {
+    e.preventDefault()
+    const taskId = e.dataTransfer.getData('text/plain')
+    if (!taskId) return
+    await moveToColumn(taskId, status)
+  }
+
+  // Après un déplacement au menu, la carte est re-rendue dans sa nouvelle colonne :
+  // le focus revient sur son bouton « Déplacer » au lieu de se perdre.
+  const focusMoveOf = useRef<string | null>(null)
+  useEffect(() => {
+    const id = focusMoveOf.current
+    if (!id) return
+    const trigger = document.querySelector<HTMLElement>(`[data-task-id="${id}"] .task-card-move`)
+    if (!trigger) return
+    trigger.focus()
+    focusMoveOf.current = null
+  }, [tasks])
+
+  const moveColumns = TASK_COLUMNS.map((column) => ({ id: column.key, label: t(column.labelKey) }))
 
   const openCreateModal = (status: TaskStatus) => {
     setEditingTask(null)
@@ -283,7 +305,8 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
     return new Date(dueDate) < new Date()
   }
 
-  if (loading) {
+  // Le tableau reste affiché pendant un rechargement : le focus clavier n'est pas perdu.
+  if (loading && tasks.length === 0) {
     return <div className="task-board-loading">{t('compA.taskBoard.loading')}</div>
   }
 
@@ -309,33 +332,50 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
               </div>
 
               {canManage && (
-                <button className="task-add-btn" onClick={() => openCreateModal(column.key)}>
+                <button type="button" className="task-add-btn" onClick={() => openCreateModal(column.key)}>
                   {t('compA.taskBoard.add')}
                 </button>
               )}
 
               {columnTasks.map((task) => (
+                // Le titre est un vrai bouton étiré sur toute la carte (CSS) : un clic n'importe où
+                // ouvre la tâche, au clavier comme à la souris ; le menu « Déplacer vers… »
+                // remplace le glisser-déposer (A11Y-02, A11Y-04).
                 <div
                   key={task._id}
                   className={`task-card ${isOverdue(task.dueDate) && task.status !== 'TERMINE' ? 'task-card-overdue' : ''}`}
+                  data-task-id={task._id}
                   draggable={canManage}
                   onDragStart={(e) => handleDragStart(e, task._id)}
-                  onClick={() => openEditModal(task)}
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="task-card-header">
                     {canManage && <RowCheckbox id={task._id} name={task.title} select={select} />}
-                    <span className="task-card-title">{task.title}</span>
+                    <button type="button" className="task-card-open" onClick={() => openEditModal(task)}>
+                      <span className="task-card-title">{task.title}</span>
+                    </button>
                     {canManage && (
-                      <button
-                        className="task-card-delete"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setDeleteConfirm(task._id)
-                        }}
-                      >
-                        x
-                      </button>
+                      <span className="task-card-actions">
+                        <CardMoveMenu
+                          name={task.title}
+                          columns={moveColumns}
+                          currentColumn={task.status}
+                          onMove={(status) => {
+                            focusMoveOf.current = task._id
+                            return moveToColumn(task._id, status as TaskStatus)
+                          }}
+                          triggerClassName="task-card-move"
+                        />
+                        <button
+                          type="button"
+                          className="task-card-delete"
+                          aria-label={t('a11y.removeItem', { name: task.title })}
+                          title={t('a11y.removeItem', { name: task.title })}
+                          onClick={() => setDeleteConfirm(task._id)}
+                        >
+                          <span aria-hidden="true">x</span>
+                        </button>
+                      </span>
                     )}
                   </div>
                   {task.description && (
@@ -367,259 +407,285 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
       </div>
 
       {/* Modal creation/edition */}
-      {showModal && (
-        <div className="task-modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="task-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>
-              {editingTask
-                ? canManage
-                  ? t('compA.taskBoard.editTitle')
-                  : t('compA.taskBoard.detailTitle')
-                : t('compA.taskBoard.newTitle')}
-            </h3>
-            {canManage ? (
-              <form onSubmit={handleSubmit}>
-                <div className="task-form-group">
-                  <label>{t('compA.taskBoard.fTitleReq')}</label>
-                  <input
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    required
-                    autoFocus
-                  />
-                </div>
-                <div className="task-form-group">
-                  <label>{t('compA.gTable.description')}</label>
-                  <textarea
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    rows={3}
-                  />
-                </div>
-                <div className="task-form-row">
-                  <div className="task-form-group">
-                    <label>{t('compA.gTable.thStatus')}</label>
-                    <select
-                      value={form.status}
-                      onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
-                    >
-                      {TASK_COLUMNS.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {t(c.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="task-form-group">
-                    <label>{t('compA.gTable.thPriority')}</label>
-                    <select
-                      value={form.priority}
-                      onChange={(e) => setForm({ ...form, priority: e.target.value as TaskPriority })}
-                    >
-                      {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
-                        <option key={key} value={key}>
-                          {t(cfg.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="task-form-row">
-                  <div className="task-form-group">
-                    <label>{t('compA.gTable.thAssignee')}</label>
-                    <select value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })}>
-                      <option value="">{t('compA.taskBoard.unassigned')}</option>
-                      {admins.map((admin) => (
-                        <option key={admin._id} value={admin._id}>
-                          {admin.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="task-form-group">
-                    <label>{t('compA.taskBoard.fDue')}</label>
-                    <input
-                      type="date"
-                      value={form.dueDate}
-                      onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="task-form-actions">
-                  <button type="button" className="portal-btn-secondary" onClick={() => setShowModal(false)}>
-                    {t('common.cancel')}
-                  </button>
-                  <button type="submit" className="portal-btn">
-                    {editingTask ? t('common.save') : t('compA.taskBoard.create')}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              editingTask && (
-                <div className="task-detail-readonly">
-                  <div className="task-form-group">
-                    <label>{t('compA.taskBoard.fTitle')}</label>
-                    <p className="task-readonly-value">{editingTask.title}</p>
-                  </div>
-                  {editingTask.description && (
-                    <div className="task-form-group">
-                      <label>{t('compA.gTable.description')}</label>
-                      <p className="task-readonly-value">{editingTask.description}</p>
-                    </div>
-                  )}
-                  <div className="task-form-row">
-                    <div className="task-form-group">
-                      <label>{t('compA.gTable.thStatus')}</label>
-                      <p className="task-readonly-value">
-                        {(() => {
-                          const col = TASK_COLUMNS.find((c) => c.key === editingTask.status)
-                          return col ? t(col.labelKey) : undefined
-                        })()}
-                      </p>
-                    </div>
-                    <div className="task-form-group">
-                      <label>{t('compA.gTable.thPriority')}</label>
-                      <p className="task-readonly-value">{t(PRIORITY_CONFIG[editingTask.priority].labelKey)}</p>
-                    </div>
-                  </div>
-                  <div className="task-form-row">
-                    <div className="task-form-group">
-                      <label>{t('compA.gTable.thAssignee')}</label>
-                      <p className="task-readonly-value">
-                        {editingTask.assignee?.name || t('compA.taskBoard.unassigned')}
-                      </p>
-                    </div>
-                    <div className="task-form-group">
-                      <label>{t('compA.taskBoard.fDue')}</label>
-                      <p className="task-readonly-value">
-                        {editingTask.dueDate ? formatDate(editingTask.dueDate) : t('compA.taskBoard.noDue')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="task-form-actions">
-                    <button type="button" className="portal-btn-secondary" onClick={() => setShowModal(false)}>
-                      {t('common.close')}
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
-
-            {/* Attachments — only in edit mode */}
-            {editingTask && (
-              <div className="task-attachments-section">
-                <h4 className="task-attachments-title">
-                  {t('compA.taskBoard.attachments', { n: editingTask.attachments?.length || 0 })}
-                </h4>
-                <div className="task-attachments-list">
-                  {(!editingTask.attachments || editingTask.attachments.length === 0) && (
-                    <p className="task-attachments-empty">{t('compA.taskBoard.noAttachment')}</p>
-                  )}
-                  {editingTask.attachments?.map((att) => (
-                    <div key={att._id} className="task-attachment-item">
-                      <span className="task-attachment-icon">{getFileIcon(att.mimeType)}</span>
-                      <div className="task-attachment-info">
-                        <span className="task-attachment-name">{att.originalName}</span>
-                        <span className="task-attachment-size">{formatFileSize(att.size)}</span>
-                      </div>
-                      <button
-                        className="task-attachment-download"
-                        onClick={() =>
-                          downloadAttachment(projectId, editingTask._id, att._id, att.originalName).catch(() =>
-                            setError(t('compA.taskBoard.downloadError')),
-                          )
-                        }
-                      >
-                        {t('compA.taskBoard.download')}
-                      </button>
-                      {canManage && (
-                        <button className="task-attachment-delete" onClick={() => handleDeleteAttachment(att._id)}>
-                          x
-                        </button>
-                      )}
-                    </div>
+      <Modal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={
+          editingTask
+            ? canManage
+              ? t('compA.taskBoard.editTitle')
+              : t('compA.taskBoard.detailTitle')
+            : t('compA.taskBoard.newTitle')
+        }
+        closeOnBackdrop={!canManage}
+        bodyClassName="task-modal-body"
+      >
+        {canManage ? (
+          <form onSubmit={handleSubmit}>
+            <div className="task-form-group">
+              <label htmlFor={`${fieldId}-title`}>{t('compA.taskBoard.fTitleReq')}</label>
+              <input
+                id={`${fieldId}-title`}
+                type="text"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
+            </div>
+            <div className="task-form-group">
+              <label htmlFor={`${fieldId}-description`}>{t('compA.gTable.description')}</label>
+              <textarea
+                id={`${fieldId}-description`}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                rows={3}
+              />
+            </div>
+            <div className="task-form-row">
+              <div className="task-form-group">
+                <label htmlFor={`${fieldId}-status`}>{t('compA.gTable.thStatus')}</label>
+                <select
+                  id={`${fieldId}-status`}
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
+                >
+                  {TASK_COLUMNS.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {t(c.labelKey)}
+                    </option>
                   ))}
+                </select>
+              </div>
+              <div className="task-form-group">
+                <label htmlFor={`${fieldId}-priority`}>{t('compA.gTable.thPriority')}</label>
+                <select
+                  id={`${fieldId}-priority`}
+                  value={form.priority}
+                  onChange={(e) => setForm({ ...form, priority: e.target.value as TaskPriority })}
+                >
+                  {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
+                    <option key={key} value={key}>
+                      {t(cfg.labelKey)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="task-form-row">
+              <div className="task-form-group">
+                <label htmlFor={`${fieldId}-assignee`}>{t('compA.gTable.thAssignee')}</label>
+                <select
+                  id={`${fieldId}-assignee`}
+                  value={form.assignee}
+                  onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+                >
+                  <option value="">{t('compA.taskBoard.unassigned')}</option>
+                  {admins.map((admin) => (
+                    <option key={admin._id} value={admin._id}>
+                      {admin.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="task-form-group">
+                <label htmlFor={`${fieldId}-due`}>{t('compA.taskBoard.fDue')}</label>
+                <input
+                  id={`${fieldId}-due`}
+                  type="date"
+                  value={form.dueDate}
+                  onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="task-form-actions">
+              <button type="button" className="portal-btn-secondary" onClick={() => setShowModal(false)}>
+                {t('common.cancel')}
+              </button>
+              <button type="submit" className="portal-btn">
+                {editingTask ? t('common.save') : t('compA.taskBoard.create')}
+              </button>
+            </div>
+          </form>
+        ) : (
+          editingTask && (
+            <div className="task-detail-readonly">
+              <div className="task-form-group">
+                <span className="task-form-label">{t('compA.taskBoard.fTitle')}</span>
+                <p className="task-readonly-value">{editingTask.title}</p>
+              </div>
+              {editingTask.description && (
+                <div className="task-form-group">
+                  <span className="task-form-label">{t('compA.gTable.description')}</span>
+                  <p className="task-readonly-value">{editingTask.description}</p>
                 </div>
-                {canInteract && (
-                  <div className="task-attachment-upload">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      onChange={handleUploadAttachment}
-                      style={{ display: 'none' }}
-                    />
+              )}
+              <div className="task-form-row">
+                <div className="task-form-group">
+                  <span className="task-form-label">{t('compA.gTable.thStatus')}</span>
+                  <p className="task-readonly-value">
+                    {(() => {
+                      const col = TASK_COLUMNS.find((c) => c.key === editingTask.status)
+                      return col ? t(col.labelKey) : undefined
+                    })()}
+                  </p>
+                </div>
+                <div className="task-form-group">
+                  <span className="task-form-label">{t('compA.gTable.thPriority')}</span>
+                  <p className="task-readonly-value">{t(PRIORITY_CONFIG[editingTask.priority].labelKey)}</p>
+                </div>
+              </div>
+              <div className="task-form-row">
+                <div className="task-form-group">
+                  <span className="task-form-label">{t('compA.gTable.thAssignee')}</span>
+                  <p className="task-readonly-value">{editingTask.assignee?.name || t('compA.taskBoard.unassigned')}</p>
+                </div>
+                <div className="task-form-group">
+                  <span className="task-form-label">{t('compA.taskBoard.fDue')}</span>
+                  <p className="task-readonly-value">
+                    {editingTask.dueDate ? formatDate(editingTask.dueDate) : t('compA.taskBoard.noDue')}
+                  </p>
+                </div>
+              </div>
+              <div className="task-form-actions">
+                <button type="button" className="portal-btn-secondary" onClick={() => setShowModal(false)}>
+                  {t('common.close')}
+                </button>
+              </div>
+            </div>
+          )
+        )}
+
+        {/* Attachments — only in edit mode */}
+        {editingTask && (
+          <div className="task-attachments-section">
+            <h4 className="task-attachments-title">
+              {t('compA.taskBoard.attachments', { n: editingTask.attachments?.length || 0 })}
+            </h4>
+            <div className="task-attachments-list">
+              {(!editingTask.attachments || editingTask.attachments.length === 0) && (
+                <p className="task-attachments-empty">{t('compA.taskBoard.noAttachment')}</p>
+              )}
+              {editingTask.attachments?.map((att) => (
+                <div key={att._id} className="task-attachment-item">
+                  <span className="task-attachment-icon" aria-hidden="true">
+                    {getFileIcon(att.mimeType)}
+                  </span>
+                  <div className="task-attachment-info">
+                    <span className="task-attachment-name">{att.originalName}</span>
+                    <span className="task-attachment-size">{formatFileSize(att.size)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="task-attachment-download"
+                    onClick={() =>
+                      downloadAttachment(projectId, editingTask._id, att._id, att.originalName).catch(() =>
+                        setError(t('compA.taskBoard.downloadError')),
+                      )
+                    }
+                  >
+                    {t('compA.taskBoard.download')}
+                  </button>
+                  {canManage && (
                     <button
                       type="button"
-                      className="task-attachment-upload-btn"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
+                      className="task-attachment-delete"
+                      aria-label={t('a11y.removeItem', { name: att.originalName })}
+                      title={t('a11y.removeItem', { name: att.originalName })}
+                      onClick={() => handleDeleteAttachment(att._id)}
                     >
-                      {uploading ? t('compA.taskBoard.uploading') : t('compA.taskBoard.addFile')}
+                      <span aria-hidden="true">x</span>
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Comment thread — only in edit mode */}
-            {editingTask && (
-              <div className="task-comments-section">
-                <h4 className="task-comments-title">{t('compA.taskBoard.comments', { n: comments.length })}</h4>
-                <div className="task-comments-list">
-                  {comments.length === 0 && <p className="task-comments-empty">{t('compA.taskBoard.noComment')}</p>}
-                  {comments.map((comment) => (
-                    <div key={comment._id} className="task-comment">
-                      <div className="task-comment-header">
-                        <span className="task-comment-author">{comment.author.name}</span>
-                        <span className="task-comment-time">{formatTimeAgo(comment.createdAt)}</span>
-                        {(comment.author._id === user?._id || user?.role === 'SUPER_ADMIN') && (
-                          <button className="task-comment-delete" onClick={() => handleDeleteComment(comment._id)}>
-                            x
-                          </button>
-                        )}
-                      </div>
-                      <p className="task-comment-content">{comment.content}</p>
-                      {comment.mentions.length > 0 && (
-                        <div className="task-comment-mentions">
-                          {comment.mentions.map((m) => (
-                            <span key={m._id} className="task-mention-badge">
-                              @{m.name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                  )}
                 </div>
-                {canInteract && (
-                  <div className="task-comment-input">
-                    <textarea
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder={t('compA.taskBoard.commentPlaceholder')}
-                      rows={2}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault()
-                          handleAddComment()
-                        }
-                      }}
-                    />
-                    <button
-                      className="portal-btn"
-                      onClick={handleAddComment}
-                      disabled={commentLoading || !commentText.trim()}
-                    >
-                      {t('compA.taskBoard.send')}
-                    </button>
-                  </div>
-                )}
+              ))}
+            </div>
+            {canInteract && (
+              <div className="task-attachment-upload">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={handleUploadAttachment}
+                  style={{ display: 'none' }}
+                />
+                <button
+                  type="button"
+                  className="task-attachment-upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                >
+                  {uploading ? t('compA.taskBoard.uploading') : t('compA.taskBoard.addFile')}
+                </button>
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Comment thread — only in edit mode */}
+        {editingTask && (
+          <div className="task-comments-section">
+            <h4 className="task-comments-title">{t('compA.taskBoard.comments', { n: comments.length })}</h4>
+            <div className="task-comments-list">
+              {comments.length === 0 && <p className="task-comments-empty">{t('compA.taskBoard.noComment')}</p>}
+              {comments.map((comment) => (
+                <div key={comment._id} className="task-comment">
+                  <div className="task-comment-header">
+                    <span className="task-comment-author">{comment.author.name}</span>
+                    <span className="task-comment-time">{formatTimeAgo(comment.createdAt)}</span>
+                    {(comment.author._id === user?._id || user?.role === 'SUPER_ADMIN') && (
+                      <button
+                        type="button"
+                        className="task-comment-delete"
+                        aria-label={t('compA.taskBoard.deleteCommentLabel', { name: comment.author.name })}
+                        title={t('compA.taskBoard.deleteCommentLabel', { name: comment.author.name })}
+                        onClick={() => handleDeleteComment(comment._id)}
+                      >
+                        <span aria-hidden="true">x</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="task-comment-content">{comment.content}</p>
+                  {comment.mentions.length > 0 && (
+                    <div className="task-comment-mentions">
+                      {comment.mentions.map((m) => (
+                        <span key={m._id} className="task-mention-badge">
+                          @{m.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {canInteract && (
+              <div className="task-comment-input">
+                <textarea
+                  aria-label={t('compA.taskBoard.commentLabel')}
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={t('compA.taskBoard.commentPlaceholder')}
+                  rows={2}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleAddComment()
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="portal-btn"
+                  onClick={handleAddComment}
+                  disabled={commentLoading || !commentText.trim()}
+                >
+                  {t('compA.taskBoard.send')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
 
       {/* Confirm delete */}
       {deleteConfirm && (

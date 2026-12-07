@@ -140,8 +140,9 @@ const EntryForm = () => {
         <h2>{t('accAccounts.entryForm.header')}</h2>
         <div className="accounting-form">
           <div className="accounting-form-field">
-            <label>{t('accAccounts.col.journal')}</label>
+            <label htmlFor="entry-form-col-journal">{t('accAccounts.col.journal')}</label>
             <select
+              id="entry-form-col-journal"
               className="portal-input"
               value={form.journal}
               onChange={(e) => setForm({ ...form, journal: e.target.value })}
@@ -155,8 +156,9 @@ const EntryForm = () => {
             </select>
           </div>
           <div className="accounting-form-field">
-            <label>{t('accAccounts.col.date')}</label>
+            <label htmlFor="entry-form-col-date">{t('accAccounts.col.date')}</label>
             <input
+              id="entry-form-col-date"
               type="date"
               className="portal-input"
               value={form.date}
@@ -165,8 +167,9 @@ const EntryForm = () => {
             />
           </div>
           <div className="accounting-form-field">
-            <label>{t('accAccounts.entryForm.pieceRef')}</label>
+            <label htmlFor="entry-form-entry-form-piece-ref">{t('accAccounts.entryForm.pieceRef')}</label>
             <input
+              id="entry-form-entry-form-piece-ref"
               className="portal-input"
               value={form.pieceRef}
               onChange={(e) => setForm({ ...form, pieceRef: e.target.value })}
@@ -174,8 +177,9 @@ const EntryForm = () => {
             />
           </div>
           <div className="accounting-form-field full">
-            <label>{t('accAccounts.col.label')}</label>
+            <label htmlFor="entry-form-col">{t('accAccounts.col.label')}</label>
             <input
+              id="entry-form-col"
               className="portal-input"
               value={form.label}
               onChange={(e) => setForm({ ...form, label: e.target.value })}
@@ -251,6 +255,7 @@ const EntryForm = () => {
                   <td>
                     {form.lines.length > 2 && (
                       <button
+                        aria-label={t('accAccounts.entryForm.removeLine')}
                         type="button"
                         onClick={() => removeLine(idx)}
                         style={{
@@ -294,8 +299,9 @@ const EntryForm = () => {
         </div>
 
         <div className="accounting-form-field full" style={{ marginTop: 16 }}>
-          <label>{t('accAccounts.entryForm.internalNotes')}</label>
+          <label htmlFor="entry-form-entry-form-internal-notes">{t('accAccounts.entryForm.internalNotes')}</label>
           <textarea
+            id="entry-form-entry-form-internal-notes"
             className="portal-input"
             rows={2}
             value={form.notes}

@@ -391,6 +391,7 @@ const ToolAccessList = () => {
                       {canWrite && (
                         <>
                           <button
+                            aria-label={tr('common.edit')}
                             type="button"
                             onClick={() => handleOpenForm(tool)}
                             title={tr('common.edit')}
@@ -406,6 +407,7 @@ const ToolAccessList = () => {
                           </button>
                           {user?.role === 'SUPER_ADMIN' && (
                             <button
+                              aria-label={tr('common.delete')}
                               type="button"
                               onClick={() => handleDelete(tool)}
                               title={tr('common.delete')}
@@ -503,10 +505,14 @@ const ToolAccessList = () => {
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="tool-access-list-field"
+              style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+            >
               {tr('adminTech.toolAccess.nameLabel')}
             </label>
             <input
+              id="tool-access-list-field"
               className="portal-input"
               placeholder={tr('adminTech.toolAccess.namePlaceholder')}
               value={form.name}
@@ -515,10 +521,14 @@ const ToolAccessList = () => {
             />
           </div>
           <div>
-            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="tool-access-list-url"
+              style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+            >
               URL
             </label>
             <input
+              id="tool-access-list-url"
               className="portal-input"
               placeholder="https://..."
               value={form.url}
@@ -527,10 +537,14 @@ const ToolAccessList = () => {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
-              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              <label
+                htmlFor="tool-access-list-field-2"
+                style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+              >
                 {tr('adminTech.toolAccess.loginLabel')}
               </label>
               <input
+                id="tool-access-list-field-2"
                 className="portal-input"
                 placeholder="email@..."
                 value={form.login}
@@ -539,10 +553,14 @@ const ToolAccessList = () => {
               />
             </div>
             <div>
-              <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+              <label
+                htmlFor="tool-access-list-field-3"
+                style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+              >
                 {editId ? tr('adminTech.toolAccess.passwordLabelEdit') : tr('adminTech.toolAccess.passwordLabelNew')}
               </label>
               <input
+                id="tool-access-list-field-3"
                 className="portal-input"
                 placeholder={tr('auth.password')}
                 value={form.password}
@@ -552,10 +570,14 @@ const ToolAccessList = () => {
             </div>
           </div>
           <div>
-            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+            <label
+              id="tool-access-list-field-label"
+              style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+            >
               {tr('adminTech.toolAccess.categoryLabel')}
             </label>
             <CustomSelect
+              aria-labelledby="tool-access-list-field-label"
               className="portal-input"
               value={form.category}
               onChange={(v) => setForm({ ...form, category: v })}
@@ -563,10 +585,14 @@ const ToolAccessList = () => {
             />
           </div>
           <div>
-            <label style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+            <label
+              htmlFor="tool-access-list-field-4"
+              style={{ display: 'block', marginBottom: 6, fontSize: 13, color: 'var(--text-secondary)' }}
+            >
               {tr('adminTech.toolAccess.notesLabel')}
             </label>
             <textarea
+              id="tool-access-list-field-4"
               className="portal-input"
               placeholder={tr('adminTech.toolAccess.notesPlaceholder')}
               value={form.notes}

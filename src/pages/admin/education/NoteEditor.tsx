@@ -450,6 +450,7 @@ export function NoteEditor({
           <div className="edu-row between" style={{ marginBottom: 4, flexWrap: 'wrap', gap: 8 }}>
             <input
               className="edu-note-title"
+              aria-label={t('eduD.a11y.noteTitle')}
               value={note.title}
               placeholder={t('eduA.note.untitled')}
               onChange={(e) => update({ title: e.target.value })}
@@ -457,8 +458,10 @@ export function NoteEditor({
             <div className="edu-row" style={{ gap: 4 }}>
               {templates && templates.length > 0 && (
                 <button
+                  type="button"
                   className="edu-btn-icon"
                   title={t('eduA.note.insertTemplate')}
+                  aria-label={t('eduA.note.insertTemplate')}
                   onClick={() => setShowTemplates((v) => !v)}
                   aria-expanded={showTemplates}
                 >
@@ -466,20 +469,32 @@ export function NoteEditor({
                 </button>
               )}
               <button
+                type="button"
                 className="edu-btn-icon"
                 title={t('eduA.note.pin')}
+                aria-label={t('eduA.note.pin')}
+                aria-pressed={note.pinned}
                 onClick={() => update({ pinned: !note.pinned })}
               >
                 <Pin size={16} color={note.pinned ? 'var(--primary)' : undefined} />
               </button>
               <button
+                type="button"
                 className="edu-btn-icon"
                 title={t('eduA.note.archive')}
+                aria-label={t('eduA.note.archive')}
+                aria-pressed={note.archived}
                 onClick={() => update({ archived: !note.archived })}
               >
                 <Archive size={16} color={note.archived ? 'var(--warning)' : undefined} />
               </button>
-              <button className="edu-btn-icon" title={t('common.delete')} onClick={onDelete}>
+              <button
+                type="button"
+                className="edu-btn-icon"
+                title={t('common.delete')}
+                aria-label={t('common.delete')}
+                onClick={onDelete}
+              >
                 <Trash2 size={16} />
               </button>
             </div>
@@ -492,8 +507,10 @@ export function NoteEditor({
       {hideHeader && templates && templates.length > 0 && (
         <div className="edu-row" style={{ justifyContent: 'flex-end', marginBottom: 4 }}>
           <button
+            type="button"
             className="edu-btn-icon"
             title={t('eduA.note.insertTemplate')}
+            aria-label={t('eduA.note.insertTemplate')}
             onClick={() => setShowTemplates((v) => !v)}
             aria-expanded={showTemplates}
           >
@@ -551,6 +568,7 @@ export function NoteEditor({
                 else setBlockType(i, 'paragraph')
               }}
               title={t('eduA.note.typeTitle', { label: t(desc.labelKey) })}
+              aria-label={t('eduA.note.typeTitle', { label: t(desc.labelKey) })}
             >
               <Icon size={14} />
             </button>
@@ -612,6 +630,7 @@ export function NoteEditor({
                   }}
                   className={`edu-block-input ${b.type === 'heading' ? `heading-${Math.min(Math.max(b.level || 1, 1), 3)}` : b.type === 'code' ? 'code' : b.type === 'quote' ? 'quote' : b.type === 'callout' ? 'callout' : b.type === 'checklist' && b.checked ? 'checked' : ''}`}
                   value={b.text}
+                  aria-label={t('eduD.a11y.noteBlock', { n: i + 1 })}
                   placeholder={placeholderFor(b)}
                   onChange={(e) => {
                     onBlockChange(i, e.target.value)
@@ -845,6 +864,7 @@ function MentionMenu({ onPick, onClose }: MentionMenuProps) {
       <input
         ref={inputRef}
         className="edu-mention-input"
+        aria-label={t('eduA.note.mentionPlaceholder')}
         value={q}
         placeholder={t('eduA.note.mentionPlaceholder')}
         onChange={(e) => setQ(e.target.value)}

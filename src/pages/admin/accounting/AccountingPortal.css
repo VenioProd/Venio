@@ -353,7 +353,8 @@
   gap: 6px;
 }
 
-.accounting-row-actions button {
+.accounting-row-actions button,
+.accounting-row-actions .accounting-row-action-link {
   padding: 4px 10px;
   font-size: 0.78rem;
   border-radius: var(--r-sm);
@@ -364,7 +365,13 @@
   transition: all 0.15s ease;
 }
 
-.accounting-row-actions button:hover {
+.accounting-row-actions .accounting-row-action-link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.accounting-row-actions button:hover,
+.accounting-row-actions .accounting-row-action-link:hover {
   background: rgba(var(--primary-rgb), 0.15);
   border-color: rgba(var(--primary-rgb), 0.5);
 }

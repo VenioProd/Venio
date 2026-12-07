@@ -286,6 +286,7 @@ export default function Resources() {
         {/* Filters */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
           <input
+            aria-label={t('adminTech.resources.searchPlaceholder')}
             className="portal-input"
             placeholder={t('adminTech.resources.searchPlaceholder')}
             value={search}
@@ -346,8 +347,11 @@ export default function Resources() {
           <form onSubmit={handleUpload}>
             <div className="production-form-grid">
               <div>
-                <label className="portal-label">{t('adminTech.resources.nameLabel')}</label>
+                <label htmlFor="resources-resources-name" className="portal-label">
+                  {t('adminTech.resources.nameLabel')}
+                </label>
                 <input
+                  id="resources-resources-name"
                   className="portal-input"
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -355,8 +359,11 @@ export default function Resources() {
                 />
               </div>
               <div>
-                <label className="portal-label">{t('adminTech.resources.categoryLabel')}</label>
+                <label htmlFor="resources-resources-category" className="portal-label">
+                  {t('adminTech.resources.categoryLabel')}
+                </label>
                 <select
+                  id="resources-resources-category"
                   className="portal-input"
                   value={form.category}
                   onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
@@ -369,8 +376,11 @@ export default function Resources() {
                 </select>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <label className="portal-label">{t('adminTech.resources.descriptionLabel')}</label>
+                <label htmlFor="resources-resources-description" className="portal-label">
+                  {t('adminTech.resources.descriptionLabel')}
+                </label>
                 <input
+                  id="resources-resources-description"
                   className="portal-input"
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -378,8 +388,11 @@ export default function Resources() {
                 />
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <label className="portal-label">{t('adminTech.resources.fileLabel')}</label>
+                <label htmlFor="resources-resources-file" className="portal-label">
+                  {t('adminTech.resources.fileLabel')}
+                </label>
                 <input
+                  id="resources-resources-file"
                   ref={fileRef}
                   type="file"
                   style={{ display: 'none' }}
@@ -391,9 +404,14 @@ export default function Resources() {
                     }
                   }}
                 />
-                <div
+                <button
+                  type="button"
                   onClick={() => fileRef.current?.click()}
                   style={{
+                    display: 'block',
+                    width: '100%',
+                    color: 'inherit',
+                    font: 'inherit',
                     padding: '20px',
                     border: '2px dashed',
                     borderColor: file ? 'var(--primary)' : 'var(--border)',
@@ -405,25 +423,39 @@ export default function Resources() {
                   }}
                 >
                   {file ? (
-                    <div>
-                      <div style={{ fontSize: 24 }}>{fileIcon(file.type)}</div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', marginTop: 4 }}>
+                    <span style={{ display: 'block' }}>
+                      <span aria-hidden="true" style={{ display: 'block', fontSize: 24 }}>
+                        {fileIcon(file.type)}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: 'var(--primary)',
+                          marginTop: 4,
+                        }}
+                      >
                         {file.name}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{formatSize(file.size)}</div>
-                    </div>
+                      </span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--text-secondary)' }}>
+                        {formatSize(file.size)}
+                      </span>
+                    </span>
                   ) : (
-                    <div>
-                      <div style={{ fontSize: 24 }}>📁</div>
-                      <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    <span style={{ display: 'block' }}>
+                      <span aria-hidden="true" style={{ display: 'block', fontSize: 24 }}>
+                        📁
+                      </span>
+                      <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                         {t('adminTech.resources.chooseFile')}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      </span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
                         {t('adminTech.resources.fileHint')}
-                      </div>
-                    </div>
+                      </span>
+                    </span>
                   )}
-                </div>
+                </button>
                 {uploading && (
                   <div style={{ marginTop: 8 }}>
                     <div

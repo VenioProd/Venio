@@ -99,7 +99,7 @@ export default function MfaSetup() {
         />
 
         {error && (
-          <div className="admin-error" role="alert">
+          <div id="mfa-setup-error" className="admin-error" role="alert">
             {error}
           </div>
         )}
@@ -145,6 +145,8 @@ export default function MfaSetup() {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              aria-describedby={error ? 'mfa-setup-error' : undefined}
+              aria-invalid={error ? true : undefined}
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
               minLength={6}

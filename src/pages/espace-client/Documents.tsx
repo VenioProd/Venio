@@ -82,6 +82,7 @@ const ClientDocuments = () => {
               className="portal-input"
               type="text"
               placeholder={t('client.documents.searchPlaceholder')}
+              aria-label={t('client.filters.documentSearch')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ flex: '1 1 200px', minWidth: '200px' }}
@@ -90,6 +91,7 @@ const ClientDocuments = () => {
               className="portal-input"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
+              aria-label={t('client.filters.type')}
               style={{ flex: '0 0 auto', width: 'auto', minWidth: '160px' }}
             >
               <option value="ALL">{t('client.documents.allTypes')}</option>
@@ -103,6 +105,7 @@ const ClientDocuments = () => {
               className="portal-input"
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
+              aria-label={t('client.filters.project')}
               style={{ flex: '0 0 auto', width: 'auto', minWidth: '160px' }}
             >
               <option value="ALL">{t('client.documents.allProjects')}</option>

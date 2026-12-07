@@ -238,8 +238,6 @@ const fr = {
   'client.login.intro': 'Connectez-vous pour acceder a vos projets.',
   'client.login.emailPlaceholder': 'Email',
   'client.login.passwordPlaceholder': 'Mot de passe',
-  'client.login.hidePassword': 'Masquer le mot de passe',
-  'client.login.showPassword': 'Afficher le mot de passe',
   'client.login.signingIn': 'Connexion...',
   'client.login.signIn': 'Se connecter',
   'client.login.forgotLink': 'Mot de passe oublie ?',
@@ -409,6 +407,17 @@ const fr = {
   'client.project.loadMore': 'Charger plus',
   'client.project.docsEmptyTitle': 'Aucun document',
   'client.project.docsEmptyBody': 'Les documents liés à votre projet seront disponibles ici.',
+  'client.filters.projectSearch': 'Rechercher un projet',
+  'client.filters.status': 'Filtrer par statut',
+  'client.filters.sort': 'Trier par',
+  'client.filters.documentSearch': 'Rechercher un document',
+  'client.filters.type': 'Filtrer par type',
+  'client.filters.project': 'Filtrer par projet',
+  'client.files.filesLabel': 'Fichiers à déposer',
+  'client.files.categoryLabel': 'Catégorie',
+  'client.files.projectLabel': 'Projet',
+  'client.files.noteLabel': 'Note',
+  'client.phases.commentLabel': 'Commentaire sur la phase « {title} »',
 } as const
 
 export default fr

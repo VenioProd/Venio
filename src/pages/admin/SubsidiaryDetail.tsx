@@ -276,7 +276,7 @@ export default function SubsidiaryDetail() {
             </a>
           ))}
         </nav>
-        <main className="dossier-main">
+        <div className="dossier-main">
           <DossierSections
             sub={sub}
             save={save}
@@ -284,7 +284,7 @@ export default function SubsidiaryDetail() {
             leadProjects={leadProjects}
             devProjects={devProjects}
           />
-        </main>
+        </div>
       </div>
       {editing && (
         <SubsidiaryFormDrawer

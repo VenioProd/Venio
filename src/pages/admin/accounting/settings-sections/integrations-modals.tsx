@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { IExternalSource } from '../../../../types/accounting'
 import { useI18n } from '../../../../context/I18nContext'
+import Modal from '../../../../components/ui/Modal'
+import { useSecretCloseGuard } from '../../../../components/ui/useSecretCloseGuard'
 
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]+$/
 
@@ -37,6 +39,7 @@ export function CreateIntegrationModal({ existingSlugs, onCancel, onSubmit }: Cr
   const [formError, setFormError] = useState('')
 
   const existingSet = useMemo(() => new Set(existingSlugs), [existingSlugs])
+  const fieldId = useId()
 
   const slugValid = SLUG_REGEX.test(slug)
   const slugTaken = existingSet.has(slug)
@@ -62,21 +65,24 @@ export function CreateIntegrationModal({ existingSlugs, onCancel, onSubmit }: Cr
   }
 
   return (
-    <ModalShell title={t('accVat.modal.createTitle')} onClose={onCancel}>
+    <ModalShell title={t('accVat.modal.createTitle')} onClose={onCancel} closeOnBackdrop={false}>
       <form onSubmit={handleSubmit}>
         <div className="accounting-form-field" style={{ marginBottom: 14 }}>
-          <label>
+          <label htmlFor={`${fieldId}-slug`}>
             Slug <span style={{ color: 'var(--critical)' }}>*</span>
           </label>
           <input
+            id={`${fieldId}-slug`}
             className="portal-input"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase())}
             placeholder="stripe, shopify, ecom-bcg…"
-            autoFocus
+            aria-describedby={`${fieldId}-slug-hint`}
+            aria-invalid={slugProblem || slugTaken || undefined}
             required
           />
           <div
+            id={`${fieldId}-slug-hint`}
             style={{
               marginTop: 4,
               fontSize: '0.78rem',
@@ -92,10 +98,11 @@ export function CreateIntegrationModal({ existingSlugs, onCancel, onSubmit }: Cr
         </div>
 
         <div className="accounting-form-field" style={{ marginBottom: 14 }}>
-          <label>
+          <label htmlFor={`${fieldId}-name`}>
             {t('accVat.modal.displayName')} <span style={{ color: 'var(--critical)' }}>*</span>
           </label>
           <input
+            id={`${fieldId}-name`}
             className="portal-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -105,8 +112,9 @@ export function CreateIntegrationModal({ existingSlugs, onCancel, onSubmit }: Cr
         </div>
 
         <div className="accounting-form-field" style={{ marginBottom: 14 }}>
-          <label>{t('accVat.modal.description')}</label>
+          <label htmlFor={`${fieldId}-description`}>{t('accVat.modal.description')}</label>
           <textarea
+            id={`${fieldId}-description`}
             className="portal-input"
             rows={2}
             value={description}
@@ -152,6 +160,7 @@ export function CreateIntegrationModal({ existingSlugs, onCancel, onSubmit }: Cr
 
         {formError && (
           <div
+            role="alert"
             style={{
               marginTop: 14,
               padding: '10px 12px',
@@ -201,6 +210,7 @@ export function RevokeIntegrationModal({ source, onCancel, onConfirm }: RevokeIn
   const [formError, setFormError] = useState('')
 
   const canSubmit = confirmation === source.slug && !submitting
+  const fieldId = useId()
 
   async function handleConfirm() {
     if (!canSubmit) return
@@ -214,7 +224,7 @@ export function RevokeIntegrationModal({ source, onCancel, onConfirm }: RevokeIn
   }
 
   return (
-    <ModalShell title={t('accVat.modal.revokeTitle')} onClose={onCancel}>
+    <ModalShell title={t('accVat.modal.revokeTitle')} onClose={onCancel} closeOnBackdrop={!confirmation}>
       <div
         style={{
           padding: '12px 14px',
@@ -241,7 +251,7 @@ export function RevokeIntegrationModal({ source, onCancel, onConfirm }: RevokeIn
       </div>
 
       <div className="accounting-form-field" style={{ marginTop: 18 }}>
-        <label>
+        <label htmlFor={`${fieldId}-confirm`}>
           {t('accVat.modal.confirmSlugA')}{' '}
           <code
             style={{
@@ -256,16 +266,17 @@ export function RevokeIntegrationModal({ source, onCancel, onConfirm }: RevokeIn
           {t('accVat.modal.confirmSlugB')}
         </label>
         <input
+          id={`${fieldId}-confirm`}
           className="portal-input"
           value={confirmation}
           onChange={(e) => setConfirmation(e.target.value)}
           placeholder={source.slug}
-          autoFocus
         />
       </div>
 
       {formError && (
         <div
+          role="alert"
           style={{
             marginTop: 14,
             padding: '10px 12px',
@@ -335,8 +346,16 @@ export function CredentialsModal({ credentials, copiedField, onCopy, onClose }: 
       ? t('accVat.modal.newKeysTitle', { name: credentials.sourceName })
       : t('accVat.modal.createdTitle', { name: credentials.sourceName })
 
+  // Secret affiché une seule fois : Échap, la croix ou le fond demandent confirmation
+  // tant que rien n'a été copié (UX-08) ; « Noté » ferme directement.
+  const { markSecured, requestClose } = useSecretCloseGuard(onClose)
+  const copy = (value: string, fieldKey: string) => {
+    markSecured()
+    onCopy(value, fieldKey)
+  }
+
   return (
-    <ModalShell title={title} onClose={onClose} closeOnBackdrop={false} wide>
+    <ModalShell title={title} onClose={() => void requestClose()} closeOnBackdrop={false} wide>
       <div
         style={{
           fontSize: '0.85rem',
@@ -385,7 +404,7 @@ export function CredentialsModal({ credentials, copiedField, onCopy, onClose }: 
         borderColor="color-mix(in srgb, var(--primary) 35%, transparent)"
         fieldKey="apiKey"
         copiedField={copiedField}
-        onCopy={onCopy}
+        onCopy={copy}
       />
 
       <SecretField
@@ -395,7 +414,7 @@ export function CredentialsModal({ credentials, copiedField, onCopy, onClose }: 
         borderColor="color-mix(in srgb, var(--text-secondary) 35%, transparent)"
         fieldKey="webhookSecret"
         copiedField={copiedField}
-        onCopy={onCopy}
+        onCopy={copy}
       />
 
       <SecretField
@@ -405,7 +424,7 @@ export function CredentialsModal({ credentials, copiedField, onCopy, onClose }: 
         borderColor="color-mix(in srgb, var(--good) 35%, transparent)"
         fieldKey="ingestUrl"
         copiedField={copiedField}
-        onCopy={onCopy}
+        onCopy={copy}
       />
 
       <div style={{ marginTop: 22 }}>
@@ -426,7 +445,7 @@ export function CredentialsModal({ credentials, copiedField, onCopy, onClose }: 
             type="button"
             className="portal-button secondary"
             style={{ fontSize: '0.72rem', padding: '4px 10px' }}
-            onClick={() => onCopy(envBlock, 'envBlock')}
+            onClick={() => copy(envBlock, 'envBlock')}
           >
             {copiedField === 'envBlock' ? t('accVat.modal.copied') : t('accVat.modal.copyAll')}
           </button>
@@ -538,39 +557,11 @@ interface ModalShellProps {
   children: React.ReactNode
 }
 
+// Repose sur Modal : rôle, titre relié, Échap, piège et restitution du focus (A11Y-03, A11Y-11).
 export function ModalShell({ title, onClose, closeOnBackdrop = true, wide = false, children }: ModalShellProps) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      onClick={() => {
-        if (closeOnBackdrop) onClose()
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.7)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 16,
-      }}
-    >
-      <div
-        className="accounting-card"
-        style={{
-          maxWidth: wide ? 600 : 520,
-          width: '100%',
-          maxHeight: '92vh',
-          overflow: 'auto',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>{title}</h2>
-        {children}
-      </div>
-    </div>
+    <Modal open onClose={onClose} title={title} size={wide ? 'lg' : 'md'} closeOnBackdrop={closeOnBackdrop}>
+      {children}
+    </Modal>
   )
 }

@@ -9295,3 +9295,45 @@ html.theme-portail .crm-settings-page .crm-settings-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Accordéons et vignettes devenus boutons (A11Y-02) : gardent l'apparence de l'élément d'origine.
+   :where() ramène la spécificité à zéro : les classes propres à l'élément (taille, couleur…) priment. */
+:where(button.ticket-card-header, button.a11y-reset-btn) {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:where(button.a11y-inline-btn) {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.ticket-card-heading {
+  margin: 0;
+  font: inherit;
+  min-width: 0;
+}
+/* Bouton d'envoi de fichier (label + input visuellement masqué) : le focus clavier reste visible. */
+.qualiopi-upload-btn-sm:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* Choix (radio, case, interrupteur) dont le champ natif est masqué visuellement :
+   le libellé porte l'anneau de focus clavier (A11Y-02). */
+.a11y-choice {
+  position: relative;
+}
+.a11y-choice:has(> input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

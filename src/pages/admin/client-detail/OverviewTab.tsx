@@ -38,10 +38,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
 
       <div className="portal-grid">
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label
+            htmlFor="overview-tab-client-detail-company"
+            style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}
+          >
             {t('adminAccess.clientDetail.company')}
           </label>
           <input
+            id="overview-tab-client-detail-company"
             className="portal-input"
             value={client?.companyName || ''}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -52,10 +56,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label
+            id="overview-tab-client-detail-service-label"
+            style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}
+          >
             {t('adminAccess.clientDetail.serviceLabel')}
           </label>
           <CustomSelect
+            aria-labelledby="overview-tab-client-detail-service-label"
             className="portal-input"
             value={client?.serviceType || ''}
             onChange={(v) => {
@@ -66,10 +74,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label
+            id="overview-tab-client-detail-client-status-label"
+            style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}
+          >
             {t('adminAccess.clientDetail.clientStatus')}
           </label>
           <CustomSelect
+            aria-labelledby="overview-tab-client-detail-client-status-label"
             className="portal-input"
             value={client?.status || 'ACTIF'}
             onChange={(v) => saveClientPatch({ status: v })}
@@ -80,10 +92,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label
+            id="overview-tab-client-detail-health-label"
+            style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}
+          >
             {t('adminAccess.clientDetail.health')}
           </label>
           <CustomSelect
+            aria-labelledby="overview-tab-client-detail-health-label"
             className="portal-input"
             value={client?.healthStatus || 'BON'}
             onChange={(v) => saveClientPatch({ healthStatus: v })}
@@ -94,10 +110,11 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label htmlFor="overview-tab-client-detail-phone" style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
             {t('adminAccess.clientDetail.phone')}
           </label>
           <input
+            id="overview-tab-client-detail-phone"
             className="portal-input"
             value={client?.phone || ''}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -107,10 +124,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
           />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}>
+          <label
+            htmlFor="overview-tab-client-detail-website"
+            style={{ display: 'block', marginBottom: 8, opacity: 0.7 }}
+          >
             {t('adminAccess.clientDetail.website')}
           </label>
           <input
+            id="overview-tab-client-detail-website"
             className="portal-input"
             value={client?.website || ''}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

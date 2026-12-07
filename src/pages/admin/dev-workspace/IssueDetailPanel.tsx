@@ -102,6 +102,7 @@ export default function IssueDetailPanel({
           <span className="dev-detail-meta-label">{t('devA.detail.status')}</span>
           <span className="dev-detail-meta-value">
             <select
+              aria-label={t('devA.detail.status')}
               disabled={!canManage}
               value={issue.status}
               onChange={(e) => onPatch(issue._id, { status: e.target.value as DevIssueStatus })}

@@ -2,6 +2,7 @@ import { useI18n } from '../../../context/I18nContext'
 import type { ActivityReport } from './types'
 import { formatDate, REPORT_STATUS_CONFIG } from './types'
 import ReportBody from './ReportBody'
+import CardMoveMenu from '../../../components/ui/CardMoveMenu'
 
 interface Props {
   reports: ActivityReport[]
@@ -70,6 +71,8 @@ export default function ReportsTab({
       {/* Toggle vue */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 20 }}>
         <button
+          type="button"
+          aria-pressed={reportView === 'liste'}
           onClick={() => setReportView('liste')}
           style={{
             padding: '6px 14px',
@@ -92,6 +95,7 @@ export default function ReportsTab({
             stroke="currentColor"
             strokeWidth="2"
             style={{ marginRight: 6, verticalAlign: -2 }}
+            aria-hidden="true"
           >
             <line x1="8" y1="6" x2="21" y2="6" />
             <line x1="8" y1="12" x2="21" y2="12" />
@@ -103,6 +107,8 @@ export default function ReportsTab({
           {t('intern.reports.viewList')}
         </button>
         <button
+          type="button"
+          aria-pressed={reportView === 'kanban'}
           onClick={() => setReportView('kanban')}
           style={{
             padding: '6px 14px',
@@ -125,6 +131,7 @@ export default function ReportsTab({
             stroke="currentColor"
             strokeWidth="2"
             style={{ marginRight: 6, verticalAlign: -2 }}
+            aria-hidden="true"
           >
             <rect x="3" y="3" width="5" height="18" rx="1" />
             <rect x="10" y="3" width="5" height="12" rx="1" />
@@ -149,14 +156,16 @@ export default function ReportsTab({
 
             return (
               <div key={uid} style={{ marginBottom: 16 }}>
-                <div
-                  className="ticket-card"
-                  style={{ borderLeft: `3px solid ${color}`, cursor: 'pointer' }}
-                  onClick={() => setExpandedIntern(isPersonExpanded ? null : `reports-${uid}`)}
-                >
-                  <div className="ticket-card-header">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
-                      <div
+                <div className="ticket-card" style={{ borderLeft: `3px solid ${color}` }}>
+                  <button
+                    type="button"
+                    className="ticket-card-header"
+                    aria-expanded={isPersonExpanded}
+                    onClick={() => setExpandedIntern(isPersonExpanded ? null : `reports-${uid}`)}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+                      <span
+                        aria-hidden="true"
                         style={{
                           width: 36,
                           height: 36,
@@ -171,15 +180,16 @@ export default function ReportsTab({
                         }}
                       >
                         {name.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{name}</div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                      </span>
+                      <span style={{ display: 'block' }}>
+                        <span style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{name}</span>
+                        <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: 12 }}>
                           {t('intern.reports.personSummary', { total, validated })}
-                        </div>
-                      </div>
-                    </div>
+                        </span>
+                      </span>
+                    </span>
                     <span
+                      aria-hidden="true"
                       style={{
                         color: 'var(--text-muted)',
                         transform: isPersonExpanded ? 'rotate(180deg)' : 'none',
@@ -188,7 +198,7 @@ export default function ReportsTab({
                     >
                       ▼
                     </span>
-                  </div>
+                  </button>
                 </div>
 
                 {isPersonExpanded && (
@@ -198,12 +208,13 @@ export default function ReportsTab({
                       const sCfg = REPORT_STATUS_CONFIG[report.status]
                       return (
                         <div key={report._id} className="ticket-card" style={{ borderLeft: `3px solid ${sCfg.color}` }}>
-                          <div
+                          <button
+                            type="button"
                             className="ticket-card-header"
+                            aria-expanded={expanded}
                             onClick={() => setExpandedReport(expanded ? null : report._id)}
-                            style={{ cursor: 'pointer' }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
                               <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                                 {formatDate(report.date)}
                               </span>
@@ -212,8 +223,8 @@ export default function ReportsTab({
                                   {t('intern.reports.taskCount', { count: report.taches.length })}
                                 </span>
                               )}
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            </span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                               {report.attachments.length > 0 && (
                                 <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                                   📎 {report.attachments.length}
@@ -232,6 +243,7 @@ export default function ReportsTab({
                                 {t(sCfg.labelKey)}
                               </span>
                               <span
+                                aria-hidden="true"
                                 style={{
                                   color: 'var(--text-muted)',
                                   transform: expanded ? 'rotate(180deg)' : 'none',
@@ -240,8 +252,8 @@ export default function ReportsTab({
                               >
                                 ▼
                               </span>
-                            </div>
-                          </div>
+                            </span>
+                          </button>
                           {expanded && (
                             <ReportBody
                               report={report}
@@ -365,6 +377,7 @@ export default function ReportsTab({
                     const expanded = expandedReport === report._id
                     const color = getColor(report.userId?.name || '')
                     return (
+                      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
                       <div
                         key={report._id}
                         draggable
@@ -381,7 +394,11 @@ export default function ReportsTab({
                           transition: 'border-color 0.2s, opacity 0.2s',
                           opacity: draggedReportId === report._id ? 0.5 : 1,
                         }}
-                        onClick={() => setExpandedReport(expanded ? null : report._id)}
+                        onClick={(event) => {
+                          // Confort souris : le bouton du nom porte l'action au clavier (A11Y-02).
+                          if (!(event.target as HTMLElement).closest('button, a, input, textarea, select'))
+                            setExpandedReport(expanded ? null : report._id)
+                        }}
                       >
                         <div style={{ padding: '14px 16px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -402,8 +419,15 @@ export default function ReportsTab({
                             >
                               {(report.userId?.name || '?').charAt(0).toUpperCase()}
                             </div>
-                            <span
+                            <button
+                              type="button"
+                              className="a11y-inline-btn"
+                              aria-expanded={expanded}
+                              onClick={() => setExpandedReport(expanded ? null : report._id)}
                               style={{
+                                flex: 1,
+                                minWidth: 0,
+                                textAlign: 'left',
                                 color: 'var(--text-primary)',
                                 fontWeight: 600,
                                 fontSize: 14,
@@ -413,7 +437,14 @@ export default function ReportsTab({
                               }}
                             >
                               {report.userId?.name || t('intern.reports.unknown')}
-                            </span>
+                              <span className="sr-only"> — {formatDate(report.date)}</span>
+                            </button>
+                            <CardMoveMenu
+                              name={`${report.userId?.name || t('intern.reports.unknown')} — ${formatDate(report.date)}`}
+                              columns={kanbanCols.map((c) => ({ id: c.key, label: c.label }))}
+                              currentColumn={report.status}
+                              onMove={(status) => handleValidateReport(report._id, status)}
+                            />
                           </div>
                           <p
                             style={{

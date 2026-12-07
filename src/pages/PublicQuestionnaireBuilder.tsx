@@ -155,16 +155,18 @@ const PublicQuestionnaireBuilder = () => {
         <div className="pq-section">
           <h3>{t('pubForms.builder.generalHeading')}</h3>
           <div className="pq-field">
-            <label>{t('pubForms.builder.titleLabel')}</label>
+            <label htmlFor="pqb-title">{t('pubForms.builder.titleLabel')}</label>
             <input
+              id="pqb-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('pubForms.builder.titlePlaceholder')}
             />
           </div>
           <div className="pq-field">
-            <label>{t('pubForms.builder.descriptionLabel')}</label>
+            <label htmlFor="pqb-description">{t('pubForms.builder.descriptionLabel')}</label>
             <textarea
+              id="pqb-description"
               className="pqb-textarea"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -185,6 +187,7 @@ const PublicQuestionnaireBuilder = () => {
                 <select
                   className="pqb-select"
                   value={q.type}
+                  aria-label={t('pubForms.builder.questionTypeLabel', { n: i + 1 })}
                   onChange={(e) => updateQuestion(i, { type: e.target.value as any })}
                 >
                   {QUESTION_TYPES.map((type) => (
@@ -202,8 +205,21 @@ const PublicQuestionnaireBuilder = () => {
                   {t('pubForms.builder.required')}
                 </label>
                 {questions.length > 1 && (
-                  <button className="pqb-remove-btn" onClick={() => removeQuestion(i)}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <button
+                    type="button"
+                    className="pqb-remove-btn"
+                    onClick={() => removeQuestion(i)}
+                    aria-label={t('pubForms.builder.removeQuestion', { n: i + 1 })}
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
                       <path d="M18 6L6 18M6 6l12 12" />
                     </svg>
                   </button>
@@ -213,6 +229,7 @@ const PublicQuestionnaireBuilder = () => {
               <input
                 className="pqb-question-label-input"
                 value={q.label}
+                aria-label={t('pubForms.builder.questionLabelLabel', { n: i + 1 })}
                 onChange={(e) => updateQuestion(i, { label: e.target.value })}
                 placeholder={t('pubForms.builder.questionLabelPlaceholder')}
               />
@@ -223,6 +240,7 @@ const PublicQuestionnaireBuilder = () => {
                     <div key={oi} className="pqb-option-row">
                       <input
                         value={opt}
+                        aria-label={t('pubForms.builder.optionLabel', { n: oi + 1, q: i + 1 })}
                         onChange={(e) => {
                           const newOpts = [...q.options]
                           newOpts[oi] = e.target.value
@@ -231,10 +249,12 @@ const PublicQuestionnaireBuilder = () => {
                         placeholder={t('pubForms.builder.optionPlaceholder', { n: oi + 1 })}
                       />
                       <button
+                        type="button"
                         className="pqb-remove-opt"
                         onClick={() => updateQuestion(i, { options: q.options.filter((_, j) => j !== oi) })}
+                        aria-label={t('pubForms.builder.removeOption', { n: oi + 1, q: i + 1 })}
                       >
-                        x
+                        <span aria-hidden="true">x</span>
                       </button>
                     </div>
                   ))}

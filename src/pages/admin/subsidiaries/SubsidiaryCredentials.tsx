@@ -259,12 +259,14 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
               ))}
             </select>
             <input
+              aria-label={t('orgs.subsidiary.credentials.labelPlaceholder')}
               className="portal-input"
               placeholder={t('orgs.subsidiary.credentials.labelPlaceholder')}
               value={form.label}
               onChange={(e) => set('label', e.target.value)}
             />
             <input
+              aria-label={t('orgs.subsidiary.credentials.usernamePlaceholder')}
               className="portal-input"
               placeholder={t('orgs.subsidiary.credentials.usernamePlaceholder')}
               value={form.username}
@@ -282,6 +284,7 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
               onChange={(e) => set('secret', e.target.value)}
             />
             <input
+              aria-label={t('orgs.subsidiary.credentials.urlPlaceholder')}
               className="portal-input"
               style={{ gridColumn: '1 / -1' }}
               placeholder={t('orgs.subsidiary.credentials.urlPlaceholder')}
@@ -289,6 +292,7 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
               onChange={(e) => set('url', e.target.value)}
             />
             <input
+              aria-label={t('orgs.subsidiary.credentials.notesPlaceholder')}
               className="portal-input"
               style={{ gridColumn: '1 / -1' }}
               placeholder={t('orgs.subsidiary.credentials.notesPlaceholder')}

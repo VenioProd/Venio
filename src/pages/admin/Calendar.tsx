@@ -228,8 +228,24 @@ export default function Calendar() {
                   .join(' ')
 
                 return (
-                  <div key={key} className={classes} onClick={() => setSelectedDate(isSelected ? null : key)}>
-                    <span className="calendar-day-number">{date.getDate()}</span>
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
+                  <div
+                    key={key}
+                    className={classes}
+                    onClick={(event) => {
+                      // Confort souris : le numéro du jour est un bouton natif (A11Y-02).
+                      if (!(event.target as HTMLElement).closest('button')) setSelectedDate(isSelected ? null : key)
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="calendar-day-number a11y-inline-btn"
+                      aria-pressed={isSelected}
+                      aria-label={`${date.getDate()} ${t(MONTH_NAME_KEYS[date.getMonth()])} ${date.getFullYear()}`}
+                      onClick={() => setSelectedDate(isSelected ? null : key)}
+                    >
+                      {date.getDate()}
+                    </button>
                     {dayEvents.length > 0 && (
                       <div className="calendar-events">
                         {dayEvents.slice(0, 3).map((ev) => (

@@ -309,6 +309,27 @@ const fr = {
   'eduD.autosave.recovered': 'Brouillon local récupéré. Enregistrez-le pour reprendre.',
   'eduD.autosave.failed': 'Échec de sauvegarde',
   'eduD.confirm.deleteStudent': 'Supprimer l’élève',
+
+  // Accessibilité (libellés de champs, boutons-icônes, menus) — chantier A11Y
+  'eduD.a11y.periodStart': 'Début de la période',
+  'eduD.a11y.periodEnd': 'Fin de la période',
+  'eduD.a11y.propType': 'Type de la propriété « {name} »',
+  'eduD.a11y.propValue': 'Valeur de la propriété « {name} »',
+  'eduD.a11y.coverPreset': 'Couverture {n}',
+  'eduD.a11y.submissionStatus': 'Statut du rendu de {name}',
+  'eduD.a11y.submissionGrade': 'Note de {name}',
+  'eduD.a11y.submissionFeedback': 'Commentaire pour {name}',
+  'eduD.a11y.filterByClass': 'Filtrer par classe',
+  'eduD.a11y.attendanceFor': 'Présence de {name}',
+  'eduD.a11y.searchTitle': 'Recherche dans la formation',
+  'eduD.a11y.filterByKind': 'Filtrer par type',
+  'eduD.a11y.openDocument': 'Ouvrir ou télécharger « {name} »',
+  'eduD.a11y.editItem': 'Modifier « {name} »',
+  'eduD.a11y.criterionPoints': 'Points du critère {n}',
+  'eduD.a11y.markDone': 'Marquer « {name} » comme fait',
+  'eduD.a11y.linkUrl': 'Adresse du lien',
+  'eduD.a11y.noteTitle': 'Titre de la note',
+  'eduD.a11y.noteBlock': 'Bloc {n} de la note',
 } as const
 
 export default fr

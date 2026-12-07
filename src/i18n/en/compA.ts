@@ -64,6 +64,7 @@ const en: Record<keyof typeof fr, string> = {
   'compA.gKpi.thReceived': 'Received',
   'compA.gKpi.thFinished': 'Completed',
   'compA.gKpi.thRate': 'Rate',
+  'compA.gKanban.priority': 'Priority: {priority}',
   'compA.priority.low': 'Low',
   'compA.priority.normal': 'Normal',
   'compA.priority.high': 'High',
@@ -162,6 +163,8 @@ const en: Record<keyof typeof fr, string> = {
   'compA.taskBoard.commentPlaceholder': 'Write a comment... (use @name to mention)',
   'compA.taskBoard.send': 'Send',
   'compA.taskBoard.deleteTitle': 'Delete task',
+  'compA.taskBoard.deleteCommentLabel': 'Delete comment by {name}',
+  'compA.taskBoard.commentLabel': 'New comment',
   'compA.taskBoard.deleteMessage': 'This action cannot be undone. Do you want to continue?',
   'compA.internDocs.typeImage': 'Image',
   'compA.internDocs.typePDF': 'PDF',
@@ -298,6 +301,7 @@ const en: Record<keyof typeof fr, string> = {
   'compA.qualiopi.responsesCount': 'Responses ({n})',
   'compA.qualiopi.noResponse': 'No responses yet',
   'compA.qualiopi.downloadPdf': 'Download PDF',
+  'compA.qualiopi.removeQuestionN': 'Remove question {n}',
 }
 
 export default en

@@ -1,5 +1,5 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useI18n } from '../../../context/I18nContext'
 import {
@@ -39,6 +39,7 @@ export function AdvancedSearchView({
   onPickSession?: (id: string) => void
 }) {
   const { t } = useI18n()
+  const fieldId = useId()
   const [facets, setFacets] = useState<SearchFacets | null>(null)
   const [filters, setFilters] = useState({
     q: '',
@@ -133,8 +134,9 @@ export function AdvancedSearchView({
 
       <div className="edu-search-advanced-filters">
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.text')}</label>
+          <label htmlFor={`${fieldId}-f1`}>{t('eduD.advSearch.text')}</label>
           <input
+            id={`${fieldId}-f1`}
             className="edu-input"
             value={filters.q}
             placeholder={t('eduD.advSearch.textPlaceholder')}
@@ -142,8 +144,9 @@ export function AdvancedSearchView({
           />
         </div>
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.type')}</label>
+          <label htmlFor={`${fieldId}-f2`}>{t('eduD.advSearch.type')}</label>
           <select
+            id={`${fieldId}-f2`}
             className="edu-select"
             value={filters.entity}
             onChange={(e) => setFilters({ ...filters, entity: e.target.value as AdvancedSearchEntity, status: '' })}
@@ -157,8 +160,9 @@ export function AdvancedSearchView({
           </select>
         </div>
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.school')}</label>
+          <label htmlFor={`${fieldId}-f3`}>{t('eduD.advSearch.school')}</label>
           <select
+            id={`${fieldId}-f3`}
             className="edu-select"
             value={filters.school}
             onChange={(e) => setFilters({ ...filters, school: e.target.value, classId: '' })}
@@ -172,8 +176,9 @@ export function AdvancedSearchView({
           </select>
         </div>
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.class')}</label>
+          <label htmlFor={`${fieldId}-f4`}>{t('eduD.advSearch.class')}</label>
           <select
+            id={`${fieldId}-f4`}
             className="edu-select"
             value={filters.classId}
             onChange={(e) => setFilters({ ...filters, classId: e.target.value })}
@@ -191,8 +196,9 @@ export function AdvancedSearchView({
         </div>
         {(filters.entity === 'assignments' || filters.entity === 'all') && (
           <div className="edu-form-group">
-            <label>{t('eduD.advSearch.assignmentKind')}</label>
+            <label htmlFor={`${fieldId}-f5`}>{t('eduD.advSearch.assignmentKind')}</label>
             <select
+              id={`${fieldId}-f5`}
               className="edu-select"
               value={filters.kind}
               onChange={(e) => setFilters({ ...filters, kind: e.target.value as EducationAssignmentKind | '' })}
@@ -208,8 +214,9 @@ export function AdvancedSearchView({
         )}
         {statusOptions.length > 0 && (
           <div className="edu-form-group">
-            <label>{t('eduD.common.status')}</label>
+            <label htmlFor={`${fieldId}-f6`}>{t('eduD.common.status')}</label>
             <select
+              id={`${fieldId}-f6`}
               className="edu-select"
               value={filters.status}
               onChange={(e) => setFilters({ ...filters, status: e.target.value })}
@@ -224,8 +231,9 @@ export function AdvancedSearchView({
           </div>
         )}
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.from')}</label>
+          <label htmlFor={`${fieldId}-f7`}>{t('eduD.advSearch.from')}</label>
           <input
+            id={`${fieldId}-f7`}
             type="date"
             className="edu-input"
             value={filters.from}
@@ -233,8 +241,9 @@ export function AdvancedSearchView({
           />
         </div>
         <div className="edu-form-group">
-          <label>{t('eduD.advSearch.to')}</label>
+          <label htmlFor={`${fieldId}-f8`}>{t('eduD.advSearch.to')}</label>
           <input
+            id={`${fieldId}-f8`}
             type="date"
             className="edu-input"
             value={filters.to}

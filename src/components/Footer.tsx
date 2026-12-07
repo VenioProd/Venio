@@ -79,6 +79,8 @@ const Footer = () => {
             <Link to="/cgv">{t('pubHome.footer.sales')}</Link>
             <span aria-hidden="true">·</span>
             <Link to="/confidentialite">{t('pubHome.footer.privacy')}</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/accessibilite">{t('a11y.footer.accessibility')}</Link>
           </div>
         </div>
       </div>

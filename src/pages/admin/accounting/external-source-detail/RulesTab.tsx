@@ -215,8 +215,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
 
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accVat.rules.nameField')}</label>
+              <label htmlFor="rules-tab-rules-name-field">{t('accVat.rules.nameField')}</label>
               <input
+                id="rules-tab-rules-name-field"
                 className="portal-input"
                 placeholder={t('accVat.rules.namePlaceholder')}
                 value={editingRule.name}
@@ -224,8 +225,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.rules.priority')}</label>
+              <label htmlFor="rules-tab-rules-priority">{t('accVat.rules.priority')}</label>
               <input
+                id="rules-tab-rules-priority"
                 type="number"
                 className="portal-input"
                 value={editingRule.priority}
@@ -266,8 +268,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
             {expandedSections.conditions && (
               <div className="accounting-form" style={{ marginTop: 12 }}>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.type')}</label>
+                  <label htmlFor="rules-tab-rules-type">{t('accVat.rules.type')}</label>
                   <select
+                    id="rules-tab-rules-type"
                     className="portal-input"
                     value={editingRule.conditions.type}
                     onChange={(e) =>
@@ -285,8 +288,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   </select>
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.category')}</label>
+                  <label htmlFor="rules-tab-rules-category">{t('accVat.rules.category')}</label>
                   <input
+                    id="rules-tab-rules-category"
                     className="portal-input"
                     placeholder="^(rental|sale)$"
                     value={editingRule.conditions.categoryRegex}
@@ -302,8 +306,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.description')}</label>
+                  <label htmlFor="rules-tab-rules-description">{t('accVat.rules.description')}</label>
                   <input
+                    id="rules-tab-rules-description"
                     className="portal-input"
                     placeholder="commission|fees"
                     value={editingRule.conditions.descriptionRegex}
@@ -319,8 +324,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.amountMin')}</label>
+                  <label htmlFor="rules-tab-rules-amount-min">{t('accVat.rules.amountMin')}</label>
                   <input
+                    id="rules-tab-rules-amount-min"
                     type="number"
                     step="0.01"
                     className="portal-input"
@@ -337,8 +343,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.amountMax')}</label>
+                  <label htmlFor="rules-tab-rules-amount-max">{t('accVat.rules.amountMax')}</label>
                   <input
+                    id="rules-tab-rules-amount-max"
                     type="number"
                     step="0.01"
                     className="portal-input"
@@ -355,8 +362,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.currency')}</label>
+                  <label htmlFor="rules-tab-rules-currency">{t('accVat.rules.currency')}</label>
                   <input
+                    id="rules-tab-rules-currency"
                     className="portal-input"
                     placeholder="EUR"
                     maxLength={3}
@@ -373,8 +381,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.tagsAll')}</label>
+                  <label htmlFor="rules-tab-rules-tags-all">{t('accVat.rules.tagsAll')}</label>
                   <input
+                    id="rules-tab-rules-tags-all"
                     className="portal-input"
                     placeholder="foo, bar"
                     value={editingRule.conditions.tagsAll}
@@ -393,8 +402,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   </span>
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.tagsAny')}</label>
+                  <label htmlFor="rules-tab-rules-tags-any">{t('accVat.rules.tagsAny')}</label>
                   <input
+                    id="rules-tab-rules-tags-any"
                     className="portal-input"
                     placeholder="paid, completed"
                     value={editingRule.conditions.tagsAny}
@@ -437,8 +447,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
             {expandedSections.mapping && (
               <div className="accounting-form" style={{ marginTop: 12 }}>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.journalCode')}</label>
+                  <label htmlFor="rules-tab-rules-journal-code">{t('accVat.rules.journalCode')}</label>
                   <input
+                    id="rules-tab-rules-journal-code"
                     className="portal-input"
                     placeholder="VE"
                     value={editingRule.mapping.journalCode}
@@ -454,8 +465,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.debitAccount')}</label>
+                  <label htmlFor="rules-tab-rules-debit-account">{t('accVat.rules.debitAccount')}</label>
                   <input
+                    id="rules-tab-rules-debit-account"
                     className="portal-input"
                     placeholder="411000"
                     value={editingRule.mapping.debitAccount}
@@ -471,8 +483,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.creditAccount')}</label>
+                  <label htmlFor="rules-tab-rules-credit-account">{t('accVat.rules.creditAccount')}</label>
                   <input
+                    id="rules-tab-rules-credit-account"
                     className="portal-input"
                     placeholder="706000"
                     value={editingRule.mapping.creditAccount}
@@ -488,8 +501,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   />
                 </div>
                 <div className="accounting-form-field">
-                  <label>{t('accVat.rules.forcedVat')}</label>
+                  <label htmlFor="rules-tab-rules-forced-vat">{t('accVat.rules.forcedVat')}</label>
                   <input
+                    id="rules-tab-rules-forced-vat"
                     type="number"
                     step="0.01"
                     className="portal-input"
@@ -526,8 +540,9 @@ export default function RulesTab({ sourceId, onError }: RulesTabProps) {
                   </label>
                 </div>
                 <div className="accounting-form-field full">
-                  <label>{t('accVat.rules.labelTemplate')}</label>
+                  <label htmlFor="rules-tab-rules-label-template">{t('accVat.rules.labelTemplate')}</label>
                   <input
+                    id="rules-tab-rules-label-template"
                     className="portal-input"
                     placeholder={t('accVat.rules.labelPlaceholder')}
                     value={editingRule.mapping.labelTemplate}

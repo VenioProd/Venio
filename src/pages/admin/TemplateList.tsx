@@ -83,6 +83,7 @@ export default function TemplateList() {
         <div className="admin-form-section" style={{ marginTop: 24 }}>
           <form onSubmit={create.onSubmit} className="portal-list">
             <input
+              aria-label={t('adminAccess.templates.namePlaceholder')}
               className="portal-input"
               placeholder={t('adminAccess.templates.namePlaceholder')}
               value={name}
@@ -90,6 +91,7 @@ export default function TemplateList() {
               required
             />
             <textarea
+              aria-label={t('adminAccess.templates.descriptionPlaceholder')}
               className="portal-input"
               placeholder={t('adminAccess.templates.descriptionPlaceholder')}
               value={description}

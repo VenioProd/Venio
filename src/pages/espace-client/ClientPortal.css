@@ -1958,3 +1958,23 @@ div:has(> input.portal-input[type='datetime-local'])::after {
   border-top: 1px solid var(--border-color);
   padding-top: 20px;
 }
+
+/* Messages de formulaire (connexion, réinitialisation) : couleurs sémantiques
+   contrastées (A11Y-09) au lieu des rouges/verts codés en dur. */
+.portal-form-error,
+.portal-form-success {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+}
+.portal-form-error {
+  color: var(--critical);
+  background: var(--critical-surface);
+  border: 1px solid color-mix(in srgb, var(--critical) 30%, transparent);
+}
+.portal-form-success {
+  color: var(--good);
+  background: var(--good-surface, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 28%, transparent);
+}

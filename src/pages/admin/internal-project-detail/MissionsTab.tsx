@@ -343,7 +343,11 @@ export default function MissionsTab({
                     return (
                       <Fragment key={m._id}>
                         <tr
-                          onClick={() => setSelectedMission(isExpanded ? null : m._id)}
+                          onClick={(event) => {
+                            // Confort souris : le titre est un bouton natif aria-expanded (A11Y-02).
+                            if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, label'))
+                              setSelectedMission(isExpanded ? null : m._id)
+                          }}
                           style={{
                             cursor: 'pointer',
                             borderBottom: isExpanded
@@ -358,8 +362,15 @@ export default function MissionsTab({
                           }}
                         >
                           <td style={{ padding: '10px 14px', maxWidth: 320 }}>
-                            <div
+                            <button
+                              type="button"
+                              className="a11y-inline-btn"
+                              aria-expanded={isExpanded}
+                              onClick={() => setSelectedMission(isExpanded ? null : m._id)}
                               style={{
+                                display: 'block',
+                                maxWidth: '100%',
+                                textAlign: 'left',
                                 fontWeight: 600,
                                 color: 'var(--text-primary)',
                                 marginBottom: m.description ? 2 : 0,
@@ -369,7 +380,7 @@ export default function MissionsTab({
                               }}
                             >
                               {m.title}
-                            </div>
+                            </button>
                             {m.description && (
                               <div
                                 style={{
@@ -591,6 +602,7 @@ export default function MissionsTab({
                     }}
                   >
                     {/* Mission header row */}
+                    {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
                     <div
                       style={{
                         padding: '12px 16px',
@@ -600,7 +612,11 @@ export default function MissionsTab({
                         gap: 12,
                         justifyContent: 'space-between',
                       }}
-                      onClick={() => setSelectedMission(isExpanded ? null : m._id)}
+                      onClick={(event) => {
+                        // Confort souris : le titre est un bouton natif aria-expanded (A11Y-02).
+                        if (!(event.target as HTMLElement).closest('button, a, input, select, textarea, label'))
+                          setSelectedMission(isExpanded ? null : m._id)
+                      }}
                     >
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div
@@ -661,9 +677,22 @@ export default function MissionsTab({
                             </span>
                           )}
                         </div>
-                        <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 3 }}>
+                        <button
+                          type="button"
+                          className="a11y-inline-btn"
+                          aria-expanded={isExpanded}
+                          onClick={() => setSelectedMission(isExpanded ? null : m._id)}
+                          style={{
+                            display: 'block',
+                            textAlign: 'left',
+                            fontWeight: 600,
+                            fontSize: 14,
+                            color: 'var(--text-primary)',
+                            marginBottom: 3,
+                          }}
+                        >
                           {m.title}
-                        </div>
+                        </button>
                         {m.description && (
                           <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                             {m.description}

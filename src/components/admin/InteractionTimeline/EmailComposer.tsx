@@ -65,6 +65,7 @@ const EmailComposer: React.FC<EmailComposerProps> = ({ subject, busy, onCancel, 
       </div>
 
       <textarea
+        aria-label={t('compB.email.bodyPlaceholder')}
         className="portal-input"
         rows={6}
         maxLength={20000}

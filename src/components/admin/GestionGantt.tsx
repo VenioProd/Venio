@@ -275,13 +275,13 @@ export default function GestionGantt({ tasks, loading, onUpdate, getProjectId, r
           ))}
         </div>
         <div className="gantt-nav">
-          <button className="gantt-nav-btn" onClick={() => navigate(-1)}>
+          <button type="button" aria-label={t('a11y.previous')} className="gantt-nav-btn" onClick={() => navigate(-1)}>
             ←
           </button>
           <button className="gantt-nav-today" onClick={goToday}>
             {t('compA.gantt.today')}
           </button>
-          <button className="gantt-nav-btn" onClick={() => navigate(1)}>
+          <button type="button" aria-label={t('a11y.next')} className="gantt-nav-btn" onClick={() => navigate(1)}>
             →
           </button>
         </div>

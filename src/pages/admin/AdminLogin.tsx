@@ -1,6 +1,5 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
 import './OrganisationSysteme.css'
-import { Eye, EyeOff } from 'lucide-react'
 import './AdminPortal.css'
 import React, { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -11,6 +10,8 @@ import { isAdminRole } from '../../lib/permissions'
 import { safeReturnTo } from '../../lib/returnTo'
 import '../espace-client/ClientPortal.css'
 import SecondFactorStep from '../../components/auth/SecondFactorStep'
+import PasswordInput from '../../components/auth/PasswordInput'
+import FormField from '../../components/FormField'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
 import { MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import type { LoginResult } from '../../types/auth.types'
@@ -38,7 +39,19 @@ const AdminLogin = () => {
     searchParams.get('passwordChanged') === '1' ? t('security.password.changed') : '',
   )
   const [loading, setLoading] = useState<boolean>(false)
-  const [showPassword, setShowPassword] = useState(false)
+  // Erreur globale de soumission : annoncée (role="alert") et reliée aux champs (A11Y-09).
+  const errorId = 'admin-login-error'
+  const fieldErrorProps = error ? { 'aria-describedby': errorId, 'aria-invalid': true as const } : {}
+  const errorMessage = error ? (
+    <div id={errorId} className="admin-error" role="alert">
+      {error}
+    </div>
+  ) : null
+  const successMessage = success ? (
+    <p className="admin-success" role="status" style={{ fontSize: '14px' }}>
+      {success}
+    </p>
+  ) : null
 
   useEffect(() => {
     if (resetToken) setResetMode(true)
@@ -124,52 +137,34 @@ const AdminLogin = () => {
         <form onSubmit={handleSubmit} className="portal-list" hidden={needs2FA}>
           {!needs2FA && (
             <>
-              <input
-                className="portal-input"
-                type="email"
-                placeholder={t('adminAccess.login.email')}
-                value={form.email}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setForm({ ...form, email: event.target.value })
-                }
-                required
-              />
-              <div style={{ position: 'relative' }}>
+              <FormField label={t('adminAccess.login.email')} htmlFor="admin-login-email">
                 <input
                   className="portal-input"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={t('adminAccess.login.password')}
+                  type="email"
+                  autoComplete="username"
+                  value={form.email}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                    setForm({ ...form, email: event.target.value })
+                  }
+                  required
+                  {...fieldErrorProps}
+                />
+              </FormField>
+              <FormField label={t('adminAccess.login.password')} htmlFor="admin-login-password">
+                <PasswordInput
+                  className="portal-input"
+                  autoComplete="current-password"
                   value={form.password}
                   onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                     setForm({ ...form, password: event.target.value })
                   }
                   required
-                  style={{ width: '100%', paddingRight: '44px' }}
+                  {...fieldErrorProps}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    fontSize: '16px',
-                    padding: '4px',
-                    lineHeight: 1,
-                  }}
-                  aria-label={showPassword ? t('adminAccess.login.hidePassword') : t('adminAccess.login.showPassword')}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
+              </FormField>
             </>
           )}
-          {error && <div className="admin-error">{error}</div>}
+          {!needs2FA && !forgotMode && !resetMode && errorMessage}
           <button className="portal-button" type="submit" disabled={loading}>
             {loading ? t('adminAccess.login.signingIn') : t('adminAccess.login.signIn')}
           </button>
@@ -194,10 +189,10 @@ const AdminLogin = () => {
               </button>
             </p>
           )}
-          {success && <p style={{ color: 'var(--good)', fontSize: '14px' }}>{success}</p>}
+          {!forgotMode && !resetMode && successMessage}
         </form>
 
-        {needs2FA && error && <div className="admin-error">{error}</div>}
+        {needs2FA && errorMessage}
 
         {forgotMode && !needs2FA && (
           <form
@@ -224,16 +219,19 @@ const AdminLogin = () => {
             <h2 style={{ fontSize: 16, margin: 0, color: 'var(--text-primary)' }}>
               {t('adminAccess.login.forgotTitle')}
             </h2>
-            <input
-              className="portal-input"
-              type="email"
-              placeholder={t('adminAccess.login.yourEmail')}
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              required
-            />
-            {error && <div className="admin-error">{error}</div>}
-            {success && <p style={{ color: 'var(--good)', fontSize: '14px' }}>{success}</p>}
+            <FormField label={t('adminAccess.login.yourEmail')} htmlFor="admin-forgot-email">
+              <input
+                className="portal-input"
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                required
+                {...fieldErrorProps}
+              />
+            </FormField>
+            {errorMessage}
+            {successMessage}
             <button className="portal-button" type="submit" disabled={loading}>
               {loading ? t('adminAccess.login.sending') : t('adminAccess.login.sendLink')}
             </button>
@@ -283,19 +281,20 @@ const AdminLogin = () => {
             <h2 style={{ fontSize: 16, margin: 0, color: 'var(--text-primary)' }}>
               {t('adminAccess.login.newPasswordTitle')}
             </h2>
-            <input
-              className="portal-input"
-              type="password"
-              autoComplete="new-password"
-              placeholder={t('adminAccess.login.newPasswordPlaceholder')}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              minLength={MIN_PASSWORD_LENGTH}
-            />
+            <FormField label={t('adminAccess.login.newPasswordPlaceholder')} htmlFor="admin-reset-password">
+              <PasswordInput
+                className="portal-input"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                {...fieldErrorProps}
+              />
+            </FormField>
             <PasswordStrengthMeter password={newPassword} />
-            {error && <div className="admin-error">{error}</div>}
-            {success && <p style={{ color: 'var(--good)', fontSize: '14px' }}>{success}</p>}
+            {errorMessage}
+            {successMessage}
             <button className="portal-button" type="submit" disabled={loading}>
               {loading ? t('adminAccess.login.resetting') : t('adminAccess.login.reset')}
             </button>

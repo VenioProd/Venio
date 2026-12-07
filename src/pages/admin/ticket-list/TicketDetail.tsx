@@ -58,12 +58,14 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
         {files.map((f, i) => (
           <div key={i} className="ticket-attachment">
             {isImage(f.mimetype) ? (
-              <img
-                src={`/api/admin/tickets/files/${f.filename}`}
-                alt={f.originalName}
-                className="ticket-attachment-img"
+              <button
+                type="button"
+                className="a11y-inline-btn"
+                aria-label={t('a11y.open', { name: f.originalName })}
                 onClick={() => onPreview({ url: `/api/admin/tickets/files/${f.filename}`, name: f.originalName })}
-              />
+              >
+                <img src={`/api/admin/tickets/files/${f.filename}`} alt="" className="ticket-attachment-img" />
+              </button>
             ) : (
               <a
                 href={`/api/admin/tickets/files/${f.filename}`}
@@ -100,8 +102,21 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
               </svg>
             )}
             <span className="ticket-file-preview-name">{f.name}</span>
-            <button type="button" className="ticket-file-remove" onClick={() => removeReplyFile(i)}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button
+              type="button"
+              className="ticket-file-remove"
+              aria-label={t('a11y.removeItem', { name: f.name })}
+              onClick={() => removeReplyFile(i)}
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
               </svg>
@@ -118,14 +133,37 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
 
   return (
     <div className={`ticket-card ${isExpanded ? 'expanded' : ''}`}>
-      <div className="ticket-card-header" onClick={onToggleExpand}>
+      {/* Clic sur toute la ligne : confort souris ; le bouton du titre porte l'accordéon au clavier (A11Y-02). */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
+      <div
+        className="ticket-card-header"
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest('button, a, input, label')) onToggleExpand()
+        }}
+      >
         <div className="ticket-card-left">
           {select && <RowCheckbox id={ticket._id} name={ticket.title} select={select} />}
           <span className="ticket-category-badge" style={{ background: cat.color }}>
             {t(cat.labelKey)}
           </span>
-          <span className="ticket-priority-dot" style={{ background: pri.color }} title={t(pri.labelKey)} />
-          <h3 className="ticket-card-title">{ticket.title}</h3>
+          <span
+            className="ticket-priority-dot"
+            style={{ background: pri.color }}
+            title={t(pri.labelKey)}
+            aria-hidden="true"
+          />
+          <span className="sr-only">{t(pri.labelKey)}</span>
+          <h3 className="ticket-card-title">
+            <button
+              type="button"
+              className="a11y-inline-btn"
+              aria-expanded={isExpanded}
+              onClick={onToggleExpand}
+              style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
+            >
+              {ticket.title}
+            </button>
+          </h3>
         </div>
         <div className="ticket-card-right">
           <span className="ticket-status-badge" style={{ color: st.color, borderColor: st.color }}>
@@ -226,8 +264,21 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                         e.target.value = ''
                       }}
                     />
-                    <button type="button" className="ticket-attach-btn" onClick={() => replyFileRef.current?.click()}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <button
+                      type="button"
+                      className="ticket-attach-btn"
+                      aria-label={t('orgs.tickets.list.attachFiles')}
+                      onClick={() => replyFileRef.current?.click()}
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
                         <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                       </svg>
                     </button>
@@ -271,6 +322,7 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                   className="ticket-delete-btn"
                   onClick={() => onDelete(ticket._id)}
                   title={t('orgs.tickets.detail.delete')}
+                  aria-label={t('orgs.tickets.detail.delete')}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <polyline points="3 6 5 6 21 6" />
@@ -294,6 +346,7 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                 className="ticket-delete-btn"
                 onClick={() => onDelete(ticket._id)}
                 title={t('orgs.tickets.detail.deleteForever')}
+                aria-label={t('orgs.tickets.detail.deleteForever')}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="3 6 5 6 21 6" />

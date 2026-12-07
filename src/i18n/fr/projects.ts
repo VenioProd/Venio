@@ -492,6 +492,15 @@ const fr = {
   'projects.admin.updating': 'Mise à jour...',
   'projects.admin.save': 'Enregistrer',
   'projects.admin.back': 'Retour',
+  'projects.admin.contractType': 'Type de contrat',
+  'projects.form.a11y.budgetAmount': 'Montant du budget estimé',
+  'projects.form.a11y.budgetCurrency': 'Devise du budget',
+  'projects.form.a11y.budgetNote': 'Note sur le budget',
+  'projects.form.a11y.invoicedAmount': 'Montant facturé',
+  'projects.form.a11y.billingStatus': 'Statut de facturation',
+  'projects.form.a11y.quoteRef': 'Référence du devis',
+  'projects.form.a11y.deadlineLabel': 'Libellé de l’échéance {n}',
+  'projects.form.a11y.deadlineDate': 'Date de l’échéance {n}',
 } as const
 
 export default fr

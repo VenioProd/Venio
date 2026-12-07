@@ -1,4 +1,3 @@
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
 import { useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
@@ -11,6 +10,7 @@ import {
   type EducationTemplate,
 } from '../../../services/education'
 import { TemplatePreview, templateBodyError } from './TemplateBodyEditor'
+import { EduDrawer } from './EduDrawer'
 
 export function TemplateApplyDrawer({
   template,
@@ -84,84 +84,71 @@ export function TemplateApplyDrawer({
       setBusy(false)
     }
   }
+  const canApply = !(
+    busy ||
+    !title.trim() ||
+    (template.kind !== 'class' && !classId) ||
+    (template.kind === 'session' && !date)
+  )
   return (
-    <WorkspaceOverlayPortal>
-      <div
-        className="edu-drawer-backdrop"
-        onClick={() => {
-          if (!busy) onClose()
-        }}
+    <EduDrawer
+      open
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+      closeOnBackdrop={false}
+      title={t('eduA.apply.title', { name: template.name })}
+      onSubmit={() => {
+        if (canApply) void apply()
+      }}
+      footer={
+        <button type="submit" className="edu-btn" disabled={!canApply}>
+          {busy ? t('eduA.apply.creating') : t('eduA.apply.create')}
+        </button>
+      }
+    >
+      <p>
+        {template.kind === 'class'
+          ? t('eduA.apply.introClass')
+          : template.kind === 'assignment'
+            ? t('eduA.apply.introAssignment')
+            : t('eduA.apply.introOther')}
+      </p>
+      <label className="edu-form-group">
+        {template.kind === 'class' ? t('eduA.apply.newClassName') : t('eduA.templates.field.title')}
+        <input className="edu-input" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      {template.kind !== 'class' && (
+        <label className="edu-form-group">
+          {t('eduA.apply.targetClass')}
+          <select className="edu-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
+            <option value="">{t('eduA.apply.chooseClass')}</option>
+            {classes
+              .filter((c) => !c.deletedAt && c.status !== 'ARCHIVE')
+              .map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name}
+                  {c.school ? ` · ${c.school}` : ''}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      {template.kind === 'session' && (
+        <label className="edu-form-group">
+          {t('eduA.apply.dateTime')}
+          <input className="edu-input" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+      )}
+      <TemplatePreview
+        kind={template.kind}
+        body={{ ...template.body, [template.kind === 'class' ? 'name' : 'title']: title }}
       />
-      <div className="edu-drawer" role="dialog" aria-label={t('eduA.apply.dialogAria')}>
-        <div className="edu-drawer-head">
-          <h2>{t('eduA.apply.title', { name: template.name })}</h2>
-          <button className="edu-btn ghost" disabled={busy} onClick={onClose}>
-            {t('common.close')}
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          <p>
-            {template.kind === 'class'
-              ? t('eduA.apply.introClass')
-              : template.kind === 'assignment'
-                ? t('eduA.apply.introAssignment')
-                : t('eduA.apply.introOther')}
-          </p>
-          <label className="edu-form-group">
-            {template.kind === 'class' ? t('eduA.apply.newClassName') : t('eduA.templates.field.title')}
-            <input className="edu-input" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          {template.kind !== 'class' && (
-            <label className="edu-form-group">
-              {t('eduA.apply.targetClass')}
-              <select className="edu-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
-                <option value="">{t('eduA.apply.chooseClass')}</option>
-                {classes
-                  .filter((c) => !c.deletedAt && c.status !== 'ARCHIVE')
-                  .map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                      {c.school ? ` · ${c.school}` : ''}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-          {template.kind === 'session' && (
-            <label className="edu-form-group">
-              {t('eduA.apply.dateTime')}
-              <input
-                className="edu-input"
-                type="datetime-local"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
-          )}
-          <TemplatePreview
-            kind={template.kind}
-            body={{ ...template.body, [template.kind === 'class' ? 'name' : 'title']: title }}
-          />
-          {error && (
-            <p className="edu-banner-error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button
-            className="edu-btn"
-            disabled={
-              busy || !title.trim() || (template.kind !== 'class' && !classId) || (template.kind === 'session' && !date)
-            }
-            onClick={() => {
-              void apply()
-            }}
-          >
-            {busy ? t('eduA.apply.creating') : t('eduA.apply.create')}
-          </button>
-        </div>
-      </div>
-    </WorkspaceOverlayPortal>
+      {error && (
+        <p className="edu-banner-error" role="alert">
+          {error}
+        </p>
+      )}
+    </EduDrawer>
   )
 }

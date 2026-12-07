@@ -179,7 +179,10 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
         <tr
           key={task._id}
           className={`${isOverdue(task) ? 'gestion-row-overdue' : ''} ${expanded ? 'gestion-row-expanded' : ''} ${task.progress === 100 && task.status !== 'TERMINE' && task.status !== 'VALIDE' ? 'gestion-row-ready' : ''}`}
-          onClick={() => toggleExpand(task._id)}
+          onClick={(event) => {
+            // Confort souris : le bouton du titre porte l'action au clavier (A11Y-02).
+            if (!(event.target as HTMLElement).closest('button, a, input, label')) toggleExpand(task._id)
+          }}
           style={{ cursor: 'pointer' }}
         >
           {bulkEnabled && (
@@ -188,8 +191,17 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
             </td>
           )}
           <td className="gestion-cell-title">
-            <span className="gestion-expand-icon">{expanded ? '▾' : '▸'}</span>
-            {task.title}
+            <button
+              type="button"
+              className="a11y-inline-btn"
+              aria-expanded={expanded}
+              onClick={() => toggleExpand(task._id)}
+            >
+              <span className="gestion-expand-icon" aria-hidden="true">
+                {expanded ? '▾' : '▸'}
+              </span>
+              {task.title}
+            </button>
           </td>
           <td className="gestion-cell-project">{getProjectName(task)}</td>
           <td>
@@ -310,26 +322,28 @@ export default function GestionTable({ tasks, loading, onUpdate, getProjectId, r
                   {task.attachments && task.attachments.length > 0 ? (
                     <div className="gestion-attachments-list">
                       {task.attachments.map((att) => (
-                        <div
+                        <button
+                          type="button"
                           key={att._id}
                           className="gestion-attachment-item"
+                          style={{ width: '100%', font: 'inherit', color: 'inherit', textAlign: 'left' }}
                           onClick={(e) => {
                             e.stopPropagation()
                             handleDownload(task, att)
                           }}
                         >
-                          <span className="gestion-attachment-icon">
+                          <span className="gestion-attachment-icon" aria-hidden="true">
                             {att.mimeType.startsWith('image/') ? '🖼' : att.mimeType.includes('pdf') ? '📄' : '📎'}
                           </span>
                           <span className="gestion-attachment-name">{att.originalName}</span>
                           <span className="gestion-attachment-size">{formatFileSize(att.size)}</span>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   ) : (
                     <p className="gestion-detail-empty">{t('compA.gTable.noFile')}</p>
                   )}
-                  <div className="gestion-upload-area" onClick={(e) => e.stopPropagation()}>
+                  <div className="gestion-upload-area">
                     <input
                       ref={fileRef}
                       type="file"

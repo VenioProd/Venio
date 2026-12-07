@@ -51,6 +51,15 @@ export interface ModalProps {
   closeLabel?: string
   /** Rend le corps comme un `<form>` : Entrée soumet, le pied peut contenir un bouton `type="submit"`. */
   onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void
+  /**
+   * `drawer` : panneau latéral (droite) au lieu d'une boîte centrée. Même contrat d'accessibilité
+   * (rôle, titre relié, Échap, piège et restitution du focus). Voir aussi `Drawer`.
+   */
+  variant?: 'center' | 'drawer'
+  /** Titre conservé pour les lecteurs d'écran mais masqué visuellement (en-tête maison dans le corps). */
+  titleHidden?: boolean
+  /** Contenu additionnel de l'en-tête, entre le titre et le bouton × (badges, actions). */
+  headerActions?: ReactNode
   'data-testid'?: string
 }
 
@@ -103,8 +112,12 @@ function ModalSurface({
   tone = 'info',
   closeLabel,
   onSubmit,
+  variant = 'center',
+  titleHidden = false,
+  headerActions,
   'data-testid': testId,
 }: ModalProps) {
+  const isDrawer = variant === 'drawer'
   const id = useId()
   const titleId = `${id}-title`
   const descriptionId = `${id}-description`
@@ -184,15 +197,21 @@ function ModalSurface({
   )
 
   const surface = (
+    // Fond de la modale : le clic n'est qu'un confort souris, Échap est géré au niveau du document.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
-      className="confirm-modal-overlay ui-modal-overlay"
+      className={`confirm-modal-overlay ui-modal-overlay${isDrawer ? ' ui-drawer-overlay' : ''}`}
       onMouseDown={onBackdropMouseDown}
       onClick={onBackdropClick}
       data-testid={testId ? `${testId}-backdrop` : undefined}
     >
       <div
         ref={dialogRef}
-        className={`confirm-modal confirm-modal--${tone} ui-modal ui-modal--${size}${className ? ` ${className}` : ''}`}
+        className={
+          isDrawer
+            ? `ui-drawer ui-drawer--${size}${className ? ` ${className}` : ''}`
+            : `confirm-modal confirm-modal--${tone} ui-modal ui-modal--${size}${className ? ` ${className}` : ''}`
+        }
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
@@ -200,10 +219,11 @@ function ModalSurface({
         tabIndex={-1}
         data-testid={testId}
       >
-        <div className="confirm-modal__header">
-          <h2 id={titleId} className="confirm-modal__title">
+        <div className={`confirm-modal__header${titleHidden ? ' ui-modal__header--bare' : ''}`}>
+          <h2 id={titleId} className={titleHidden ? 'sr-only' : 'confirm-modal__title'}>
             {title}
           </h2>
+          {headerActions ? <div className="ui-modal__header-actions">{headerActions}</div> : null}
           {!hideCloseButton && (
             <button
               type="button"

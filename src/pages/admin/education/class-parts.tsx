@@ -6,8 +6,8 @@ import PageHeader from '../../../components/admin/ui/PageHeader'
  * un follow-up — voir issue #87). Un découpage par domaine (classes/students/
  * sessions/assignments/notes) est suggéré pour atteindre le DOD strict.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, X, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import {
   getClass,
   createClass,
@@ -29,6 +29,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { formatShortDate } from './eduFormat'
 import { CLASS_STATUS_KEYS } from './eduCLabels'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import { EduDrawer } from './EduDrawer'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -71,7 +72,7 @@ export function ClassesView({
                   {t('eduC.classes.refresh')}
                 </button>
                 <button className="edu-btn" onClick={onCreate}>
-                  <Plus size={14} /> {t('eduC.shared.newClass')}
+                  <Plus size={14} aria-hidden="true" /> {t('eduC.shared.newClass')}
                 </button>
               </div>
             </>
@@ -85,7 +86,7 @@ export function ClassesView({
           <div>{t('eduC.classes.empty')}</div>
           <div className="edu-empty-sub">{t('eduC.classes.emptyHint')}</div>
           <button className="edu-btn" style={{ marginTop: 12 }} onClick={onCreate}>
-            <Plus size={13} /> {t('eduC.classes.createFirst')}
+            <Plus size={13} aria-hidden="true" /> {t('eduC.classes.createFirst')}
           </button>
         </div>
       ) : (
@@ -116,9 +117,14 @@ export function ClassCard({ klass, onClick }: { klass: EducationClass; onClick: 
     }
   }, [klass._id])
   return (
-    <div className="edu-class-card" onClick={onClick}>
+    // Carte cliquable : le bouton du titre s'étend à toute la carte (.edu-row-clickable).
+    <div className="edu-class-card edu-row-clickable">
       <div className="edu-color-strip" style={{ background: klass.color }} />
-      <div className="edu-class-card-title">{klass.name}</div>
+      <div className="edu-class-card-title">
+        <button type="button" className="edu-row-link" onClick={onClick}>
+          {klass.name}
+        </button>
+      </div>
       <div className="edu-class-card-meta">
         {[klass.school, klass.level, klass.program].filter(Boolean).join(' · ') || '—'}
       </div>
@@ -196,143 +202,156 @@ export function ClassFormDrawer({
     }
   }
 
+  const fieldId = useId()
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {initial ? t('eduC.classes.editTitle') : t('eduC.shared.newClass')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          <div className="edu-form-group">
-            <label>{t('eduC.shared.className')}</label>
-            <input
-              className="edu-input"
-              autoFocus
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder={t('eduC.classes.namePlaceholder')}
-            />
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduC.shared.school')}</label>
-              <input
-                className="edu-input"
-                value={form.school}
-                onChange={(e) => setForm({ ...form, school: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduC.shared.level')}</label>
-              <input
-                className="edu-input"
-                value={form.level}
-                onChange={(e) => setForm({ ...form, level: e.target.value })}
-                placeholder={t('eduC.shared.levelPlaceholder')}
-              />
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduC.classes.programSubject')}</label>
-            <input
-              className="edu-input"
-              value={form.program}
-              onChange={(e) => setForm({ ...form, program: e.target.value })}
-            />
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduC.classes.periodStart')}</label>
-              <input
-                type="date"
-                className="edu-input"
-                value={form.periodStart}
-                onChange={(e) => setForm({ ...form, periodStart: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduC.classes.periodEnd')}</label>
-              <input
-                type="date"
-                className="edu-input"
-                value={form.periodEnd}
-                onChange={(e) => setForm({ ...form, periodEnd: e.target.value })}
-              />
-            </div>
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduC.classes.hoursPerWeek')}</label>
-              <input
-                type="number"
-                className="edu-input"
-                value={form.weeklyHours ?? ''}
-                onChange={(e) => setForm({ ...form, weeklyHours: e.target.value ? Number(e.target.value) : null })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduC.shared.status')}</label>
-              <select
-                className="edu-select"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as EducationClass['status'] })}
-              >
-                {Object.entries(CLASS_STATUS_KEYS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {t(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduC.shared.color')}</label>
-            <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-              {CLASS_COLOR_PALETTE.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setForm({ ...form, color: c })}
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: 'var(--r-md)',
-                    background: c,
-                    border: c === form.color ? '2px solid white' : '2px solid transparent',
-                    cursor: 'pointer',
-                  }}
-                  aria-label={t('eduC.shared.colorAria', { color: c })}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduC.shared.internalNotes')}</label>
-            <textarea
-              className="edu-textarea"
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder={t('eduC.classes.notesPlaceholder')}
-            />
-          </div>
-          {error && <div style={{ color: 'var(--critical)', fontSize: 13, marginTop: 6 }}>{error}</div>}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      title={initial ? t('eduC.classes.editTitle') : t('eduC.shared.newClass')}
+      onSubmit={() => {
+        if (form.name.trim() && !saving) void save()
+      }}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button className="edu-btn" disabled={!form.name.trim() || saving} onClick={save}>
+          <button type="submit" className="edu-btn" disabled={!form.name.trim() || saving}>
             {saving ? t('eduC.shared.saving') : initial ? t('common.save') : t('eduC.classes.createClass')}
           </button>
+        </>
+      }
+    >
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-name`}>{t('eduC.shared.className')}</label>
+        <input
+          id={`${fieldId}-name`}
+          className="edu-input"
+          data-autofocus
+          required
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          placeholder={t('eduC.classes.namePlaceholder')}
+        />
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-school`}>{t('eduC.shared.school')}</label>
+          <input
+            id={`${fieldId}-school`}
+            className="edu-input"
+            value={form.school}
+            onChange={(e) => setForm({ ...form, school: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-level`}>{t('eduC.shared.level')}</label>
+          <input
+            id={`${fieldId}-level`}
+            className="edu-input"
+            value={form.level}
+            onChange={(e) => setForm({ ...form, level: e.target.value })}
+            placeholder={t('eduC.shared.levelPlaceholder')}
+          />
         </div>
       </div>
-    </>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-program`}>{t('eduC.classes.programSubject')}</label>
+        <input
+          id={`${fieldId}-program`}
+          className="edu-input"
+          value={form.program}
+          onChange={(e) => setForm({ ...form, program: e.target.value })}
+        />
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-start`}>{t('eduC.classes.periodStart')}</label>
+          <input
+            id={`${fieldId}-start`}
+            type="date"
+            className="edu-input"
+            value={form.periodStart}
+            onChange={(e) => setForm({ ...form, periodStart: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-end`}>{t('eduC.classes.periodEnd')}</label>
+          <input
+            id={`${fieldId}-end`}
+            type="date"
+            className="edu-input"
+            value={form.periodEnd}
+            onChange={(e) => setForm({ ...form, periodEnd: e.target.value })}
+          />
+        </div>
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-hours`}>{t('eduC.classes.hoursPerWeek')}</label>
+          <input
+            id={`${fieldId}-hours`}
+            type="number"
+            className="edu-input"
+            value={form.weeklyHours ?? ''}
+            onChange={(e) => setForm({ ...form, weeklyHours: e.target.value ? Number(e.target.value) : null })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-status`}>{t('eduC.shared.status')}</label>
+          <select
+            id={`${fieldId}-status`}
+            className="edu-select"
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value as EducationClass['status'] })}
+          >
+            {Object.entries(CLASS_STATUS_KEYS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {t(v)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="edu-form-group">
+        <span id={`${fieldId}-color`}>{t('eduC.shared.color')}</span>
+        <div className="edu-row" style={{ gap: 6, flexWrap: 'wrap' }} role="group" aria-labelledby={`${fieldId}-color`}>
+          {CLASS_COLOR_PALETTE.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setForm({ ...form, color: c })}
+              aria-pressed={c === form.color}
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 'var(--r-md)',
+                background: c,
+                border: c === form.color ? '2px solid white' : '2px solid transparent',
+                cursor: 'pointer',
+              }}
+              aria-label={t('eduC.shared.colorAria', { color: c })}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-notes`}>{t('eduC.shared.internalNotes')}</label>
+        <textarea
+          id={`${fieldId}-notes`}
+          className="edu-textarea"
+          value={form.notes}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          placeholder={t('eduC.classes.notesPlaceholder')}
+        />
+      </div>
+      {error && (
+        <div role="alert" style={{ color: 'var(--critical)', fontSize: 13, marginTop: 6 }}>
+          {error}
+        </div>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -393,87 +412,91 @@ export function ClassDetailDrawer({
 
   return (
     <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <div className="edu-row" style={{ gap: 10 }}>
+      <EduDrawer
+        open
+        onClose={onClose}
+        title={
+          <span className="edu-row" style={{ gap: 10 }}>
             <span
               className="edu-side-dot"
               style={{ background: klass.color, width: 14, height: 14, borderRadius: 4 }}
+              aria-hidden="true"
             />
-            <div>
-              <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-                {klass.name}
-              </h2>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {[klass.school, klass.level, klass.program].filter(Boolean).join(' · ') || '—'}
-              </div>
-            </div>
-          </div>
-          <div className="edu-row" style={{ gap: 6 }}>
+            {klass.name}
+          </span>
+        }
+        description={[klass.school, klass.level, klass.program].filter(Boolean).join(' · ') || '—'}
+        headerActions={
+          <>
             <ClassExportActions classId={classId} />
-            <button className="edu-btn ghost" onClick={() => setEditing(true)}>
+            <button type="button" className="edu-btn ghost" onClick={() => setEditing(true)}>
               {t('common.edit')}
             </button>
-            <button className="edu-btn-icon" onClick={handleDelete} title={t('common.delete')}>
-              <Trash2 size={16} />
+            <button
+              type="button"
+              className="edu-btn-icon"
+              onClick={handleDelete}
+              title={t('common.delete')}
+              aria-label={t('eduC.confirm.deleteClass')}
+            >
+              <Trash2 size={16} aria-hidden="true" />
             </button>
-            <button className="edu-btn-icon" onClick={onClose}>
-              <X size={18} />
+          </>
+        }
+      >
+        <div className="edu-tabs">
+          {(
+            [
+              ['overview', t('eduC.classes.tabOverview')],
+              ['students', t('eduC.shared.students')],
+              ['sessions', t('eduC.shared.sessions')],
+              ['assignments', t('eduC.shared.assignments')],
+              ['notes', t('eduC.classes.tabNotes')],
+            ] as Array<[ClassTab, string]>
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`edu-tab ${tab === k ? 'active' : ''}`}
+              aria-pressed={tab === k}
+              onClick={() => setTab(k)}
+            >
+              {label}
             </button>
-          </div>
+          ))}
         </div>
-        <div style={{ padding: '0 24px' }}>
-          <div className="edu-tabs">
-            {(
-              [
-                ['overview', t('eduC.classes.tabOverview')],
-                ['students', t('eduC.shared.students')],
-                ['sessions', t('eduC.shared.sessions')],
-                ['assignments', t('eduC.shared.assignments')],
-                ['notes', t('eduC.classes.tabNotes')],
-              ] as Array<[ClassTab, string]>
-            ).map(([k, label]) => (
-              <button key={k} className={`edu-tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="edu-drawer-body">
-          {tab === 'overview' && <OverviewTab klass={klass} stats={stats} />}
-          {tab === 'students' && (
-            <StudentsTab
-              classId={classId}
-              onChanged={() => {
-                refresh()
-                onChanged()
-              }}
-            />
-          )}
-          {tab === 'sessions' && (
-            <SessionsTab
-              classId={classId}
-              onChanged={() => {
-                refresh()
-                onChanged()
-              }}
-            />
-          )}
-          {tab === 'assignments' && (
-            <AssignmentsTab
-              classId={classId}
-              onChanged={() => {
-                refresh()
-                onChanged()
-              }}
-            />
-          )}
-          {tab === 'notes' && (
-            <NotesTab classId={classId} templates={templates} onTemplatesChanged={onTemplatesChanged} />
-          )}
-        </div>
-      </div>
+        {tab === 'overview' && <OverviewTab klass={klass} stats={stats} />}
+        {tab === 'students' && (
+          <StudentsTab
+            classId={classId}
+            onChanged={() => {
+              refresh()
+              onChanged()
+            }}
+          />
+        )}
+        {tab === 'sessions' && (
+          <SessionsTab
+            classId={classId}
+            onChanged={() => {
+              refresh()
+              onChanged()
+            }}
+          />
+        )}
+        {tab === 'assignments' && (
+          <AssignmentsTab
+            classId={classId}
+            onChanged={() => {
+              refresh()
+              onChanged()
+            }}
+          />
+        )}
+        {tab === 'notes' && (
+          <NotesTab classId={classId} templates={templates} onTemplatesChanged={onTemplatesChanged} />
+        )}
+      </EduDrawer>
 
       {editing && (
         <ClassFormDrawer

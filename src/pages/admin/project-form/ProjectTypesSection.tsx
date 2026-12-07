@@ -27,7 +27,7 @@ const ProjectTypesSection: React.FC<ProjectTypesSectionProps> = ({
       </div>
       <div className="portal-list">
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-types-section-types-service" className="project-form-label">
             <span className="project-form-label-icon">🛠️</span>
             {t('projects.form.types.service')}
           </label>
@@ -38,6 +38,7 @@ const ProjectTypesSection: React.FC<ProjectTypesSectionProps> = ({
           </datalist>
           <div className="project-form-input-group">
             <input
+              id="project-types-section-types-service"
               className="portal-input"
               list="service-types-suggestions"
               placeholder={t('projects.form.types.servicePlaceholder')}
@@ -65,7 +66,7 @@ const ProjectTypesSection: React.FC<ProjectTypesSectionProps> = ({
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-types-section-types-deliverable" className="project-form-label">
             <span className="project-form-label-icon">📦</span>
             {t('projects.form.types.deliverable')}
           </label>
@@ -76,6 +77,7 @@ const ProjectTypesSection: React.FC<ProjectTypesSectionProps> = ({
           </datalist>
           <div className="project-form-input-group">
             <input
+              id="project-types-section-types-deliverable"
               className="portal-input"
               list="deliverable-types-suggestions"
               placeholder={t('projects.form.types.deliverablePlaceholder')}

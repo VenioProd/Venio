@@ -329,6 +329,130 @@ p,
 .ui-modal:focus {
   outline: none;
 }
+/* Tiroir latéral (src/components/ui/Drawer.tsx) : même contrat que la modale. */
+.ui-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 560px);
+  background: var(--bg-secondary, #0a0a0a);
+  border-left: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: uiDrawerIn 0.22s ease-out;
+}
+.ui-drawer--sm {
+  width: min(100vw, 400px);
+}
+.ui-drawer--lg {
+  width: min(100vw, 720px);
+}
+.ui-drawer--xl {
+  width: min(100vw, 960px);
+}
+.ui-drawer .confirm-modal__body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+.ui-drawer .ui-modal__form {
+  flex: 1;
+}
+.ui-drawer .confirm-modal__footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+.ui-drawer:focus {
+  outline: none;
+}
+.ui-modal__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.ui-modal__header--bare {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  padding: 12px;
+}
+@keyframes uiDrawerIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+/* Moins de mouvement demandé (WCAG 2.2.2, 2.3.3 ; RGAA 13.8, audit A11Y-23) : règle
+   globale, quel que soit le thème (pages légales, questionnaires, pages sans classe de thème). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-drawer,
+  .confirm-modal,
+  .confirm-modal-overlay {
+    animation: none;
+  }
+}
+/* Texte réservé aux lecteurs d'écran (utilitaire global). */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+/* Lien d'évitement (site public, connexions, espace client, espace commercial). */
+.skip-link {
+  position: fixed;
+  z-index: 10000;
+  top: -100px;
+  left: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--text-primary, #fff);
+  color: var(--bg-primary, #000);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+}
+/* Cible du focus après navigation : pas d'anneau au clic, anneau au clavier. */
+main[tabindex='-1']:focus:not(:focus-visible),
+h1[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+.sr-only-focusable:focus,
+.sr-only-focusable:focus-visible {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  white-space: normal !important;
+}
 .confirm-modal__btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -691,10 +815,16 @@ p,
   margin-bottom: 6px;
 }
 
+.form-field__hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
 .form-field__error {
   font-size: 12px;
   font-weight: 600;
-  color: #ef4444;
+  color: var(--critical, #ef4444);
   margin: 4px 0 0;
   animation: formFieldSlideDown 0.2s ease-out;
 }

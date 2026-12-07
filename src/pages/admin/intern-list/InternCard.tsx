@@ -37,18 +37,22 @@ export default function InternCard({
 
   return (
     <div className="ticket-card" style={{ borderLeft: `3px solid ${status.color}` }}>
-      <div className="ticket-card-header" onClick={onToggle} style={{ cursor: 'pointer' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
-          <div style={avatarStyle(status.color)}>{intern.userId.name.charAt(0).toUpperCase()}</div>
-          <div>
-            <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{intern.userId.name}</div>
-            <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+      <button type="button" className="ticket-card-header" aria-expanded={expanded} onClick={onToggle}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+          <span style={avatarStyle(status.color)} aria-hidden="true">
+            {intern.userId.name.charAt(0).toUpperCase()}
+          </span>
+          <span style={{ display: 'block' }}>
+            <span style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>
+              {intern.userId.name}
+            </span>
+            <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: 12 }}>
               {intern.poste}
               {intern.departement ? ` — ${intern.departement}` : ''}
-            </div>
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            </span>
+          </span>
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             {formatDate(intern.dateDebut)} → {formatDate(intern.dateFin)}
           </span>
@@ -76,6 +80,7 @@ export default function InternCard({
             {t(status.labelKey)}
           </Badge>
           <span
+            aria-hidden="true"
             style={{
               color: 'var(--text-muted)',
               transform: expanded ? 'rotate(180deg)' : 'none',
@@ -84,8 +89,8 @@ export default function InternCard({
           >
             ▼
           </span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       {expanded && (
         <div

@@ -16,11 +16,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
       </div>
       <div className="portal-list">
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label id="project-info-section-info-client-label" className="project-form-label">
             <span className="project-form-label-icon">👤</span>
             {t('projects.form.info.client')}
           </label>
           <CustomSelect
+            aria-labelledby="project-info-section-info-client-label"
             className="portal-input"
             value={form.clientId}
             onChange={(v) => setForm({ ...form, clientId: v })}
@@ -32,11 +33,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-info-section-info-name" className="project-form-label">
             <span className="project-form-label-icon">📝</span>
             {t('projects.form.info.name')}
           </label>
           <input
+            id="project-info-section-info-name"
             className="portal-input"
             placeholder={t('projects.form.info.namePlaceholder')}
             value={form.name}
@@ -46,11 +48,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-info-section-info-summary" className="project-form-label">
             <span className="project-form-label-icon">💬</span>
             {t('projects.form.info.summary')}
           </label>
           <input
+            id="project-info-section-info-summary"
             className="portal-input"
             placeholder={t('projects.form.info.summaryPlaceholder')}
             value={form.summary}
@@ -59,11 +62,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
         </div>
 
         <div className="project-form-field">
-          <label className="project-form-label">
+          <label htmlFor="project-info-section-info-description" className="project-form-label">
             <span className="project-form-label-icon">📄</span>
             {t('projects.form.info.description')}
           </label>
           <textarea
+            id="project-info-section-info-description"
             className="portal-input"
             placeholder={t('projects.form.info.descriptionPlaceholder')}
             value={form.description}
@@ -75,11 +79,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
 
         <div className="project-form-grid">
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label id="project-info-section-info-status-label" className="project-form-label">
               <span className="project-form-label-icon">📊</span>
               {t('projects.form.info.status')}
             </label>
             <CustomSelect
+              aria-labelledby="project-info-section-info-status-label"
               className="portal-input"
               value={form.status}
               onChange={(v) => setForm({ ...form, status: v })}
@@ -92,11 +97,12 @@ const ProjectInfoSection: React.FC<ProjectInfoSectionProps> = ({ form, setForm, 
           </div>
 
           <div className="project-form-field">
-            <label className="project-form-label">
+            <label htmlFor="project-info-section-info-number" className="project-form-label">
               <span className="project-form-label-icon">🔢</span>
               {t('projects.form.info.number')}
             </label>
             <input
+              id="project-info-section-info-number"
               className="portal-input"
               placeholder={t('projects.form.info.numberPlaceholder')}
               value={form.projectNumber}

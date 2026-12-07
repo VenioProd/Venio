@@ -1,5 +1,6 @@
 import { PRIORITY_COLOR, TYPE_COLOR } from './colors'
 import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
+import { useModalA11y } from '../../../hooks/useModalA11y'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, GitPullRequest, Keyboard, Undo2, X } from 'lucide-react'
 import {
@@ -167,6 +168,10 @@ export function ReviewQueue({
     }
   }, [canManage, active, acting, evidenceBusy, onChanged, rejectDraft, removeFromQueue, t])
 
+  // Surcouche plein écran (A11Y-11) : focus déplacé, piégé, arrière-plan inerte, focus rendu à la fermeture.
+  const overlayRef = useRef<HTMLDivElement>(null)
+  useModalA11y(true, overlayRef)
+
   // Raccourcis clavier (ignorés quand le focus est dans un champ).
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -201,15 +206,24 @@ export function ReviewQueue({
 
   return (
     <WorkspaceOverlayPortal>
-      <div className="review-queue-overlay" role="dialog" aria-label={t('devA.review.aria')}>
+      <div
+        ref={overlayRef}
+        className="review-queue-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('devA.review.aria')}
+        tabIndex={-1}
+      >
         <header className="review-queue-header">
           <button
+            type="button"
             className="review-queue-close"
             disabled={acting || evidenceBusy}
             onClick={onClose}
             title={t('devA.review.closeTitle')}
+            aria-label={t('devA.review.closeTitle')}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
           <div className="review-queue-heading">
             <h2>{t('devA.list.groupReview')}</h2>
@@ -382,6 +396,7 @@ export function ReviewQueue({
                       <div className="review-queue-reject">
                         <textarea
                           autoFocus
+                          aria-label={t('devA.review.rejectPlaceholder')}
                           value={rejectDraft}
                           placeholder={t('devA.review.rejectPlaceholder')}
                           onChange={(e) => setRejectDraft(e.target.value)}
@@ -436,11 +451,23 @@ export function ReviewQueue({
                 <Undo2 size={13} /> {t('devA.review.reject')}
               </button>
               <span className="review-queue-nav">
-                <button className="dev-btn subtle" onClick={goPrev} title={t('devA.review.previousTitle')}>
-                  <ChevronUp size={13} />
+                <button
+                  type="button"
+                  className="dev-btn subtle"
+                  onClick={goPrev}
+                  title={t('devA.review.previousTitle')}
+                  aria-label={t('devA.review.previousTitle')}
+                >
+                  <ChevronUp size={13} aria-hidden="true" />
                 </button>
-                <button className="dev-btn subtle" onClick={goNext} title={t('devA.review.nextTitle')}>
-                  <ChevronDown size={13} />
+                <button
+                  type="button"
+                  className="dev-btn subtle"
+                  onClick={goNext}
+                  title={t('devA.review.nextTitle')}
+                  aria-label={t('devA.review.nextTitle')}
+                >
+                  <ChevronDown size={13} aria-hidden="true" />
                 </button>
               </span>
               <span className="review-queue-counter">

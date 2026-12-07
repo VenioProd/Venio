@@ -110,13 +110,19 @@ const PublicQuestionnaire = () => {
           {data.description && <p className="pq-desc">{data.description}</p>}
         </div>
 
-        {error && <div className="pq-form-error">{error}</div>}
+        {error && (
+          <div className="pq-form-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <div className="pq-section">
           <h3>{t('pubForms.questionnaire.infoHeading')}</h3>
           <div className="pq-field">
-            <label>{t('pubForms.questionnaire.fullNameLabel')}</label>
+            <label htmlFor="pq-name">{t('pubForms.questionnaire.fullNameLabel')}</label>
             <input
+              id="pq-name"
+              autoComplete="name"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -124,8 +130,10 @@ const PublicQuestionnaire = () => {
             />
           </div>
           <div className="pq-field">
-            <label>{t('pubForms.questionnaire.emailLabel')}</label>
+            <label htmlFor="pq-email">{t('pubForms.questionnaire.emailLabel')}</label>
             <input
+              id="pq-email"
+              autoComplete="email"
               required
               type="email"
               value={email}
@@ -134,8 +142,9 @@ const PublicQuestionnaire = () => {
             />
           </div>
           <div className="pq-field">
-            <label>{t('pubForms.questionnaire.trainingLabel')}</label>
+            <label htmlFor="pq-training">{t('pubForms.questionnaire.trainingLabel')}</label>
             <input
+              id="pq-training"
               value={formation}
               onChange={(e) => setFormation(e.target.value)}
               placeholder={t('pubForms.questionnaire.trainingPlaceholder')}
@@ -147,20 +156,43 @@ const PublicQuestionnaire = () => {
           <h3>{t('pubForms.questionnaire.questionsHeading')}</h3>
           {data.questions.map((q, i) => (
             <div key={i} className="pq-question">
-              <div className="pq-question-label">
-                {q.label} {q.required && <span className="pq-required">*</span>}
-              </div>
+              {q.type === 'text' ? (
+                <label
+                  htmlFor={`pq-q-${i}`}
+                  id={`pq-q-${i}-label`}
+                  className="pq-question-label"
+                  style={{ display: 'block' }}
+                >
+                  {q.label}{' '}
+                  {q.required && (
+                    <span className="pq-required" aria-hidden="true">
+                      *
+                    </span>
+                  )}
+                </label>
+              ) : (
+                <div id={`pq-q-${i}-label`} className="pq-question-label">
+                  {q.label}{' '}
+                  {q.required && (
+                    <span className="pq-required" aria-hidden="true">
+                      *
+                    </span>
+                  )}
+                </div>
+              )}
 
               {q.type === 'rating' && (
-                <div className="pq-rating">
+                <div className="pq-rating" role="group" aria-labelledby={`pq-q-${i}-label`}>
                   {[1, 2, 3, 4, 5].map((v) => (
                     <button
                       key={v}
                       type="button"
                       className={`pq-star ${parseInt(answers.get(i) || '0') >= v ? 'active' : ''}`}
                       onClick={() => setAnswer(i, String(v))}
+                      aria-label={t('pubForms.questionnaire.ratingValue', { value: v })}
+                      aria-pressed={answers.get(i) === String(v)}
                     >
-                      ★
+                      <span aria-hidden="true">★</span>
                     </button>
                   ))}
                 </div>
@@ -168,6 +200,7 @@ const PublicQuestionnaire = () => {
 
               {q.type === 'text' && (
                 <textarea
+                  id={`pq-q-${i}`}
                   value={answers.get(i) || ''}
                   onChange={(e) => setAnswer(i, e.target.value)}
                   placeholder={t('pubForms.questionnaire.answerPlaceholder')}
@@ -177,7 +210,7 @@ const PublicQuestionnaire = () => {
               )}
 
               {q.type === 'multiple_choice' && (
-                <div className="pq-choices">
+                <div className="pq-choices" role="radiogroup" aria-labelledby={`pq-q-${i}-label`}>
                   {q.options.map((opt, oi) => (
                     <label key={oi} className={`pq-choice ${answers.get(i) === opt ? 'active' : ''}`}>
                       <input

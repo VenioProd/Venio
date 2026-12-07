@@ -113,8 +113,6 @@ const fr = {
   'adminAccess.login.enterCode': "Entrez le code de votre application d'authentification",
   'adminAccess.login.email': 'Email',
   'adminAccess.login.password': 'Mot de passe',
-  'adminAccess.login.hidePassword': 'Masquer le mot de passe',
-  'adminAccess.login.showPassword': 'Afficher le mot de passe',
   'adminAccess.login.codePlaceholder': 'Code 2FA (6 chiffres)',
   'adminAccess.login.signingIn': 'Connexion...',
   'adminAccess.login.verify': 'Vérifier',

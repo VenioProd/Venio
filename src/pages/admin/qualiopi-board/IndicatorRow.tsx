@@ -50,10 +50,24 @@ const IndicatorRow: React.FC<IndicatorRowProps> = ({
   return (
     <div className="qualiopi-indicator-block">
       {/* Indicator header */}
-      <div className="qualiopi-indicator-header" onClick={onToggle}>
+      {/* Clic sur l'en-tête : confort souris ; le bouton de dépliage porte l'action au clavier (A11Y-02). */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02) */}
+      <div
+        className="qualiopi-indicator-header"
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest('button, a, input, select, .qualiopi-indicator-right')) onToggle()
+        }}
+      >
         <div className="qualiopi-indicator-left">
-          <button className="qualiopi-expand-btn">
+          <button
+            type="button"
+            className="qualiopi-expand-btn"
+            aria-expanded={isExpanded}
+            aria-label={`#${indicator.number} ${indicator.title}`}
+            onClick={onToggle}
+          >
             <svg
+              aria-hidden="true"
               width="12"
               height="12"
               viewBox="0 0 24 24"
@@ -83,7 +97,7 @@ const IndicatorRow: React.FC<IndicatorRowProps> = ({
             </div>
           </div>
         </div>
-        <div className="qualiopi-indicator-right" onClick={(e) => e.stopPropagation()}>
+        <div className="qualiopi-indicator-right">
           <div className="qualiopi-indicator-assignee">
             <CustomSelect
               className="qualiopi-inline-select"
@@ -114,14 +128,23 @@ const IndicatorRow: React.FC<IndicatorRowProps> = ({
             <div className="qualiopi-indicator-files-header">
               <span className="qualiopi-indicator-files-label">{t('orgs.qualiopi.indicator.globalFiles')}</span>
               <label className="qualiopi-upload-btn-sm" title={t('orgs.qualiopi.indicator.addGlobalFile')}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
                 <input
                   type="file"
-                  style={{ display: 'none' }}
+                  className="sr-only"
+                  aria-label={t('orgs.qualiopi.indicator.addGlobalFile')}
                   accept=".pdf,.json,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif,.zip,.rar,.ppt,.pptx,.txt"
                   onChange={(e) => {
                     if (e.target.files?.[0]) onUploadIndicatorFile(criterionId, indicator._id, e.target.files[0])
@@ -145,22 +168,42 @@ const IndicatorRow: React.FC<IndicatorRowProps> = ({
                       <span className="qualiopi-file-size">{formatFileSize(f.size)}</span>
                     </div>
                     <button
+                      type="button"
+                      aria-label={t('orgs.qualiopi.file.download')}
                       onClick={() => onDownloadFile(f._id, f.originalName)}
                       className="qualiopi-file-dl"
                       title={t('orgs.qualiopi.file.download')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        aria-hidden="true"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
                         <polyline points="7 10 12 15 17 10" />
                         <line x1="12" y1="15" x2="12" y2="3" />
                       </svg>
                     </button>
                     <button
+                      type="button"
+                      aria-label={t('orgs.qualiopi.file.delete')}
                       onClick={() => onDeleteIndicatorFile(criterionId, indicator._id, f._id)}
                       className="qualiopi-file-remove"
                       title={t('orgs.qualiopi.file.delete')}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <svg
+                        aria-hidden="true"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M18 6L6 18M6 6l12 12" />
                       </svg>
                     </button>
