@@ -1,4 +1,4 @@
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
+import Modal from '../../../components/ui/Modal'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
@@ -25,8 +25,9 @@ import './SessionLiveMode.css'
 /**
  * Mode Séance live — présence en un tap pendant le cours.
  *
- * Overlay plein écran (z-index 1100, au-dessus du drawer). Chaque tap sur une
- * carte étudiant fait avancer le cycle de présence (optimiste + rollback).
+ * Dialogue plein écran (Modal partagé : rôle dialog nommé, piège et restitution du
+ * focus), empilé au-dessus du drawer. Chaque tap sur une carte étudiant fait avancer
+ * le cycle de présence (optimiste + rollback).
  * Recap autosavé en débounce, chrono de séance dans le header.
  */
 
@@ -99,17 +100,13 @@ export function SessionLiveMode({
     return () => clearInterval(t)
   }, [])
 
-  // Escape ferme (sauf focus dans la textarea de recap, ou flow post-séance ouvert).
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
-      if (postFlowOpen) return
-      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return
-      onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, postFlowOpen])
+  // Échap (géré par Modal, dialogue du dessus seulement) ferme, sauf focus dans la
+  // textarea de recap : la saisie en cours n'est pas interrompue.
+  const onEscapeClose = () => {
+    const active = document.activeElement
+    if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) return
+    void onClose()
+  }
 
   const counters = useMemo(() => {
     const att = session?.attendance ?? []
@@ -199,30 +196,37 @@ export function SessionLiveMode({
 
   if (!session) {
     return (
-      <WorkspaceOverlayPortal>
-        <div className="edu-live-overlay" role="dialog" aria-label={t('eduB.live.mode')}>
-          {error ? (
-            <div className="edu-banner-error" style={{ margin: 24 }} role="alert">
-              {error}
-              <button
-                className="edu-btn ghost"
-                style={{ marginLeft: 12 }}
-                onClick={() => {
-                  setError(null)
-                  load()
-                }}
-              >
-                {t('eduB.shared.retry')}
-              </button>
-              <button className="edu-btn ghost" onClick={onClose}>
-                {t('common.close')}
-              </button>
-            </div>
-          ) : (
-            <div className="edu-live-loading">{t('eduB.shared.loading')}</div>
-          )}
-        </div>
-      </WorkspaceOverlayPortal>
+      <Modal
+        open
+        onClose={onEscapeClose}
+        title={t('eduB.live.mode')}
+        titleHidden
+        hideCloseButton
+        className="edu-live-dialog"
+        bodyClassName="edu-live-shell"
+      >
+        {error ? (
+          <div className="edu-banner-error" style={{ margin: 24 }} role="alert">
+            {error}
+            <button
+              type="button"
+              className="edu-btn ghost"
+              style={{ marginLeft: 12 }}
+              onClick={() => {
+                setError(null)
+                load()
+              }}
+            >
+              {t('eduB.shared.retry')}
+            </button>
+            <button type="button" className="edu-btn ghost" onClick={() => void onClose()}>
+              {t('common.close')}
+            </button>
+          </div>
+        ) : (
+          <div className="edu-live-loading">{t('eduB.shared.loading')}</div>
+        )}
+      </Modal>
     )
   }
 
@@ -230,112 +234,131 @@ export function SessionLiveMode({
   const remaining = session.attendance.filter((a) => a.state === 'NON_RENSEIGNE').length
 
   return (
-    <WorkspaceOverlayPortal>
-      <div className="edu-live-overlay" role="dialog" aria-label={t('eduB.live.mode')}>
-        <AutosaveStatus status={recapSaveStatus} error={recapSaveError} onRetry={flush} />
-        <div className="edu-live-head">
-          <div className="edu-live-head-info">
-            <h2 className="edu-live-title">{session.title}</h2>
-            <div className="edu-live-subtitle">
-              {cls && (
-                <span className="edu-pill">
-                  <span className="edu-pill-dot" style={{ background: cls.color || 'var(--good)' }} />
-                  {cls.name}
-                </span>
-              )}
-              <span>{formatDate(session.date, true)}</span>
-              {chrono && <span className="edu-live-chrono">{chrono}</span>}
-            </div>
+    <Modal
+      open
+      onClose={onEscapeClose}
+      title={`${t('eduB.live.mode')} — ${session.title}`}
+      titleHidden
+      hideCloseButton
+      className="edu-live-dialog"
+      bodyClassName="edu-live-shell"
+    >
+      <AutosaveStatus status={recapSaveStatus} error={recapSaveError} onRetry={flush} />
+      <div className="edu-live-head">
+        <div className="edu-live-head-info">
+          <div className="edu-live-title" aria-hidden="true">
+            {session.title}
           </div>
-          <div className="edu-live-head-actions">
-            <span className="edu-live-counters" title={t('eduB.live.countersTitle')}>
-              <Users size={14} />{' '}
-              {t('eduB.live.counters', {
-                present: counters.present,
-                absent: counters.absent,
-                late: counters.late,
-                total: counters.total,
-              })}
-            </span>
-            <button className="edu-btn-icon" onClick={onClose} title={t('eduB.live.closeEsc')}>
-              <X size={18} />
-            </button>
+          <div className="edu-live-subtitle">
+            {cls && (
+              <span className="edu-pill">
+                <span className="edu-pill-dot" style={{ background: cls.color || 'var(--good)' }} aria-hidden="true" />
+                {cls.name}
+              </span>
+            )}
+            <span>{formatDate(session.date, true)}</span>
+            {chrono && <span className="edu-live-chrono">{chrono}</span>}
           </div>
         </div>
-
-        {error && (
-          <div className="edu-banner-error" style={{ margin: '0 20px 10px' }} role="alert">
-            {error}
-            <button className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
-              {t('common.close')}
-            </button>
-          </div>
-        )}
-
-        <div className="edu-live-body">
-          <div className="edu-row between" style={{ marginBottom: 12 }}>
-            <strong>{t('eduB.live.tapHint')}</strong>
-            <button className="edu-btn ghost" onClick={markAllPresent} disabled={remaining === 0}>
-              <CheckCheck size={14} />{' '}
-              {remaining > 0 ? t('eduB.live.allPresentCount', { count: remaining }) : t('eduB.live.allPresent')}
-            </button>
-          </div>
-
-          {session.attendance.length === 0 ? (
-            <div className="edu-empty">{t('eduB.shared.noStudents')}</div>
-          ) : (
-            <div className="edu-live-grid">
-              {session.attendance.map((a) => {
-                const stu = typeof a.studentId === 'string' ? null : a.studentId
-                return (
-                  <button
-                    key={attendanceStudentId(a)}
-                    type="button"
-                    className={`edu-live-card${a.state === 'NON_RENSEIGNE' ? ' pending' : ''}`}
-                    style={{ borderColor: ATTENDANCE_COLOR[a.state] }}
-                    onClick={() => tapStudent(a)}
-                  >
-                    <span className="edu-live-card-name">{stu ? studentDisplayName(stu) : '—'}</span>
-                    <span className="edu-live-card-state" style={{ color: ATTENDANCE_COLOR[a.state] }}>
-                      {ATTENDANCE_LABEL[a.state]}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <h2 className="edu-h2" style={{ marginTop: 24 }}>
-            {t('eduB.shared.recapTitle')}
-          </h2>
-          <textarea
-            className="edu-textarea"
-            value={recap}
-            onChange={(e) => changeRecap(e.target.value)}
-            placeholder={t('eduB.live.notesPlaceholder')}
-            style={{ minHeight: 140, width: '100%' }}
-            aria-label={t('eduB.shared.recapTitle')}
-          />
+        <div className="edu-live-head-actions">
+          <span className="edu-live-counters" title={t('eduB.live.countersTitle')}>
+            <Users size={14} />{' '}
+            {t('eduB.live.counters', {
+              present: counters.present,
+              absent: counters.absent,
+              late: counters.late,
+              total: counters.total,
+            })}
+          </span>
+          <button
+            type="button"
+            className="edu-btn-icon"
+            onClick={() => void onClose()}
+            title={t('eduB.live.closeEsc')}
+            aria-label={t('eduB.live.closeEsc')}
+          >
+            <X size={18} />
+          </button>
         </div>
+      </div>
 
-        <div className="edu-live-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+      {error && (
+        <div className="edu-banner-error" style={{ margin: '0 20px 10px' }} role="alert">
+          {error}
+          <button type="button" className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
             {t('common.close')}
           </button>
-          <button className="edu-btn" disabled={ending || session.status === 'TERMINEE'} onClick={endSession}>
-            <Flag size={14} /> {ending ? t('eduB.live.ending') : t('eduB.live.end')}
+        </div>
+      )}
+
+      <div className="edu-live-body">
+        <div className="edu-row between" style={{ marginBottom: 12 }}>
+          <strong>{t('eduB.live.tapHint')}</strong>
+          <button type="button" className="edu-btn ghost" onClick={markAllPresent} disabled={remaining === 0}>
+            <CheckCheck size={14} />{' '}
+            {remaining > 0 ? t('eduB.live.allPresentCount', { count: remaining }) : t('eduB.live.allPresent')}
           </button>
         </div>
 
-        {postFlowOpen && (
-          <PostSessionFlow
-            session={{ ...session, recap }}
-            templates={templates ?? []}
-            onClose={onClose}
-            onChanged={onChanged}
-          />
+        {session.attendance.length === 0 ? (
+          <div className="edu-empty">{t('eduB.shared.noStudents')}</div>
+        ) : (
+          <div className="edu-live-grid">
+            {session.attendance.map((a) => {
+              const stu = typeof a.studentId === 'string' ? null : a.studentId
+              return (
+                <button
+                  key={attendanceStudentId(a)}
+                  type="button"
+                  className={`edu-live-card${a.state === 'NON_RENSEIGNE' ? ' pending' : ''}`}
+                  style={{ borderColor: ATTENDANCE_COLOR[a.state] }}
+                  onClick={() => tapStudent(a)}
+                >
+                  <span className="edu-live-card-name">{stu ? studentDisplayName(stu) : '—'}</span>
+                  <span className="edu-live-card-state" style={{ color: ATTENDANCE_COLOR[a.state] }}>
+                    {ATTENDANCE_LABEL[a.state]}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         )}
+
+        <h2 className="edu-h2" style={{ marginTop: 24 }}>
+          {t('eduB.shared.recapTitle')}
+        </h2>
+        <textarea
+          className="edu-textarea"
+          value={recap}
+          onChange={(e) => changeRecap(e.target.value)}
+          placeholder={t('eduB.live.notesPlaceholder')}
+          style={{ minHeight: 140, width: '100%' }}
+          aria-label={t('eduB.shared.recapTitle')}
+        />
       </div>
-    </WorkspaceOverlayPortal>
+
+      <div className="edu-live-foot">
+        <button type="button" className="edu-btn ghost" onClick={() => void onClose()}>
+          {t('common.close')}
+        </button>
+        <button
+          type="button"
+          className="edu-btn"
+          disabled={ending || session.status === 'TERMINEE'}
+          onClick={endSession}
+        >
+          <Flag size={14} /> {ending ? t('eduB.live.ending') : t('eduB.live.end')}
+        </button>
+      </div>
+
+      {postFlowOpen && (
+        <PostSessionFlow
+          session={{ ...session, recap }}
+          templates={templates ?? []}
+          onClose={() => void onClose()}
+          onChanged={onChanged}
+        />
+      )}
+    </Modal>
   )
 }

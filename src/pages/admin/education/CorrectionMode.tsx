@@ -1,5 +1,5 @@
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import Modal from '../../../components/ui/Modal'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { X, Save, Download, Plus, Trash2, ChevronDown, ChevronUp, Keyboard, Sparkles } from 'lucide-react'
 import './CorrectionMode.css'
 import {
@@ -188,10 +188,7 @@ export function CorrectionMode({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.key === 'Escape') {
-        onClose()
-        return
-      }
+      // Échap est géré par Modal (dialogue du dessus seulement) : voir onEscapeClose.
       if (!filtered.length) return
       const idx = filtered.findIndex(
         (s) => (typeof s.studentId === 'string' ? s.studentId : s.studentId._id) === activeStudentId,
@@ -319,287 +316,328 @@ export function CorrectionMode({
     }
   }
 
+  // Échap ferme, sauf pendant une saisie (note, commentaire) : on n'interrompt pas la frappe.
+  function onEscapeClose() {
+    const active = document.activeElement
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return
+    onClose()
+  }
+
   if (!assignment) {
     return (
-      <WorkspaceOverlayPortal>
-        <div className="edu-correction-overlay">
-          <div className="edu-correction-loading">{t('eduC.correction.loading')}</div>
-        </div>
-      </WorkspaceOverlayPortal>
+      <Modal
+        open
+        onClose={onEscapeClose}
+        title={t('eduC.correction.dialogLabel')}
+        titleHidden
+        hideCloseButton
+        className="edu-correction-dialog"
+        bodyClassName="edu-correction-shell"
+      >
+        <div className="edu-correction-loading">{t('eduC.correction.loading')}</div>
+      </Modal>
     )
   }
 
   return (
-    <WorkspaceOverlayPortal>
-      <div className="edu-correction-overlay" role="dialog" aria-label={t('eduC.correction.dialogLabel')}>
-        <div className="edu-correction-toolbar">
-          <div className="edu-correction-toolbar-left">
-            <button className="edu-btn-icon" onClick={onClose} title={t('eduC.correction.closeTitle')}>
-              <X size={18} />
-            </button>
-            <div>
-              <h2 className="edu-correction-title">{assignment.title}</h2>
-              <div className="edu-correction-subtitle">
-                {t(ASSIGNMENT_KIND_KEYS[assignment.kind])} · {t(ASSIGNMENT_STATUS_KEYS[assignment.status])} · /
-                {formatNumber(assignment.maxGrade)}
-                {' · '}
-                <strong>
-                  {stats.done}/{stats.total}
-                </strong>{' '}
-                {t('eduC.correction.gradedSuffix')}
-                {stats.avg != null && (
-                  <>
-                    {' '}
-                    · {t('eduC.correction.averageShort')} <strong>{formatNumber(stats.avg)}</strong>
-                  </>
-                )}
-              </div>
+    <Modal
+      open
+      onClose={onEscapeClose}
+      title={`${t('eduC.correction.dialogLabel')} — ${assignment.title}`}
+      titleHidden
+      hideCloseButton
+      className="edu-correction-dialog"
+      bodyClassName="edu-correction-shell"
+    >
+      <div className="edu-correction-toolbar">
+        <div className="edu-correction-toolbar-left">
+          <button
+            type="button"
+            className="edu-btn-icon"
+            onClick={onClose}
+            title={t('eduC.correction.closeTitle')}
+            aria-label={t('eduC.correction.closeTitle')}
+          >
+            <X size={18} />
+          </button>
+          <div>
+            <div className="edu-correction-title" aria-hidden="true">
+              {assignment.title}
             </div>
-          </div>
-          <div className="edu-correction-toolbar-right">
-            <button
-              className="edu-btn ghost"
-              onClick={() =>
-                void downloadAssignmentExport(assignment._id).catch((err: unknown) => {
-                  setError(err instanceof Error ? err.message : translate('eduC.correction.exportError'))
-                })
-              }
-              title={t('eduC.correction.exportTitle')}
-            >
-              <Download size={14} /> {t('eduC.shared.exportCsv')}
-            </button>
-            <button
-              className="edu-btn ghost"
-              onClick={() => setShowShortcuts((v) => !v)}
-              title={t('eduC.correction.shortcutsTitle')}
-            >
-              <Keyboard size={14} />
-            </button>
-            <button className="edu-btn" disabled={saving} onClick={saveAll}>
-              <Save size={14} /> {saving ? t('eduC.shared.saving') : t('eduC.correction.saveAll')}
-            </button>
+            <div className="edu-correction-subtitle">
+              {t(ASSIGNMENT_KIND_KEYS[assignment.kind])} · {t(ASSIGNMENT_STATUS_KEYS[assignment.status])} · /
+              {formatNumber(assignment.maxGrade)}
+              {' · '}
+              <strong>
+                {stats.done}/{stats.total}
+              </strong>{' '}
+              {t('eduC.correction.gradedSuffix')}
+              {stats.avg != null && (
+                <>
+                  {' '}
+                  · {t('eduC.correction.averageShort')} <strong>{formatNumber(stats.avg)}</strong>
+                </>
+              )}
+            </div>
           </div>
         </div>
-
-        {error && (
-          <div className="edu-banner-error" style={{ margin: '0 16px 8px' }}>
-            {error}
-            <button className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
-              {t('common.close')}
-            </button>
-          </div>
-        )}
-        {lastSavedAt && !error && (
-          <div className="edu-correction-saved-toast" aria-live="polite">
-            {t('eduC.correction.savedToast')}
-          </div>
-        )}
-
-        {showShortcuts && (
-          <div className="edu-correction-shortcuts">
-            <strong>{t('eduC.correction.shortcutsLabel')}</strong> {t('eduC.correction.shortcutsText')}
-          </div>
-        )}
-
-        <div className="edu-correction-body">
-          <aside className="edu-correction-list">
-            <div className="edu-correction-filters">
-              {(
-                [
-                  ['pending', t('eduC.correction.filterPending')],
-                  ['done', t('eduC.correction.filterDone')],
-                  ['all', t('eduC.correction.filterAll')],
-                ] as Array<['pending' | 'done' | 'all', string]>
-              ).map(([k, l]) => (
-                <button
-                  key={k}
-                  className={`edu-correction-filter ${filter === k ? 'active' : ''}`}
-                  onClick={() => setFilter(k)}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-            <div className="edu-correction-quick-actions">
-              <button className="edu-correction-quick" onClick={() => applyQuickAction('all-rendu')}>
-                {t('eduC.correction.quickAllSubmitted')}
-              </button>
-              <button className="edu-correction-quick" onClick={() => applyQuickAction('mark-absent-non-rendu')}>
-                {t('eduC.correction.quickNotSubmittedInvalid')}
-              </button>
-              <button className="edu-correction-quick" onClick={() => applyQuickAction('all-corrige-zero')}>
-                {t('eduC.correction.quickZeroIfUngraded')}
-              </button>
-            </div>
-            <div className="edu-correction-list-items">
-              {filtered.length === 0 && (
-                <div className="edu-empty edu-empty-compact" style={{ padding: 14 }}>
-                  {t('eduC.correction.listEmpty')}
-                </div>
-              )}
-              {filtered.map((s) => {
-                const sid = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
-                const stu = typeof s.studentId === 'string' ? null : s.studentId
-                const d = drafts[sid]
-                const isActive = sid === activeStudentId
-                const grade = d?.grade
-                const status = d?.status ?? s.status
-                return (
-                  <button
-                    key={s._id}
-                    className={`edu-correction-row ${isActive ? 'active' : ''}`}
-                    onClick={() => setActiveStudentId(sid)}
-                  >
-                    <div className="edu-correction-row-name">{stu ? studentDisplayName(stu) : '—'}</div>
-                    <div className="edu-correction-row-meta">
-                      <span className="edu-pill">{t(SUBMISSION_STATUS_KEYS[status])}</span>
-                      <span className="edu-correction-row-grade">
-                        {grade != null ? `${formatNumber(grade)}/${formatNumber(assignment.maxGrade)}` : '—'}
-                      </span>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </aside>
-
-          <section className="edu-correction-panel">
-            {!activeDraft || !activeSubmission ? (
-              <div className="edu-empty">{t('eduC.correction.selectStudent')}</div>
-            ) : (
-              <>
-                <CorrectionPanel
-                  assignment={assignment}
-                  submission={activeSubmission}
-                  draft={activeDraft}
-                  onChange={(patch) => patchDraft(activeDraft.studentId, patch)}
-                  onApplyRubric={(scores) => applyRubric(activeDraft.studentId, scores)}
-                />
-                <EducationAiDraftPanel
-                  key={activeDraft.studentId}
-                  mode="assignment_feedback"
-                  initialText={activeDraft.feedback}
-                  rubric={assignment.rubric.map((criterion) => criterion.label)}
-                  onApply={(draft) => {
-                    const feedback = draft.fields.feedback
-                    if (typeof feedback === 'string') patchDraft(activeDraft.studentId, { feedback })
-                  }}
-                />
-              </>
-            )}
-          </section>
-
-          <aside className="edu-correction-side">
-            <div className="edu-correction-side-block">
-              <div className="edu-correction-side-head">
-                <strong>{t('eduC.correction.rubricTitle')}</strong>
-                <button className="edu-btn ghost" onClick={() => setShowRubricEditor((v) => !v)}>
-                  {showRubricEditor ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                  {assignment.rubric.length ? t('eduC.correction.rubricEdit') : t('eduC.correction.rubricConfigure')}
-                </button>
-              </div>
-              {showRubricEditor ? (
-                <div className="edu-correction-rubric-editor">
-                  {rubricDraft.map((r, i) => (
-                    <div key={i} className="edu-correction-rubric-row">
-                      <input
-                        className="edu-input"
-                        value={r.label}
-                        placeholder={t('eduC.correction.criterionPlaceholder')}
-                        onChange={(e) => {
-                          const next = [...rubricDraft]
-                          next[i] = { ...next[i], label: e.target.value }
-                          setRubricDraft(next)
-                        }}
-                      />
-                      <input
-                        className="edu-input"
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        value={r.max}
-                        style={{ width: 80 }}
-                        onChange={(e) => {
-                          const next = [...rubricDraft]
-                          next[i] = { ...next[i], max: Number(e.target.value) || 0 }
-                          setRubricDraft(next)
-                        }}
-                      />
-                      <button
-                        className="edu-btn-icon"
-                        onClick={() => setRubricDraft(rubricDraft.filter((_, j) => j !== i))}
-                        aria-label={t('common.delete')}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  ))}
-                  <div className="edu-row" style={{ gap: 6, marginTop: 6 }}>
-                    <button
-                      className="edu-btn ghost"
-                      onClick={() => setRubricDraft([...rubricDraft, { label: '', max: 0 }])}
-                    >
-                      <Plus size={13} /> {t('eduC.correction.addCriterion')}
-                    </button>
-                    <span className="edu-correction-rubric-sum">
-                      {t('eduC.correction.rubricSum', {
-                        sum: formatNumber(rubricDraft.reduce((acc, r) => acc + (Number(r.max) || 0), 0)),
-                        max: formatNumber(assignment.maxGrade),
-                      })}
-                    </span>
-                  </div>
-                  <div className="edu-row" style={{ gap: 6, marginTop: 10, justifyContent: 'flex-end' }}>
-                    <button
-                      className="edu-btn ghost"
-                      onClick={() => {
-                        setRubricDraft(assignment.rubric)
-                        setShowRubricEditor(false)
-                      }}
-                    >
-                      {t('common.cancel')}
-                    </button>
-                    <button className="edu-btn" onClick={saveRubric}>
-                      {t('eduC.correction.rubricSave')}
-                    </button>
-                  </div>
-                </div>
-              ) : assignment.rubric.length === 0 ? (
-                <div className="edu-correction-rubric-empty">{t('eduC.correction.rubricEmpty')}</div>
-              ) : (
-                <div className="edu-correction-rubric-summary">
-                  {assignment.rubric.map((c, i) => (
-                    <div key={i} className="edu-correction-rubric-summary-row">
-                      <span>{c.label}</span>
-                      <span className="edu-correction-rubric-summary-max">/ {formatNumber(c.max)}</span>
-                    </div>
-                  ))}
-                  <div className="edu-correction-rubric-summary-row total">
-                    <span>{t('eduC.correction.rubricTotal')}</span>
-                    <span>
-                      {formatNumber(assignment.rubric.reduce((acc, c) => acc + c.max, 0))} /{' '}
-                      {formatNumber(assignment.maxGrade)}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="edu-correction-side-block">
-              <div className="edu-correction-side-head">
-                <strong>{t('eduC.correction.snippetsTitle')}</strong>
-                <Sparkles size={14} style={{ color: 'var(--text-muted)' }} />
-              </div>
-              <SnippetsEditor
-                snippets={snippets}
-                onApply={appendSnippet}
-                onSave={saveSnippets}
-                disabled={!activeStudentId}
-              />
-            </div>
-          </aside>
+        <div className="edu-correction-toolbar-right">
+          <button
+            className="edu-btn ghost"
+            onClick={() =>
+              void downloadAssignmentExport(assignment._id).catch((err: unknown) => {
+                setError(err instanceof Error ? err.message : translate('eduC.correction.exportError'))
+              })
+            }
+            title={t('eduC.correction.exportTitle')}
+          >
+            <Download size={14} /> {t('eduC.shared.exportCsv')}
+          </button>
+          <button
+            type="button"
+            className="edu-btn ghost"
+            onClick={() => setShowShortcuts((v) => !v)}
+            title={t('eduC.correction.shortcutsTitle')}
+            aria-label={t('eduC.correction.shortcutsTitle')}
+            aria-expanded={showShortcuts}
+          >
+            <Keyboard size={14} />
+          </button>
+          <button className="edu-btn" disabled={saving} onClick={saveAll}>
+            <Save size={14} /> {saving ? t('eduC.shared.saving') : t('eduC.correction.saveAll')}
+          </button>
         </div>
       </div>
-    </WorkspaceOverlayPortal>
+
+      {error && (
+        <div className="edu-banner-error" style={{ margin: '0 16px 8px' }} role="alert">
+          {error}
+          <button type="button" className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
+            {t('common.close')}
+          </button>
+        </div>
+      )}
+      {lastSavedAt && !error && (
+        <div className="edu-correction-saved-toast" aria-live="polite">
+          {t('eduC.correction.savedToast')}
+        </div>
+      )}
+
+      {showShortcuts && (
+        <div className="edu-correction-shortcuts">
+          <strong>{t('eduC.correction.shortcutsLabel')}</strong> {t('eduC.correction.shortcutsText')}
+        </div>
+      )}
+
+      <div className="edu-correction-body">
+        <aside className="edu-correction-list">
+          <div className="edu-correction-filters">
+            {(
+              [
+                ['pending', t('eduC.correction.filterPending')],
+                ['done', t('eduC.correction.filterDone')],
+                ['all', t('eduC.correction.filterAll')],
+              ] as Array<['pending' | 'done' | 'all', string]>
+            ).map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={filter === k}
+                className={`edu-correction-filter ${filter === k ? 'active' : ''}`}
+                onClick={() => setFilter(k)}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className="edu-correction-quick-actions">
+            <button className="edu-correction-quick" onClick={() => applyQuickAction('all-rendu')}>
+              {t('eduC.correction.quickAllSubmitted')}
+            </button>
+            <button className="edu-correction-quick" onClick={() => applyQuickAction('mark-absent-non-rendu')}>
+              {t('eduC.correction.quickNotSubmittedInvalid')}
+            </button>
+            <button className="edu-correction-quick" onClick={() => applyQuickAction('all-corrige-zero')}>
+              {t('eduC.correction.quickZeroIfUngraded')}
+            </button>
+          </div>
+          <div className="edu-correction-list-items">
+            {filtered.length === 0 && (
+              <div className="edu-empty edu-empty-compact" style={{ padding: 14 }}>
+                {t('eduC.correction.listEmpty')}
+              </div>
+            )}
+            {filtered.map((s) => {
+              const sid = typeof s.studentId === 'string' ? s.studentId : s.studentId._id
+              const stu = typeof s.studentId === 'string' ? null : s.studentId
+              const d = drafts[sid]
+              const isActive = sid === activeStudentId
+              const grade = d?.grade
+              const status = d?.status ?? s.status
+              return (
+                <button
+                  key={s._id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`edu-correction-row ${isActive ? 'active' : ''}`}
+                  onClick={() => setActiveStudentId(sid)}
+                >
+                  <div className="edu-correction-row-name">{stu ? studentDisplayName(stu) : '—'}</div>
+                  <div className="edu-correction-row-meta">
+                    <span className="edu-pill">{t(SUBMISSION_STATUS_KEYS[status])}</span>
+                    <span className="edu-correction-row-grade">
+                      {grade != null ? `${formatNumber(grade)}/${formatNumber(assignment.maxGrade)}` : '—'}
+                    </span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </aside>
+
+        <section className="edu-correction-panel">
+          {!activeDraft || !activeSubmission ? (
+            <div className="edu-empty">{t('eduC.correction.selectStudent')}</div>
+          ) : (
+            <>
+              <CorrectionPanel
+                assignment={assignment}
+                submission={activeSubmission}
+                draft={activeDraft}
+                onChange={(patch) => patchDraft(activeDraft.studentId, patch)}
+                onApplyRubric={(scores) => applyRubric(activeDraft.studentId, scores)}
+              />
+              <EducationAiDraftPanel
+                key={activeDraft.studentId}
+                mode="assignment_feedback"
+                initialText={activeDraft.feedback}
+                rubric={assignment.rubric.map((criterion) => criterion.label)}
+                onApply={(draft) => {
+                  const feedback = draft.fields.feedback
+                  if (typeof feedback === 'string') patchDraft(activeDraft.studentId, { feedback })
+                }}
+              />
+            </>
+          )}
+        </section>
+
+        <aside className="edu-correction-side">
+          <div className="edu-correction-side-block">
+            <div className="edu-correction-side-head">
+              <strong>{t('eduC.correction.rubricTitle')}</strong>
+              <button
+                type="button"
+                className="edu-btn ghost"
+                aria-expanded={showRubricEditor}
+                onClick={() => setShowRubricEditor((v) => !v)}
+              >
+                {showRubricEditor ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {assignment.rubric.length ? t('eduC.correction.rubricEdit') : t('eduC.correction.rubricConfigure')}
+              </button>
+            </div>
+            {showRubricEditor ? (
+              <div className="edu-correction-rubric-editor">
+                {rubricDraft.map((r, i) => (
+                  <div key={i} className="edu-correction-rubric-row">
+                    <input
+                      className="edu-input"
+                      value={r.label}
+                      aria-label={t('eduA.templates.criterion', { n: i + 1 })}
+                      placeholder={t('eduC.correction.criterionPlaceholder')}
+                      onChange={(e) => {
+                        const next = [...rubricDraft]
+                        next[i] = { ...next[i], label: e.target.value }
+                        setRubricDraft(next)
+                      }}
+                    />
+                    <input
+                      className="edu-input"
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      value={r.max}
+                      aria-label={t('eduD.a11y.criterionPoints', { n: i + 1 })}
+                      style={{ width: 80 }}
+                      onChange={(e) => {
+                        const next = [...rubricDraft]
+                        next[i] = { ...next[i], max: Number(e.target.value) || 0 }
+                        setRubricDraft(next)
+                      }}
+                    />
+                    <button
+                      className="edu-btn-icon"
+                      onClick={() => setRubricDraft(rubricDraft.filter((_, j) => j !== i))}
+                      aria-label={t('eduA.templates.removeCriterion', { n: i + 1 })}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+                <div className="edu-row" style={{ gap: 6, marginTop: 6 }}>
+                  <button
+                    className="edu-btn ghost"
+                    onClick={() => setRubricDraft([...rubricDraft, { label: '', max: 0 }])}
+                  >
+                    <Plus size={13} /> {t('eduC.correction.addCriterion')}
+                  </button>
+                  <span className="edu-correction-rubric-sum">
+                    {t('eduC.correction.rubricSum', {
+                      sum: formatNumber(rubricDraft.reduce((acc, r) => acc + (Number(r.max) || 0), 0)),
+                      max: formatNumber(assignment.maxGrade),
+                    })}
+                  </span>
+                </div>
+                <div className="edu-row" style={{ gap: 6, marginTop: 10, justifyContent: 'flex-end' }}>
+                  <button
+                    className="edu-btn ghost"
+                    onClick={() => {
+                      setRubricDraft(assignment.rubric)
+                      setShowRubricEditor(false)
+                    }}
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button className="edu-btn" onClick={saveRubric}>
+                    {t('eduC.correction.rubricSave')}
+                  </button>
+                </div>
+              </div>
+            ) : assignment.rubric.length === 0 ? (
+              <div className="edu-correction-rubric-empty">{t('eduC.correction.rubricEmpty')}</div>
+            ) : (
+              <div className="edu-correction-rubric-summary">
+                {assignment.rubric.map((c, i) => (
+                  <div key={i} className="edu-correction-rubric-summary-row">
+                    <span>{c.label}</span>
+                    <span className="edu-correction-rubric-summary-max">/ {formatNumber(c.max)}</span>
+                  </div>
+                ))}
+                <div className="edu-correction-rubric-summary-row total">
+                  <span>{t('eduC.correction.rubricTotal')}</span>
+                  <span>
+                    {formatNumber(assignment.rubric.reduce((acc, c) => acc + c.max, 0))} /{' '}
+                    {formatNumber(assignment.maxGrade)}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="edu-correction-side-block">
+            <div className="edu-correction-side-head">
+              <strong>{t('eduC.correction.snippetsTitle')}</strong>
+              <Sparkles size={14} style={{ color: 'var(--text-muted)' }} />
+            </div>
+            <SnippetsEditor
+              snippets={snippets}
+              onApply={appendSnippet}
+              onSave={saveSnippets}
+              disabled={!activeStudentId}
+            />
+          </div>
+        </aside>
+      </div>
+    </Modal>
   )
 }
 
@@ -618,6 +656,7 @@ function CorrectionPanel({
 }) {
   const { t } = useI18n()
   const stu = typeof submission.studentId === 'string' ? null : submission.studentId
+  const fieldId = useId()
   const rubricLen = assignment.rubric.length
   const safeScores = useMemo(() => {
     if (draft.rubricScores.length === rubricLen) return draft.rubricScores
@@ -656,8 +695,9 @@ function CorrectionPanel({
 
       <div className="edu-correction-row-controls">
         <div className="edu-form-group">
-          <label>{t('eduC.shared.status')}</label>
+          <label htmlFor={`${fieldId}-f1`}>{t('eduC.shared.status')}</label>
           <select
+            id={`${fieldId}-f1`}
             className="edu-select"
             value={draft.status}
             onChange={(e) => onChange({ status: e.target.value as EducationSubmissionStatus })}
@@ -670,8 +710,11 @@ function CorrectionPanel({
           </select>
         </div>
         <div className="edu-form-group">
-          <label>{t('eduC.correction.gradeLabel', { max: formatNumber(assignment.maxGrade) })}</label>
+          <label htmlFor={`${fieldId}-grade`}>
+            {t('eduC.correction.gradeLabel', { max: formatNumber(assignment.maxGrade) })}
+          </label>
           <input
+            id={`${fieldId}-grade`}
             type="number"
             className="edu-input"
             min={0}
@@ -702,8 +745,9 @@ function CorrectionPanel({
           </div>
           {assignment.rubric.map((c, i) => (
             <div key={i} className="edu-correction-rubric-input-row">
-              <label>{c.label}</label>
+              <label htmlFor={`${fieldId}-r${i}`}>{c.label}</label>
               <input
+                id={`${fieldId}-r${i}`}
                 type="number"
                 className="edu-input"
                 min={0}
@@ -724,8 +768,9 @@ function CorrectionPanel({
       )}
 
       <div className="edu-form-group" style={{ marginTop: 12 }}>
-        <label>{t('eduC.correction.feedback')}</label>
+        <label htmlFor={`${fieldId}-f2`}>{t('eduC.correction.feedback')}</label>
         <textarea
+          id={`${fieldId}-f2`}
           className="edu-textarea"
           value={draft.feedback}
           rows={8}
@@ -768,9 +813,10 @@ function SnippetsEditor({
             {s}
           </button>
           <button
+            type="button"
             className="edu-btn-icon"
             onClick={() => onSave(snippets.filter((_, j) => j !== i))}
-            aria-label={t('common.delete')}
+            aria-label={t('a11y.removeItem', { name: s })}
           >
             <Trash2 size={13} />
           </button>
@@ -781,6 +827,7 @@ function SnippetsEditor({
           <textarea
             className="edu-textarea"
             value={draft}
+            aria-label={t('eduC.correction.snippetPlaceholder')}
             autoFocus
             rows={2}
             placeholder={t('eduC.correction.snippetPlaceholder')}

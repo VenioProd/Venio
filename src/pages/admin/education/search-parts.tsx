@@ -20,6 +20,7 @@ import type { MessageKey } from '../../../i18n'
 import { SessionDetailDrawer } from './SessionDetailDrawer'
 import { NoteEditor } from './NoteEditor'
 import { CorrectionMode } from './CorrectionMode'
+import Modal from '../../../components/ui/Modal'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -64,13 +65,8 @@ function QuickfindDocumentPreview({
   onDownload: (document: EducationSearchDocument) => void
 }) {
   const { t } = useI18n()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const documentLabel = preview.document.title || preview.document.originalName || t('eduD.search.untitledDocument')
-
-  useEffect(() => {
-    closeButtonRef.current?.focus()
-  }, [])
 
   useEffect(() => {
     const objectUrl = preview.objectUrl
@@ -79,73 +75,20 @@ function QuickfindDocumentPreview({
     }
   }, [preview.objectUrl])
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose()
-      return
-    }
-    if (event.key !== 'Tab') return
-
-    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-    )
-    if (!focusable?.length) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
-  }
-
+  // Modal partagé : rôle dialog nommé, Échap, piège et restitution du focus ; focus initial
+  // sur « Fermer l’aperçu » (bouton nommé avec le document, dans l'en-tête).
   return (
-    <div className="edu-drawer-backdrop" style={{ zIndex: 102 }} onMouseDown={onClose}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quickfind-document-preview-title"
-        onMouseDown={(event) => event.stopPropagation()}
-        onKeyDown={handleKeyDown}
-        style={{
-          position: 'fixed',
-          inset: '6vh 5vw',
-          zIndex: 103,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          background: 'var(--bg-secondary)',
-          border: '1px solid color-mix(in srgb, var(--text-primary) 14%, transparent)',
-          borderRadius: 'var(--r-lg)',
-          boxShadow: '0 16px 64px rgba(0,0,0,0.6)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '14px 18px',
-            borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-          }}
-        >
-          <h2
-            id="quickfind-document-preview-title"
-            style={{
-              flex: 1,
-              margin: 0,
-              overflow: 'hidden',
-              fontSize: 16,
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {t('eduD.search.previewTitle', { name: documentLabel })}
-          </h2>
+    <Modal
+      open
+      onClose={onClose}
+      title={t('eduD.search.previewTitle', { name: documentLabel })}
+      className="edu-preview-modal"
+      bodyClassName="edu-preview-modal-body"
+      size="xl"
+      hideCloseButton
+      initialFocusRef={closeButtonRef as React.RefObject<HTMLElement>}
+      headerActions={
+        <>
           <button
             type="button"
             className="edu-search-document-action"
@@ -163,47 +106,48 @@ function QuickfindDocumentPreview({
           >
             <X size={13} aria-hidden /> {t('common.close')}
           </button>
-        </div>
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: preview.kind === 'pdf' ? 'var(--surface-raised)' : 'var(--bg-secondary)',
-          }}
-        >
-          {preview.status === 'loading' && (
-            <div role="status" aria-live="polite" className="edu-empty">
-              <Loader2 size={18} className="edu-spin" aria-hidden /> {t('eduD.search.previewLoading')}
-            </div>
-          )}
-          {preview.status === 'error' && (
-            <div role="alert" className="edu-banner-error" style={{ maxWidth: 520 }}>
-              {t('eduD.search.previewError')}
-            </div>
-          )}
-          {preview.status === 'ready' && preview.objectUrl && preview.kind === 'image' && (
-            <img
-              src={preview.objectUrl}
-              alt={documentLabel}
-              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-            />
-          )}
-          {preview.status === 'ready' && preview.objectUrl && preview.kind === 'pdf' && (
-            <iframe
-              src={preview.objectUrl}
-              title={t('eduD.search.pdfTitle', { name: documentLabel })}
-              sandbox=""
-              referrerPolicy="no-referrer"
-              tabIndex={-1}
-              style={{ width: '100%', height: '100%', border: 0 }}
-            />
-          )}
-        </div>
+        </>
+      }
+    >
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: preview.kind === 'pdf' ? 'var(--surface-raised)' : 'var(--bg-secondary)',
+        }}
+      >
+        {preview.status === 'loading' && (
+          <div role="status" aria-live="polite" className="edu-empty">
+            <Loader2 size={18} className="edu-spin" aria-hidden /> {t('eduD.search.previewLoading')}
+          </div>
+        )}
+        {preview.status === 'error' && (
+          <div role="alert" className="edu-banner-error" style={{ maxWidth: 520 }}>
+            {t('eduD.search.previewError')}
+          </div>
+        )}
+        {preview.status === 'ready' && preview.objectUrl && preview.kind === 'image' && (
+          <img
+            src={preview.objectUrl}
+            alt={documentLabel}
+            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+          />
+        )}
+        {preview.status === 'ready' && preview.objectUrl && preview.kind === 'pdf' && (
+          <iframe
+            src={preview.objectUrl}
+            title={t('eduD.search.pdfTitle', { name: documentLabel })}
+            sandbox=""
+            referrerPolicy="no-referrer"
+            tabIndex={-1}
+            style={{ width: '100%', height: '100%', border: 0 }}
+          />
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -329,22 +273,14 @@ export function SearchModal({
 
   return (
     <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div
-        style={{
-          position: 'fixed',
-          top: 80,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 'min(640px, 92vw)',
-          maxHeight: '70vh',
-          overflow: 'auto',
-          background: 'var(--bg-secondary)',
-          border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-          borderRadius: 'var(--r-lg)',
-          boxShadow: '0 16px 64px rgba(0,0,0,0.5)',
-          zIndex: 101,
-        }}
+      <Modal
+        open
+        onClose={onClose}
+        title={t('eduD.a11y.searchTitle')}
+        titleHidden
+        hideCloseButton
+        className="edu-search-modal"
+        bodyClassName="edu-search-modal-body"
       >
         <div
           style={{
@@ -354,10 +290,11 @@ export function SearchModal({
         >
           <input
             className="edu-input"
-            autoFocus
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('eduD.search.placeholder')}
+            aria-label={t('eduD.search.placeholder')}
             style={{ fontSize: 14 }}
           />
         </div>
@@ -372,48 +309,60 @@ export function SearchModal({
             <>
               {results.classes.length > 0 && <h4>{t('eduD.search.headingClasses')}</h4>}
               {results.classes.map((c) => (
-                <div key={c._id} className="edu-search-result" onClick={() => onPickClass(c._id)}>
+                <button
+                  key={c._id}
+                  type="button"
+                  className="edu-search-result edu-search-result-button"
+                  onClick={() => onPickClass(c._id)}
+                >
                   <span
                     className="edu-pill-dot"
+                    aria-hidden="true"
                     style={{ background: c.color, display: 'inline-block', marginRight: 8, verticalAlign: 'middle' }}
                   />
                   {c.name}
                   <span style={{ color: 'var(--text-muted)', marginLeft: 6 }}>{c.school}</span>
-                </div>
+                </button>
               ))}
               {results.students.length > 0 && <h4>{t('eduD.search.headingStudents')}</h4>}
               {results.students.map((s) => (
-                <div
+                <button
                   key={s._id}
-                  className="edu-search-result"
+                  type="button"
+                  className="edu-search-result edu-search-result-button"
+                  disabled={typeof s.classId === 'string'}
                   onClick={() => typeof s.classId !== 'string' && onPickClass(s.classId._id)}
                 >
                   {studentDisplayName(s)}
                   {typeof s.classId !== 'string' && (
                     <span style={{ color: 'var(--text-muted)', marginLeft: 6 }}>· {s.classId.name}</span>
                   )}
-                </div>
+                </button>
               ))}
               {results.sessions.length > 0 && <h4>{t('eduD.search.headingSessions')}</h4>}
               {results.sessions.map((s) => (
-                <div
+                <button
                   key={s._id}
-                  className="edu-search-result"
+                  type="button"
+                  className="edu-search-result edu-search-result-button"
+                  disabled={typeof s.classId === 'string'}
                   onClick={() => typeof s.classId !== 'string' && onPickClass(s.classId._id)}
                 >
                   {s.title}
                   <span style={{ color: 'var(--text-muted)', marginLeft: 6 }}>· {formatDate(s.date)}</span>
-                </div>
+                </button>
               ))}
               {results.assignments.length > 0 && <h4>{t('eduD.search.headingAssignments')}</h4>}
               {results.assignments.map((a) => (
-                <div
+                <button
                   key={a._id}
-                  className="edu-search-result"
+                  type="button"
+                  className="edu-search-result edu-search-result-button"
+                  disabled={typeof a.classId === 'string'}
                   onClick={() => typeof a.classId !== 'string' && onPickClass(a.classId._id)}
                 >
                   {a.title}
-                </div>
+                </button>
               ))}
               {results.notes.length > 0 && <h4>{t('eduD.search.headingNotes')}</h4>}
               {results.notes.map((n) => (
@@ -509,7 +458,7 @@ export function SearchModal({
             </>
           )}
         </div>
-      </div>
+      </Modal>
       {preview && (
         <QuickfindDocumentPreview
           preview={preview}

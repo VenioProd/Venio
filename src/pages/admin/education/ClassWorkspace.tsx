@@ -9,7 +9,17 @@
  *
  * L'autosave est optimiste et debouncé, comme l'éditeur de notes.
  */
-import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import {
   ArrowLeft,
   Trash2,
@@ -50,6 +60,7 @@ import { useToast } from '../../../context/ToastContext'
 import { translate } from '../../../i18n'
 import { CLASS_STATUS_KEYS } from './eduCLabels'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import { usePopoverDismiss } from './usePopoverDismiss'
 
 type WorkspaceTab = 'page' | 'students' | 'sessions' | 'assignments' | 'council'
 
@@ -123,6 +134,8 @@ export function ClassWorkspace({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showEmoji, setShowEmoji] = useState(false)
   const [showCover, setShowCover] = useState(false)
+  const emojiTriggerRef = useRef<HTMLButtonElement>(null)
+  const coverTriggerRef = useRef<HTMLButtonElement>(null)
 
   const { stage, restore, flush, discard, status: saveStatus, error: saveError } = useEducationAutosave()
   const onClose = useCallback(async () => {
@@ -259,7 +272,7 @@ export function ClassWorkspace({
     return (
       <div>
         <button className="edu-btn ghost" onClick={onClose}>
-          <ArrowLeft size={14} /> {t('common.back')}
+          <ArrowLeft size={14} aria-hidden="true" /> {t('common.back')}
         </button>
         <div className="edu-banner-error" role="alert" style={{ marginTop: 16 }}>
           {loadError}
@@ -324,12 +337,18 @@ export function ClassWorkspace({
       {/* Barre d'actions */}
       <div className="edu-cw-topbar">
         <button className="edu-btn ghost" onClick={onClose}>
-          <ArrowLeft size={14} /> {t('eduC.shared.classes')}
+          <ArrowLeft size={14} aria-hidden="true" /> {t('eduC.shared.classes')}
         </button>
         {depth === 0 && (
           <div className="edu-row" style={{ gap: 6 }}>
-            <button className="edu-btn-icon" onClick={handleDelete} title={t('eduC.workspace.deleteClassTitle')}>
-              <Trash2 size={16} />
+            <button
+              type="button"
+              className="edu-btn-icon"
+              onClick={handleDelete}
+              title={t('eduC.workspace.deleteClassTitle')}
+              aria-label={t('eduC.workspace.deleteClassTitle')}
+            >
+              <Trash2 size={16} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -342,7 +361,7 @@ export function ClassWorkspace({
         <div className="edu-cw-breadcrumb">
           {pageStack.map((p, i) => (
             <Fragment key={p._id}>
-              {i > 0 && <ChevronRight size={13} className="edu-cw-crumb-sep" />}
+              {i > 0 && <ChevronRight size={13} className="edu-cw-crumb-sep" aria-hidden="true" />}
               <button className="edu-cw-crumb" onClick={() => goToCrumb(i)} disabled={i === depth}>
                 {i === 0
                   ? `${klass.emoji ? klass.emoji + ' ' : ''}${klass.name}`
@@ -358,12 +377,20 @@ export function ClassWorkspace({
           {/* Couverture */}
           <div className="edu-cw-cover" style={coverStyle(klass.cover, klass.color)}>
             <div className="edu-cw-cover-actions">
-              <button className="edu-cw-cover-btn" onClick={() => setShowCover((v) => !v)}>
-                <ImagePlus size={13} /> {t('eduC.workspace.cover')}
+              <button
+                ref={coverTriggerRef}
+                type="button"
+                className="edu-cw-cover-btn"
+                aria-haspopup="dialog"
+                aria-expanded={showCover}
+                onClick={() => setShowCover((v) => !v)}
+              >
+                <ImagePlus size={13} aria-hidden="true" /> {t('eduC.workspace.cover')}
               </button>
             </div>
             {showCover && (
               <CoverPicker
+                triggerRef={coverTriggerRef}
                 current={klass.cover}
                 onPick={(cover) => {
                   patchClass({ cover })
@@ -378,14 +405,20 @@ export function ClassWorkspace({
           <div className="edu-cw-header">
             <div className="edu-cw-emoji-wrap">
               <button
+                ref={emojiTriggerRef}
+                type="button"
                 className="edu-cw-emoji"
+                aria-haspopup="dialog"
+                aria-expanded={showEmoji}
                 onClick={() => setShowEmoji((v) => !v)}
                 title={t('eduC.workspace.chooseEmoji')}
+                aria-label={t('eduC.workspace.chooseEmoji')}
               >
-                {klass.emoji || <Smile size={28} strokeWidth={1.5} />}
+                {klass.emoji || <Smile size={28} strokeWidth={1.5} aria-hidden="true" />}
               </button>
               {showEmoji && (
                 <EmojiPicker
+                  triggerRef={emojiTriggerRef}
                   current={klass.emoji}
                   onPick={(emoji) => {
                     patchClass({ emoji })
@@ -503,8 +536,8 @@ function TabBtn({
   onClick: () => void
 }) {
   return (
-    <button className={`edu-cw-tab ${active ? 'active' : ''}`} onClick={onClick}>
-      <Icon size={14} /> {label}
+    <button type="button" className={`edu-cw-tab ${active ? 'active' : ''}`} aria-pressed={active} onClick={onClick}>
+      <Icon size={14} aria-hidden="true" /> {label}
       {count != null && count > 0 && <span className="edu-side-badge">{count}</span>}
     </button>
   )
@@ -537,35 +570,40 @@ function PropertiesPanel({
   function removeProp(id: string) {
     onPatch({ properties: klass.properties.filter((p) => p.id !== id) })
   }
+  const fieldId = useId()
 
   return (
     <div className="edu-cw-props">
-      <PropRow label={t('eduC.shared.school')}>
+      <PropRow label={t('eduC.shared.school')} htmlFor={`${fieldId}-school`}>
         <input
+          id={`${fieldId}-school`}
           className="edu-cw-prop-input"
           value={klass.school}
           placeholder="—"
           onChange={(e) => onPatch({ school: e.target.value })}
         />
       </PropRow>
-      <PropRow label={t('eduC.shared.level')}>
+      <PropRow label={t('eduC.shared.level')} htmlFor={`${fieldId}-level`}>
         <input
+          id={`${fieldId}-level`}
           className="edu-cw-prop-input"
           value={klass.level}
           placeholder={t('eduC.shared.levelPlaceholder')}
           onChange={(e) => onPatch({ level: e.target.value })}
         />
       </PropRow>
-      <PropRow label={t('eduC.workspace.propProgram')}>
+      <PropRow label={t('eduC.workspace.propProgram')} htmlFor={`${fieldId}-program`}>
         <input
+          id={`${fieldId}-program`}
           className="edu-cw-prop-input"
           value={klass.program}
           placeholder="—"
           onChange={(e) => onPatch({ program: e.target.value })}
         />
       </PropRow>
-      <PropRow label={t('eduC.shared.status')}>
+      <PropRow label={t('eduC.shared.status')} htmlFor={`${fieldId}-status`}>
         <select
+          id={`${fieldId}-status`}
           className="edu-cw-prop-input"
           value={klass.status}
           onChange={(e) => onPatch({ status: e.target.value as EducationClass['status'] })}
@@ -582,20 +620,25 @@ function PropertiesPanel({
           <input
             type="date"
             className="edu-cw-prop-input"
+            aria-label={t('eduD.a11y.periodStart')}
             value={klass.period.start?.slice(0, 10) ?? ''}
             onChange={(e) => onPatch({ period: { ...klass.period, start: e.target.value || null } })}
           />
-          <span style={{ color: 'var(--text-muted)' }}>→</span>
+          <span style={{ color: 'var(--text-muted)' }} aria-hidden="true">
+            →
+          </span>
           <input
             type="date"
             className="edu-cw-prop-input"
+            aria-label={t('eduD.a11y.periodEnd')}
             value={klass.period.end?.slice(0, 10) ?? ''}
             onChange={(e) => onPatch({ period: { ...klass.period, end: e.target.value || null } })}
           />
         </div>
       </PropRow>
-      <PropRow label={t('eduC.workspace.propWeeklyHours')}>
+      <PropRow label={t('eduC.workspace.propWeeklyHours')} htmlFor={`${fieldId}-hours`}>
         <input
+          id={`${fieldId}-hours`}
           type="number"
           className="edu-cw-prop-input"
           value={klass.weeklyHours ?? ''}
@@ -604,13 +647,14 @@ function PropertiesPanel({
         />
       </PropRow>
       <PropRow label={t('eduC.shared.color')}>
-        <div className="edu-row" style={{ gap: 5, flexWrap: 'wrap' }}>
+        <div className="edu-row" style={{ gap: 5, flexWrap: 'wrap' }} role="group" aria-label={t('eduC.shared.color')}>
           {CLASS_COLOR_PALETTE.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => onPatch({ color: c })}
               className="edu-cw-color-dot"
+              aria-pressed={c === klass.color}
               style={{ background: c, outline: c === klass.color ? '2px solid #fff' : '2px solid transparent' }}
               aria-label={t('eduC.shared.colorAria', { color: c })}
             />
@@ -623,12 +667,14 @@ function PropertiesPanel({
         <div className="edu-cw-prop-row edu-cw-prop-custom" key={p.id}>
           <input
             className="edu-cw-prop-label"
+            aria-label={t('eduC.workspace.propLabelPlaceholder')}
             value={p.label}
             placeholder={t('eduC.workspace.propLabelPlaceholder')}
             onChange={(e) => setProp(p.id, { label: e.target.value })}
           />
           <select
             className="edu-cw-prop-type"
+            aria-label={t('eduD.a11y.propType', { name: p.label })}
             value={p.type}
             onChange={(e) => setProp(p.id, { type: e.target.value as ClassPropertyType })}
           >
@@ -640,14 +686,20 @@ function PropertiesPanel({
             <option value="checkbox">{t('eduC.workspace.propTypeCheckbox')}</option>
           </select>
           <PropValueInput prop={p} onChange={(value) => setProp(p.id, { value })} />
-          <button className="edu-btn-icon" onClick={() => removeProp(p.id)} title={t('eduC.shared.remove')}>
-            <X size={14} />
+          <button
+            type="button"
+            className="edu-btn-icon"
+            onClick={() => removeProp(p.id)}
+            title={t('eduC.shared.remove')}
+            aria-label={t('a11y.removeItem', { name: p.label })}
+          >
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       ))}
 
-      <button className="edu-cw-add-prop" onClick={addProp}>
-        <Plus size={13} /> {t('eduC.workspace.addProperty')}
+      <button type="button" className="edu-cw-add-prop" onClick={addProp}>
+        <Plus size={13} aria-hidden="true" /> {t('eduC.workspace.addProperty')}
       </button>
 
       {stats && (
@@ -663,10 +715,16 @@ function PropertiesPanel({
   )
 }
 
-function PropRow({ label, children }: { label: string; children: ReactNode }) {
+function PropRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="edu-cw-prop-row">
-      <div className="edu-cw-prop-name">{label}</div>
+      {htmlFor ? (
+        <label className="edu-cw-prop-name" htmlFor={htmlFor}>
+          {label}
+        </label>
+      ) : (
+        <div className="edu-cw-prop-name">{label}</div>
+      )}
       <div className="edu-cw-prop-val">{children}</div>
     </div>
   )
@@ -680,6 +738,7 @@ function PropValueInput({ prop, onChange }: { prop: EducationClassProperty; onCh
         <input
           type="checkbox"
           checked={prop.value === 'true'}
+          aria-label={t('eduD.a11y.propValue', { name: prop.label })}
           onChange={(e) => onChange(e.target.checked ? 'true' : 'false')}
         />
         <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
@@ -692,6 +751,7 @@ function PropValueInput({ prop, onChange }: { prop: EducationClassProperty; onCh
   return (
     <input
       className="edu-cw-prop-value"
+      aria-label={t('eduD.a11y.propValue', { name: prop.label })}
       type={type}
       value={prop.value}
       placeholder={t('eduC.workspace.propValuePlaceholder')}
@@ -706,44 +766,51 @@ function EmojiPicker({
   current,
   onPick,
   onClose,
+  triggerRef,
 }: {
   current: string
   onPick: (e: string) => void
   onClose: () => void
+  triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   const { t } = useI18n()
   const [custom, setCustom] = useState('')
+  const popoverRef = usePopoverDismiss<HTMLDivElement>(onClose, triggerRef)
   return (
-    <>
-      <div className="edu-cw-pop-backdrop" onClick={onClose} aria-hidden />
-      <div className="edu-cw-pop" role="dialog">
-        <div className="edu-cw-emoji-grid">
-          {COMMON_EMOJIS.map((e) => (
-            <button key={e} className={`edu-cw-emoji-opt ${current === e ? 'active' : ''}`} onClick={() => onPick(e)}>
-              {e}
-            </button>
-          ))}
-        </div>
-        <div className="edu-row" style={{ gap: 6, marginTop: 8 }}>
-          <input
-            className="edu-input"
-            style={{ flex: 1 }}
-            maxLength={4}
-            value={custom}
-            placeholder={t('eduC.workspace.pasteEmoji')}
-            onChange={(e) => setCustom(e.target.value)}
-          />
-          <button className="edu-btn" disabled={!custom.trim()} onClick={() => onPick(custom.trim())}>
-            OK
+    <div ref={popoverRef} className="edu-cw-pop" role="dialog" aria-label={t('eduC.workspace.chooseEmoji')}>
+      <div className="edu-cw-emoji-grid">
+        {COMMON_EMOJIS.map((e) => (
+          <button
+            key={e}
+            type="button"
+            className={`edu-cw-emoji-opt ${current === e ? 'active' : ''}`}
+            aria-pressed={current === e}
+            onClick={() => onPick(e)}
+          >
+            {e}
           </button>
-          {current && (
-            <button className="edu-btn ghost" onClick={() => onPick('')}>
-              {t('eduC.shared.remove')}
-            </button>
-          )}
-        </div>
+        ))}
       </div>
-    </>
+      <div className="edu-row" style={{ gap: 6, marginTop: 8 }}>
+        <input
+          className="edu-input"
+          style={{ flex: 1 }}
+          maxLength={4}
+          value={custom}
+          placeholder={t('eduC.workspace.pasteEmoji')}
+          aria-label={t('eduC.workspace.pasteEmoji')}
+          onChange={(e) => setCustom(e.target.value)}
+        />
+        <button type="button" className="edu-btn" disabled={!custom.trim()} onClick={() => onPick(custom.trim())}>
+          OK
+        </button>
+        {current && (
+          <button type="button" className="edu-btn ghost" onClick={() => onPick('')}>
+            {t('eduC.shared.remove')}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -751,47 +818,50 @@ function CoverPicker({
   current,
   onPick,
   onClose,
+  triggerRef,
 }: {
   current: string
   onPick: (c: string) => void
   onClose: () => void
+  triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   const { t } = useI18n()
   const [url, setUrl] = useState(/^https?:\/\//.test(current) ? current : '')
+  const popoverRef = usePopoverDismiss<HTMLDivElement>(onClose, triggerRef)
   return (
-    <>
-      <div className="edu-cw-pop-backdrop" onClick={onClose} aria-hidden />
-      <div className="edu-cw-pop edu-cw-pop-cover" role="dialog">
-        <div className="edu-cw-cover-grid">
-          {COVER_PRESETS.map((c) => (
-            <button
-              key={c}
-              className={`edu-cw-cover-opt ${current === c ? 'active' : ''}`}
-              style={{ background: c }}
-              onClick={() => onPick(c)}
-              aria-label={t('eduC.workspace.cover')}
-            />
-          ))}
-        </div>
-        <div className="edu-row" style={{ gap: 6, marginTop: 8 }}>
-          <input
-            className="edu-input"
-            style={{ flex: 1 }}
-            value={url}
-            placeholder={t('eduC.workspace.imageUrlPlaceholder')}
-            onChange={(e) => setUrl(e.target.value)}
+    <div ref={popoverRef} className="edu-cw-pop edu-cw-pop-cover" role="dialog" aria-label={t('eduC.workspace.cover')}>
+      <div className="edu-cw-cover-grid">
+        {COVER_PRESETS.map((c, index) => (
+          <button
+            key={c}
+            type="button"
+            className={`edu-cw-cover-opt ${current === c ? 'active' : ''}`}
+            style={{ background: c }}
+            onClick={() => onPick(c)}
+            aria-pressed={current === c}
+            aria-label={t('eduD.a11y.coverPreset', { n: index + 1 })}
           />
-          <button className="edu-btn" disabled={!/^https?:\/\//.test(url)} onClick={() => onPick(url)}>
-            OK
-          </button>
-          {current && (
-            <button className="edu-btn ghost" onClick={() => onPick('')}>
-              {t('eduC.shared.remove')}
-            </button>
-          )}
-        </div>
+        ))}
       </div>
-    </>
+      <div className="edu-row" style={{ gap: 6, marginTop: 8 }}>
+        <input
+          className="edu-input"
+          style={{ flex: 1 }}
+          value={url}
+          placeholder={t('eduC.workspace.imageUrlPlaceholder')}
+          aria-label={t('eduC.workspace.imageUrlPlaceholder')}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+        <button type="button" className="edu-btn" disabled={!/^https?:\/\//.test(url)} onClick={() => onPick(url)}>
+          OK
+        </button>
+        {current && (
+          <button type="button" className="edu-btn ghost" onClick={() => onPick('')}>
+            {t('eduC.shared.remove')}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
