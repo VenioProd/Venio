@@ -48,6 +48,8 @@ export async function createSession(
     ttlMs?: number
     deviceId?: string
     tokenPrefix?: string
+    userAgent?: string
+    ip?: string
   } = {},
 ): Promise<{ token: string; expiresAt: Date }> {
   const user = await User.findById(userId).select('sessionVersion').lean()
@@ -64,8 +66,19 @@ export async function createSession(
     mfaVerifiedAt: options.mfaVerifiedAt ?? null,
     mfaEnrollmentOnly: options.mfaEnrollmentOnly ?? false,
     deviceId: options.deviceId ?? null,
+    userAgent: (options.userAgent ?? '').slice(0, 400),
+    ip: (options.ip ?? '').slice(0, 64),
   })
   return { token, expiresAt }
+}
+
+/** Navigateur et adresse de la requête qui ouvre la session (affichés au titulaire). */
+function sessionClientInfo(res: Response): { userAgent?: string; ip?: string } {
+  const req = res.req
+  if (!req) return {}
+  const forwarded = req.headers?.['x-forwarded-for']
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
+  return { userAgent: String(req.headers?.['user-agent'] || ''), ip: first || req.ip || '' }
 }
 
 export async function setSessionCookie(
@@ -84,6 +97,7 @@ export async function setSessionCookie(
     mfaVerifiedAt: options.mfaVerifiedAt,
     mfaEnrollmentOnly: options.mfaEnrollmentOnly,
     ttlMs,
+    ...sessionClientInfo(res),
   })
   // Use the requested TTL directly. Deriving it from the persisted expiry after
   // the database write can truncate the serialized Max-Age by one second.

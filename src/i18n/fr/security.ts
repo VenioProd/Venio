@@ -73,6 +73,37 @@ const security = {
   'security.login.expired': 'La vérification a expiré. Saisissez à nouveau votre mot de passe.',
   'security.login.invalidCode': 'Code invalide',
   'security.reset.placeholder': 'Nouveau mot de passe (12 caractères minimum)',
+  'security.sessions.heading': 'Sessions et appareils',
+  'security.sessions.intro':
+    'Les navigateurs et appareils connectés à votre compte. Fermez ceux que vous ne reconnaissez pas, puis changez votre mot de passe.',
+  'security.sessions.browsers': 'Navigateurs',
+  'security.sessions.devices': 'Application mobile',
+  'security.sessions.loading': 'Chargement…',
+  'security.sessions.loadError': 'Impossible de charger vos sessions.',
+  'security.sessions.current': 'Cette session',
+  'security.sessions.assisted': 'Session d’assistance ouverte par l’équipe',
+  'security.sessions.unknownBrowser': 'Navigateur inconnu',
+  'security.sessions.browserOn': '{browser} sur {os}',
+  'security.sessions.openedAt': 'Ouverte le {date}',
+  'security.sessions.lastSeen': 'Vue le {date}',
+  'security.sessions.expiresAt': 'expire le {date}',
+  'security.sessions.revoke': 'Fermer',
+  'security.sessions.revokeDevice': 'Déconnecter l’appareil',
+  'security.sessions.revokeAria': 'Fermer la session {name}',
+  'security.sessions.revokeOthers': 'Fermer les autres sessions',
+  'security.sessions.revokeOthersTitle': 'Fermer les autres sessions ?',
+  'security.sessions.revokeOthersConfirm':
+    'Tous les autres navigateurs connectés à votre compte seront déconnectés. Cette session reste ouverte.',
+  'security.sessions.revokeDeviceTitle': 'Déconnecter cet appareil ?',
+  'security.sessions.revokeDeviceConfirm':
+    'L’application sera déconnectée de « {name} » et n’y recevra plus de notifications.',
+  'security.sessions.revoked': 'Session fermée.',
+  'security.sessions.revokedOthers': '{count} session(s) fermée(s).',
+  'security.sessions.deviceRevoked': 'Appareil déconnecté.',
+  'security.sessions.error': 'L’opération a échoué. Réessayez.',
+  'security.sessions.noOther': 'Aucune autre session ouverte.',
+  'security.sessions.noDevice': 'Aucun appareil connecté à l’application.',
+  'security.sessions.push': 'notifications actives',
 }
 
 export default security

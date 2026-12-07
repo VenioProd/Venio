@@ -38,6 +38,7 @@ import {
 } from '../lib/auth/mfaChallenge.js'
 import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
 import accountSecurityRoutes from './accountSecurity.js'
+import accountSessionsRoutes from './accountSessions.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 import PushSubscription from '../models/PushSubscription.js'
 import { appUrl, APP_PATHS } from '../lib/appUrls.js'
@@ -226,6 +227,7 @@ router.post(
 
 // 2FA volontaire du compte connecté (tous rôles) : /api/auth/2fa/*
 router.use('/2fa', accountSecurityRoutes)
+router.use('/sessions', accountSessionsRoutes)
 
 // POST /api/auth/logout — revoke the server-side session before clearing its cookie.
 router.post('/logout', auth, async (req: Request, res: Response, next: NextFunction) => {

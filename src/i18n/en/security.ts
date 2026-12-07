@@ -72,6 +72,37 @@ const en: Record<keyof typeof fr, string> = {
   'security.login.expired': 'Verification expired. Please enter your password again.',
   'security.login.invalidCode': 'Invalid code',
   'security.reset.placeholder': 'New password (at least 12 characters)',
+  'security.sessions.heading': 'Sessions and devices',
+  'security.sessions.intro':
+    "Browsers and devices signed in to your account. Sign out those you don't recognise, then change your password.",
+  'security.sessions.browsers': 'Browsers',
+  'security.sessions.devices': 'Mobile app',
+  'security.sessions.loading': 'Loading…',
+  'security.sessions.loadError': 'Could not load your sessions.',
+  'security.sessions.current': 'This session',
+  'security.sessions.assisted': 'Support session opened by the team',
+  'security.sessions.unknownBrowser': 'Unknown browser',
+  'security.sessions.browserOn': '{browser} on {os}',
+  'security.sessions.openedAt': 'Opened {date}',
+  'security.sessions.lastSeen': 'Seen {date}',
+  'security.sessions.expiresAt': 'expires {date}',
+  'security.sessions.revoke': 'Sign out',
+  'security.sessions.revokeDevice': 'Sign out device',
+  'security.sessions.revokeAria': 'Sign out session {name}',
+  'security.sessions.revokeOthers': 'Sign out other sessions',
+  'security.sessions.revokeOthersTitle': 'Sign out other sessions?',
+  'security.sessions.revokeOthersConfirm':
+    'Every other browser signed in to your account will be signed out. This session stays open.',
+  'security.sessions.revokeDeviceTitle': 'Sign out this device?',
+  'security.sessions.revokeDeviceConfirm':
+    'The app will be signed out on “{name}” and will no longer receive notifications there.',
+  'security.sessions.revoked': 'Session closed.',
+  'security.sessions.revokedOthers': '{count} session(s) closed.',
+  'security.sessions.deviceRevoked': 'Device signed out.',
+  'security.sessions.error': 'The operation failed. Please try again.',
+  'security.sessions.noOther': 'No other open session.',
+  'security.sessions.noDevice': 'No device signed in to the app.',
+  'security.sessions.push': 'notifications on',
 }
 
 export default en

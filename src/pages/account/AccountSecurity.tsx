@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api'
 import { isAdminRole } from '../../lib/permissions'
 import { passwordIssue } from '../../lib/passwordPolicy'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
+import SessionsAndDevices from '../../components/account/SessionsAndDevices'
 
 interface TwoFactorStatus {
   enabled: boolean
@@ -35,7 +36,7 @@ const formStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column
 /**
  * Écran « Sécurité » du compte (VENIO-117), commun à l'administration et à
  * l'espace client : changement de mot de passe avec jauge, activation et
- * désactivation de la 2FA TOTP, codes de secours.
+ * désactivation de la 2FA TOTP, codes de secours, sessions et appareils connectés.
  */
 export default function AccountSecurity() {
   const { user, logout } = useAuth()
@@ -419,6 +420,14 @@ export default function AccountSecurity() {
             {factorError}
           </div>
         )}
+      </section>
+
+      <section style={cardStyle} aria-labelledby="security-sessions-heading">
+        <h2 id="security-sessions-heading" style={{ fontSize: 18, marginTop: 0 }}>
+          {t('security.sessions.heading')}
+        </h2>
+        <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>{t('security.sessions.intro')}</p>
+        <SessionsAndDevices />
       </section>
     </div>
   )
