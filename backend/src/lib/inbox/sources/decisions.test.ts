@@ -45,7 +45,7 @@ describe('getDecisionItems', () => {
     expect(items[0].id).toBe(`decision:${items[0].sourceId}`)
     expect(items[0].actions.some((a) => a.kind === 'approve')).toBe(true)
     expect(items[0].actions.some((a) => a.kind === 'reject')).toBe(true)
-    expect(items[0].link).toContain('/admin/decisions/')
+    expect(items[0].link).toBe('/admin/decisions')
   })
 
   it('utilise le bon tag par priorité', async () => {

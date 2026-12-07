@@ -41,7 +41,7 @@ describe('getTicketItems', () => {
     expect(items[0].type).toBe('ticket')
     expect(items[0].tag.label).toBe('TKT')
     expect(items[0].id).toBe(`ticket:${items[0].sourceId}`)
-    expect(items[0].link).toContain('/admin/tickets/')
+    expect(items[0].link).toBe('/admin/tickets')
     expect(items[0].actions.some((a) => a.kind === 'open')).toBe(true)
   })
 
