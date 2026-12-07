@@ -1,3 +1,4 @@
+import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
 import type { EmailResult } from '../transport.js'
 
@@ -192,7 +193,7 @@ export async function sendWeeklyReportEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   try {
     await transporter.sendMail({

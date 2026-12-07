@@ -254,7 +254,7 @@ const fr = {
   'adminAccess.clientNew.emailRequired': "L'email est requis.",
   'adminAccess.clientNew.emailInvalid': 'Adresse email invalide.',
   'adminAccess.clientNew.passwordRequired': 'Le mot de passe est requis.',
-  'adminAccess.clientNew.passwordMin': 'Minimum 6 caractères.',
+  'adminAccess.clientNew.passwordMin': 'Minimum 12 caractères.',
   'adminAccess.clientNew.credentialsText':
     'Identifiants de connexion Venio\n\nEmail : {email}\nMot de passe : {password}\n\nConnexion : {url}',
   'adminAccess.clientNew.createdToast': 'Compte client cree avec succes',
@@ -368,6 +368,11 @@ const fr = {
   'adminAccess.clientDetail.signingIn': 'Connexion...',
   'adminAccess.clientDetail.signInAsClient': 'Se connecter en tant que ce client',
   'adminAccess.clientDetail.copyResetLink': 'Copier lien reinitialisation mdp',
+  'adminAccess.clientDetail.sendInvitation': 'Envoyer une invitation d’activation',
+  'adminAccess.clientDetail.sendingInvitation': 'Envoi de l’invitation…',
+  'adminAccess.clientDetail.invitationSent':
+    'Invitation envoyée : le client choisit son mot de passe (lien valable 7 jours)',
+  'adminAccess.clientDetail.invitationFailed': 'L’invitation n’a pas pu être envoyée',
   'adminAccess.clientDetail.billingInvoiced': 'Montant facturé',
   'adminAccess.clientDetail.billingPaid': 'Montant payé',
   'adminAccess.clientDetail.billingUnpaid': 'Montant impayé',

@@ -13,6 +13,7 @@ import dotenv from 'dotenv'
 import mongoose from 'mongoose'
 import logger from './lib/logger.js'
 import { redactUrl } from './lib/security/redactUrl.js'
+import { checkAppUrlConfig } from './lib/appUrls.js'
 
 // Version applicative pour les health checks et les headers
 import { existsSync, readFileSync } from 'fs'
@@ -162,6 +163,9 @@ if (isProd) {
 if (!mongoUri) {
   throw new Error('MONGODB_URI is required')
 }
+
+// URL publique des liens d'emails : PUBLIC_APP_URL obligatoire en production.
+checkAppUrlConfig(process.env, (message) => logger.warn(message))
 
 // Security headers
 // scriptSrc : pas de 'unsafe-inline' — l'app n'a aucun <script> inline. Le fond

@@ -1,3 +1,4 @@
+import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
 import type { EmailResult } from '../transport.js'
 
@@ -241,7 +242,7 @@ export async function sendDeliverableNotificationEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const clientBaseUrl = process.env.CLIENT_URL || 'http://localhost:5501/espace-client'
+  const clientBaseUrl = appUrl(APP_PATHS.clientDashboard())
 
   try {
     await transporter.sendMail({

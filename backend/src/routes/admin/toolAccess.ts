@@ -128,7 +128,7 @@ router.post(
         type: 'TOOL_ACCESS_GRANTED',
         title: `Nouvel accès outil`,
         message: `${name} (${category || 'AUTRE'}) ajouté par ${user.name || user.email}`,
-        link: '/admin/tools',
+        link: '/admin/acces-outils',
         metadata: { toolId: String(tool._id) },
         excludeUserId: user.id,
       }).catch(() => {})

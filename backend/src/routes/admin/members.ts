@@ -11,6 +11,8 @@ import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { createNotification } from '../../lib/notifications.js'
 import { triggerAutomations } from '../../automation/trigger.js'
 import logger from '../../lib/logger.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 /**
  * Point d'entrée unique pour ajouter un utilisateur, quel que soit son statut.
@@ -80,7 +82,7 @@ router.post(
         return res.status(409).json({ error: 'Super admin already exists' })
       }
 
-      const email = String(req.body.email).toLowerCase().trim()
+      const email = normalizeAccountEmail(req.body.email)
       const name = str(req.body.name)
 
       // Détails stagiaire/alternant : validés avant toute écriture.
@@ -160,7 +162,7 @@ router.post(
         type: isIntern ? 'INTERN_CREATED' : 'ADMIN_CREATED',
         title: 'Nouveau membre',
         message: `${name} (${email}) — statut : ${kind}`,
-        link: isIntern ? '/admin/stagiaires' : '/admin/team',
+        link: isIntern ? APP_PATHS.adminInterns() : APP_PATHS.adminTeam(),
         metadata: { userId: String(user._id), kind },
         excludeUserId: actor.id,
       }).catch(() => {})

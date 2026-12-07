@@ -10,6 +10,7 @@ import { clientBillingVisibility } from '../../lib/clientBillingVisibility.js'
 import { computeQuoteTotals } from '../../lib/quoteTotals.js'
 import type { IQuoteLine } from '../../types/models/index.js'
 import type { ClientActionItemType, ClientVaultDocumentType, ClientVaultSource } from '../../types/enums.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
 
 interface ClientVaultDocument {
   id: string
@@ -180,7 +181,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         title: `Proposition « ${proposal.title} » à signer`,
         detail: '',
         project: { id: pid, name: projectNameById.get(pid) || '' },
-        link: `/espace-client/projets/${pid}/propositions/${proposal._id}`,
+        link: APP_PATHS.clientQuoteProposal(pid, proposal._id),
         dueAt: proposal.expiresAt ? proposal.expiresAt.toISOString() : null,
         amount: totals.total,
         createdAt: proposal.createdAt.toISOString(),
@@ -194,7 +195,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         title: `Facture ${invoice.number} à régler`,
         detail: '',
         project: { id: pid, name: projectNameById.get(pid) || '' },
-        link: `/espace-client/projets/${pid}/facturation`,
+        link: APP_PATHS.clientProjectBilling(pid),
         dueAt: invoice.dueAt ? invoice.dueAt.toISOString() : null,
         amount: invoice.total,
         createdAt: invoice.createdAt.toISOString(),

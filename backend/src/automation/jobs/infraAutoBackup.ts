@@ -59,7 +59,7 @@ export const definition: AutomationDefinition = {
         type: 'SYSTEM_ALERT' as never,
         title: 'Échec de la sauvegarde automatique',
         message: result.error,
-        link: '/admin/settings',
+        link: '/admin/systeme/sante',
       })
     }
     logger.error({ code: result.code }, '[INFRA BACKUP] Sauvegarde automatique en échec')

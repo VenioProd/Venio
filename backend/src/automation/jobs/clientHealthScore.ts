@@ -8,6 +8,7 @@ import { registerAutomation } from '../registry.js'
 import { createNotification } from '../../lib/notifications.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
 import { parisParts } from './crmParisTime.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
 
 type HealthStatus = 'EXCELLENT' | 'BON' | 'ATTENTION' | 'CRITIQUE'
 
@@ -148,7 +149,7 @@ const definition: AutomationDefinition = {
           type: 'CLIENT_HEALTH' as never,
           title: `${criticalClients.length} client(s) en état critique`,
           message: summary + (criticalClients.length > 5 ? `\n... et ${criticalClients.length - 5} autre(s)` : ''),
-          link: '/admin/clients',
+          link: APP_PATHS.adminClientAccounts(),
         })
         recipientsNotified.push(admin._id.toString())
       }

@@ -9,6 +9,7 @@ import { createNotification } from '../../lib/notifications.js'
 import { sendWelcomeEmail } from '../../lib/email.js'
 import { isNextcloudEnabled, createClientFolders } from '../../lib/nextcloud.js'
 import type { AutomationDefinition, AutomationContext, AutomationResult } from '../types.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
 
 const definition: AutomationDefinition = {
   key: 'onboarding.client_welcome_sequence',
@@ -41,7 +42,7 @@ const definition: AutomationDefinition = {
 
     const clientName = client.name || client.companyName || 'Client'
     const clientEmail = client.email as string
-    const loginUrl = `${process.env.FRONTEND_URL || 'https://app.venio.fr'}/login`
+    const loginUrl = appUrl(APP_PATHS.clientLogin())
 
     // Send welcome email
     await sendWelcomeEmail({
@@ -59,7 +60,7 @@ const definition: AutomationDefinition = {
       title: `Bienvenue sur Venio, ${clientName} !`,
       message:
         'Votre espace client est prêt. Vous pouvez consulter vos projets, documents et messages depuis votre tableau de bord.',
-      link: '/client/dashboard',
+      link: APP_PATHS.clientDashboard(),
     })
     recipientsNotified.push((client._id as object).toString())
     actionsExecuted.push(`welcome_notification:${clientId}`)
@@ -88,7 +89,7 @@ const definition: AutomationDefinition = {
         type: 'ONBOARDING' as never,
         title: `Nouveau client onboardé : ${clientName}`,
         message: `Le client ${clientName} (${clientEmail}) a été onboardé avec succès.`,
-        link: `/admin/clients/${clientId}`,
+        link: APP_PATHS.adminClientAccount(clientId),
       })
       if (!recipientsNotified.includes((admin._id as object).toString())) {
         recipientsNotified.push((admin._id as object).toString())

@@ -12,6 +12,8 @@ import {
   isValidProjectInvitationToken,
   PROJECT_INVITATION_TTL_MS,
 } from '../../lib/projectInvitations.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -66,16 +68,6 @@ function invitationMetadata(invitation: {
 
 function invitationError(res: Response, status: number, code: string, error: string): Response {
   return res.status(status).json({ error, code })
-}
-
-function clientPortalBaseUrl(): string {
-  const explicitClientUrl = process.env.CLIENT_URL?.trim()
-  if (explicitClientUrl) return explicitClientUrl.replace(/\/$/, '')
-
-  const corsOrigin = process.env.CORS_ORIGIN?.trim()
-  if (corsOrigin) return `${corsOrigin.replace(/\/$/, '')}/espace-client`
-
-  return 'http://localhost:5501/espace-client'
 }
 
 const invitationAcceptLimiter = rateLimit({
@@ -149,7 +141,7 @@ router.post(
       // not send it to this server or intermediaries as part of the request.
       return res.status(201).json({
         invitation: invitationMetadata(invitation),
-        invitationUrl: `${clientPortalBaseUrl()}/invitation#${token}`,
+        invitationUrl: `${appUrl(APP_PATHS.clientInvitation())}#${token}`,
       })
     } catch (err) {
       return next(err)
@@ -291,7 +283,7 @@ router.post(
 
       // This is an exact, normalized lookup only. Deliberately do not expose a
       // client directory or a search endpoint from the project space.
-      const email = String(req.body.email).trim().toLowerCase()
+      const email = normalizeAccountEmail(req.body.email)
       const user = await User.findOne({ email, role: 'CLIENT', isActive: { $ne: false } }).select('_id')
       if (!user) return res.status(422).json({ error: 'Client actif introuvable pour cette adresse' })
 

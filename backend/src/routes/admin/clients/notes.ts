@@ -6,6 +6,7 @@ import { INTERACTION_BODY_MAX_LENGTH } from '../../../models/Interaction.js'
 import { findClientNote, listClientNotes, logInteraction, toClientNoteShape } from '../../../lib/interactions.js'
 import { ok, error, ensureClient, logActivity } from './helpers.js'
 import { createNotification } from '../../../lib/notifications.js'
+import { APP_PATHS } from '../../../lib/appPaths.js'
 
 /**
  * Notes internes d'un compte client. Elles vivent depuis le chantier « journal
@@ -74,7 +75,7 @@ router.post(
           type: 'CLIENT_NOTE_ADDED',
           title: `Note interne sur ${client.companyName || client.name}`,
           message: String(content).slice(0, 140),
-          link: `/admin/clients/${client._id}`,
+          link: APP_PATHS.adminClientAccount(client._id),
           metadata: { clientId: String(client._id), noteId: String(note._id) },
         }).catch(() => {})
       }

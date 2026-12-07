@@ -43,7 +43,7 @@ describe('getBriefP1Items', () => {
     expect(items[0].title).toBe('Brief test')
     expect(items[0].id).toMatch(/^brief:/)
     expect(items[0].urgency).toBeGreaterThan(0)
-    expect(items[0].link).toMatch(/^\/admin\/briefs\//)
+    expect(items[0].link).toBe('/admin/gestion')
   })
 
   it("exclut les briefs d'un autre utilisateur", async () => {

@@ -13,6 +13,7 @@ import { createAdminClient } from '../../services/adminClients'
 import type { AdminUser } from '../../types/crm.types'
 import type { Client } from '../../types/client.types'
 import CustomSelect from '../../components/admin/CustomSelect'
+import { MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import '../espace-client/ClientPortal.css'
 
 type ClientFormField = 'companyName' | 'name' | 'email' | 'password'
@@ -26,7 +27,7 @@ const buildClientValidationSchema = (t: (key: MessageKey) => string): Validation
   ],
   password: [
     { type: 'required', message: t('adminAccess.clientNew.passwordRequired') },
-    { type: 'minLength', value: 6, message: t('adminAccess.clientNew.passwordMin') },
+    { type: 'minLength', value: MIN_PASSWORD_LENGTH, message: t('adminAccess.clientNew.passwordMin') },
   ],
 })
 
@@ -95,7 +96,7 @@ const ClientAccountNew = () => {
     const text = t('adminAccess.clientNew.credentialsText', {
       email: createdClient.email,
       password: createdClient.password,
-      url: `${window.location.origin}/login`,
+      url: `${window.location.origin}/espace-client/login`,
     })
     await navigator.clipboard.writeText(text)
     setCopied(true)

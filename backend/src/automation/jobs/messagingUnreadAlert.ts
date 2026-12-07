@@ -97,7 +97,7 @@ const definition: AutomationDefinition = {
         type: 'MESSAGE_UNREAD' as never,
         title: `${unreadMessages.length} message(s) client non lu(s)`,
         message: summary,
-        link: '/admin/messagerie',
+        link: '/admin/messages',
       })
       recipientsNotified.push((admin._id as object).toString())
     }

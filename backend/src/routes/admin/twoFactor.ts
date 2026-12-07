@@ -17,6 +17,7 @@ import { securityPagePath } from '../accountSecurity.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { revokeSession, readSessionCookie, setSessionCookie } from '../../lib/session.js'
 import { secondFactorLimiter } from '../../lib/security/secondFactorLimiter.js'
+import { APP_PATHS } from '../../lib/appPaths.js'
 
 const router = express.Router()
 
@@ -95,7 +96,7 @@ router.post(
         type: 'TWO_FACTOR_ENABLED',
         title: `🔐 2FA activée`,
         message: `L'authentification à deux facteurs est désormais active sur votre compte`,
-        link: `/admin/profile`,
+        link: APP_PATHS.adminProfile(),
       }).catch(() => {})
 
       // Recovery codes are intentionally returned exactly once, at enrollment.
@@ -134,13 +135,13 @@ router.post('/disable', ...secondFactorLimiter, async (req: Request, res: Respon
       type: 'TWO_FACTOR_DISABLED',
       title: `⚠️ 2FA désactivée`,
       message: `L'authentification à deux facteurs a été désactivée sur votre compte`,
-      link: `/admin/profile`,
+      link: APP_PATHS.adminProfile(),
     }).catch(() => {})
     notifySuperAdmins({
       type: 'TWO_FACTOR_DISABLED',
       title: '⚠️ MFA désactivée',
       message: `La MFA a été désactivée pour ${user.email}. Réenrôlement requis sous 7 jours.`,
-      link: '/admin/users',
+      link: APP_PATHS.adminTeamMembers(),
     }).catch(() => {})
 
     return res.json({ enabled: false })

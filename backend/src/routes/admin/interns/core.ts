@@ -19,6 +19,7 @@ import { countWorkingDaysSince } from '../../../lib/workingDays.js'
 import logger from '../../../lib/logger.js'
 import { requireInternManager } from './access.js'
 import { attachmentFileFilter, serveUploadedFile } from '../../../lib/attachmentResponse.js'
+import { APP_PATHS } from '../../../lib/appPaths.js'
 
 const router = express.Router()
 router.use(auth, requireAdmin, requireInternManager)
@@ -665,7 +666,7 @@ router.post('/:id/resend-credentials', requireAdmin, async (req: Request, res: R
       type: 'INTERN_CREDENTIALS_SENT',
       title: 'Nouveaux identifiants envoyés',
       message: `Un super admin a réinitialisé votre mot de passe — consultez votre email.`,
-      link: '/admin/profile',
+      link: APP_PATHS.adminProfile(),
     }).catch(() => {})
 
     return res.json({ success: true })
@@ -700,7 +701,7 @@ router.post('/:id/convention', requireAdmin, uploadConvention.single('file'), as
         type: 'INTERN_CONVENTION_ADDED',
         title: 'Convention déposée',
         message: `Votre convention "${file.originalname}" a été ajoutée à votre dossier`,
-        link: '/admin/profile',
+        link: APP_PATHS.adminProfile(),
       }).catch(() => {})
     }
 

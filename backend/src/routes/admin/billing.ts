@@ -17,7 +17,8 @@ import AccountingLine from '../../models/AccountingLine.js'
 import { getNextSequence } from '../../models/Sequence.js'
 import { generateBillingPdf } from '../../lib/pdfBilling.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
-import { sendInvoiceEmail, sendInvoiceReminderEmail } from '../../lib/email.js'
+import { sendInvoiceEmail, sendInvoiceReminderEmail, sendQuoteAvailableEmail } from '../../lib/email.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
 import { paymentLinkUrl } from '../../lib/stripe/paymentLinks.js'
 import { createNotification } from '../../lib/notifications.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
@@ -140,7 +141,7 @@ router.post(
         type: 'BILLING_QUOTE_CREATED',
         title: `Nouveau devis ${formatted}`,
         message: `${(project as any).name} — ${total.toLocaleString('fr-FR')} ${currency}`,
-        link: `/admin/billing/${doc._id}`,
+        link: APP_PATHS.adminProjectTab(project._id, 'billing'),
         metadata: { documentId: String(doc._id), projectId: String(project._id) },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -218,7 +219,7 @@ router.post(
         type: 'BILLING_INVOICE_CREATED',
         title: `Nouvelle facture ${formatted}`,
         message: `${(project as any).name} — ${total.toLocaleString('fr-FR')} ${currency}`,
-        link: `/admin/billing/${doc._id}`,
+        link: APP_PATHS.adminProjectTab(project._id, 'billing'),
         metadata: { documentId: String(doc._id), projectId: String(project._id) },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -336,8 +337,11 @@ router.post(
       if (doc.type === 'INVOICE' && doc.payer && doc.payer.kind !== 'CLIENT' && !payerEmail) {
         return res.status(400).json({ error: 'Renseignez l’e-mail de facturation du payeur avant l’envoi' })
       }
-      const client = doc.type === 'INVOICE' ? await User.findById(doc.client) : null
+      const client = doc.client ? await User.findById(doc.client) : null
       const recipientEmail = payerEmail || client?.email
+      // Le client lit ses factures et devis dans la facturation de son projet :
+      // jamais un lien sous /admin (réservé à l'équipe).
+      const clientBillingUrl = appUrl(APP_PATHS.clientProjectBilling(doc.project))
       if (!['PARTIALLY_PAID', 'PAID'].includes(doc.status)) {
         doc.status = 'SENT'
         doc.sentAt = new Date()
@@ -347,10 +351,8 @@ router.post(
       // Auto-email client when invoice is sent
       if (doc.type === 'INVOICE') {
         if (recipientEmail) {
-          const baseUrl = process.env.ADMIN_LOGIN_URL
-            ? process.env.ADMIN_LOGIN_URL.replace('/login', '')
-            : 'http://localhost:5501/admin'
-          const downloadUrl = `${baseUrl}/billing/${doc._id}/pdf`
+          // Un payeur tiers n'a pas de compte client : il garde le lien de paiement.
+          const downloadUrl = !doc.payer || doc.payer.kind === 'CLIENT' ? clientBillingUrl : undefined
           const amountStr = `${doc.total.toLocaleString('fr-FR')} ${doc.currency}`
           const dueDateStr = doc.dueAt ? doc.dueAt.toLocaleDateString('fr-FR') : 'Non définie'
           sendInvoiceEmail({
@@ -363,6 +365,16 @@ router.post(
             paymentUrl: await paymentLinkUrl(doc),
           }).catch(() => {})
         }
+      } else if (doc.type === 'QUOTE' && recipientEmail) {
+        const project = await Project.findById(doc.project).select('name').lean()
+        sendQuoteAvailableEmail({
+          to: recipientEmail,
+          name: doc.payer?.billingContact.name || client?.name || recipientEmail,
+          quoteLabel: doc.number,
+          amount: `${doc.total.toLocaleString('fr-FR')} ${doc.currency}`,
+          projectName: project?.name,
+          viewUrl: clientBillingUrl,
+        }).catch(() => {})
       }
 
       // Notif client (in-app — l'email peut être désactivé)
@@ -372,7 +384,7 @@ router.post(
           type: 'BILLING_DOCUMENT_SENT',
           title: doc.type === 'INVOICE' ? `Nouvelle facture` : `Nouveau devis`,
           message: `${doc.number} — ${doc.total.toLocaleString('fr-FR')} ${doc.currency}`,
-          link: `/client/billing/${doc._id}`,
+          link: APP_PATHS.clientProjectBilling(doc.project),
           metadata: { documentId: String(doc._id) },
         }).catch(() => {})
       }
@@ -381,7 +393,7 @@ router.post(
         type: 'BILLING_DOCUMENT_SENT',
         title: `${doc.type === 'INVOICE' ? 'Facture' : 'Devis'} ${doc.number} envoyé(e)`,
         message: `Envoyé(e) au client`,
-        link: `/admin/billing/${doc._id}`,
+        link: APP_PATHS.adminProjectTab(doc.project, 'billing'),
         metadata: { documentId: String(doc._id) },
         excludeUserId: req.user!.id,
       }).catch(() => {})

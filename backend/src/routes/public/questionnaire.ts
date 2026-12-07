@@ -98,7 +98,7 @@ router.post('/:token/submit', async (req: Request, res: Response, next: NextFunc
       type: 'QUALIOPI_QUESTIONNAIRE_RECEIVED',
       title: `Nouvelle réponse questionnaire`,
       message: `${respondentName.trim()} a répondu au questionnaire "${q.title || 'Qualiopi'}"`,
-      link: `/admin/qualiopi/questionnaires/${q._id}`,
+      link: '/admin/qualiopi',
       metadata: { questionnaireId: String(q._id), respondentEmail: respondentEmail.trim() },
     }).catch(() => {})
 

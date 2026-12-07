@@ -1,4 +1,5 @@
-import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
+import { appUrl, APP_PATHS } from '../../appUrls.js'
+import { getTransporter, escapeHtml } from '../transport.js'
 import type { EmailResult } from '../transport.js'
 
 /**
@@ -21,7 +22,7 @@ export async function sendAdminCredentials({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const loginUrl = process.env.ADMIN_LOGIN_URL || `${getAdminBaseUrl()}/login`
+  const loginUrl = appUrl(APP_PATHS.adminLogin())
 
   try {
     await transporter.sendMail({
@@ -235,6 +236,62 @@ export async function sendWelcomeEmail({
         `<p>Votre identifiant de connexion : <code>${escapeHtml(email)}</code></p>`,
         `<p><a href="${escapeHtml(loginUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Accéder à mon espace</a></p>`,
         `<p>Si vous avez des questions, n'hésitez pas à nous contacter.</p>`,
+        `<p>— L'équipe ${escapeHtml(appName)}</p>`,
+      ].join(''),
+    })
+    return { sent: true }
+  } catch (err) {
+    return { sent: false, error: (err as Error).message || String(err) }
+  }
+}
+
+/**
+ * Invitation d'activation d'un compte client créé sans mot de passe connu
+ * (conversion d'un lead CRM) : lien pour choisir son mot de passe.
+ */
+export async function sendClientActivationEmail({
+  to,
+  name,
+  email,
+  activationUrl,
+  expiresAt,
+}: {
+  to: string
+  name: string
+  email: string
+  activationUrl: string
+  expiresAt: Date
+}): Promise<EmailResult> {
+  const transporter = getTransporter()
+  if (!transporter) {
+    return { sent: false, error: 'SMTP non configuré (SMTP_USER / SMTP_PASS)' }
+  }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
+  const appName = process.env.APP_NAME || 'Venio'
+  const until = expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })
+
+  try {
+    await transporter.sendMail({
+      from: `"${appName}" <${from}>`,
+      to,
+      subject: `[${appName}] Activez votre espace client`,
+      text: [
+        `Bonjour ${name},`,
+        '',
+        `Votre espace client ${appName} est prêt. Votre identifiant de connexion : ${email}`,
+        '',
+        `Choisissez votre mot de passe pour l'activer :`,
+        activationUrl,
+        '',
+        `Ce lien est valable jusqu'au ${until}. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.`,
+        '',
+        `— L'équipe ${appName}`,
+      ].join('\n'),
+      html: [
+        `<p>Bonjour ${escapeHtml(name)},</p>`,
+        `<p>Votre espace client <strong>${escapeHtml(appName)}</strong> est prêt. Votre identifiant de connexion : <code>${escapeHtml(email)}</code></p>`,
+        `<p><a href="${escapeHtml(activationUrl)}" style="display: inline-block; padding: 12px 24px; background: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Choisir mon mot de passe</a></p>`,
+        `<p style="color: #666; font-size: 13px;">Ce lien est valable jusqu'au ${escapeHtml(until)}. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.</p>`,
         `<p>— L'équipe ${escapeHtml(appName)}</p>`,
       ].join(''),
     })

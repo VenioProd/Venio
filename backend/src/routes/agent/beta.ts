@@ -32,6 +32,12 @@ import {
   checkAttachmentQuota,
   detectImageMimeType,
 } from '../../lib/beta/uploads.js'
+import {
+  endsAtChanged,
+  syncTesterExpiries,
+  testerExpiryFor,
+  testerExpiryForCampaign,
+} from '../../lib/beta/testerExpiry.js'
 
 /**
  * Routes agent pour l'espace beta tests. Scopes : read:beta / write:beta.
@@ -163,6 +169,7 @@ router.patch(
       if (req.body.description !== undefined) campaign.description = readString(req.body.description, 5000)
       if (req.body.targetUrl !== undefined) campaign.targetUrl = readString(req.body.targetUrl, 500) || null
       if (req.body.startsAt !== undefined) campaign.startsAt = parseDate(req.body.startsAt)
+      const previousEndsAt = campaign.endsAt
       if (req.body.endsAt !== undefined) campaign.endsAt = parseDate(req.body.endsAt)
       if (req.body.status !== undefined) {
         if (!(BETA_CAMPAIGN_STATUSES as readonly string[]).includes(req.body.status)) {
@@ -172,6 +179,8 @@ router.patch(
       }
 
       await campaign.save()
+      // Prolonger ou rouvrir la campagne prolonge aussi les liens testeurs.
+      if (endsAtChanged(previousEndsAt, campaign.endsAt)) await syncTesterExpiries(campaign)
       res.json(campaign.toObject())
     } catch (err) {
       next(err)
@@ -329,8 +338,6 @@ router.get(
   },
 )
 
-const DEFAULT_TESTER_TTL_MS = 30 * 24 * 60 * 60 * 1000
-
 router.post(
   '/beta/campaigns/:id/testers',
   requireScope('write:beta'),
@@ -349,7 +356,7 @@ router.post(
         name: readString(req.body.name, 120),
         email: String(req.body.email).trim(),
         tokenHash: hashBetaTesterToken(token),
-        expiresAt: campaign.endsAt ?? new Date(Date.now() + DEFAULT_TESTER_TTL_MS),
+        expiresAt: testerExpiryFor(campaign),
       })
 
       // Seule réponse où le secret est lisible : il n'est stocké que haché,
@@ -401,6 +408,7 @@ router.post(
       const token = createBetaTesterToken()
       tester.tokenHash = hashBetaTesterToken(token)
       tester.revokedAt = null
+      tester.expiresAt = await testerExpiryForCampaign(tester.campaign)
       await tester.save()
 
       const { tokenHash: _hidden, ...safe } = tester.toObject()

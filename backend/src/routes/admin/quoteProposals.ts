@@ -15,6 +15,11 @@ import { buildBillingDocumentForProposal } from '../../lib/quoteSignature.js'
 import { buildSpecificationMarkdown } from '../../lib/quoteSpecification.js'
 import ChangeRequest from '../../models/ChangeRequest.js'
 import { notifyUsers } from '../../lib/notifyHelpers.js'
+import { createNotification } from '../../lib/notifications.js'
+import { sendQuoteAvailableEmail } from '../../lib/email.js'
+import { computeQuoteTotals } from '../../lib/quoteTotals.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
+import User from '../../models/User.js'
 import mongoose, { type ClientSession } from 'mongoose'
 import { runInTransaction } from '../../lib/transaction.js'
 import { lockProject } from '../../lib/projectWriteLock.js'
@@ -350,15 +355,46 @@ router.post(
 
       // Le client suit sa demande depuis l'espace client : on l'y ramène avec
       // un lien direct vers le devis. Best-effort.
+      const proposalPath = APP_PATHS.clientQuoteProposal(proposal.project, proposal._id)
       const changeRequest = await ChangeRequest.findOne({ quoteProposal: proposal._id })
       if (changeRequest) {
         await notifyUsers([changeRequest.client, changeRequest.createdBy], {
           type: 'CHANGE_REQUEST_QUOTE_SENT',
           title: `Devis à signer : ${changeRequest.title}`,
           message: 'Votre devis est disponible dans votre espace client.',
-          link: `/espace-client/projets/${proposal.project}/propositions/${proposal._id}`,
+          link: proposalPath,
           metadata: { changeRequestId: String(changeRequest._id), proposalId: String(proposal._id) },
         }).catch(() => {})
+      }
+
+      // Hors demande de changement aussi, le client est prévenu : email avec un
+      // lien direct vers la proposition (le tableau de bord la liste également).
+      const project = await Project.findById(proposal.project).select('name client').lean()
+      const client = project?.client ? await User.findById(project.client).select('name email').lean() : null
+      if (client) {
+        if (!changeRequest) {
+          createNotification({
+            recipient: client._id,
+            // Type déclaré dans le modèle Notification (BILLING_* n'y figure pas).
+            type: 'PROJECT_UPDATE',
+            title: `Devis à signer : ${proposal.title}`,
+            message: 'Votre devis est disponible dans votre espace client.',
+            link: proposalPath,
+            metadata: { proposalId: String(proposal._id) },
+          }).catch(() => {})
+        }
+        if (client.email) {
+          const { total } = computeQuoteTotals(proposal.lines.toObject(), proposal.selectedOptionalLineIds)
+          sendQuoteAvailableEmail({
+            to: client.email,
+            name: client.name || client.email,
+            quoteLabel: proposal.title,
+            amount: `${total.toLocaleString('fr-FR')} EUR`,
+            projectName: project?.name,
+            viewUrl: appUrl(proposalPath),
+            ctaLabel: 'Consulter et signer le devis',
+          }).catch(() => {})
+        }
       }
 
       return res.json({ proposal: proposal.toObject() })

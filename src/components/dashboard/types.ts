@@ -33,6 +33,8 @@ export interface InboxItem {
   tag: InboxTag
   actions: InboxAction[]
   link?: string
+  /** Tâches : projet de rattachement, nécessaire à la route de mise à jour. */
+  projectId?: string
   snoozedUntil?: string
 }
 

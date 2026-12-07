@@ -5,6 +5,7 @@ import { body, validationResult } from 'express-validator'
 import { requirePermission } from '../../../middleware/role.js'
 import { PERMISSIONS, ADMIN_ROLES } from '../../../lib/permissions.js'
 import { sendAdminCredentials } from '../../../lib/email.js'
+import { sendClientInvitation } from '../../../lib/clientInvitation.js'
 import { triggerAutomations } from '../../../automation/trigger.js'
 import User from '../../../models/User.js'
 import { passwordPolicyError } from '../../../lib/auth/passwordPolicy.js'
@@ -15,6 +16,8 @@ import { createNotification } from '../../../lib/notifications.js'
 import { notifySuperAdmins } from '../../../lib/notifyHelpers.js'
 import { revokeUserSessions } from '../../../lib/session.js'
 import logger from '../../../lib/logger.js'
+import { APP_PATHS } from '../../../lib/appPaths.js'
+import { normalizeAccountEmail } from '../../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -100,7 +103,7 @@ router.post(
   requirePermission(PERMISSIONS.MANAGE_CLIENTS),
   body('companyName').trim().notEmpty().withMessage("Le nom de l'entreprise est requis"),
   body('name').trim().notEmpty().withMessage('Le nom est requis'),
-  body('email').isEmail().withMessage('Email invalide').normalizeEmail(),
+  body('email').trim().isEmail().withMessage('Email invalide').customSanitizer(normalizeAccountEmail),
   body('password').isString().withMessage('Mot de passe requis'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -115,7 +118,7 @@ router.post(
       const weakPassword = passwordPolicyError(password, { email, name })
       if (weakPassword) return error(res, 400, weakPassword.error, weakPassword.code)
 
-      const normalizedEmail = String(email).toLowerCase().trim()
+      const normalizedEmail = normalizeAccountEmail(email)
       const existing = await User.findOne({ email: normalizedEmail })
       if (existing) {
         return error(res, 409, 'Email already exists', 'EMAIL_ALREADY_EXISTS')
@@ -178,7 +181,7 @@ router.post(
         type: 'CLIENT_CREATED',
         title: `Nouveau client`,
         message: `${client.companyName || client.name} créé`,
-        link: `/admin/clients/${client._id}`,
+        link: APP_PATHS.adminClientAccount(client._id),
         metadata: { clientId: String(client._id) },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -188,7 +191,7 @@ router.post(
           type: 'CLIENT_CREATED',
           title: `Client assigné à vous`,
           message: `${client.companyName || client.name}`,
-          link: `/admin/clients/${client._id}`,
+          link: APP_PATHS.adminClientAccount(client._id),
           metadata: { clientId: String(client._id) },
         }).catch(() => {})
       }
@@ -243,7 +246,7 @@ router.get(
 router.patch(
   '/:id',
   requirePermission(PERMISSIONS.MANAGE_CLIENTS),
-  body('email').optional().isEmail().withMessage('Email invalide').normalizeEmail(),
+  body('email').optional().trim().isEmail().withMessage('Email invalide').customSanitizer(normalizeAccountEmail),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const errors = validationResult(req)
@@ -398,6 +401,31 @@ router.post(
         .populate('ownerAdminId', 'name email role')
         .lean()
       return ok(res, { client: safeClient })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+// Invitation d'activation : le client choisit lui-même son mot de passe
+// (lien à usage unique, 7 jours). Sert aux comptes issus du CRM et au renvoi.
+router.post(
+  '/:id/send-invitation',
+  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (req.user!.deviceId) return refuseFromDevice(res)
+      const client = await ensureClient(req.params.id as string, req)
+      if (!client) {
+        return error(res, 404, 'Client not found', 'CLIENT_NOT_FOUND')
+      }
+      const result = await sendClientInvitation(client)
+      if (!result.sent) {
+        return result.reason === 'NO_EMAIL'
+          ? error(res, 422, 'Renseignez l’email du client avant de l’inviter.', 'CLIENT_EMAIL_MISSING')
+          : error(res, 502, result.error || 'L’invitation n’a pas pu être envoyée.', 'INVITATION_NOT_SENT')
+      }
+      return ok(res, { sent: true, expiresAt: result.expiresAt })
     } catch (err) {
       return next(err)
     }

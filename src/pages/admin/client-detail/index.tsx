@@ -72,6 +72,8 @@ const ClientAccountDetail = () => {
   const [resetting, setResetting] = useState(false)
   const [impersonating, setImpersonating] = useState(false)
   const [resettingClient, setResettingClient] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  const [invitationNotice, setInvitationNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
   const [contactDraft, setContactDraft] = useState<ContactDraft>({ firstName: '', lastName: '', email: '', phone: '' })
 
@@ -102,12 +104,25 @@ const ClientAccountDetail = () => {
     }
   }
 
+  const handleSendInvitation = async () => {
+    setInviting(true)
+    setInvitationNotice(null)
+    try {
+      await apiFetch(`/api/admin/clients/${userId}/send-invitation`, { method: 'POST' })
+      setInvitationNotice({ ok: true, text: t('adminAccess.clientDetail.invitationSent') })
+    } catch (err: unknown) {
+      setInvitationNotice({ ok: false, text: (err as Error).message || t('adminAccess.clientDetail.invitationFailed') })
+    } finally {
+      setInviting(false)
+    }
+  }
+
   const handleCopyClientCredentials = async () => {
     if (!client || !generatedPassword) return
     const text = t('adminAccess.clientNew.credentialsText', {
       email: client.email,
       password: generatedPassword,
-      url: `${window.location.origin}/login`,
+      url: `${window.location.origin}/espace-client/login`,
     })
     await navigator.clipboard.writeText(text)
     setCopied(true)
@@ -495,6 +510,26 @@ const ClientAccountDetail = () => {
             {resetting ? t('adminAccess.clientDetail.generating') : t('adminAccess.clientDetail.generate')}
           </button>
         )}
+        <div style={{ marginTop: 12 }}>
+          <button
+            className="portal-button secondary"
+            type="button"
+            onClick={handleSendInvitation}
+            disabled={inviting}
+            style={{ width: '100%' }}
+          >
+            {inviting ? t('adminAccess.clientDetail.sendingInvitation') : t('adminAccess.clientDetail.sendInvitation')}
+          </button>
+          {invitationNotice && (
+            <div
+              className={invitationNotice.ok ? undefined : 'admin-error'}
+              role={invitationNotice.ok ? 'status' : 'alert'}
+              style={{ marginTop: 8, fontSize: 13 }}
+            >
+              {invitationNotice.text}
+            </div>
+          )}
+        </div>
         {user?.role === 'SUPER_ADMIN' && (
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-color)' }}>
             <button

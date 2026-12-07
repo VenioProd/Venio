@@ -1,6 +1,7 @@
 import InternalTicket from '../../../models/InternalTicket.js'
 import type { InboxItem, InboxTag } from '../types.js'
 import { scoreUrgency } from '../scoreUrgency.js'
+import { APP_PATHS } from '../../appPaths.js'
 
 const TAG: InboxTag = { label: 'TKT', color: '#22c55e' }
 
@@ -28,6 +29,6 @@ export async function getTicketItems(userId: string): Promise<InboxItem[]> {
     urgency: scoreUrgency({ type: 'ticket', priority: t.priority }),
     tag: TAG,
     actions: [{ kind: 'open' as const, label: 'Ouvrir ⏎', shortcut: 'enter' }],
-    link: `/admin/tickets/${t._id}`,
+    link: APP_PATHS.adminTickets(),
   }))
 }

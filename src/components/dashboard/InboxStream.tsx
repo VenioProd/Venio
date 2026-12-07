@@ -55,7 +55,9 @@ const InboxStream = () => {
           })
           break
         case 'reject': {
-          const c = window.prompt(t('shared.dash.rejectReasonPrompt')) ?? ''
+          // Annuler la saisie annule le rejet (audit UX-01) : prompt() rend null.
+          const c = window.prompt(t('shared.dash.rejectReasonPrompt'))
+          if (c === null) return
           await apiFetch(`/api/admin/decisions/${item.sourceId}/reject`, {
             method: 'POST',
             body: JSON.stringify({ comment: c }),
@@ -68,7 +70,15 @@ const InboxStream = () => {
           if (item.link) navigate(item.link)
           break
         case 'mark_done':
-          await apiFetch(`/api/admin/tasks/${item.sourceId}/done`, { method: 'POST' })
+          // Route unitaire des tâches (il n'existe pas de /api/admin/tasks/:id/done).
+          if (!item.projectId) {
+            if (item.link) navigate(item.link)
+            return
+          }
+          await apiFetch(`/api/admin/projects/${item.projectId}/tasks/${item.sourceId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'TERMINE', progress: 100 }),
+          })
           break
         case 'snooze':
           setSnoozingId(item.id)
@@ -98,8 +108,19 @@ const InboxStream = () => {
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return
+      // Raccourcis à une lettre : jamais avec une touche de commande (Cmd+R
+      // recharge la page, Ctrl+A sélectionne) ni pendant une saisie (audit UX-01).
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable ||
+        target?.closest?.('[contenteditable="true"], [role="textbox"]')
+      )
+        return
 
       if (e.key === 'ArrowDown') {
         e.preventDefault()

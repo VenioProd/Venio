@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import mongoose from 'mongoose'
@@ -11,6 +11,15 @@ import User from '../models/User.js'
 import Project from '../models/Project.js'
 import QuoteProposal from '../models/QuoteProposal.js'
 import BillingDocument from '../models/BillingDocument.js'
+import Notification from '../models/Notification.js'
+
+const sendQuoteAvailableEmail = vi.hoisted(() =>
+  vi.fn(async (_input: { to: string; viewUrl: string }) => ({ sent: true })),
+)
+vi.mock('../lib/email.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/email.js')>()),
+  sendQuoteAvailableEmail,
+}))
 
 let app: Express
 let adminId: string
@@ -141,6 +150,19 @@ describe('administration des propositions', () => {
       .expect(200)
 
     expect(sent.body.proposal.status).toBe('SENT')
+
+    // Hors demande de changement, le client est prévenu par email et en
+    // notification, avec un lien direct vers la proposition (audit P2).
+    const proposalPath = `/espace-client/projets/${projectId}/propositions/${created.body.proposal._id}`
+    expect(sendQuoteAvailableEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'client@example.test',
+        viewUrl: expect.stringMatching(new RegExp(`${proposalPath}$`)),
+      }),
+    )
+    await vi.waitFor(async () => {
+      expect(await Notification.exists({ recipient: clientId, link: proposalPath })).toBeTruthy()
+    })
   })
 
   it('refuse de modifier une proposition signée', async () => {

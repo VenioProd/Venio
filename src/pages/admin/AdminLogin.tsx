@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import { apiFetch } from '../../lib/api'
 import { isAdminRole } from '../../lib/permissions'
+import { safeReturnTo } from '../../lib/returnTo'
 import '../espace-client/ClientPortal.css'
 import SecondFactorStep from '../../components/auth/SecondFactorStep'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
@@ -20,6 +21,12 @@ const AdminLogin = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const resetToken = searchParams.get('reset')
+  // Audit parcours P5 : page à retrouver après une session expirée. Un retour
+  // vers /admin ne vaut que pour l'équipe, vers /commercial que pour un
+  // commercial externe ; sinon chacun rejoint l'accueil de son espace.
+  const requestedReturnTo = searchParams.get('returnTo')
+  const adminReturnTo = safeReturnTo(requestedReturnTo, ['/admin'])
+  const commercialReturnTo = safeReturnTo(requestedReturnTo, ['/commercial'])
   const [form, setForm] = useState<{ email: string; password: string }>({ email: '', password: '' })
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const needs2FA = mfaToken !== null
@@ -38,21 +45,28 @@ const AdminLogin = () => {
   }, [resetToken])
 
   if (user?.role && isAdminRole(user.role)) {
-    return <Navigate to="/admin" replace />
+    return <Navigate to={adminReturnTo ?? '/admin'} replace />
   }
   // Les commerciaux externes se connectent ici et rejoignent leur espace.
   if (user?.role === 'COMMERCIAL_EXTERNE') {
-    return <Navigate to="/commercial" replace />
+    return <Navigate to={commercialReturnTo ?? '/commercial'} replace />
   }
 
   // Suite commune après le mot de passe seul ou après le second facteur.
   const afterSignIn = async (result: LoginResult) => {
     if (result.mfaEnrollmentRequired) {
-      navigate('/admin/mfa-setup', { replace: true })
+      navigate(adminReturnTo ? `/admin/mfa-setup?returnTo=${encodeURIComponent(adminReturnTo)}` : '/admin/mfa-setup', {
+        replace: true,
+      })
       return
     }
     if (result.user?.role === 'COMMERCIAL_EXTERNE') {
-      navigate(result.passwordNeedsUpgrade ? '/commercial/securite?renforcer=1' : '/commercial', { replace: true })
+      navigate(
+        result.passwordNeedsUpgrade ? '/commercial/securite?renforcer=1' : (commercialReturnTo ?? '/commercial'),
+        {
+          replace: true,
+        },
+      )
       return
     }
     if (!result.user || !isAdminRole(result.user.role)) {
@@ -61,7 +75,9 @@ const AdminLogin = () => {
       setError(t('adminAccess.login.adminOnly'))
       return
     }
-    navigate(result.passwordNeedsUpgrade ? '/admin/securite?renforcer=1' : '/admin', { replace: true })
+    navigate(result.passwordNeedsUpgrade ? '/admin/securite?renforcer=1' : (adminReturnTo ?? '/admin'), {
+      replace: true,
+    })
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {

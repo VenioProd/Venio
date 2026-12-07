@@ -17,6 +17,8 @@ import AuditLog from '../../models/AuditLog.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import { readSessionCookie, revokeSession, revokeUserSessions, setSessionCookie } from '../../lib/session.js'
 import { normalizeEntityList } from '../../lib/groupEntities.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -63,7 +65,7 @@ router.post(
       const weakPassword = passwordPolicyError(password, { email, name })
       if (weakPassword) return res.status(400).json(weakPassword)
 
-      const normalizedEmail = email.toLowerCase().trim()
+      const normalizedEmail = normalizeAccountEmail(email)
       const existing = await User.findOne({ email: normalizedEmail })
       if (existing) {
         return res.status(409).json({ error: 'Email already exists' })
@@ -133,7 +135,7 @@ router.post(
         type: 'ADMIN_CREATED',
         title: `Nouvel admin créé`,
         message: `${name} (${normalizedEmail}) — rôle : ${nextRole}`,
-        link: `/admin/team`,
+        link: APP_PATHS.adminTeam(),
         metadata: { userId: String(user._id), role: nextRole },
         excludeUserId: req.user!.id,
       }).catch(() => {})
@@ -319,7 +321,7 @@ router.patch(
             type: 'ADMIN_ROLE_CHANGED',
             title: `Votre rôle a été modifié`,
             message: `Nouveau rôle : ${role}`,
-            link: `/admin/profile`,
+            link: APP_PATHS.adminProfile(),
             metadata: { from: oldRole, to: role },
           }).catch(() => {})
         }
@@ -327,7 +329,7 @@ router.patch(
           type: 'ADMIN_ROLE_CHANGED',
           title: `Rôle modifié : ${user.name || user.email}`,
           message: `${oldRole} → ${role}`,
-          link: `/admin/team`,
+          link: APP_PATHS.adminTeam(),
           metadata: { userId: String(user._id), from: oldRole, to: role },
           excludeUserId: req.user!.id,
         }).catch(() => {})
@@ -359,7 +361,7 @@ router.patch(
           type: 'ADMIN_PERMISSIONS_CHANGED',
           title: `Vos permissions ont été modifiées`,
           message: `Un super admin a ajusté vos accès`,
-          link: `/admin/profile`,
+          link: APP_PATHS.adminProfile(),
           metadata: { userId: String(user._id) },
         }).catch(() => {})
       }
@@ -455,9 +457,11 @@ router.post(
       // Jeton persistant (1 h, usage unique) ; les liens précédents sont invalidés.
       const { token } = await issuePasswordResetToken(user._id)
 
-      const baseUrl = process.env.CORS_ORIGIN || 'http://localhost:5501'
-      const loginPath = STAFF_ROLES.includes(user.role as UserRole) ? '/admin/login' : '/espace-client/login'
-      const resetUrl = `${baseUrl}${loginPath}?reset=${token}`
+      const resetUrl = appUrl(
+        STAFF_ROLES.includes(user.role as UserRole)
+          ? APP_PATHS.adminPasswordReset(token)
+          : APP_PATHS.clientPasswordReset(token),
+      )
 
       const emailResult = await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl })
 

@@ -1,6 +1,7 @@
 import MissionBrief from '../../../models/MissionBrief.js'
 import type { InboxItem, InboxTag } from '../types.js'
 import { scoreUrgency } from '../scoreUrgency.js'
+import { APP_PATHS } from '../../appPaths.js'
 
 const TAG: InboxTag = { label: 'P1', color: '#f59e0b' }
 
@@ -25,6 +26,6 @@ export async function getBriefP1Items(userId: string, projectIds?: string[] | nu
       { kind: 'open' as const, label: 'Ouvrir ⏎', shortcut: 'enter' },
       { kind: 'snooze' as const, label: 'S', shortcut: 's' },
     ],
-    link: `/admin/briefs/${b._id}`,
+    link: APP_PATHS.adminProjectsList(),
   }))
 }

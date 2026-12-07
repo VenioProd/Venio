@@ -9,6 +9,7 @@ import BetaRun from '../../../models/BetaRun.js'
 import { computeCoverage } from '../../../lib/beta/summary.js'
 import { buildCampaignReportData, renderCampaignReportPdf } from '../../../lib/beta/report.js'
 import { isObjectId, loadCampaign, parseDate, readString } from './shared.js'
+import { endsAtChanged, syncTesterExpiries } from '../../../lib/beta/testerExpiry.js'
 
 const router = express.Router()
 
@@ -159,6 +160,7 @@ router.patch(
       if (body.description !== undefined) campaign.description = readString(body.description, 5000)
       if (body.targetUrl !== undefined) campaign.targetUrl = readString(body.targetUrl, 500) || null
       if (body.startsAt !== undefined) campaign.startsAt = parseDate(body.startsAt)
+      const previousEndsAt = campaign.endsAt
       if (body.endsAt !== undefined) campaign.endsAt = parseDate(body.endsAt)
       if (body.status !== undefined) {
         if (!(BETA_CAMPAIGN_STATUSES as readonly string[]).includes(body.status)) {
@@ -168,6 +170,8 @@ router.patch(
       }
 
       await campaign.save()
+      // Prolonger ou rouvrir la campagne prolonge aussi les liens testeurs.
+      if (endsAtChanged(previousEndsAt, campaign.endsAt)) await syncTesterExpiries(campaign)
       return res.json({ campaign })
     } catch (err) {
       return next(err)

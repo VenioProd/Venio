@@ -1,3 +1,4 @@
+import { appUrl, APP_PATHS } from '../../appUrls.js'
 import { getTransporter, escapeHtml } from '../transport.js'
 import type { EmailResult } from '../transport.js'
 
@@ -29,7 +30,7 @@ export async function sendLeadAssignmentEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   const budgetStr = lead.budget != null ? `${lead.budget.toLocaleString('fr-FR')} €` : 'Non renseigné'
 
@@ -103,7 +104,7 @@ export async function sendColdLeadsReminderEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   const leadsList = leads
     .map(
@@ -175,7 +176,7 @@ export async function sendOverdueActionsEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   const leadsList = leads
     .map(
@@ -252,7 +253,7 @@ export async function sendEscalationEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   try {
     await transporter.sendMail({
@@ -318,7 +319,7 @@ export async function sendProposalReminderEmail({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const crmUrl = process.env.CRM_URL || 'http://localhost:5501/admin/crm'
+  const crmUrl = appUrl(APP_PATHS.adminCrm())
 
   try {
     await transporter.sendMail({

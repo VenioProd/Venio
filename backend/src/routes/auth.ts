@@ -40,6 +40,8 @@ import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
 import accountSecurityRoutes from './accountSecurity.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 import PushSubscription from '../models/PushSubscription.js'
+import { appUrl, APP_PATHS } from '../lib/appUrls.js'
+import { normalizeAccountEmail } from '../lib/accountEmail.js'
 
 const avatarStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, avatarsDir),
@@ -311,7 +313,7 @@ router.patch(
       const { name, email, phone, companyName, website, colorTheme, currentPassword } = req.body || {}
       // Le formulaire renvoie l'email même inchangé : seul un vrai changement est contrôlé.
       const previousEmail = user.email
-      const newEmail = email !== undefined ? (email as string).toLowerCase().trim() : previousEmail
+      const newEmail = email !== undefined ? normalizeAccountEmail(email) : previousEmail
       const emailChanged = newEmail !== previousEmail
       if (emailChanged) {
         // L'email permet de reprendre le compte par « mot de passe oublié » (audit S-07) :
@@ -455,7 +457,7 @@ router.post(
 
       const passwordHash = await bcrypt.hash(password, 10)
       const admin = await User.create({
-        email: email.toLowerCase().trim(),
+        email: normalizeAccountEmail(email),
         passwordHash,
         role: 'SUPER_ADMIN',
         name,
@@ -483,13 +485,13 @@ router.post(
       }
 
       const { email } = req.body
-      const user = await User.findOne({ email: String(email).toLowerCase().trim() })
+      const user = await User.findOne({ email: normalizeAccountEmail(email) })
       if (user && user.isActive !== false && user.status !== 'ARCHIVE') {
         // Invalide les liens précédents : seul le dernier envoyé fonctionne.
         const { token } = await issuePasswordResetToken(user._id)
-        const baseUrl = process.env.CORS_ORIGIN || 'http://localhost:5501'
-        const loginPath = STAFF_ROLES.includes(user.role) ? '/admin/login' : '/espace-client/login'
-        const resetUrl = `${baseUrl}${loginPath}?reset=${token}`
+        const resetUrl = appUrl(
+          STAFF_ROLES.includes(user.role) ? APP_PATHS.adminPasswordReset(token) : APP_PATHS.clientPasswordReset(token),
+        )
         try {
           const sent = await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl })
           if (!sent.sent) logger.warn({ userId: String(user._id) }, 'password reset email not sent')

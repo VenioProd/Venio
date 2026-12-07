@@ -1,3 +1,4 @@
+import { appUrl, APP_PATHS } from '../appUrls.js'
 import { createTransport, type Transporter } from 'nodemailer'
 
 export interface EmailResult {
@@ -23,15 +24,9 @@ export function getTransporter(): Transporter | null {
   })
 }
 
-/** URL de base de l'admin — utilisée dans tous les boutons d'email */
+/** URL de base de l'admin — utilisée dans tous les boutons d'email (voir lib/appUrls.ts). */
 export function getAdminBaseUrl(): string {
-  if (process.env.ADMIN_LOGIN_URL) {
-    return process.env.ADMIN_LOGIN_URL.replace(/\/login\/?$/, '')
-  }
-  if (process.env.APP_URL) {
-    return `${process.env.APP_URL.replace(/\/$/, '')}/admin`
-  }
-  return 'https://venio.paris/admin'
+  return appUrl(APP_PATHS.adminHome())
 }
 
 export function escapeHtml(s: string | null | undefined): string {

@@ -21,10 +21,11 @@ export function hashResetToken(token: string): string {
 export async function issuePasswordResetToken(
   userId: Types.ObjectId | string,
   now = new Date(),
+  ttlMs = PASSWORD_RESET_TTL_MS,
 ): Promise<{ token: string; expiresAt: Date }> {
   await invalidatePasswordResetTokens(userId)
   const token = crypto.randomBytes(32).toString('hex')
-  const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS)
+  const expiresAt = new Date(now.getTime() + ttlMs)
   await PasswordResetToken.create({ userId, tokenHash: hashResetToken(token), expiresAt })
   return { token, expiresAt }
 }

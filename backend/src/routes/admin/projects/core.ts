@@ -32,6 +32,7 @@ import ProjectPhase from '../../../models/ProjectPhase.js'
 import { PERMISSIONS } from '../../../lib/permissions.js'
 import { syncUploadToNextcloud } from '../../../lib/nextcloud.js'
 import { sensitiveAction } from '../../../lib/security/sensitiveActions.js'
+import { appUrl, APP_PATHS } from '../../../lib/appUrls.js'
 
 const router = express.Router()
 
@@ -385,8 +386,7 @@ router.patch(
           // Email client about status change
           const client = await User.findById(project.client)
           if (client?.email) {
-            const clientBaseUrl = process.env.CLIENT_URL || 'http://localhost:5501/espace-client'
-            const portalUrl = `${clientBaseUrl}/projects/${project._id}`
+            const portalUrl = appUrl(APP_PATHS.clientProject(project._id))
 
             sendProjectStatusEmail({
               to: client.email,
@@ -420,7 +420,7 @@ router.patch(
               type: 'PROJECT_UPDATE',
               title: `Projet "${project.name}" — statut mis à jour`,
               message: `Le statut de votre projet est passé à ${update.status}`,
-              link: `/espace-client/projects/${project._id}`,
+              link: APP_PATHS.clientProject(project._id),
             }).catch(() => {})
           }
 
@@ -509,14 +509,13 @@ router.post(
       // Email client about the update
       const client = await User.findById(project.client)
       if (client?.email) {
-        const clientBaseUrl = process.env.CLIENT_URL || 'http://localhost:5501/espace-client'
         sendClientProjectUpdateEmail({
           to: client.email,
           clientName: client.name || client.email,
           projectName: project.name,
           updateTitle: title,
           updateDescription: description || '',
-          projectUrl: `${clientBaseUrl}/projects/${project._id}`,
+          projectUrl: appUrl(APP_PATHS.clientProject(project._id)),
         }).catch(() => {})
       }
 
@@ -590,7 +589,7 @@ router.post(
           type: 'DOCUMENT_ADDED',
           title: `Nouveau document sur "${project.name}"`,
           message: `Le fichier "${file.originalname}" a été ajouté à votre projet`,
-          link: `/espace-client/projects/${project._id}`,
+          link: APP_PATHS.clientProject(project._id),
         }).catch(() => {})
       }
 
