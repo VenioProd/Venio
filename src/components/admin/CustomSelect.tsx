@@ -11,9 +11,11 @@ interface CustomSelectProps {
   value: string
   onChange: (value: string) => void
   className?: string
+  /** Libellé du champ : nom du combobox et de la liste (sinon, la liste prend la valeur courante). */
+  label?: string
 }
 
-const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps) => {
+const CustomSelect = ({ options, value, onChange, className, label }: CustomSelectProps) => {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const id = useId()
@@ -121,6 +123,7 @@ const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-label={label}
         aria-controls={open ? id : undefined}
         aria-activedescendant={open && options[active] ? `${id}-${active}` : undefined}
         className="custom-select-trigger"
@@ -154,7 +157,7 @@ const CustomSelect = ({ options, value, onChange, className }: CustomSelectProps
             role="listbox"
             className="custom-select-menu"
             style={menuPos}
-            aria-label={selected?.label || '—'}
+            aria-label={label || selected?.label || '—'}
           >
             {options.map((opt, index) => (
               <div
