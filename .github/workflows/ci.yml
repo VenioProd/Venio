@@ -122,8 +122,8 @@ jobs:
   connected-crm:
     name: Connected CRM smoke test
     runs-on: ubuntu-latest
-    # Jamais encore exécuté en CI : non bloquant tant qu'il n'a pas fait ses preuves.
-    continue-on-error: true
+    # Bloquant : 5 passages sur 5 en local sur une machine chargée, sans relance
+    # (Playwright en accorde une). Base en mémoire, aucun service externe.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
