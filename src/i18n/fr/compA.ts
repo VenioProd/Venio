@@ -62,6 +62,7 @@ const fr = {
   'compA.gKpi.thReceived': 'Recus',
   'compA.gKpi.thFinished': 'Termines',
   'compA.gKpi.thRate': 'Taux',
+  'compA.gKanban.priority': 'Priorité : {priority}',
   'compA.priority.low': 'Basse',
   'compA.priority.normal': 'Normale',
   'compA.priority.high': 'Haute',

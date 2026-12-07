@@ -64,6 +64,7 @@ const en: Record<keyof typeof fr, string> = {
   'compA.gKpi.thReceived': 'Received',
   'compA.gKpi.thFinished': 'Completed',
   'compA.gKpi.thRate': 'Rate',
+  'compA.gKanban.priority': 'Priority: {priority}',
   'compA.priority.low': 'Low',
   'compA.priority.normal': 'Normal',
   'compA.priority.high': 'High',
