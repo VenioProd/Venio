@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
+import { refuseInProduction } from './productionGuard.js'
 
 dotenv.config()
 
@@ -189,6 +190,7 @@ const buildProjectsForClient = (clientId: mongoose.Types.ObjectId, clientIndex: 
 }
 
 async function seed(): Promise<void> {
+  refuseInProduction('seedThreeClients')
   await mongoose.connect(MONGO_URI!)
 
   const existingEmails = clients.map((c) => c.email)

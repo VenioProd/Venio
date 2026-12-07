@@ -4,8 +4,10 @@ dotenv.config()
 
 import User from '../models/User.js'
 import InternalTicket from '../models/InternalTicket.js'
+import { refuseInProduction } from './productionGuard.js'
 
 async function seed() {
+  refuseInProduction('seedTickets')
   await mongoose.connect(process.env.MONGODB_URI!)
   console.log('Connected to MongoDB')
 

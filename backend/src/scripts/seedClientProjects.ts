@@ -10,6 +10,7 @@ import dotenv from 'dotenv'
 import mongoose from 'mongoose'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
+import { refuseInProduction } from './productionGuard.js'
 
 dotenv.config()
 
@@ -188,6 +189,7 @@ function applyDates(project: ProjectTemplate, status: string): ProjectTemplate &
 }
 
 async function seed(): Promise<void> {
+  refuseInProduction('seedClientProjects')
   await mongoose.connect(MONGO_URI!)
 
   const clients = await User.find({ role: 'CLIENT' }).select('_id name companyName').lean()

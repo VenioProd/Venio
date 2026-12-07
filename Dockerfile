@@ -13,7 +13,10 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci
 COPY backend/tsconfig.json ./tsconfig.json
 COPY backend/src ./src
-RUN npx tsc
+# Scripts de démonstration destructifs (deleteMany({})) et aperçus de dev
+# (mongodb-memory-server) : jamais dans l'image de production. Le reste de
+# src/scripts (migrations, diagnostics) reste compilé.
+RUN rm -f src/scripts/seed*.ts src/scripts/devPreview*.ts && npx tsc
 
 # Stage 3: Production
 FROM node:22-alpine
