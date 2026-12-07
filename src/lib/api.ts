@@ -1,5 +1,6 @@
 import type { ApiFetchOptions } from '../types/api.types'
 import { translate } from '../i18n'
+import { isStepUpRequired, requestStepUp } from './mfaStepUp'
 
 // ─── ApiError ───────────────────────────────────────────────────────────────
 
@@ -81,6 +82,10 @@ function throwApiError(response: Response, payload: unknown, fallback: string, p
 // ─── apiFetch ───────────────────────────────────────────────────────────────
 
 export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  return apiFetchOnce<T>(path, options, true)
+}
+
+async function apiFetchOnce<T>(path: string, options: ApiFetchOptions, allowStepUp: boolean): Promise<T> {
   const headers = new Headers(options.headers)
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
 
@@ -88,6 +93,10 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
   const data = await readResponsePayload(response)
 
   if (!response.ok) {
+    // Action sensible et 2FA active : un code, puis un seul rejeu de la requête.
+    if (allowStepUp && isStepUpRequired(response.status, data, path) && (await requestStepUp())) {
+      return apiFetchOnce<T>(path, options, false)
+    }
     throwApiError(response, data, translate('shared.api.serverError'), path)
   }
 
@@ -106,6 +115,7 @@ export async function apiUpload<T = unknown>(
   path: string,
   formData: FormData,
   options: ApiUploadOptions = {},
+  allowStepUp = true,
 ): Promise<T> {
   const headers = new Headers(options.headers)
   // NE PAS forcer Content-Type — laisser le browser ajouter le boundary multipart
@@ -119,6 +129,9 @@ export async function apiUpload<T = unknown>(
   })
   const data = await readResponsePayload(response)
   if (!response.ok) {
+    if (allowStepUp && isStepUpRequired(response.status, data, path) && (await requestStepUp())) {
+      return apiUpload<T>(path, formData, options, false)
+    }
     throwApiError(response, data, translate('shared.api.uploadError'), path)
   }
   return data as T
@@ -193,7 +206,11 @@ export function filenameFromContentDisposition(contentDisposition: string | null
   return safeFilename && !/^\.+$/.test(safeFilename) ? safeFilename : null
 }
 
-export async function apiDownload(path: string, options: ApiDownloadOptions = {}): Promise<ApiDownloadResult> {
+export async function apiDownload(
+  path: string,
+  options: ApiDownloadOptions = {},
+  allowStepUp = true,
+): Promise<ApiDownloadResult> {
   const headers = new Headers(options.headers)
   if (options.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -208,7 +225,11 @@ export async function apiDownload(path: string, options: ApiDownloadOptions = {}
   })
 
   if (!response.ok) {
-    throwApiError(response, await readResponsePayload(response), translate('shared.api.downloadError'), path)
+    const payload = await readResponsePayload(response)
+    if (allowStepUp && isStepUpRequired(response.status, payload, path) && (await requestStepUp())) {
+      return apiDownload(path, options, false)
+    }
+    throwApiError(response, payload, translate('shared.api.downloadError'), path)
   }
 
   const blob = await response.blob()

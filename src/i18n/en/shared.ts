@@ -187,6 +187,9 @@ const en: Record<keyof typeof fr, string> = {
   'shared.api.serverError': 'Server error',
   'shared.api.uploadError': 'Upload error',
   'shared.api.downloadError': 'Download error',
+  'shared.mfa.stepUpPrompt':
+    'Sensitive action: enter the 6-digit code from your authenticator app (or a recovery code).',
+  'shared.mfa.stepUpRetry': 'Code rejected. Enter a new 6-digit code (or a recovery code).',
 
   // Suivi dev (libellés de statuts, priorités, types)
   'shared.dev.effortLow': 'Low',

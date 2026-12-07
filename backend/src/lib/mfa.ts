@@ -14,7 +14,9 @@ const MFA_GRACE_PERIOD_DAYS = Math.max(1, Number(process.env.MFA_GRACE_PERIOD_DA
  *
  * Depuis VENIO-117, la 2FA *volontaire* est disponible pour tous les comptes
  * quel que soit cet interrupteur : un compte qui l'a activée la voit toujours
- * demandée à la connexion.
+ * demandée à la connexion, et l'élévation lui est demandée avant les actions
+ * sensibles (middleware/mfa.ts, audit S-05). L'interrupteur ne décide donc que
+ * du caractère obligatoire de la 2FA.
  *
  * Lu à chaud plutôt que figé au chargement du module, pour que les tests et
  * un rechargement de configuration n'aient pas à réimporter le module.
