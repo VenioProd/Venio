@@ -4,6 +4,7 @@ import { hasPermissionResolved, isAdminRole } from '../lib/permissions.js'
 import User from '../models/User.js'
 import { graceEndsAt, isMfaEnrollmentRoute, requiresMfa } from '../lib/mfa.js'
 import { loadAuthAccount } from '../lib/authAccount.js'
+import { sendServerError } from '../lib/observability.js'
 
 export default function requireRole(role: UserRole) {
   return function roleMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -100,8 +101,8 @@ export function requirePermission(permission: Permission) {
         }
         next()
       })
-      .catch(() => {
-        res.status(500).json({ error: 'Internal server error' })
+      .catch((err: unknown) => {
+        sendServerError(req, res, err, { error: 'Internal server error' })
       })
   }
 }
@@ -130,8 +131,8 @@ export function requireAnyPermission(permissions: Permission[] = []) {
         }
         next()
       })
-      .catch(() => {
-        res.status(500).json({ error: 'Internal server error' })
+      .catch((err: unknown) => {
+        sendServerError(req, res, err, { error: 'Internal server error' })
       })
   }
 }

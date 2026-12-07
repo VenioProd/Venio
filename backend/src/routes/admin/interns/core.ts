@@ -20,6 +20,7 @@ import logger from '../../../lib/logger.js'
 import { requireInternManager } from './access.js'
 import { attachmentFileFilter, serveUploadedFile } from '../../../lib/attachmentResponse.js'
 import { APP_PATHS } from '../../../lib/appPaths.js'
+import { sendServerError } from '../../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth, requireAdmin, requireInternManager)
@@ -69,8 +70,8 @@ router.get('/', requireAdmin, async (req: Request, res: Response) => {
       .populate('createdBy', 'name')
       .sort({ dateDebut: -1 })
     res.json(interns)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -140,8 +141,8 @@ router.get('/documents', requireAdmin, async (req: Request, res: Response) => {
     })
 
     res.json({ documents, stats })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -270,13 +271,13 @@ router.get('/kpis', requireAdmin, async (req: Request, res: Response) => {
     )
 
     res.json(kpis)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
 // GET /api/admin/interns/stats
-router.get('/stats', requireAdmin, async (_req: Request, res: Response) => {
+router.get('/stats', requireAdmin, async (req: Request, res: Response) => {
   try {
     const [actifs, termines, total] = await Promise.all([
       Intern.countDocuments({ status: 'ACTIF' }),
@@ -284,13 +285,13 @@ router.get('/stats', requireAdmin, async (_req: Request, res: Response) => {
       Intern.countDocuments(),
     ])
     res.json({ actifs, termines, total })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
 // GET /api/admin/interns/dashboard — tableau de bord global
-router.get('/dashboard', requireAdmin, async (_req: Request, res: Response) => {
+router.get('/dashboard', requireAdmin, async (req: Request, res: Response) => {
   try {
     const interns = await Intern.find({ status: 'ACTIF', inclureEquipe: { $ne: false } })
       .populate('userId', 'name email phone lastLoginAt')
@@ -365,8 +366,8 @@ router.get('/dashboard', requireAdmin, async (_req: Request, res: Response) => {
     })
 
     res.json(dashboard)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -423,8 +424,8 @@ router.get('/:id/detail', requireAdmin, async (req: Request, res: Response) => {
       },
       reports,
     })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -436,8 +437,8 @@ router.get('/:id', requireAdmin, async (req: Request, res: Response) => {
       .populate('tuteur', 'name email')
     if (!intern) return res.status(404).json({ error: 'Stagiaire introuvable' })
     res.json(intern)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -546,8 +547,8 @@ router.post('/', requireAdmin, async (req: Request, res: Response) => {
     }
 
     res.status(201).json(populated)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -590,8 +591,8 @@ router.patch('/:id', requireAdmin, async (req: Request, res: Response) => {
       .populate('tuteur', 'name email')
 
     res.json(populated)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -623,8 +624,8 @@ router.delete('/:id', requireAdmin, async (req: Request, res: Response) => {
     await Intern.findByIdAndDelete(req.params.id)
 
     res.json({ ok: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -670,8 +671,8 @@ router.post('/:id/resend-credentials', requireAdmin, async (req: Request, res: R
     }).catch(() => {})
 
     return res.json({ success: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -706,8 +707,8 @@ router.post('/:id/convention', requireAdmin, uploadConvention.single('file'), as
     }
 
     res.json({ ok: true, ...newEntry })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -726,8 +727,8 @@ router.delete('/:id/convention/:filename', requireAdmin, async (req: Request, re
 
     await Intern.findByIdAndUpdate(req.params.id, { $pull: { conventions: { filename } } })
     res.json({ ok: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 

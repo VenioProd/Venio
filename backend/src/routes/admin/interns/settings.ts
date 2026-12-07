@@ -5,18 +5,19 @@ import { requireAdmin } from '../../../middleware/role.js'
 import { getInternSettings } from '../../../models/InternSettings.js'
 import { getRecentLogs } from '../../../automation/models/AutomationLog.js'
 import { auditSettingsChange } from '../../../lib/audit/settingsAudit.js'
+import { sendServerError } from '../../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth)
 
 // GET /api/admin/interns/settings/report-notifs
-router.get('/settings/report-notifs', requireAdmin, async (_req: Request, res: Response) => {
+router.get('/settings/report-notifs', requireAdmin, async (req: Request, res: Response) => {
   try {
     const settings = await getInternSettings()
     const populated = await settings.populate('reportNotifRecipients', 'name email role')
     res.json({ recipients: populated.reportNotifRecipients as any[] })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -41,8 +42,8 @@ router.patch('/settings/report-notifs', requireAdmin, async (req: Request, res: 
     })
     const populated = await settings.populate('reportNotifRecipients', 'name email role')
     res.json({ recipients: populated.reportNotifRecipients as any[] })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -78,18 +79,18 @@ router.post('/send-reminders', requireAdmin, async (req: Request, res: Response)
       recipientsNotified: result.recipientsNotified,
       details: result.details,
     })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
 // GET /api/admin/interns/reminder-logs — logs des rappels envoyés
-router.get('/reminder-logs', requireAdmin, async (_req: Request, res: Response) => {
+router.get('/reminder-logs', requireAdmin, async (req: Request, res: Response) => {
   try {
     const logs = await getRecentLogs('intern.report_reminder', 30)
     res.json({ logs })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 

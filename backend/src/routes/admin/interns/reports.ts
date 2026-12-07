@@ -14,6 +14,7 @@ import { createNotification } from '../../../lib/notifications.js'
 import { syncUploadToNextcloud } from '../../../lib/nextcloud.js'
 import { sendInternReportEmail, sendReportValidatedEmail } from '../../../lib/email.js'
 import { getInternSettings } from '../../../models/InternSettings.js'
+import { sendServerError } from '../../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth, requireAdmin)
@@ -76,8 +77,8 @@ router.get('/reports/all', requireInternManager, async (req: Request, res: Respo
       .populate('validePar', 'name')
       .sort({ date: -1, createdAt: -1 })
     res.json(reports)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -105,8 +106,8 @@ router.get('/reports/mine', async (req: Request, res: Response) => {
       .populate('validePar', 'name')
       .sort({ date: -1 })
     res.json(reports)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -198,8 +199,8 @@ router.post('/reports', upload.array('files', 10), async (req: Request, res: Res
     files.forEach((f) => syncUploadToNextcloud(f, 'rapports', intern._id.toString()))
 
     res.status(201).json(report)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -286,8 +287,8 @@ router.patch('/reports/:id', upload.array('files', 10), async (req: Request, res
 
     await report.save()
     res.json(report)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -310,8 +311,8 @@ router.delete('/reports/:id', async (req: Request, res: Response) => {
 
     await ActivityReport.findByIdAndDelete(req.params.id)
     res.json({ ok: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 

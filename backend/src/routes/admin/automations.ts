@@ -20,6 +20,7 @@ import {
   getRecentLogs,
   getLogStats,
 } from '../../automation/index.js'
+import { sendServerError } from '../../lib/observability.js'
 
 const router = Router()
 
@@ -138,13 +139,16 @@ router.get('/overview', async (req: Request, res: Response) => {
         running: backup.running,
       },
     })
-  } catch {
-    res.status(500).json({ error: 'Lecture des automatisations impossible.', code: 'AUTOMATIONS_OVERVIEW_FAILED' })
+  } catch (err) {
+    sendServerError(req, res, err, {
+      error: 'Lecture des automatisations impossible.',
+      code: 'AUTOMATIONS_OVERVIEW_FAILED',
+    })
   }
 })
 
 // GET /api/admin/automations — list all automations with settings
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   try {
     const automations = getAllAutomations()
     const settings = await listAutomationSettings()
@@ -167,7 +171,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
     res.json(result)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -199,7 +203,7 @@ router.get('/:key', async (req: Request, res: Response) => {
       recentLogs: logs,
     })
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -259,7 +263,7 @@ router.patch('/:key/settings', async (req: Request, res: Response) => {
     })
     res.json(settings)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -284,7 +288,7 @@ router.post('/:key/trigger', async (req: Request, res: Response) => {
     const result = await runAutomation(automation, ctx)
     res.json(result)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -296,7 +300,7 @@ router.get('/:key/logs', async (req: Request, res: Response) => {
     const logs = await getRecentLogs(key, limit)
     res.json(logs)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 
@@ -308,7 +312,7 @@ router.get('/:key/stats', async (req: Request, res: Response) => {
     const stats = await getLogStats(key, since)
     res.json(stats)
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message })
+    sendServerError(req, res, err, { error: (err as Error).message })
   }
 })
 

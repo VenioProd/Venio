@@ -18,6 +18,7 @@ import { sendTicketReplyEmail } from '../../lib/email.js'
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
 import { applyTicketBulk, parseTicketBulkBody } from '../../lib/ticketBulk.js'
 import { APP_PATHS } from '../../lib/appPaths.js'
+import { sendServerError } from '../../lib/observability.js'
 
 const router = express.Router()
 router.use(auth)
@@ -52,8 +53,8 @@ router.get('/files/:filename', requirePermission(PERMISSIONS.VIEW_TICKETS), asyn
     if (!filePath.startsWith(uploadsDir)) return res.status(403).json({ error: 'Access denied' })
     if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Fichier introuvable' })
     return serveUploadedFile(res, filePath, filename)
-  } catch {
-    return res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    return sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -91,7 +92,7 @@ router.get('/', requirePermission(PERMISSIONS.VIEW_TICKETS), async (req: Request
     }))
     res.json(enriched)
   } catch (err) {
-    res.status(500).json({ error: 'Erreur serveur' })
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -106,8 +107,8 @@ router.get('/stats', requirePermission(PERMISSIONS.VIEW_TICKETS), async (req: Re
       InternalTicket.countDocuments({ isArchived: { $ne: true }, ...authorFilter }),
     ])
     res.json({ open, inProgress, total })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -121,8 +122,8 @@ router.get('/archived', requirePermission(PERMISSIONS.VIEW_TICKETS), async (req:
     }
     const tickets = await InternalTicket.find(filter).sort({ archivedAt: -1 })
     res.json(tickets)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -209,8 +210,8 @@ router.get('/kpi', requirePermission(PERMISSIONS.VIEW_TICKETS), async (req: Requ
       resolutionRate,
       topAuthors,
     })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -245,8 +246,8 @@ router.get('/:id', requirePermission(PERMISSIONS.VIEW_TICKETS), async (req: Requ
       }
     })
     res.json(ticketObj)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -316,8 +317,8 @@ router.post(
       }
 
       res.status(201).json(ticket)
-    } catch {
-      res.status(500).json({ error: 'Erreur serveur' })
+    } catch (err) {
+      sendServerError(req, res, err, { error: 'Erreur serveur' })
     }
   },
 )
@@ -380,8 +381,8 @@ router.post(
       }
 
       res.json(ticket)
-    } catch {
-      res.status(500).json({ error: 'Erreur serveur' })
+    } catch (err) {
+      sendServerError(req, res, err, { error: 'Erreur serveur' })
     }
   },
 )
@@ -407,8 +408,8 @@ router.patch('/:id/mark-read', requirePermission(PERMISSIONS.VIEW_TICKETS), asyn
     }
 
     res.json(ticket)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -440,8 +441,8 @@ router.patch('/:id/status', requirePermission(PERMISSIONS.MANAGE_TICKETS), async
     }
 
     res.json(ticket)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -459,8 +460,8 @@ router.patch('/:id/archive', requirePermission(PERMISSIONS.MANAGE_TICKETS), asyn
     if (ticket.status !== 'FERME') ticket.status = 'FERME'
     await ticket.save()
     res.json(ticket)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -477,8 +478,8 @@ router.patch('/:id/unarchive', requirePermission(PERMISSIONS.MANAGE_TICKETS), as
     )
     if (!ticket) return res.status(404).json({ error: 'Ticket introuvable' })
     res.json(ticket)
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
@@ -524,8 +525,8 @@ router.delete('/:id', requirePermission(PERMISSIONS.MANAGE_TICKETS), async (req:
 
     await InternalTicket.findByIdAndDelete(req.params.id)
     res.json({ ok: true })
-  } catch {
-    res.status(500).json({ error: 'Erreur serveur' })
+  } catch (err) {
+    sendServerError(req, res, err, { error: 'Erreur serveur' })
   }
 })
 
