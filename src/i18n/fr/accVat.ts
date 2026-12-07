@@ -114,6 +114,10 @@ const fr = {
   'accVat.settings.vatPeriodicity': 'Périodicité TVA',
   'accVat.settings.fiscalStartMonth': "Mois de début d'exercice",
   'accVat.settings.paymentTerms': 'Délai paiement par défaut (jours)',
+  'accVat.settings.monthlyRevenueTarget': 'Objectif mensuel de CA facturé HT (€)',
+  'accVat.settings.monthlyRevenueTargetPlaceholder': 'Non défini',
+  'accVat.settings.monthlyRevenueTargetHint':
+    'Suivi par les tableaux de bord. Vide : somme des objectifs commerciaux du mois.',
   'accVat.settings.lateNote': 'Mention pénalités de retard',
   'accVat.settings.legalMentions': 'Mentions légales additionnelles (facture)',
   'accVat.settings.saving': 'Enregistrement…',

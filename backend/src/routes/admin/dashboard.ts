@@ -10,10 +10,18 @@ import User from '../../models/User.js'
 import Lead from '../../models/Lead.js'
 import MissionBrief from '../../models/MissionBrief.js'
 import Decision from '../../models/Decision.js'
-import BillingDocument from '../../models/BillingDocument.js'
 import InternalConversation from '../../models/InternalConversation.js'
 import InternalConversationMember from '../../models/InternalConversationMember.js'
 import { evaluatePulseRules, type PulseContext } from '../../lib/dashboard/pulseRules.js'
+import {
+  monthlyInvoicedTrend,
+  receivablesSummary,
+  revenueSummary,
+  revenueWindow,
+  type RevenuePeriodKey,
+} from '../../lib/dashboard/revenue.js'
+import { countQualiopiOverdue, getBackupState } from '../../lib/dashboard/systemSignals.js'
+import Intern from '../../models/Intern.js'
 import { teamOnlyCondition } from '../../lib/crmScope.js'
 
 const router = express.Router()
@@ -30,7 +38,6 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const projectScope = ids === null ? {} : { _id: { $in: ids } }
     const taskScope = ids === null ? {} : { project: { $in: ids } }
     const objectIds = ids?.map((id) => new mongoose.Types.ObjectId(id))
-    const aggregateScope = objectIds ? [{ $match: { _id: { $in: objectIds } } }] : []
     const taskAggregateScope = objectIds ? [{ $match: { project: { $in: objectIds } } }] : []
 
     // My tasks (assigned to me, not done)
@@ -60,18 +67,13 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       $or: [{ isArchived: false }, { isArchived: { $exists: false } }],
     })
 
-    // Revenue this month (sum of budget.amount for projects created this month)
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-    const monthlyRevenue = await Project.aggregate([
-      ...aggregateScope,
-      {
-        $match: {
-          'billing.billingStatus': { $in: ['PARTIEL', 'FACTURE'] },
-          'billing.amountInvoiced': { $gt: 0 },
-        },
-      },
-      { $group: { _id: null, total: { $sum: '$billing.amountInvoiced' } } },
-    ])
+    // CA et encours : définition unique (lib/dashboard/revenue.ts), mois civil
+    // en cours à Paris, sur les projets lisibles. Les montants ne suivent pas la
+    // permission d'accès au dashboard : sans view_billing, rien n'est calculé.
+    const canSeeAmounts = await userHasPermission(req, PERMISSIONS.VIEW_BILLING)
+    const [revenue, receivables] = canSeeAmounts
+      ? await Promise.all([revenueSummary('month', now, ids), receivablesSummary(now, ids)])
+      : [null, null]
 
     // Leads chauds et pipeline : données CRM, réservées à view_crm (RH,
     // COMPTABLE… n'y ont pas accès). Sans la permission, rien n'est lu.
@@ -127,17 +129,16 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       .populate('client', 'name')
       .select('name status priority client updatedAt')
 
-    // Les montants ne suivent pas la permission d'accès au dashboard : un admin
-    // dont la facturation a été retirée voit la vue business, jamais le CA.
-    const canSeeAmounts = await userHasPermission(req, PERMISSIONS.VIEW_BILLING)
-
     return res.json({
       myTasks,
       myBriefs,
       overdueTasks,
       tasksByStatus,
       activeProjectCount,
-      totalRevenue: canSeeAmounts ? monthlyRevenue[0]?.total || 0 : null,
+      // CA facturé HT du mois en cours (même définition que la vue super-admin).
+      totalRevenue: revenue ? revenue.invoicedHt : null,
+      revenue,
+      receivables,
       // Le pipeline agrège des budgets de leads, pas du facturé : il relève de
       // view_crm et reste visible pour qui travaille les affaires en cours.
       pipelineValue: canSeeCrm ? pipelineValue[0]?.total || 0 : null,
@@ -162,11 +163,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /api/admin/dashboard/super — agrégation pour le super admin
 // Inclut alertes, business KPIs, ops, équipe, messages/décisions en attente,
 // trends CA sur les 6 derniers mois.
-type Period = '7d' | '30d' | '90d' | 'ytd'
+type Period = Exclude<RevenuePeriodKey, 'month'>
 const PERIOD_VALUES: ReadonlyArray<Period> = ['7d', '30d', '90d', 'ytd']
-const PERIOD_DAYS: Record<Exclude<Period, 'ytd'>, number> = { '7d': 7, '30d': 30, '90d': 90 }
-// Monthly target used as the baseline; non-monthly periods are scaled pro-rata.
-const CA_OBJECTIVE_MONTHLY = 60000
+const OBJECTIVE_LABELS: Record<Period, string> = { '7d': 'Obj 7j', '30d': 'Obj 30j', '90d': 'Obj 90j', ytd: 'Obj YTD' }
 
 function parsePeriod(raw: unknown): Period {
   if (typeof raw === 'string' && (PERIOD_VALUES as readonly string[]).includes(raw)) {
@@ -175,51 +174,15 @@ function parsePeriod(raw: unknown): Period {
   return '30d'
 }
 
-function computePeriodWindows(
-  period: Period,
-  now: Date,
-): {
-  periodStart: Date
-  periodPrevStart: Date
-  periodDays: number
-  caObjective: number
-  objectiveLabel: string
-} {
-  if (period === 'ytd') {
-    const periodStart = new Date(now.getFullYear(), 0, 1)
-    const periodPrevStart = new Date(now.getFullYear() - 1, 0, 1)
-    const periodDays = Math.max(1, Math.round((now.getTime() - periodStart.getTime()) / 86_400_000))
-    // Pro-rata: months elapsed (inclusive of current)
-    const monthsElapsed = now.getMonth() + 1
-    return {
-      periodStart,
-      periodPrevStart,
-      periodDays,
-      caObjective: CA_OBJECTIVE_MONTHLY * monthsElapsed,
-      objectiveLabel: 'Obj YTD',
-    }
-  }
-  const days = PERIOD_DAYS[period]
-  const periodStart = new Date(now.getTime() - days * 86_400_000)
-  const periodPrevStart = new Date(now.getTime() - 2 * days * 86_400_000)
-  return {
-    periodStart,
-    periodPrevStart,
-    periodDays: days,
-    caObjective: Math.round((CA_OBJECTIVE_MONTHLY * days) / 30),
-    objectiveLabel: `Obj ${period === '7d' ? '7j' : period === '30d' ? '30j' : '90j'}`,
-  }
-}
-
 router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id
     const now = new Date()
     const period = parsePeriod(req.query.period)
-    const { periodStart, periodPrevStart, periodDays, caObjective, objectiveLabel } = computePeriodWindows(period, now)
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1)
+    const window = revenueWindow(period, now)
+    const objectiveLabel = OBJECTIVE_LABELS[period]
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
-    const pipelineSnapshotAgo = new Date(now.getTime() - periodDays * 86_400_000)
+    const pipelineSnapshotAgo = window.from
 
     const [
       overdueTasksCount,
@@ -236,18 +199,20 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       projectsByStatus,
       tasksByStatus,
       briefsByPriority,
-      monthlyInvoiced,
+      revenue,
       pipelineSum,
       clientCount,
       adminCount,
       internCount,
       hotLeadsCount,
-      revenueTrendRaw,
+      revenueTrend,
       adminLoadRaw,
       myConversationMembers,
-      monthlyInvoicedPrev,
       pipelinePrev30Raw,
       hotLeadsNeglectedCount,
+      receivables,
+      backupState,
+      qualiopiOverdue,
     ] = await Promise.all([
       Task.countDocuments({ status: { $ne: 'TERMINE' }, dueDate: { $lt: now, $ne: null } }),
       Lead.countDocuments({ leadTemperature: 'FROID', status: { $nin: ['WON', 'LOST'] } }).catch(() => 0),
@@ -285,16 +250,7 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
         { $match: { statut: { $nin: ['VALIDE', 'LIVRE'] } } },
         { $group: { _id: '$briefPriority', count: { $sum: 1 } } },
       ]),
-      BillingDocument.aggregate([
-        {
-          $match: {
-            type: 'INVOICE',
-            status: { $in: ['PAID', 'PARTIALLY_PAID', 'SENT', 'ACCEPTED'] },
-            issuedAt: { $gte: periodStart },
-          },
-        },
-        { $group: { _id: null, total: { $sum: '$total' } } },
-      ]).catch(() => []),
+      revenueSummary(period, now),
       Lead.aggregate([
         { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
         { $group: { _id: null, total: { $sum: '$budget' } } },
@@ -303,27 +259,13 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       User.countDocuments({
         role: { $in: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] },
       }).catch(() => 0),
-      User.countDocuments({ role: 'INTERN' }).catch(() => 0),
+      // Stagiaires et alternants : fiches actives (il n'existe pas de rôle INTERN).
+      Intern.countDocuments({ status: 'ACTIF' }).catch(() => 0),
       Lead.countDocuments({
         leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
         status: { $nin: ['WON', 'LOST'] },
       }).catch(() => 0),
-      BillingDocument.aggregate([
-        {
-          $match: {
-            type: 'INVOICE',
-            status: { $in: ['PAID', 'PARTIALLY_PAID', 'SENT', 'ACCEPTED'] },
-            issuedAt: { $gte: sixMonthsAgo },
-          },
-        },
-        {
-          $group: {
-            _id: { y: { $year: '$issuedAt' }, m: { $month: '$issuedAt' } },
-            total: { $sum: '$total' },
-          },
-        },
-        { $sort: { '_id.y': 1, '_id.m': 1 } },
-      ]).catch(() => []),
+      monthlyInvoicedTrend(6, now),
       Task.aggregate([
         { $match: { status: { $ne: 'TERMINE' }, assignee: { $ne: null } } },
         {
@@ -362,18 +304,6 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       ]),
       InternalConversationMember.find({ user: userId }).select('conversation lastReadAt').lean(),
 
-      // CA previous period (for delta — same window length, immediately before)
-      BillingDocument.aggregate([
-        {
-          $match: {
-            type: 'INVOICE',
-            status: { $in: ['PAID', 'PARTIALLY_PAID', 'SENT', 'ACCEPTED'] },
-            issuedAt: { $gte: periodPrevStart, $lt: periodStart },
-          },
-        },
-        { $group: { _id: null, total: { $sum: '$total' } } },
-      ]).catch(() => []),
-
       // Pipeline as of N days ago (heuristic: leads created before -N days, still open)
       Lead.aggregate([
         {
@@ -396,6 +326,9 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
           { nextActionAt: { $lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
         ],
       }).catch(() => 0),
+      receivablesSummary(now),
+      getBackupState(),
+      countQualiopiOverdue(now),
     ])
 
     // Messages en attente : conversations dont lastMessageAt > lastReadAt
@@ -414,16 +347,10 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
     })
     const pendingMessagesCount = unreadConversations.length
 
-    // Format trends
-    const revenueTrend = revenueTrendRaw.map((r: { _id: { y: number; m: number }; total: number }) => ({
-      year: r._id.y,
-      month: r._id.m,
-      total: r.total,
-    }))
-
     // --- Pulse + enriched KPIs ---
-    const monthlyInvoicedTotal = monthlyInvoiced[0]?.total ?? 0
-    const monthlyInvoicedPrevTotal = (monthlyInvoicedPrev as Array<{ total: number }>)[0]?.total ?? 0
+    const monthlyInvoicedTotal = revenue.invoicedHt
+    const monthlyInvoicedPrevTotal = revenue.previousInvoicedHt
+    const caObjective = revenue.objective?.target ?? null
     const pipelineTotal = pipelineSum[0]?.total ?? 0
     const pipelinePrev30Total = (pipelinePrev30Raw as Array<{ total: number }>)[0]?.total ?? 0
 
@@ -448,8 +375,9 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       hotLeadsNeglected: hotLeadsNeglectedCount as number,
       adminLoads: adminLoadRaw.map((a: { name?: string; total: number }) => ({ name: a.name ?? '?', total: a.total })),
       briefsP1Overdue: overdueBriefsP1Count,
-      lastBackupAt: null, // no Backup model — TODO when model added
-      qualiopiExpiringWithin30Days: 0, // no QualiopiSignature with expiresAt — TODO
+      backup: backupState,
+      qualiopiOverdue,
+      now,
     }
 
     const pulseChecks = await evaluatePulseRules(pulseCtx)
@@ -459,6 +387,7 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       ca: {
         value: monthlyInvoicedTotal,
         delta: { value: caDeltaPct, direction: caDirection as 'up' | 'down' | 'flat' },
+        // target null : aucun objectif défini (réglage agence ni objectifs commerciaux).
         objective: { current: monthlyInvoicedTotal, target: caObjective, label: objectiveLabel },
       },
       pipeline: {
@@ -498,7 +427,7 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
       },
 
       business: {
-        monthlyInvoiced: monthlyInvoiced[0]?.total || 0,
+        monthlyInvoiced: monthlyInvoicedTotal,
         pipelineTotal: pipelineSum[0]?.total || 0,
         hotLeads: hotLeadsCount,
         revenueTrend,
@@ -525,6 +454,13 @@ router.get('/super', requireSuperAdmin, async (req: Request, res: Response, next
 
       pulseChecks,
       kpis,
+      revenue,
+      receivables,
+      backup: {
+        lastSuccessAt: backupState.lastSuccessAt?.toISOString() ?? null,
+        lastFailureAt: backupState.lastFailureAt?.toISOString() ?? null,
+        lastFailureMessage: backupState.lastFailureMessage,
+      },
     })
   } catch (err) {
     return next(err)

@@ -9,8 +9,8 @@ const baseCtx: PulseContext = {
   hotLeadsNeglected: 0,
   adminLoads: [],
   briefsP1Overdue: 0,
-  lastBackupAt: new Date(),
-  qualiopiExpiringWithin30Days: 0,
+  backup: { lastSuccessAt: new Date(), lastFailureAt: null },
+  qualiopiOverdue: 0,
 }
 
 describe('evaluatePulseRules', () => {
@@ -55,16 +55,49 @@ describe('evaluatePulseRules', () => {
     expect(r.find((x) => x.id === 'team-balanced')?.status).toBe('bad')
   })
 
-  it('backup-success: bad si > 48h ou null', async () => {
-    const r1 = await evaluatePulseRules({ ...baseCtx, lastBackupAt: null })
-    const r2 = await evaluatePulseRules({ ...baseCtx, lastBackupAt: new Date(Date.now() - 3 * 24 * 3600 * 1000) })
-    expect(r1.find((x) => x.id === 'backup-success')?.status).toBe('bad')
-    expect(r2.find((x) => x.id === 'backup-success')?.status).toBe('bad')
+  it('CA : warn « objectif non défini » sans objectif', async () => {
+    const r = await evaluatePulseRules({ ...baseCtx, caObjective: null })
+    const check = r.find((c) => c.id === 'ca-on-track')
+    expect(check?.status).toBe('warn')
+    expect(check?.detail).toBe('objectif non défini')
   })
 
-  it('qualiopi: warn si 1+ signature expire < 30j', async () => {
-    const r = await evaluatePulseRules({ ...baseCtx, qualiopiExpiringWithin30Days: 2 })
-    expect(r.find((x) => x.id === 'qualiopi-compliant')?.status).toBe('warn')
+  it('backup-success : ok < 26 h, warn < 50 h, bad au-delà ou sans sauvegarde', async () => {
+    const now = new Date('2026-12-07T10:00:00Z')
+    const ago = (h: number) => new Date(now.getTime() - h * 3600 * 1000)
+    const status = async (lastSuccessAt: Date | null) =>
+      (await evaluatePulseRules({ ...baseCtx, now, backup: { lastSuccessAt, lastFailureAt: null } })).find(
+        (x) => x.id === 'backup-success',
+      )?.status
+    expect(await status(ago(9))).toBe('ok')
+    expect(await status(ago(30))).toBe('warn')
+    expect(await status(ago(72))).toBe('bad')
+    expect(await status(null)).toBe('bad')
+  })
+
+  it('backup-success : un échec plus récent que la dernière réussite passe au rouge', async () => {
+    const now = new Date('2026-12-07T10:00:00Z')
+    const r = await evaluatePulseRules({
+      ...baseCtx,
+      now,
+      backup: {
+        lastSuccessAt: new Date('2026-12-06T00:05:00Z'),
+        lastFailureAt: new Date('2026-12-07T00:05:00Z'),
+        lastFailureMessage: 'Sauvegarde impossible',
+      },
+    })
+    const check = r.find((x) => x.id === 'backup-success')
+    expect(check?.status).toBe('bad')
+    expect(check?.detail).toContain('Sauvegarde impossible')
+  })
+
+  it('qualiopi : ok sans retard, warn 1-3, bad au-delà, absent sans référentiel', async () => {
+    const at = async (n: number | null) =>
+      (await evaluatePulseRules({ ...baseCtx, qualiopiOverdue: n })).find((x) => x.id === 'qualiopi-compliant')
+    expect((await at(0))?.status).toBe('ok')
+    expect((await at(2))?.status).toBe('warn')
+    expect((await at(5))?.status).toBe('bad')
+    expect(await at(null)).toBeUndefined()
   })
 
   it('briefs-p1-on-time: ok=0, warn=1, bad=2+', async () => {
@@ -76,7 +109,7 @@ describe('evaluatePulseRules', () => {
     expect(r2.find((x) => x.id === 'briefs-p1-on-time')?.status).toBe('bad')
   })
 
-  it('retourne toujours les 7 règles', async () => {
+  it('retourne les 7 règles quand Qualiopi est utilisé', async () => {
     const r = await evaluatePulseRules(baseCtx)
     expect(r).toHaveLength(7)
     const ids = r.map((c) => c.id).sort()

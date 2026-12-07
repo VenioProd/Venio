@@ -1,0 +1,342 @@
+// ─────────────────────────────────────────────────────────────
+// Chiffre d'affaires et encours : une seule définition pour tous les écrans
+// de pilotage (vue business, vue super-admin, accueil).
+//
+// Définitions retenues
+// ─────────────────────
+// • CA facturé (HT) : somme des montants HT (`subtotal`) des factures
+//   (`BillingDocument.type = 'INVOICE'`) sorties du brouillon et non annulées
+//   (ISSUED, SENT, ACCEPTED, PARTIALLY_PAID, PAID), dont la date d'émission
+//   (`issuedAt`) tombe dans la période [from, to[. Les avoirs sont des
+//   factures à montant négatif rattachées à la facture d'origine
+//   (`creditedInvoice`) : ils sont inclus et viennent donc en déduction.
+//   Brouillons, annulées et devis ne comptent jamais.
+// • CA encaissé (TTC) : somme des encaissements (`ProjectPayment`,
+//   remboursements négatifs compris) reçus (`receivedAt`) dans la période.
+// • Encours client (TTC) : pour chaque facture émise non soldée (ISSUED,
+//   SENT, ACCEPTED, PARTIALLY_PAID, hors avoirs), total TTC moins les
+//   encaissements déjà reçus. Une facture est « en retard » quand son
+//   échéance (`dueAt`) est passée.
+// • « Signé » (devis acceptés, propositions signées) n'est pas du CA : il
+//   relève du pipeline et n'entre dans aucun de ces chiffres.
+//
+// Les périodes sont exprimées en heure de Paris (mois et année civils).
+// L'objectif mensuel de CA (HT) vient du réglage de l'agence
+// (`CompanySettings.monthlyRevenueTarget`), à défaut de la somme des
+// objectifs commerciaux du mois (`SalesTarget`), sinon il n'y en a pas.
+// ─────────────────────────────────────────────────────────────
+
+import mongoose from 'mongoose'
+import BillingDocument from '../../models/BillingDocument.js'
+import ProjectPayment from '../../models/ProjectPayment.js'
+import CompanySettings from '../../models/CompanySettings.js'
+import SalesTarget from '../../models/SalesTarget.js'
+import { parisParts, parisWallTimeToDate } from '../../automation/jobs/crmParisTime.js'
+
+export const INVOICED_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID', 'PAID'] as const
+export const OUTSTANDING_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID'] as const
+
+const DAY_MS = 86_400_000
+
+export type RevenuePeriodKey = 'month' | '7d' | '30d' | '90d' | 'ytd'
+
+export interface RevenueWindow {
+  key: RevenuePeriodKey
+  from: Date
+  to: Date
+  /** Fenêtre précédente de même nature (comparaison). */
+  previousFrom: Date
+  previousTo: Date
+  /** Nombre de mois (fractionnaire) couverts, pour proratiser l'objectif mensuel. */
+  months: number
+}
+
+/** Projets lisibles par l'utilisateur ; `null` = tous. */
+export type ProjectScope = string[] | null
+
+function parisMonthStart(year: number, month: number): Date {
+  // month : 1-12, débordements acceptés (13 → janvier suivant).
+  const y = year + Math.floor((month - 1) / 12)
+  const m = ((((month - 1) % 12) + 12) % 12) + 1
+  return parisWallTimeToDate(y, m, 1, 0)
+}
+
+/** Clé de mois `YYYY-MM` à Paris. */
+export function parisMonthKey(date: Date): string {
+  const p = parisParts(date)
+  return `${p.year}-${String(p.month).padStart(2, '0')}`
+}
+
+/**
+ * Fenêtre d'une période de pilotage.
+ * - `month` : mois civil en cours à Paris, du 1er à maintenant ; comparé au mois précédent entier.
+ * - `ytd` : année civile en cours à Paris ; comparée à la même portion de l'année précédente.
+ * - `7d` / `30d` / `90d` : jours glissants ; comparés à la fenêtre de même durée juste avant.
+ */
+export function revenueWindow(key: RevenuePeriodKey, now: Date = new Date()): RevenueWindow {
+  const p = parisParts(now)
+  if (key === 'month') {
+    const from = parisMonthStart(p.year, p.month)
+    const previousFrom = parisMonthStart(p.year, p.month - 1)
+    const nextStart = parisMonthStart(p.year, p.month + 1)
+    return {
+      key,
+      from,
+      to: now,
+      previousFrom,
+      previousTo: from,
+      months: (now.getTime() - from.getTime()) / (nextStart.getTime() - from.getTime()),
+    }
+  }
+  if (key === 'ytd') {
+    const from = parisMonthStart(p.year, 1)
+    const previousFrom = parisMonthStart(p.year - 1, 1)
+    const elapsed = now.getTime() - from.getTime()
+    const nextStart = parisMonthStart(p.year, p.month + 1)
+    const monthStart = parisMonthStart(p.year, p.month)
+    return {
+      key,
+      from,
+      to: now,
+      previousFrom,
+      previousTo: new Date(previousFrom.getTime() + elapsed),
+      months: p.month - 1 + (now.getTime() - monthStart.getTime()) / (nextStart.getTime() - monthStart.getTime()),
+    }
+  }
+  const days = key === '7d' ? 7 : key === '90d' ? 90 : 30
+  const from = new Date(now.getTime() - days * DAY_MS)
+  return {
+    key,
+    from,
+    to: now,
+    previousFrom: new Date(now.getTime() - 2 * days * DAY_MS),
+    previousTo: from,
+    months: (days * 12) / 365,
+  }
+}
+
+function projectMatch(scope: ProjectScope): Record<string, unknown> {
+  if (scope === null) return {}
+  return { project: { $in: scope.map((id) => new mongoose.Types.ObjectId(id)) } }
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** CA facturé HT sur [from, to[ (avoirs déduits). */
+export async function invoicedRevenueHt(from: Date, to: Date, scope: ProjectScope = null): Promise<number> {
+  const [row] = await BillingDocument.aggregate<{ total: number }>([
+    {
+      $match: {
+        ...projectMatch(scope),
+        type: 'INVOICE',
+        status: { $in: [...INVOICED_STATUSES] },
+        issuedAt: { $gte: from, $lt: to },
+      },
+    },
+    { $group: { _id: null, total: { $sum: '$subtotal' } } },
+  ])
+  return round2(row?.total ?? 0)
+}
+
+/** CA encaissé TTC sur [from, to[ (remboursements déduits). */
+export async function collectedRevenueTtc(from: Date, to: Date, scope: ProjectScope = null): Promise<number> {
+  const [row] = await ProjectPayment.aggregate<{ cents: number }>([
+    { $match: { ...projectMatch(scope), receivedAt: { $gte: from, $lt: to } } },
+    { $group: { _id: null, cents: { $sum: '$amountTtcCents' } } },
+  ])
+  return (row?.cents ?? 0) / 100
+}
+
+/** CA facturé HT par mois civil (Paris), des `months` derniers mois, mois en cours compris. */
+export async function monthlyInvoicedTrend(
+  months: number,
+  now: Date = new Date(),
+  scope: ProjectScope = null,
+): Promise<Array<{ year: number; month: number; total: number }>> {
+  const p = parisParts(now)
+  const slots = Array.from({ length: months }, (_, index) => {
+    const offset = months - 1 - index
+    const from = parisMonthStart(p.year, p.month - offset)
+    const to = offset === 0 ? now : parisMonthStart(p.year, p.month - offset + 1)
+    return { from, to, parts: parisParts(from) }
+  })
+  const totals = await Promise.all(slots.map((slot) => invoicedRevenueHt(slot.from, slot.to, scope)))
+  return slots.map((slot, i) => ({ year: slot.parts.year, month: slot.parts.month, total: totals[i] }))
+}
+
+export interface RevenueObjective {
+  /** Objectif mensuel HT. */
+  monthly: number
+  source: 'SETTINGS' | 'SALES_TARGETS'
+}
+
+/** Objectif mensuel de CA HT, ou `null` s'il n'a jamais été défini. */
+export async function getMonthlyRevenueObjective(now: Date = new Date()): Promise<RevenueObjective | null> {
+  const settings = await CompanySettings.findOne({ singletonKey: 'MAIN' }).select('monthlyRevenueTarget').lean()
+  const configured = (settings as { monthlyRevenueTarget?: number | null } | null)?.monthlyRevenueTarget
+  if (typeof configured === 'number' && Number.isFinite(configured) && configured > 0) {
+    return { monthly: configured, source: 'SETTINGS' }
+  }
+  const [row] = await SalesTarget.aggregate<{ total: number }>([
+    { $match: { month: parisMonthKey(now) } },
+    { $group: { _id: null, total: { $sum: '$amount' } } },
+  ])
+  if (row && row.total > 0) return { monthly: round2(row.total), source: 'SALES_TARGETS' }
+  return null
+}
+
+/** Objectif proratisé à la durée de la fenêtre. */
+export function objectiveForWindow(monthly: number, window: RevenueWindow): number {
+  return Math.round(monthly * window.months)
+}
+
+/** Résumé du CA d'une période, avec sa définition, prêt à renvoyer à l'écran. */
+export interface RevenueSummary {
+  period: RevenuePeriodKey
+  from: string
+  to: string
+  invoicedHt: number
+  previousInvoicedHt: number
+  collectedTtc: number
+  objective: { target: number; monthly: number; source: RevenueObjective['source'] } | null
+  definition: string
+}
+
+export const REVENUE_DEFINITION =
+  'CA facturé HT : factures émises (hors brouillons et annulées), avoirs déduits, datées de la période (heure de Paris).'
+
+export async function revenueSummary(
+  key: RevenuePeriodKey,
+  now: Date = new Date(),
+  scope: ProjectScope = null,
+): Promise<RevenueSummary> {
+  const window = revenueWindow(key, now)
+  const [invoicedHt, previousInvoicedHt, collectedTtc, objective] = await Promise.all([
+    invoicedRevenueHt(window.from, window.to, scope),
+    invoicedRevenueHt(window.previousFrom, window.previousTo, scope),
+    collectedRevenueTtc(window.from, window.to, scope),
+    // L'objectif est celui de l'agence : il n'a de sens que sur le périmètre complet.
+    scope === null ? getMonthlyRevenueObjective(now) : Promise.resolve(null),
+  ])
+  return {
+    period: key,
+    from: window.from.toISOString(),
+    to: window.to.toISOString(),
+    invoicedHt,
+    previousInvoicedHt,
+    collectedTtc,
+    objective: objective
+      ? { target: objectiveForWindow(objective.monthly, window), monthly: objective.monthly, source: objective.source }
+      : null,
+    definition: REVENUE_DEFINITION,
+  }
+}
+
+// ── Encours et impayés ────────────────────────────────────────
+
+export interface OverdueInvoice {
+  id: string
+  number: string
+  projectId: string
+  clientName: string | null
+  dueAt: string
+  remainingTtc: number
+  daysLate: number
+}
+
+export interface ReceivablesSummary {
+  /** Reste dû TTC sur toutes les factures émises non soldées. */
+  outstandingTtc: number
+  outstandingCount: number
+  /** Part échue (échéance passée). */
+  overdueTtc: number
+  overdueCount: number
+  /** Retard moyen (jours), pondéré par facture, sur les factures échues. */
+  averageDaysLate: number
+  /** Les plus gros retards (montant restant dû décroissant). */
+  topOverdue: OverdueInvoice[]
+  generatedAt: string
+}
+
+interface ReceivableRow {
+  _id: mongoose.Types.ObjectId
+  number: string
+  project: mongoose.Types.ObjectId
+  dueAt: Date | null
+  total: number
+  receivedCents: number
+  clientName?: string | null
+}
+
+export async function receivablesSummary(
+  now: Date = new Date(),
+  scope: ProjectScope = null,
+  topLimit = 5,
+): Promise<ReceivablesSummary> {
+  const rows = await BillingDocument.aggregate<ReceivableRow>([
+    {
+      $match: {
+        ...projectMatch(scope),
+        type: 'INVOICE',
+        status: { $in: [...OUTSTANDING_STATUSES] },
+        creditedInvoice: null,
+        total: { $gt: 0 },
+      },
+    },
+    {
+      $lookup: {
+        from: ProjectPayment.collection.name,
+        localField: '_id',
+        foreignField: 'invoice',
+        as: 'payments',
+      },
+    },
+    { $lookup: { from: 'users', localField: 'client', foreignField: '_id', as: 'clientDoc' } },
+    {
+      $project: {
+        number: 1,
+        project: 1,
+        dueAt: 1,
+        total: 1,
+        receivedCents: { $sum: '$payments.amountTtcCents' },
+        clientName: { $first: '$clientDoc.name' },
+      },
+    },
+  ])
+
+  let outstandingCents = 0
+  let overdueCents = 0
+  let outstandingCount = 0
+  let lateDaysSum = 0
+  const overdue: OverdueInvoice[] = []
+  for (const row of rows) {
+    const remainingCents = Math.round(row.total * 100) - (row.receivedCents ?? 0)
+    if (remainingCents <= 0) continue
+    outstandingCents += remainingCents
+    outstandingCount++
+    if (row.dueAt && row.dueAt.getTime() < now.getTime()) {
+      const daysLate = Math.floor((now.getTime() - row.dueAt.getTime()) / DAY_MS)
+      overdueCents += remainingCents
+      lateDaysSum += daysLate
+      overdue.push({
+        id: String(row._id),
+        number: row.number,
+        projectId: String(row.project),
+        clientName: row.clientName ?? null,
+        dueAt: row.dueAt.toISOString(),
+        remainingTtc: remainingCents / 100,
+        daysLate,
+      })
+    }
+  }
+  overdue.sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
+  return {
+    outstandingTtc: outstandingCents / 100,
+    outstandingCount,
+    overdueTtc: overdueCents / 100,
+    overdueCount: overdue.length,
+    averageDaysLate: overdue.length ? Math.round(lateDaysSum / overdue.length) : 0,
+    topOverdue: overdue.slice(0, topLimit),
+    generatedAt: now.toISOString(),
+  }
+}

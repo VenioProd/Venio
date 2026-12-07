@@ -477,6 +477,26 @@ const AccountingSettings = () => {
               disabled={!canManage}
             />
           </div>
+          <div className="accounting-form-field">
+            <label htmlFor="monthly-revenue-target">{t('accVat.settings.monthlyRevenueTarget')}</label>
+            <input
+              id="monthly-revenue-target"
+              type="number"
+              min="0"
+              step="100"
+              className="portal-input"
+              value={settings.monthlyRevenueTarget ?? ''}
+              placeholder={t('accVat.settings.monthlyRevenueTargetPlaceholder')}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  monthlyRevenueTarget: e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
+                })
+              }
+              disabled={!canManage}
+            />
+            <small style={{ color: 'var(--text-muted)' }}>{t('accVat.settings.monthlyRevenueTargetHint')}</small>
+          </div>
           <div className="accounting-form-field full">
             <label>{t('accVat.settings.lateNote')}</label>
             <textarea

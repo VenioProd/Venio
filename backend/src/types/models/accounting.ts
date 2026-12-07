@@ -54,6 +54,7 @@ export interface ICompanySettings extends Document {
   currency: string
   ibanList: IIban[]
   paymentTermsDays: number
+  monthlyRevenueTarget?: number | null
   legalMentions: string
   invoiceFooterNote: string
   latePaymentRateNote: string

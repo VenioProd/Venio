@@ -266,6 +266,15 @@ const en: Record<keyof typeof fr, string> = {
   'shared.dash.alertsToHandle': '{count, plural, one {# alert to handle} other {# alerts to handle}}',
   'shared.dash.objective': '{label}: {pct}% ({current} / {target})',
   'shared.dash.objectiveDefault': 'Goal',
+  'shared.receivables.title': 'Receivables',
+  'shared.receivables.outstanding':
+    'Outstanding incl. VAT: {amount} across {count, plural, one {# invoice} other {# invoices}}',
+  'shared.receivables.overdue':
+    'Overdue: {amount} across {count, plural, one {# invoice} other {# invoices}} · average delay {days} d',
+  'shared.receivables.empty': 'No overdue invoice.',
+  'shared.receivables.daysLate': '{days} d late',
+  'shared.receivables.clientFallback': 'Client',
+  'shared.receivables.open': 'Open invoice {number}',
   'shared.dash.widgetEmpty': 'No items',
   'shared.dash.noData': 'No data',
   'shared.dash.noProject': 'No projects',

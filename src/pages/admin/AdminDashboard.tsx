@@ -23,6 +23,7 @@ import { formatDate as formatLocaleDate, formatNumber, formatTime } from '../../
 import { useAuth } from '../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
 import { SkeletonRow } from '../../components/Skeleton'
+import ReceivablesPanel, { type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
 import type { Project } from '../../types/project.types'
 import type { Task } from '../../types/task.types'
 import '../espace-client/ClientPortal.css'
@@ -73,7 +74,11 @@ interface DashboardData {
   overdueTasks: (Task & { project?: { _id: string; name: string } })[]
   tasksByStatus: Record<string, number>
   activeProjectCount: number
-  totalRevenue: number
+  /** CA facturé HT du mois en cours ; null sans la permission view_billing. */
+  totalRevenue: number | null
+  revenue?: { period: string; from: string; to: string; invoicedHt: number; definition: string } | null
+  /** Encours et impayés ; null sans la permission view_billing. */
+  receivables?: ReceivablesSummary | null
   /** null sans la permission view_crm. */
   pipelineValue: number | null
   pendingDecisionCount: number
@@ -374,7 +379,6 @@ export default function AdminDashboard() {
   const canViewProjects = hasPermission(user, PERMISSIONS.VIEW_PROJECTS)
   const canEditProjects = hasPermission(user, PERMISSIONS.EDIT_PROJECTS)
   const canViewMessaging = hasPermission(user, PERMISSIONS.VIEW_MESSAGING)
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN'
 
   useEffect(() => {
     let cancelled = false
@@ -391,6 +395,17 @@ export default function AdminDashboard() {
       cancelled = true
     }
   }, [refresh])
+
+  // Rafraîchit au retour sur l'onglet quand les chiffres ont dépassé le délai de fraîcheur annoncé.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || !data) return
+      const sla = (data.cockpitMeta?.freshnessSlaMinutes || 5) * 60_000
+      if (Date.now() - new Date(data.generatedAt).getTime() > sla) setRefresh((r) => r + 1)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [data])
 
   useEffect(() => {
     const userId = user?._id || ''
@@ -555,7 +570,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="admin-exec-grid">
-            {isSuperAdmin && (
+            {data.totalRevenue !== null && (
               <Kpi
                 label={t('adminAccess.dashboard.kpiRevenue')}
                 value={formatMoney(data.totalRevenue)}
@@ -564,6 +579,17 @@ export default function AdminDashboard() {
                 source={t('adminAccess.dashboard.sourceBilling')}
                 owner={t('adminAccess.dashboard.ownerFinance')}
                 generatedAt={data.generatedAt}
+              />
+            )}
+            {data.receivables && (
+              <Kpi
+                label={t('adminAccess.dashboard.kpiOverdue')}
+                value={formatMoney(data.receivables.overdueTtc)}
+                to="/admin/comptabilite"
+                tone={data.receivables.overdueCount > 0 ? 'orange' : 'green'}
+                source={t('adminAccess.dashboard.sourceBilling')}
+                owner={t('adminAccess.dashboard.ownerFinance')}
+                generatedAt={data.receivables.generatedAt}
               />
             )}
             {data.pipelineValue !== null && (
@@ -620,6 +646,12 @@ export default function AdminDashboard() {
                   )}
                 </div>
               </Section>
+
+              {data.receivables && data.receivables.outstandingCount > 0 && (
+                <Section title={t('shared.receivables.title')} icon={<CircleDollarSign size={16} />}>
+                  <ReceivablesPanel data={data.receivables} />
+                </Section>
+              )}
 
               <Section
                 title={t('adminAccess.dashboard.sectionPortfolio')}

@@ -7,29 +7,56 @@ export interface PulseCheck {
   detail?: string
 }
 
+/** État réel de la dernière sauvegarde (lib/dashboard/systemSignals.ts). */
+export interface PulseBackupState {
+  lastSuccessAt: Date | null
+  lastFailureAt: Date | null
+  lastFailureMessage?: string | null
+}
+
 export interface PulseContext {
+  /** CA facturé HT de la période (lib/dashboard/revenue.ts). */
   monthlyCA: number
-  caObjective: number
+  /** Objectif proratisé à la période ; null si l'agence n'en a défini aucun. */
+  caObjective: number | null
   pipelinePrev30: number
   pipelineCurrent: number
   hotLeadsNeglected: number // count of hot leads sans contact > 7d
   adminLoads: Array<{ name: string; total: number }>
   briefsP1Overdue: number
-  lastBackupAt: Date | null
-  qualiopiExpiringWithin30Days: number
+  backup: PulseBackupState
+  /** Indicateurs Qualiopi en retard ; null si le référentiel Qualiopi n'est pas utilisé. */
+  qualiopiOverdue: number | null
+  now?: Date
 }
 
 const pct = (n: number, d: number) => (d === 0 ? 0 : (n / d) * 100)
 
-type Rule = (c: PulseContext) => PulseCheck
+/** Sauvegarde quotidienne à 01:00 : une marge de 2 h avant d'alerter. */
+export const BACKUP_OK_HOURS = 26
+export const BACKUP_WARN_HOURS = 50
+
+type Rule = (c: PulseContext) => PulseCheck | null
+
+const formatShort = (d: Date) =>
+  d.toLocaleString('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
 const RULES: Rule[] = [
   (c) => {
+    const label = 'CA sur trajectoire'
+    if (c.caObjective === null || c.caObjective <= 0)
+      return { id: 'ca-on-track', label, status: 'warn', detail: 'objectif non défini' }
     const p = pct(c.monthlyCA, c.caObjective)
     const detail = `${Math.round(p)}% obj`
-    if (p >= 70) return { id: 'ca-on-track', label: 'CA mois sur trajectoire', status: 'ok', detail }
-    if (p >= 40) return { id: 'ca-on-track', label: 'CA mois sur trajectoire', status: 'warn', detail }
-    return { id: 'ca-on-track', label: 'CA mois sur trajectoire', status: 'bad', detail }
+    if (p >= 70) return { id: 'ca-on-track', label, status: 'ok', detail }
+    if (p >= 40) return { id: 'ca-on-track', label, status: 'warn', detail }
+    return { id: 'ca-on-track', label, status: 'bad', detail }
   },
   (c) => {
     const delta = c.pipelineCurrent - c.pipelinePrev30
@@ -84,25 +111,37 @@ const RULES: Rule[] = [
     }
   },
   (c) => {
-    if (!c.lastBackupAt)
-      return { id: 'backup-success', label: 'Backup OK', status: 'bad', detail: 'aucun backup récent' }
-    const ageH = (Date.now() - c.lastBackupAt.getTime()) / 3_600_000
-    if (ageH <= 24) return { id: 'backup-success', label: 'Backup OK', status: 'ok' }
-    if (ageH <= 48) return { id: 'backup-success', label: 'Backup OK', status: 'warn', detail: `${Math.round(ageH)}h` }
-    return { id: 'backup-success', label: 'Backup OK', status: 'bad', detail: `${Math.round(ageH)}h` }
+    const label = 'Sauvegarde OK'
+    const { lastSuccessAt, lastFailureAt, lastFailureMessage } = c.backup
+    // Un échec plus récent que la dernière réussite l'emporte, quel que soit l'âge de celle-ci.
+    if (lastFailureAt && (!lastSuccessAt || lastFailureAt > lastSuccessAt))
+      return {
+        id: 'backup-success',
+        label,
+        status: 'bad',
+        detail: `échec le ${formatShort(lastFailureAt)}${lastFailureMessage ? ` : ${lastFailureMessage}` : ''}`,
+      }
+    if (!lastSuccessAt) return { id: 'backup-success', label, status: 'bad', detail: 'aucune sauvegarde trouvée' }
+    const ageH = ((c.now ?? new Date()).getTime() - lastSuccessAt.getTime()) / 3_600_000
+    const detail = `il y a ${Math.max(0, Math.round(ageH))} h`
+    if (ageH <= BACKUP_OK_HOURS) return { id: 'backup-success', label, status: 'ok', detail }
+    if (ageH <= BACKUP_WARN_HOURS) return { id: 'backup-success', label, status: 'warn', detail }
+    return { id: 'backup-success', label, status: 'bad', detail }
   },
   (c) => {
-    if (c.qualiopiExpiringWithin30Days === 0)
-      return { id: 'qualiopi-compliant', label: 'Qualiopi conforme', status: 'ok' }
+    // Sans référentiel Qualiopi en base, aucun voyant plutôt qu'un vert factice.
+    if (c.qualiopiOverdue === null) return null
+    const label = 'Qualiopi à jour'
+    if (c.qualiopiOverdue === 0) return { id: 'qualiopi-compliant', label, status: 'ok' }
     return {
       id: 'qualiopi-compliant',
-      label: 'Qualiopi conforme',
-      status: 'warn',
-      detail: `${c.qualiopiExpiringWithin30Days} à renouveler < 30j`,
+      label,
+      status: c.qualiopiOverdue > 3 ? 'bad' : 'warn',
+      detail: `${c.qualiopiOverdue} indicateur${c.qualiopiOverdue > 1 ? 's' : ''} en retard`,
     }
   },
 ]
 
 export async function evaluatePulseRules(ctx: PulseContext): Promise<PulseCheck[]> {
-  return RULES.map((r) => r(ctx))
+  return RULES.map((r) => r(ctx)).filter((check): check is PulseCheck => check !== null)
 }

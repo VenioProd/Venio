@@ -35,10 +35,10 @@ beforeEach(async () => {
 })
 
 describe('GET /api/admin/dashboard/super', () => {
-  it('returns the new pulseChecks field with 7 rules', async () => {
+  it('returns the pulseChecks field, without the Qualiopi check when no criterion exists', async () => {
     const res = await request(app).get('/api/admin/dashboard/super').expect(200)
     expect(Array.isArray(res.body.pulseChecks)).toBe(true)
-    expect(res.body.pulseChecks).toHaveLength(7)
+    expect(res.body.pulseChecks).toHaveLength(6)
     const ids = res.body.pulseChecks.map((c: { id: string }) => c.id).sort()
     expect(ids).toEqual([
       'backup-success',
@@ -46,7 +46,6 @@ describe('GET /api/admin/dashboard/super', () => {
       'ca-on-track',
       'hot-leads-followup',
       'pipeline-growing',
-      'qualiopi-compliant',
       'team-balanced',
     ])
   })
