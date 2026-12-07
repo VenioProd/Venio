@@ -52,8 +52,6 @@ export interface User {
   title?: string
   isAssociate?: boolean
   jobTitle?: string
-  /** Permissions ad-hoc ajoutées par un admin en plus du rôle. */
-  customPermissions?: string[]
   grantedPermissions?: string[]
   deniedPermissions?: string[]
   /** Périmètre CRM par entité du groupe ; vide = toutes les entités. */

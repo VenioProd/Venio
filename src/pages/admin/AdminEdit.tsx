@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { getPermissionsForRole, PERMISSIONS } from '../../lib/permissions'
+import { permissionOverrides } from '../../lib/teamAccess'
 import type { User } from '../../types/auth.types'
 import CustomSelect from '../../components/admin/CustomSelect'
 import { CRM_ENTITIES } from './crm-board/constants'
@@ -121,10 +122,15 @@ const AdminEdit = () => {
           password: '',
           isAssociate: u.isAssociate ?? false,
         })
-        // Initialize custom permissions from server
-        if (Array.isArray(u.customPermissions) && u.customPermissions.length > 0) {
+        // Droits effectifs = droits du rôle + dérogations accordées − dérogations retirées,
+        // tels que le serveur les stocke (grantedPermissions / deniedPermissions).
+        const granted = Array.isArray(u.grantedPermissions) ? u.grantedPermissions : []
+        const denied = Array.isArray(u.deniedPermissions) ? u.deniedPermissions : []
+        if (granted.length > 0 || denied.length > 0) {
+          const effective = new Set([...getPermissionsForRole(u.role || 'ADMIN'), ...granted])
+          for (const permission of denied) effective.delete(permission)
           setCustomMode(true)
-          setCustomPermissions(u.customPermissions)
+          setCustomPermissions([...effective])
         }
         // Check stagiaire
         const hasStagiaireTag = u.tags?.includes('STAGIAIRE')
@@ -189,8 +195,13 @@ const AdminEdit = () => {
       if (form.password) {
         payload.password = form.password
       }
+      // Seul le super-admin pose des dérogations ; le serveur ignore ces champs pour les autres.
       if (isSuperAdmin && form.role !== 'SUPER_ADMIN') {
-        payload.customPermissions = customMode ? customPermissions : null
+        const overrides = customMode
+          ? permissionOverrides(roleDefaults, customPermissions)
+          : { grantedPermissions: [], deniedPermissions: [] }
+        payload.grantedPermissions = overrides.grantedPermissions
+        payload.deniedPermissions = overrides.deniedPermissions
       }
       // Stagiaire
       if (isSuperAdmin) {
@@ -381,7 +392,6 @@ const AdminEdit = () => {
                 ...(admin?.role === 'SUPER_ADMIN'
                   ? [{ value: 'SUPER_ADMIN', label: t('projects.admin.role.superAdmin') }]
                   : []),
-                { value: 'PDG', label: t('projects.admin.role.pdg') },
                 { value: 'ADMIN', label: t('projects.admin.role.contributor') },
                 { value: 'RH', label: t('projects.admin.role.hr') },
                 { value: 'COMMERCIAL', label: t('projects.admin.role.sales') },
