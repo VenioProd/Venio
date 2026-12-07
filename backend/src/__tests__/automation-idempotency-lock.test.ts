@@ -62,7 +62,7 @@ describe("verrou d'idempotence", () => {
   })
 
   it('passe en DEAD_LETTER après les reprises, et un échec peut être relancé', async () => {
-    const execute = vi.fn(async () => {
+    const execute = vi.fn(async (): Promise<AutomationResult> => {
       throw new Error('boom')
     })
     const def = definition(execute)
