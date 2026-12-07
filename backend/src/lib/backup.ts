@@ -126,10 +126,7 @@ async function runBackup(): Promise<BackupResult> {
     const configPath = path.join(configDir, 'mongodump.yaml')
     await fsp.writeFile(configPath, `uri: ${JSON.stringify(mongoUri)}\n`, { mode: 0o600 })
 
-    const outcome = await runMongodump(
-      ['--config', configPath, `--archive=${partialPath}`, '--gzip', '--quiet'],
-      timeoutMs(),
-    )
+    const outcome = await runMongodump(['--config', configPath, `--archive=${partialPath}`, '--gzip'], timeoutMs())
     if (outcome.code) {
       logger.error(
         { code: outcome.code, exitCode: outcome.exitCode, stderr: redactMongoUri(outcome.stderr, mongoUri) },

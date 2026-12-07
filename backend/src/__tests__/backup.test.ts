@@ -106,7 +106,7 @@ describe('createBackup', () => {
 
     const argv = JSON.parse(await fsp.readFile(process.env.FAKE_DUMP_ARGV!, 'utf8')) as string[]
     expect(argv.join(' ')).not.toContain('mongodb://')
-    expect(argv).toEqual(expect.arrayContaining(['--gzip', '--quiet']))
+    expect(argv).toEqual(expect.arrayContaining(['--gzip']))
     // L'URI passe par un fichier de configuration temporaire, supprimé ensuite.
     expect(await fsp.readFile(process.env.FAKE_DUMP_CONFIG!, 'utf8')).toBe(`uri: ${JSON.stringify(SECRET_URI)}\n`)
     const cfg = argv[argv.indexOf('--config') + 1]
