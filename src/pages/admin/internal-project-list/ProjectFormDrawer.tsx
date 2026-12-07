@@ -141,7 +141,7 @@ export default function ProjectFormDrawer({
                     background: form.poles.includes(pole)
                       ? 'color-mix(in srgb, var(--primary) 20%, transparent)'
                       : 'transparent',
-                    borderColor: form.poles.includes(pole) ? 'var(--primary)' : 'var(--border)',
+                    borderColor: form.poles.includes(pole) ? 'var(--primary)' : 'var(--border-color)',
                     color: form.poles.includes(pole) ? 'var(--primary)' : 'var(--text-secondary)',
                     transition: 'all .15s',
                   }}
@@ -170,7 +170,7 @@ export default function ProjectFormDrawer({
                     background: form.members.includes(admin._id)
                       ? 'color-mix(in srgb, var(--good) 20%, transparent)'
                       : 'transparent',
-                    borderColor: form.members.includes(admin._id) ? 'var(--good)' : 'var(--border)',
+                    borderColor: form.members.includes(admin._id) ? 'var(--good)' : 'var(--border-color)',
                     color: form.members.includes(admin._id) ? 'var(--good)' : 'var(--text-secondary)',
                     transition: 'all .15s',
                   }}

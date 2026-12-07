@@ -2491,7 +2491,7 @@
 }
 .edu-doc-status-draft {
   background: color-mix(in srgb, var(--warning) 15%, transparent);
-  color: var(--warn);
+  color: var(--warning);
 }
 .edu-doc-status-archived {
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
