@@ -7,6 +7,7 @@ import type { IUser } from '../types/models/index.js'
 import { graceEndsAt, requiresMfa } from './mfa.js'
 import { passwordNeedsUpgrade } from './auth/passwordPolicy.js'
 import { TWO_FACTOR_SELECT, consumeRecoveryCodeOnce, verifyTotpOnce } from './auth/twoFactor.js'
+import { normalizeAccountEmail } from './accountEmail.js'
 
 // Empreinte factice : un e-mail inconnu coûte le même temps de hachage qu'un
 // mot de passe faux, la durée de réponse ne trahit pas l'existence du compte.
@@ -53,7 +54,7 @@ export async function checkLoginCredentials(
     )
   }
 
-  const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select(TWO_FACTOR_SELECT)
+  const user = await User.findOne({ email: normalizeAccountEmail(email) }).select(TWO_FACTOR_SELECT)
   if (!user) {
     await bcrypt.compare(String(password ?? ''), DUMMY_PASSWORD_HASH)
     audit('LOGIN_FAILED', undefined, { reason: 'user_not_found' })

@@ -7,6 +7,7 @@ import User from '../../models/User.js'
 import { passwordPolicyError } from '../../lib/auth/passwordPolicy.js'
 import Project from '../../models/Project.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -40,14 +41,14 @@ router.post(
       const weakPassword = passwordPolicyError(password, { email, name })
       if (weakPassword) return res.status(400).json(weakPassword)
 
-      const existing = await User.findOne({ email: email.toLowerCase().trim() })
+      const existing = await User.findOne({ email: normalizeAccountEmail(email) })
       if (existing) {
         return res.status(409).json({ error: 'Email already exists' })
       }
 
       const passwordHash = await bcrypt.hash(password, 10)
       const user = await User.create({
-        email: email.toLowerCase().trim(),
+        email: normalizeAccountEmail(email),
         passwordHash,
         role: 'CLIENT',
         name,

@@ -17,6 +17,7 @@ import { notifySuperAdmins } from '../../../lib/notifyHelpers.js'
 import { revokeUserSessions } from '../../../lib/session.js'
 import logger from '../../../lib/logger.js'
 import { APP_PATHS } from '../../../lib/appPaths.js'
+import { normalizeAccountEmail } from '../../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -102,7 +103,7 @@ router.post(
   requirePermission(PERMISSIONS.MANAGE_CLIENTS),
   body('companyName').trim().notEmpty().withMessage("Le nom de l'entreprise est requis"),
   body('name').trim().notEmpty().withMessage('Le nom est requis'),
-  body('email').isEmail().withMessage('Email invalide').normalizeEmail(),
+  body('email').trim().isEmail().withMessage('Email invalide').customSanitizer(normalizeAccountEmail),
   body('password').isString().withMessage('Mot de passe requis'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -117,7 +118,7 @@ router.post(
       const weakPassword = passwordPolicyError(password, { email, name })
       if (weakPassword) return error(res, 400, weakPassword.error, weakPassword.code)
 
-      const normalizedEmail = String(email).toLowerCase().trim()
+      const normalizedEmail = normalizeAccountEmail(email)
       const existing = await User.findOne({ email: normalizedEmail })
       if (existing) {
         return error(res, 409, 'Email already exists', 'EMAIL_ALREADY_EXISTS')
@@ -245,7 +246,7 @@ router.get(
 router.patch(
   '/:id',
   requirePermission(PERMISSIONS.MANAGE_CLIENTS),
-  body('email').optional().isEmail().withMessage('Email invalide').normalizeEmail(),
+  body('email').optional().trim().isEmail().withMessage('Email invalide').customSanitizer(normalizeAccountEmail),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const errors = validationResult(req)

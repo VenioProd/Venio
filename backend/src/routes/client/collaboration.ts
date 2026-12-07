@@ -13,6 +13,7 @@ import {
   PROJECT_INVITATION_TTL_MS,
 } from '../../lib/projectInvitations.js'
 import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -282,7 +283,7 @@ router.post(
 
       // This is an exact, normalized lookup only. Deliberately do not expose a
       // client directory or a search endpoint from the project space.
-      const email = String(req.body.email).trim().toLowerCase()
+      const email = normalizeAccountEmail(req.body.email)
       const user = await User.findOne({ email, role: 'CLIENT', isActive: { $ne: false } }).select('_id')
       if (!user) return res.status(422).json({ error: 'Client actif introuvable pour cette adresse' })
 

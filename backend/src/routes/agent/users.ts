@@ -9,6 +9,7 @@ import { revokeUserSessions } from '../../lib/session.js'
 import { passwordPolicyError } from '../../lib/auth/passwordPolicy.js'
 import { ADMIN_WILDCARD_SCOPE } from '../../lib/agent/scopes.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 /**
  * Routes agent pour la gestion des Users (admins + super-admins).
@@ -166,7 +167,7 @@ router.post(
         ? catalogPermissions(req.body.deniedPermissions)
         : []
       if (refuseProtectedAccount(req, res, [req.body.role], grantedPermissions)) return
-      const email = String(req.body.email).toLowerCase().trim()
+      const email = normalizeAccountEmail(req.body.email)
       const existing = await User.findOne({ email })
       if (existing) {
         return respondError(res, 409, 'EMAIL_ALREADY_EXISTS', `Email ${email} déjà utilisé`)

@@ -18,6 +18,7 @@ import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import { readSessionCookie, revokeSession, revokeUserSessions, setSessionCookie } from '../../lib/session.js'
 import { normalizeEntityList } from '../../lib/groupEntities.js'
 import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
+import { normalizeAccountEmail } from '../../lib/accountEmail.js'
 
 const router = express.Router()
 
@@ -64,7 +65,7 @@ router.post(
       const weakPassword = passwordPolicyError(password, { email, name })
       if (weakPassword) return res.status(400).json(weakPassword)
 
-      const normalizedEmail = email.toLowerCase().trim()
+      const normalizedEmail = normalizeAccountEmail(email)
       const existing = await User.findOne({ email: normalizedEmail })
       if (existing) {
         return res.status(409).json({ error: 'Email already exists' })

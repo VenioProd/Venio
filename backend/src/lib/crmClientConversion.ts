@@ -7,12 +7,13 @@ import { createClientFolders } from './nextcloud.js'
 import { autoCreateProjectFromLead, logLeadActivity } from './crmAutomations.js'
 import logger from './logger.js'
 import { PLACEHOLDER_EMAIL_DOMAIN, sendClientInvitation } from './clientInvitation.js'
+import { normalizeAccountEmail } from './accountEmail.js'
 
 export async function assertWonClientEmail(
   lead: { contactEmail?: string; clientAccountId?: unknown },
   session?: import('mongoose').ClientSession,
 ): Promise<void> {
-  const email = (lead.contactEmail || '').trim().toLowerCase()
+  const email = normalizeAccountEmail(lead.contactEmail)
   if (!email) return
   if (
     lead.clientAccountId &&
@@ -35,7 +36,7 @@ export async function ensureClientForWonLead(
   if (!lead || lead.status !== 'WON') return null
   await assertWonClientEmail(lead)
 
-  const normalizedEmail = (lead.contactEmail || '').trim().toLowerCase()
+  const normalizedEmail = normalizeAccountEmail(lead.contactEmail)
   let client: any = null
   let didCreateClient = false
   let didLinkClient = false
