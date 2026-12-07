@@ -1680,6 +1680,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Titre de ligne devenu bouton natif (A11Y-02) : même apparence que le texte d'origine. */
+.dev-row-title-btn {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
 
 .dev-row-type {
   font-size: 10.5px;

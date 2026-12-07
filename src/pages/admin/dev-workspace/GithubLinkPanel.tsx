@@ -61,7 +61,13 @@ export default function GithubLinkPanel({ issue, canManage, onPatch, onClear }: 
           </span>
         )}
         {canManage && (
-          <button className="dev-detail-github-clear" type="button" onClick={onClear} title={t('devA.github.detach')}>
+          <button
+            aria-label={t('devA.github.detach')}
+            className="dev-detail-github-clear"
+            type="button"
+            onClick={onClear}
+            title={t('devA.github.detach')}
+          >
             <X size={11} />
           </button>
         )}
