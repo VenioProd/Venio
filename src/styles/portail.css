@@ -25,12 +25,7 @@
    Geist et Geist Mono sont auto-hébergées (src/fonts.css). */
 html.theme-portail,
 html.theme-portail[data-theme] {
-  --z-topbar: 200;
-  --z-mobile-nav: 250;
-  --z-sidebar: 300;
-  --z-overlay: 1200;
-  --z-palette: 1300;
-  --z-toast: 1400;
+  /* Échelle d'empilement : src/styles/theme.css (:root, --z-*). */
   color-scheme: dark;
   --bg-primary: #04050a;
   --bg-secondary: #0a0c14;

@@ -16,6 +16,83 @@
   --warning-surface: rgba(245, 158, 11, 0.13);
   --serious-surface: rgba(249, 115, 22, 0.13);
   --critical-surface: rgba(239, 68, 68, 0.13);
+
+  /* ─── Échelles non colorimétriques, communes aux deux chartes ───────────
+     Valeurs relevées sur les plus fréquentes du code au 2026-12-07 : elles
+     nomment l'existant, elles ne le redessinent pas. Plan de migration :
+     docs/design/plan-consolidation-design-system.md */
+
+  /* Typographie — tailles (13px est la taille courante du portail). */
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 20px;
+  --fs-3xl: 24px;
+  --fs-4xl: 32px;
+
+  /* Typographie — graisses. */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+
+  /* Espacements — base 4px, avec les demi-pas 2/6/10/14 très présents. */
+  --sp-0-5: 2px;
+  --sp-1: 4px;
+  --sp-1-5: 6px;
+  --sp-2: 8px;
+  --sp-2-5: 10px;
+  --sp-3: 12px;
+  --sp-3-5: 14px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Ombres d'élévation (hors --surface-shadow / --overlay-shadow du portail). */
+  --shadow-1: 0 1px 4px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-3: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-4: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-modal:
+    0 0 40px rgba(0, 0, 0, 0.6),
+    0 0 20px rgba(14, 165, 233, 0.08);
+
+  /* Durées et courbes d'animation. */
+  --dur-instant: 0.1s;
+  --dur-fast: 0.15s;
+  --dur-base: 0.2s;
+  --dur-medium: 0.25s;
+  --dur-slow: 0.3s;
+  --dur-slower: 0.4s;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Empilement. Une plage par couche ; à l'intérieur d'une couche, ordonner
+     avec calc(var(--z-…) + n), n < 100. Les valeurs 0 à 10 restent libres
+     pour l'ordre local d'un composant. Toute autre valeur littérale est
+     refusée par src/styles/__tests__/cssTokenContract.test.ts. */
+  --z-base: 1;
+  --z-raised: 10; /* superpositions locales : barres collantes de page, bulles */
+  --z-dropdown: 100; /* menus et listes attachés au contenu */
+  --z-sticky: 200; /* barres hautes collantes */
+  --z-topbar: var(--z-sticky);
+  --z-mobile-nav: 250;
+  --z-sidebar: 300;
+  --z-modal: 1000; /* voile et boîte de dialogue standard (+1) */
+  --z-floating: 1100; /* éléments flottants au-dessus des modales */
+  --z-overlay: 1200; /* tiroirs et panneaux superposés du portail */
+  --z-palette: 1300;
+  --z-toast: 1400;
+  --z-tooltip: 1500;
+  --z-max: 2000; /* couche système : bandeau cookies, menu mobile, aperçus plein écran */
 }
 
 [data-theme='dark'] {
