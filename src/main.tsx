@@ -12,6 +12,7 @@ import './styles/monolithe-socle.css'
 import './styles/systeme.css'
 import './styles/brutal-deco.css'
 import './styles/portail.css'
+import './styles/portal-primitives.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

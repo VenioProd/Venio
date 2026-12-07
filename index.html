@@ -26,20 +26,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Preconnect for performance -->
-    <link rel="preconnect" href="https://api.fontshare.com" />
-
-    <!-- Satoshi font -->
-    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
-
-    <!-- Geist + Geist Mono (charte Système — site public)
-         Manrope + DM Mono (charte Portail — admin & espace client) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Geist (texte des deux chartes) : auto-hébergée, déclarée dans src/fonts.css.
+         Fichier variable unique, préchargé pour le premier rendu. -->
+    <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>Conseil, communication et plateformes métier à Paris | Venio</title>
     <link rel="canonical" href="https://venio.paris/" />

@@ -307,7 +307,7 @@ export default function Resources() {
                 background:
                   filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 10%, transparent)' : 'transparent',
                 borderColor:
-                  filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)' : 'var(--border)',
+                  filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)' : 'var(--border-color)',
                 color: filterCat === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
             >
@@ -328,7 +328,7 @@ export default function Resources() {
                     fontWeight: 600,
                     cursor: 'pointer',
                     background: filterCat === cat ? c.bg : 'transparent',
-                    borderColor: filterCat === cat ? c.border : 'var(--border)',
+                    borderColor: filterCat === cat ? c.border : 'var(--border-color)',
                     color: filterCat === cat ? c.text : 'var(--text-secondary)',
                   }}
                 >
@@ -414,7 +414,7 @@ export default function Resources() {
                     font: 'inherit',
                     padding: '20px',
                     border: '2px dashed',
-                    borderColor: file ? 'var(--primary)' : 'var(--border)',
+                    borderColor: file ? 'var(--primary)' : 'var(--border-color)',
                     borderRadius: 'var(--r-md)',
                     textAlign: 'center',
                     cursor: 'pointer',

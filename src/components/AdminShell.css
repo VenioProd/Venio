@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&display=swap');
 @import './AdminSystemTokens.css';
 
 .admin-shell {
@@ -167,6 +166,8 @@ body.admin-system-theme {
 }
 /* ---- Neutralisation du portal-container hérité de ClientPortal.css ---- */
 .admin-shell .portal-container {
+  /* Les halos du conteneur sont masqués dans le shell : pas de contexte isolé. */
+  isolation: auto;
   width: auto !important;
   max-width: none !important;
   margin: 0 !important;

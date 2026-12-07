@@ -1,7 +1,10 @@
 /* Styles globaux pour l'application */
-* {
-  position: relative;
-  z-index: 1;
+
+/* L'application forme un seul contexte d'empilement : ce qui est rendu par
+   portail dans <body> (palette, dialogues, menus flottants) passe au-dessus de
+   tout ce qu'elle contient, bandeau cookies compris. Les z-index de l'arbre
+   React se comparent entre eux, sur l'échelle --z-* de src/styles/theme.css. */
+#root {
   isolation: isolate;
 }
 

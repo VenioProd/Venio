@@ -204,6 +204,9 @@ html.theme-monolithe .sy-flow__card::after {
   }
 }
 html.theme-monolithe .sy-flow__label {
+  /* Positionné pour se peindre après la carte : son ombre portée ne doit pas
+     assombrir le libellé. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -737,7 +740,7 @@ html.theme-monolithe .sy-guarantee__tip {
   transition:
     opacity 0.3s,
     transform 0.3s var(--sy-ease);
-  z-index: 10;
+  z-index: var(--z-raised);
 }
 html.theme-monolithe .sy-guarantee:is(:hover, :focus) .sy-guarantee__tip {
   opacity: 1;

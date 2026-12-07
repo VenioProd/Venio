@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&display=swap');
-
 /* ═══════════════════════════════════════════════════════════════════
    Charte PORTAIL — pages privées (admin + espace client)
    ───────────────────────────────────────────────────────────────────
@@ -24,15 +22,10 @@
    ─────────────────────────────────────────────────────────────────── */
 /* Les noms historiques restent l'API des pages. Les alias courts servent au
    shell Système ; aucune palette parallèle n'est déclarée dans les composants.
-   Même source Google Fonts que AdminShell.css (requête mise en cache). */
+   Geist et Geist Mono sont auto-hébergées (src/fonts.css). */
 html.theme-portail,
 html.theme-portail[data-theme] {
-  --z-topbar: 200;
-  --z-mobile-nav: 250;
-  --z-sidebar: 300;
-  --z-overlay: 1200;
-  --z-palette: 1300;
-  --z-toast: 1400;
+  /* Échelle d'empilement : src/styles/theme.css (:root, --z-*). */
   color-scheme: dark;
   --bg-primary: #04050a;
   --bg-secondary: #0a0c14;
@@ -854,19 +847,19 @@ html.theme-portail .confirm-modal__header {
   border-bottom: 1px solid var(--border-color);
 }
 html.theme-portail .confirm-modal__title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
 }
 html.theme-portail .confirm-modal__body {
-  padding: 16px 20px;
+  padding: var(--sp-4) var(--sp-5);
 }
 html.theme-portail .confirm-modal__message {
   font-size: 13.5px;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
 }
 html.theme-portail .confirm-modal__footer {
   flex-wrap: wrap;
-  padding: 12px 20px;
+  padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border-color);
 }
 html.theme-portail .confirm-modal__btn {
@@ -912,11 +905,11 @@ html.theme-portail .toast-item {
   border-left-width: 2px;
   border-radius: var(--r-lg);
   box-shadow: var(--overlay-shadow);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
 }
 html.theme-portail .toast-message {
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   letter-spacing: normal;
 }
 html.theme-portail .toast-close {

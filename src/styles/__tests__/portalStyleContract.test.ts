@@ -65,7 +65,6 @@ export const PORTAL_STYLESHEETS = [
   'src/pages/admin/education/CorrectionMode.css',
   'src/pages/admin/education/EducationWorkspace.css',
   'src/pages/admin/education/SessionLiveMode.css',
-  'src/pages/admin/mon-espace/MonEspace.css',
   'src/pages/beta/BetaTester.css',
   'src/pages/espace-client/ClientPortal.css',
   'src/styles/activity-timeline.css',
@@ -75,8 +74,8 @@ export const PORTAL_STYLESHEETS = [
   'src/styles/gestion.css',
   'src/styles/notifications.css',
   'src/styles/portail.css',
+  'src/styles/portal-primitives.css',
   'src/styles/project-chat.css',
-  'src/styles/search-modal.css',
   'src/styles/task-board.css',
 ] as const
 

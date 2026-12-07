@@ -187,6 +187,7 @@ function AppShell() {
     (path.startsWith('/espace-client') && path !== '/espace-client/login' && path !== '/espace-client/invitation')
   const MainLandmark = hasOwnMain ? Fragment : 'main'
   const mainProps = hasOwnMain ? {} : { id: 'contenu', tabIndex: -1, className: 'app-main' }
+  const isPortalAdmin = location.pathname.startsWith('/admin') || location.pathname.startsWith('/commercial')
 
   const previousPath = useRef(location.pathname)
   useEffect(() => {
@@ -214,11 +215,15 @@ function AppShell() {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-monolithe', isPublicSite)
     document.documentElement.classList.toggle('theme-portail', isPortal)
+    // Variante « admin » des primitives .portal-* (src/styles/portal-primitives.css) :
+    // admin et espace commercial, là où le gabarit admin s'applique.
+    document.documentElement.classList.toggle('portal-admin', isPortalAdmin)
     return () => {
       document.documentElement.classList.remove('theme-monolithe')
       document.documentElement.classList.remove('theme-portail')
+      document.documentElement.classList.remove('portal-admin')
     }
-  }, [isPortal, isPublicSite])
+  }, [isPortal, isPublicSite, isPortalAdmin])
 
   useEffect(() => {
     document.body.classList.add('gpu-off')

@@ -34,7 +34,6 @@ const RAMP = [
 /** Contextes à couleur volontairement fixe, indépendants du thème. */
 const ALLOWED = [
   'src/styles/theme.css', // site de définition de la rampe + accent « slate »
-  'src/pages/admin/mon-espace/MonEspace.css', // texte sur post-it jaune
   'src/pages/admin/AdminPortal.css', // pastille de toggle, toujours claire
 ]
 

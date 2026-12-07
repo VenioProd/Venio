@@ -135,7 +135,7 @@
 .rich-colpn {
   position: fixed;
   right: auto;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   width: 340px;
   max-width: calc(100vw - 32px);
   max-height: min(520px, 70vh);
@@ -407,7 +407,7 @@
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  z-index: 1100;
+  z-index: var(--z-floating);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -768,12 +768,13 @@
 }
 
 .rich-table thead {
+  position: relative;
   z-index: 5;
 }
 .crm-rich-confirm {
   position: fixed;
   inset: 0;
-  z-index: 1230;
+  z-index: calc(var(--z-overlay) + 30);
 }
 
 .rich-controls {
@@ -803,7 +804,7 @@
 }
 .rich-bulk-more {
   position: fixed;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   left: 50%;
   bottom: 120px;
   transform: translateX(-50%);
