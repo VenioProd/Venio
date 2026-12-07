@@ -53,7 +53,7 @@ function audit(req: Request, action: AuditAction, metadata: Record<string, unkno
   }).catch(() => {})
 }
 
-async function passwordMatches(hash: string | undefined, password: unknown): Promise<boolean> {
+export async function passwordMatches(hash: string | undefined, password: unknown): Promise<boolean> {
   return typeof password === 'string' && password.length > 0 && Boolean(hash) && bcrypt.compare(password, hash!)
 }
 
