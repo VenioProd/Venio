@@ -4,17 +4,20 @@ import { Link } from 'react-router-dom'
 import { apiFetch, apiUpload } from '../../../lib/api'
 import { useAuth } from '../../../context/AuthContext'
 import { useConfirm } from '../../../hooks/useConfirm'
+import { useNotify } from '../../../context/ToastContext'
 import { useI18n } from '../../../context/I18nContext'
 import { REPORT_STATUS_CONFIG, formatDate, formatDateTime, formatFileSize, isImage } from '../intern-list/types'
 import type { ActivityReport } from '../intern-list/types'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 import DocPreviewModal from '../../../components/DocPreviewModal'
+import { errorMessage } from '../../../lib/errorMessage'
 
 const MyReports = () => {
   const { t } = useI18n()
   const { user } = useAuth()
   const { confirm, ConfirmDialog } = useConfirm()
+  const notify = useNotify()
 
   const [reports, setReports] = useState<ActivityReport[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,12 +37,12 @@ const MyReports = () => {
     try {
       const data = await apiFetch<ActivityReport[]>('/api/admin/interns/reports/mine')
       setReports(data)
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [notify])
 
   useEffect(() => {
     loadReports()
@@ -64,8 +67,8 @@ const MyReports = () => {
       setReportFiles([])
       setShowForm(false)
       loadReports()
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -81,8 +84,8 @@ const MyReports = () => {
     try {
       await apiFetch(`/api/admin/interns/reports/${reportId}`, { method: 'DELETE' })
       loadReports()
-    } catch {
-      /* silent */
+    } catch (err) {
+      notify(errorMessage(err), 'error')
     }
   }
 

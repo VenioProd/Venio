@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { apiDownload, apiFetch, apiUpload } from '../../../lib/api'
 import { translate } from '../../../i18n'
 import type { Mission } from './types'
+import { errorMessage } from '../../../lib/errorMessage'
 
 type ViewTab = 'arrow' | 'projects' | 'missions'
 
@@ -37,9 +38,9 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
     setMissionsLoading(true)
     apiFetch<{ missions: Mission[] }>('/api/admin/internal-projects/missions')
       .then((d) => setMissions(d.missions || []))
-      .catch(() => {})
+      .catch((err) => showToast(errorMessage(err), 'error'))
       .finally(() => setMissionsLoading(false))
-  }, [viewTab])
+  }, [viewTab, showToast])
 
   const handleParticipantUpdate = async (
     missionId: string,
@@ -58,8 +59,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
       setMissions((ms) =>
         ms.map((x) => (x._id === missionId ? { ...data.mission, internalProject: x.internalProject } : x)),
       )
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -80,8 +81,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((ms) => ms.map((x) => (x._id === missionId ? data.mission : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -134,8 +135,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((m) => m.map((x) => (x._id === missionId ? { ...x, status: data.mission.status } : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -150,8 +151,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((m) => m.map((x) => (x._id === missionId ? data.mission : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -176,8 +177,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
       setMissions((m) => m.map((x) => (x._id === missionId ? data.mission : x)))
       setMissionStepInputs((s) => ({ ...s, [missionId]: '' }))
       setStepAssigneeInputs((s) => ({ ...s, [missionId]: '' }))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -191,8 +192,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         form,
       )
       setMissions((m) => m.map((x) => (x._id === missionId ? { ...x, files: data.mission?.files ?? x.files } : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     } finally {
       setUploadingMission(null)
     }
@@ -206,8 +207,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
       setMissions((m) =>
         m.map((x) => (x._id === missionId ? { ...x, files: x.files.filter((f) => f._id !== fileId) } : x)),
       )
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -217,8 +218,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         `/api/admin/internal-projects/${projectId}/missions/${missionId}/files/${fileId}`,
       )
       window.open(URL.createObjectURL(blob), '_blank')
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -238,8 +239,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
       )
       setMissions((ms) => ms.map((x) => (x._id === missionId ? data.mission : x)))
       setDeliverableInputs((s) => ({ ...s, [missionId]: { title: '', description: '', assignedTo: '' } }))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -254,8 +255,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((ms) => ms.map((x) => (x._id === missionId ? data.mission : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -270,8 +271,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((ms) => ms.map((x) => (x._id === missionId ? data.mission : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -282,8 +283,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         body: JSON.stringify({ progress }),
       })
       setMissions((ms) => ms.map((x) => (x._id === missionId ? { ...x, progress } : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
@@ -297,8 +298,8 @@ export function useMissions({ viewTab, showToast }: UseMissionsOptions) {
         },
       )
       setMissions((m) => m.map((x) => (x._id === missionId ? data.mission : x)))
-    } catch {
-      /* silent */
+    } catch (err) {
+      showToast(errorMessage(err), 'error')
     }
   }
 
