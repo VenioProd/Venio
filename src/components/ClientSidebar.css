@@ -248,3 +248,8 @@
     display: none;
   }
 }
+
+/* Le tiroir mobile reçoit le focus programmatique seulement à défaut de bouton (A11Y-12). */
+.client-sb-drawer:focus {
+  outline: none;
+}
