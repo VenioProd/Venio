@@ -5,6 +5,7 @@ import { body, validationResult } from 'express-validator'
 import { requirePermission } from '../../../middleware/role.js'
 import { PERMISSIONS, ADMIN_ROLES } from '../../../lib/permissions.js'
 import { sendAdminCredentials } from '../../../lib/email.js'
+import { sendClientInvitation } from '../../../lib/clientInvitation.js'
 import { triggerAutomations } from '../../../automation/trigger.js'
 import User from '../../../models/User.js'
 import { passwordPolicyError } from '../../../lib/auth/passwordPolicy.js'
@@ -399,6 +400,31 @@ router.post(
         .populate('ownerAdminId', 'name email role')
         .lean()
       return ok(res, { client: safeClient })
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
+
+// Invitation d'activation : le client choisit lui-même son mot de passe
+// (lien à usage unique, 7 jours). Sert aux comptes issus du CRM et au renvoi.
+router.post(
+  '/:id/send-invitation',
+  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (req.user!.deviceId) return refuseFromDevice(res)
+      const client = await ensureClient(req.params.id as string, req)
+      if (!client) {
+        return error(res, 404, 'Client not found', 'CLIENT_NOT_FOUND')
+      }
+      const result = await sendClientInvitation(client)
+      if (!result.sent) {
+        return result.reason === 'NO_EMAIL'
+          ? error(res, 422, 'Renseignez l’email du client avant de l’inviter.', 'CLIENT_EMAIL_MISSING')
+          : error(res, 502, result.error || 'L’invitation n’a pas pu être envoyée.', 'INVITATION_NOT_SENT')
+      }
+      return ok(res, { sent: true, expiresAt: result.expiresAt })
     } catch (err) {
       return next(err)
     }

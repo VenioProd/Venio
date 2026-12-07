@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
 import Lead from '../models/Lead.js'
@@ -5,6 +6,7 @@ import Project from '../models/Project.js'
 import { createClientFolders } from './nextcloud.js'
 import { autoCreateProjectFromLead, logLeadActivity } from './crmAutomations.js'
 import logger from './logger.js'
+import { PLACEHOLDER_EMAIL_DOMAIN, sendClientInvitation } from './clientInvitation.js'
 
 export async function assertWonClientEmail(
   lead: { contactEmail?: string; clientAccountId?: unknown },
@@ -62,9 +64,11 @@ export async function ensureClientForWonLead(
       client = await User.findByIdAndUpdate(client._id, { $set: updatePayload }, { new: true })
     }
   } else {
-    const passwordHash = await bcrypt.hash(`crm-autogen-${lead._id}-${Date.now()}`, 10)
+    // Secret aléatoire jamais communiqué : le client choisit son mot de passe
+    // par l'invitation d'activation envoyée ci-dessous.
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('base64url'), 10)
     client = await User.create({
-      email: normalizedEmail || `client-${lead._id}@placeholder.local`,
+      email: normalizedEmail || `client-${lead._id}${PLACEHOLDER_EMAIL_DOMAIN}`,
       passwordHash,
       name: lead.contactName || lead.company,
       companyName: lead.company,
@@ -100,6 +104,29 @@ export async function ensureClientForWonLead(
       { clientId: client._id },
       actorId,
     )
+  }
+
+  // Un compte créé ici n'a pas de mot de passe connu : sans invitation, le
+  // client ne pourrait jamais se connecter (audit parcours, P4).
+  if (didCreateClient) {
+    const invitation = await sendClientInvitation(client).catch((err: Error) => {
+      logger.error({ data: err.message || err }, '[crm] Invitation d’activation du client impossible')
+      return { sent: false as const, reason: 'EMAIL_FAILED' as const }
+    })
+    if (enableActivityLog) {
+      const label = invitation.sent
+        ? `Invitation d’activation envoyée à ${client.email}`
+        : invitation.reason === 'NO_EMAIL'
+          ? 'Compte client sans email : invitation impossible, renseigner l’adresse puis renvoyer l’invitation'
+          : `Invitation d’activation non envoyée à ${client.email} : la renvoyer depuis la fiche client`
+      await logLeadActivity(
+        lead._id,
+        'CLIENT_INVITATION',
+        label,
+        { clientId: client._id, invitation: invitation.sent },
+        actorId,
+      )
+    }
   }
 
   return client
