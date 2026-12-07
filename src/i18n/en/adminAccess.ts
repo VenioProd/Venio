@@ -255,7 +255,7 @@ const en: Record<keyof typeof fr, string> = {
   'adminAccess.clientNew.emailRequired': 'Email is required.',
   'adminAccess.clientNew.emailInvalid': 'Invalid email address.',
   'adminAccess.clientNew.passwordRequired': 'Password is required.',
-  'adminAccess.clientNew.passwordMin': 'Minimum 6 characters.',
+  'adminAccess.clientNew.passwordMin': 'Minimum 12 characters.',
   'adminAccess.clientNew.credentialsText':
     'Venio sign-in credentials\n\nEmail: {email}\nPassword: {password}\n\nSign in: {url}',
   'adminAccess.clientNew.createdToast': 'Client account created successfully',

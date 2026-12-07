@@ -254,7 +254,7 @@ const fr = {
   'adminAccess.clientNew.emailRequired': "L'email est requis.",
   'adminAccess.clientNew.emailInvalid': 'Adresse email invalide.',
   'adminAccess.clientNew.passwordRequired': 'Le mot de passe est requis.',
-  'adminAccess.clientNew.passwordMin': 'Minimum 6 caractères.',
+  'adminAccess.clientNew.passwordMin': 'Minimum 12 caractères.',
   'adminAccess.clientNew.credentialsText':
     'Identifiants de connexion Venio\n\nEmail : {email}\nMot de passe : {password}\n\nConnexion : {url}',
   'adminAccess.clientNew.createdToast': 'Compte client cree avec succes',
