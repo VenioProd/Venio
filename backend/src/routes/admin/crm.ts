@@ -102,6 +102,52 @@ router.param('id', (_req: Request, res: Response, next: NextFunction, id: string
 const CRM_STATUSES = ['LEAD', 'QUALIFIED', 'CONTACTED', 'DEMO', 'PROPOSAL', 'WON', 'LOST']
 const DEFAULT_FOLLOW_UP_DAYS = 3
 
+/**
+ * Plafond des listes complètes du CRM (pipeline, file de travail, liste des
+ * leads, archives) — le même que l'export CSV. Le tableau filtre et trie côté
+ * navigateur sur ces listes : au-delà, la réponse porte `truncated: true` et
+ * l'écran le signale, plutôt que de transférer une base sans limite.
+ */
+export const CRM_LIST_MAX_LEADS = 5000
+/** Recherche (sélecteurs, autocomplétion) : quelques résultats suffisent. */
+const SEARCH_DEFAULT_LIMIT = 50
+const SEARCH_MAX_LIMIT = 200
+/** Au-delà, une saisie n'apporte rien à la recherche et alourdit chaque comparaison. */
+const SEARCH_MAX_LENGTH = 100
+/** Projection « liste » : sans les champs volumineux, inutiles au tableau et au kanban. */
+const LIST_PROJECTION = '-extraInfo -utm -closingHandoff.repNotes'
+
+/** Coupe une liste lue avec `.limit(max + 1)` et dit si elle dépassait le plafond. */
+function capped<T>(rows: T[], max = CRM_LIST_MAX_LEADS): { rows: T[]; truncated: boolean } {
+  return rows.length > max ? { rows: rows.slice(0, max), truncated: true } : { rows, truncated: false }
+}
+
+/**
+ * Filtre de recherche texte des leads. L'entrée est échappée (aucune syntaxe
+ * de regex n'est interprétée) et bornée en longueur. Les champs restent ceux
+ * d'avant : une recherche « contient » sans accent ni casse ne peut pas
+ * s'appuyer sur un index ; c'est la limite de résultats, appliquée en
+ * parcourant l'index { archivedAt, updatedAt }, qui borne le travail.
+ */
+export function leadSearchFilter(search: unknown): Record<string, unknown> | null {
+  const q = String(search ?? '')
+    .trim()
+    .slice(0, SEARCH_MAX_LENGTH)
+  if (!q) return null
+  const pattern = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+  return {
+    $or: [
+      { company: pattern },
+      { contactName: pattern },
+      { contactEmail: pattern },
+      { 'contacts.name': pattern },
+      { 'contacts.email': pattern },
+      { city: pattern },
+      { schoolGroup: pattern },
+    ],
+  }
+}
+
 // List leads with filters
 router.get(
   '/leads',
@@ -122,35 +168,24 @@ router.get(
         filter.project = req.query.project
       }
       applyEntityQuery(req, filter, req.query.entity)
-      if (req.query.search) {
-        const q = String(req.query.search)
-          .trim()
-          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        const searchOr = [
-          { company: { $regex: q, $options: 'i' } },
-          { contactName: { $regex: q, $options: 'i' } },
-          { contactEmail: { $regex: q, $options: 'i' } },
-          { 'contacts.name': { $regex: q, $options: 'i' } },
-          { 'contacts.email': { $regex: q, $options: 'i' } },
-          { city: { $regex: q, $options: 'i' } },
-          { schoolGroup: { $regex: q, $options: 'i' } },
-        ]
-        // Merge search $or with scope $or using $and
-        if (filter.$or) {
-          filter.$and = [
-            ...((filter.$and as Record<string, unknown>[]) ?? []),
-            { $or: filter.$or as Record<string, unknown>[] },
-            { $or: searchOr },
-          ]
-          delete filter.$or
-        } else {
-          filter.$or = searchOr
-        }
+      const search = leadSearchFilter(req.query.search)
+      if (search) {
+        // Le $or de recherche s'ajoute à ceux du périmètre sans les écraser.
+        filter.$and = [...((filter.$and as Record<string, unknown>[]) ?? []), search]
       }
-      const leads = await attachLastComments(
-        await maskExternalLastCall(await Lead.find(filter).sort({ updatedAt: -1 }).lean()),
-      )
-      return res.json({ leads })
+      // Une recherche renvoie les fiches les plus récentes qui correspondent (50 par défaut, ?limit= jusqu'à 200) ;
+      // une liste complète (archives) est plafonnée comme le pipeline.
+      const requested = Number.parseInt(String(req.query.limit ?? ''), 10)
+      const max = search
+        ? Math.min(Number.isFinite(requested) && requested > 0 ? requested : SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT)
+        : CRM_LIST_MAX_LEADS
+      const found = await Lead.find(filter)
+        .sort({ updatedAt: -1 })
+        .limit(max + 1)
+        .lean()
+      const { rows, truncated } = capped(found, max)
+      const leads = await attachLastComments(await maskExternalLastCall(rows))
+      return res.json({ leads, ...(truncated && { truncated }) })
     } catch (err) {
       return next(err)
     }
@@ -180,17 +215,19 @@ router.get(
       const filter: Record<string, unknown> = { ...leadScopeFilter(req), $and: [teamLeadFilter()], archivedAt: null }
       applyEntityQuery(req, filter, req.query.entity)
       applyProjectQuery(filter, req.query.project)
-      const leads = await Lead.find(filter)
-        .select('-extraInfo -utm -closingHandoff.repNotes')
+      const found = await Lead.find(filter)
+        .select(LIST_PROJECTION)
         .sort({ updatedAt: -1 })
+        .limit(CRM_LIST_MAX_LEADS + 1)
         .lean()
+      const { rows: leads, truncated } = capped(found)
       await maskExternalLastCall(leads)
       await attachLastComments(leads)
       const columns = CRM_STATUSES.map((status) => ({
         status,
         leads: leads.filter((lead) => lead.status === status),
       }))
-      return res.json({ columns })
+      return res.json({ columns, ...(truncated && { truncated, max: CRM_LIST_MAX_LEADS }) })
     } catch (err) {
       return next(err)
     }
@@ -968,7 +1005,12 @@ router.get(
       }
       applyEntityQuery(req, filter, req.query.entity)
       applyProjectQuery(filter, req.query.project)
-      const leads = await Lead.find(filter).select('-extraInfo -utm -closingHandoff.repNotes').lean()
+      const found = await Lead.find(filter)
+        .select(LIST_PROJECTION)
+        .sort({ updatedAt: -1 })
+        .limit(CRM_LIST_MAX_LEADS + 1)
+        .lean()
+      const { rows: leads, truncated } = capped(found)
 
       const thresholds = {
         coldEnabled: settings.coldLeadAlertEnabled,
@@ -1008,6 +1050,7 @@ router.get(
           upcoming: groups.upcoming.length,
           drifting: groups.drifting.length,
         },
+        ...(truncated && { truncated, max: CRM_LIST_MAX_LEADS }),
       })
     } catch (err) {
       return next(err)
