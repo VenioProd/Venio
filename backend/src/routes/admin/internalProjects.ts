@@ -15,7 +15,7 @@ import {
   sendInternalProjectAssignedEmail,
   sendInternalMissionAssignedEmail,
   sendStepReviewRequestEmail,
-} from '../../lib/email/templates/project.js'
+} from '../../lib/email.js'
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
 import { createNotification } from '../../lib/notifications.js'
 import { notifySuperAdmins, notifyUsers } from '../../lib/notifyHelpers.js'
