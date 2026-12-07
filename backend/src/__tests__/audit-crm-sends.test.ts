@@ -245,7 +245,8 @@ it('7 plafonne le composer et personnalise les liens des prospects', async () =>
     .send({ subject: 'Objet', body: 'Texte', recipients: ['ada@example.test', 'team@example.test'] })
   expect(response.status).toBe(200)
   expect(state.calls.find((c) => c.recipients[0].email === 'ada@example.test')?.unsubscribeUrl).toContain('token=')
-  expect(state.calls.find((c) => c.recipients[0].email === 'team@example.test')?.unsubscribeUrl).toBeUndefined()
+  // Adresse hors CRM : lien de désinscription par adresse seule (R-09).
+  expect(state.calls.find((c) => c.recipients[0].email === 'team@example.test')?.unsubscribeUrl).toContain('token=')
 })
 
 it('8 GET confirme sans écrire et POST applique aussi le one-click', async () => {

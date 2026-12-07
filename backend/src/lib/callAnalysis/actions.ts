@@ -6,7 +6,7 @@ import CrmSequenceEnrollment, { OPEN_ENROLLMENT_STATUSES } from '../../models/Cr
 import User from '../../models/User.js'
 import type { ILead } from '../../types/models/index.js'
 import { LeadChangeError } from '../crmLeadService.js'
-import { normalizeEmail, suppressedAmong } from '../crmPrivacy.js'
+import { consentBlock, normalizeEmail, suppressedAmong } from '../crmPrivacy.js'
 import { CRM_ASSIGNABLE_ROLES } from '../crmScope.js'
 import { enrollLeads, hasEmailStep } from '../crmSequences.js'
 import { leadEntityOf } from '../groupEntities.js'
@@ -40,13 +40,13 @@ type SequenceDoc = Pick<ICrmSequence, '_id' | 'name' | 'steps' | 'stopOn' | 'sta
  * « consentement » sans consentement donné, interdit la séquence.
  */
 async function sequenceRefusal(lead: ILead, sequence: SequenceDoc, session: ClientSession): Promise<string | null> {
-  const consent = (lead.consent ?? {}) as { status?: string; basis?: string }
   if (lead.anonymizedAt) return 'ANONYMIZED'
   if (lead.callHold) return 'OPT_OUT_PENDING'
   if (lead.doNotContact) return 'DO_NOT_CONTACT'
   if (lead.doNotCall) return 'DO_NOT_CALL'
-  if (consent.status === 'WITHDRAWN') return 'CONSENT_WITHDRAWN'
-  if (consent.basis === 'CONSENT' && consent.status !== 'GRANTED') return 'CONSENT_REQUIRED'
+  // Retrait, base « consentement » ou particulier sans consentement donné : même garde que toute prospection.
+  const consent = consentBlock(lead)
+  if (consent) return consent
   const email = normalizeEmail(lead.contactEmail)
   if (email && (await suppressedAmong([email])).has(email)) return 'SUPPRESSED'
   if (hasEmailStep(sequence) && !EMAIL_RE.test(email)) return 'NO_EMAIL'

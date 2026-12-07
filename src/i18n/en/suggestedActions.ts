@@ -27,7 +27,8 @@ const en = {
   'suggestedActions.reason.DO_NOT_CONTACT': 'the contact objected to prospecting',
   'suggestedActions.reason.DO_NOT_CALL': 'the contact asked not to be approached again',
   'suggestedActions.reason.CONSENT_WITHDRAWN': 'consent was withdrawn',
-  'suggestedActions.reason.CONSENT_REQUIRED': 'the legal basis is consent, and it was not given',
+  'suggestedActions.reason.CONSENT_REQUIRED':
+    'consent is required (individual, or consent as legal basis) and was not given',
   'suggestedActions.reason.SUPPRESSED': 'the address is on the do-not-contact list',
   'suggestedActions.reason.NO_EMAIL': 'the lead has no valid email address',
   'suggestedActions.reason.CLOSED': 'the lead is won or lost',

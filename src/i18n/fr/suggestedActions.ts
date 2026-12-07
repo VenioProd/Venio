@@ -28,7 +28,8 @@ const fr = {
   'suggestedActions.reason.DO_NOT_CONTACT': 'le contact s’est opposé à la prospection',
   'suggestedActions.reason.DO_NOT_CALL': 'le contact a demandé à ne plus être sollicité',
   'suggestedActions.reason.CONSENT_WITHDRAWN': 'le consentement a été retiré',
-  'suggestedActions.reason.CONSENT_REQUIRED': 'la base légale est le consentement, et il n’a pas été donné',
+  'suggestedActions.reason.CONSENT_REQUIRED':
+    'le consentement est requis (particulier, ou base légale « consentement ») et il n’a pas été donné',
   'suggestedActions.reason.SUPPRESSED': 'l’adresse est dans la liste « ne pas contacter »',
   'suggestedActions.reason.NO_EMAIL': 'la fiche n’a pas d’adresse e-mail valide',
   'suggestedActions.reason.CLOSED': 'le lead est gagné ou perdu',

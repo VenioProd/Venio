@@ -13,7 +13,7 @@ import { createNotification } from './notifications.js'
 import { sendBulkEmail } from './email/send.js'
 import { logInteraction } from './interactions.js'
 import { isAssignableCrmUser } from './crmScope.js'
-import { buildUnsubscribeUrl, checkProspectContact, DO_NOT_CONTACT } from './crmPrivacy.js'
+import { buildUnsubscribeUrl, checkProspectContact, DO_NOT_CONTACT, type ContactCheck } from './crmPrivacy.js'
 import logger from './logger.js'
 
 /** Profondeur maximale d'une chaîne règle → action → règle. */
@@ -148,12 +148,29 @@ export function renderTemplate(template: string, lead: PlainLead): string {
 type StepResult = Omit<IRunStep, 'action' | 'at'>
 const ok = (message: string, payload?: Record<string, unknown>): StepResult => ({ status: 'OK', message, payload })
 const skip = (message: string): StepResult => ({ status: 'SKIP', message })
-/** Envoi refusé : la personne s'est opposée à la prospection (fiche ou liste de suppression). */
-const blocked = (via: string | undefined): StepResult => ({
-  status: 'SKIP',
-  message: `Bloqué : ne pas contacter (${DO_NOT_CONTACT}${via === 'SUPPRESSION_LIST' ? ', liste de suppression' : ', fiche du lead'})`,
-  payload: { reason: DO_NOT_CONTACT, via },
-})
+/**
+ * Envoi refusé : la personne s'est opposée à la prospection (fiche ou liste de suppression), a retiré son
+ * consentement, ou est un particulier qui ne l'a pas donné.
+ */
+const blocked = (contact: ContactCheck): StepResult => {
+  const { via } = contact
+  const reason = contact.reason ?? DO_NOT_CONTACT
+  if (reason !== DO_NOT_CONTACT) {
+    return {
+      status: 'SKIP',
+      message:
+        reason === 'CONSENT_WITHDRAWN'
+          ? `Bloqué : consentement retiré (${reason})`
+          : `Bloqué : consentement requis pour un particulier (${reason})`,
+      payload: { reason, via },
+    }
+  }
+  return {
+    status: 'SKIP',
+    message: `Bloqué : ne pas contacter (${DO_NOT_CONTACT}${via === 'SUPPRESSION_LIST' ? ', liste de suppression' : ', fiche du lead'})`,
+    payload: { reason: DO_NOT_CONTACT, via },
+  }
+}
 
 /**
  * Écriture du lead par une règle : même chemin que la fiche (service unique),
@@ -306,9 +323,12 @@ async function runAction(action: IRuleAction, rule: ICrmRule, lead: LeadDoc, ctx
     case 'SEND_EMAIL': {
       const to = (lead.contactEmail || '').trim()
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return skip('Le lead n’a pas d’adresse e-mail valide')
-      // Opposition (fiche) ou liste de suppression : rien ne part, pas même en attente de validation.
-      const contact = await checkProspectContact(lead, to)
-      if (!contact.allowed) return blocked(contact.via)
+      // Opposition (fiche), liste de suppression ou consentement : rien ne part, pas même en attente de validation.
+      // Seul l'accusé de réception d'une demande reçue par le formulaire (règle déclenchée à la création d'un
+      // lead du site) est une correspondance et non de la prospection.
+      const purpose = mailPurpose(rule, lead)
+      const contact = await checkProspectContact(lead, to, { purpose })
+      if (!contact.allowed) return blocked(contact)
       const subject = renderTemplate(String(p.subject || 'Suite à notre échange'), lead)
       const body = renderTemplate(String(p.body || 'Bonjour {contact},'), lead)
       if (sim) return ok(`Enverrait « ${subject} » à ${to}`)
@@ -316,10 +336,10 @@ async function runAction(action: IRuleAction, rule: ICrmRule, lead: LeadDoc, ctx
         return {
           status: 'PENDING',
           message: `E-mail « ${subject} » en attente de validation`,
-          payload: { to, subject, body },
+          payload: { to, subject, body, purpose },
         }
       }
-      return deliverEmail(lead, { to, subject, body }, null)
+      return deliverEmail(lead, { to, subject, body, purpose }, null)
     }
     case 'CREATE_CLIENT': {
       if (lead.status !== 'WON') return skip('Le lead n’est pas gagné')
@@ -350,6 +370,17 @@ async function runAction(action: IRuleAction, rule: ICrmRule, lead: LeadDoc, ctx
   }
 }
 
+type MailPurpose = 'PROSPECTION' | 'CORRESPONDENCE'
+/** Sources de lead qui correspondent à une demande entrante (formulaire du site). */
+const INBOUND_FORM_SOURCES = ['FORMULAIRE_SITE', 'Site web', 'Formulaire', 'Site']
+
+/** Accusé de réception d'une demande entrante : correspondance. Tout autre e-mail de règle : prospection. */
+function mailPurpose(rule: ICrmRule, lead: LeadDoc): MailPurpose {
+  return rule.trigger?.type === 'LEAD_CREATED' && INBOUND_FORM_SOURCES.includes(String(lead.source ?? ''))
+    ? 'CORRESPONDENCE'
+    : 'PROSPECTION'
+}
+
 const next = (ctx: EngineCtx, rule: ICrmRule): EngineCtx => ({
   ...ctx,
   depth: ctx.depth + 1,
@@ -365,11 +396,12 @@ const next = (ctx: EngineCtx, rule: ICrmRule): EngineCtx => ({
  */
 export async function deliverEmail(
   lead: LeadDoc,
-  mail: { to: string; subject: string; body: string },
+  mail: { to: string; subject: string; body: string; purpose?: MailPurpose },
   authorId: string | null,
 ): Promise<StepResult> {
-  const contact = await checkProspectContact(lead, mail.to)
-  if (!contact.allowed) return blocked(contact.via)
+  const purpose: MailPurpose = mail.purpose === 'CORRESPONDENCE' ? 'CORRESPONDENCE' : 'PROSPECTION'
+  const contact = await checkProspectContact(lead, mail.to, { purpose })
+  if (!contact.allowed) return blocked(contact)
   let outcome
   try {
     outcome = await sendBulkEmail({

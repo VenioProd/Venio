@@ -312,24 +312,36 @@ router.post(
       // suppression, ne reçoit rien. L'envoi est refusé en entier (pas de
       // message partiel) et le refus est consigné dans l'historique du lead.
       if (subject.type === 'LEAD') {
-        const lead = await Lead.findById(subject.id).select('doNotContact')
-        const checks = await Promise.all(valid.map((recipient) => checkProspectContact(lead, recipient.email)))
+        // Message individuel écrit depuis la fiche (réponse à une demande, suivi) : le retrait du consentement
+        // bloque, l'absence de consentement d'un particulier non (voir `checkProspectContact`).
+        const lead = await Lead.findById(subject.id).select('doNotContact consent company businessContact')
+        const checks = await Promise.all(
+          valid.map((recipient) => checkProspectContact(lead, recipient.email, { purpose: 'CORRESPONDENCE' })),
+        )
         const blockedEmails = valid
           .filter((_, index) => !checks[index].allowed)
           .map((recipient) => normalizeEmail(recipient.email))
         if (lead?.doNotContact || blockedEmails.length > 0) {
-          const via = lead?.doNotContact ? 'LEAD' : checks.find((check) => !check.allowed)?.via
+          const firstBlock = checks.find((check) => !check.allowed)
+          const via = lead?.doNotContact ? 'LEAD' : firstBlock?.via
+          const consentWithdrawn = !lead?.doNotContact && firstBlock?.reason === 'CONSENT_WITHDRAWN'
           await logLeadActivity(
             subject.id,
             'EMAIL_BLOCKED',
-            'E-mail non envoyé : ne pas contacter',
-            { reason: DO_NOT_CONTACT, via, blockedCount: lead?.doNotContact ? valid.length : blockedEmails.length },
+            consentWithdrawn ? 'E-mail non envoyé : consentement retiré' : 'E-mail non envoyé : ne pas contacter',
+            {
+              reason: consentWithdrawn ? 'CONSENT_WITHDRAWN' : DO_NOT_CONTACT,
+              via,
+              blockedCount: lead?.doNotContact ? valid.length : blockedEmails.length,
+            },
             req.user!.id,
           ).catch(() => {})
           return res.status(409).json({
             error: lead?.doNotContact
               ? 'Ce contact s’est opposé à la prospection : aucun e-mail ne peut lui être envoyé'
-              : 'Une ou plusieurs adresses figurent dans la liste « ne pas contacter »',
+              : consentWithdrawn
+                ? 'Ce contact a retiré son consentement : aucun e-mail ne peut lui être envoyé'
+                : 'Une ou plusieurs adresses figurent dans la liste « ne pas contacter »',
             code: DO_NOT_CONTACT,
             via,
             blocked: lead?.doNotContact ? valid.map((recipient) => normalizeEmail(recipient.email)) : blockedEmails,

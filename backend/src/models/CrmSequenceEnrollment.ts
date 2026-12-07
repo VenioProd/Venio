@@ -23,6 +23,9 @@ export const STOP_REASONS = [
   'SEND_FAILED',
   // Fiche réservée à un commercial externe : l'équipe n'y envoie rien avant le passage au closer.
   'LEAD_RESERVED',
+  // Consentement retiré, ou particulier sans consentement donné (art. L34-5 CPCE).
+  'CONSENT_WITHDRAWN',
+  'CONSENT_REQUIRED',
 ] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 

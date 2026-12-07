@@ -102,7 +102,9 @@ router.post(
           senderName: (req.user as { name?: string }).name,
           ctaUrl,
           ctaLabel,
-          ...(leadId ? { unsubscribeUrl: buildUnsubscribeUrl(leadId, email) } : {}),
+          // Tout destinataire d'un envoi groupé reçoit un lien de désinscription : par fiche si l'adresse est
+          // connue du CRM, par adresse seule sinon (inscription dans la liste de suppression).
+          unsubscribeUrl: buildUnsubscribeUrl(leadId ?? null, email),
         })
         results.push(...outcome.results)
       }
