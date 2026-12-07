@@ -22,6 +22,14 @@ const fr = {
   'a11y.collapse': 'Replier',
   'a11y.footer.accessibility': 'Accessibilité : partiellement conforme',
   'a11y.title.suffix': 'Venio',
+  'a11y.newTab': '(nouvel onglet)',
+  'a11y.filter.from': 'Date de début',
+  'a11y.filter.to': 'Date de fin',
+  'a11y.search': 'Rechercher',
+  'a11y.selectAll': 'Tout sélectionner',
+  'a11y.selectRow': 'Sélectionner « {name} »',
+  'a11y.selectThisRow': 'Sélectionner cette ligne',
+  'a11y.selection': 'Sélection',
 } as const
 
 export default fr

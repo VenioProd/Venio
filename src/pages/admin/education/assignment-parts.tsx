@@ -578,12 +578,13 @@ export function AssignmentDetailDrawer({
         </div>
       ) : (
         <table className="edu-table">
+          <caption className="sr-only">{t('eduC.assignment.followUp')}</caption>
           <thead>
             <tr>
-              <th>{t('eduC.assignment.colStudent')}</th>
-              <th>{t('eduC.shared.status')}</th>
-              <th>{t('eduC.assignment.colGrade')}</th>
-              <th>{t('eduC.assignment.colFeedback')}</th>
+              <th scope="col">{t('eduC.assignment.colStudent')}</th>
+              <th scope="col">{t('eduC.shared.status')}</th>
+              <th scope="col">{t('eduC.assignment.colGrade')}</th>
+              <th scope="col">{t('eduC.assignment.colFeedback')}</th>
             </tr>
           </thead>
           <tbody>

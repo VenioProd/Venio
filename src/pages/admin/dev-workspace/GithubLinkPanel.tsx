@@ -2,6 +2,7 @@ import { Activity, CheckCircle2, GitBranch, GitPullRequest, X, XCircle } from 'l
 import type { DevIssue, DevIssueGithubLink, DevCiStatus } from '../../../services/dev'
 import { useI18n } from '../../../context/I18nContext'
 import { CI_STATUS_LABEL, CI_STATUS_LABEL_KEYS, ciStatusTone } from './helpers'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface GithubLinkPanelProps {
   issue: DevIssue
@@ -152,6 +153,7 @@ export default function GithubLinkPanel({ issue, canManage, onPatch, onClear }: 
       {link.prUrl && (
         <a className="dev-detail-github-link" href={link.prUrl} target="_blank" rel="noopener noreferrer">
           {link.prUrl}
+          <NewTabHint />
         </a>
       )}
     </div>

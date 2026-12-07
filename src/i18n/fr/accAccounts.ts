@@ -380,6 +380,10 @@ const fr = {
   'accAccounts.confirm.deleteDraft': 'Supprimer le brouillon',
   'accAccounts.confirm.deactivateAccount': 'Désactiver le compte',
   'accAccounts.confirm.unreconcile': 'Délettrer le code {code}',
+  'accAccounts.accounts.classFilter': 'Classe de compte',
+  'accAccounts.accounts.typeFilter': 'Type de compte',
+  'accAccounts.vat.typeFilter': 'Type de déclaration',
+  'accAccounts.entryForm.lineField': '{field}, ligne {n}',
 } as const
 
 export default fr

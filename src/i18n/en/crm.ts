@@ -214,6 +214,8 @@ const en: Record<keyof typeof fr, string> = {
   'crm.settings.status.lostReasonsDesc':
     'Offered when a lead is marked lost. One reason per line (30 at most, 60 characters each).',
   'crm.settings.days': 'day(s)',
+  'crm.settings.daysFor': 'Number of days: {name}',
+  'crm.settings.timeFor': 'Sending time: {name}',
   'crm.settings.cat.notifications': 'Notifications',
   'crm.settings.notifications.emailOnAssign': 'Email on assignment',
   'crm.settings.notifications.emailOnAssignDesc': 'Send an email to the sales rep when a lead is assigned',

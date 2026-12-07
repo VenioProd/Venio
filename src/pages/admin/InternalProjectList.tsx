@@ -407,6 +407,8 @@ export default function InternalProjectList() {
                   >
                     <span className="portal-action-icon" aria-hidden>
                       <svg
+                        aria-hidden="true"
+                        focusable="false"
                         viewBox="0 0 24 24"
                         strokeWidth="2"
                         strokeLinecap="round"
@@ -433,6 +435,8 @@ export default function InternalProjectList() {
               aria-pressed={viewTab === 'arrow'}
             >
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
@@ -462,6 +466,8 @@ export default function InternalProjectList() {
               aria-pressed={viewTab === 'missions'}
             >
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
@@ -496,7 +502,16 @@ export default function InternalProjectList() {
                   transition: 'all .15s',
                 }}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -527,7 +542,16 @@ export default function InternalProjectList() {
                   transition: 'all .15s',
                 }}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -540,6 +564,7 @@ export default function InternalProjectList() {
           {viewTab === 'projects' && (
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
               <select
+                aria-label={t('projA.projectForm.statusLabel')}
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="portal-input"
@@ -553,6 +578,7 @@ export default function InternalProjectList() {
                 ))}
               </select>
               <select
+                aria-label={t('projA.projectForm.entityLabel')}
                 value={filterEntity}
                 onChange={(e) => setFilterEntity(e.target.value)}
                 className="portal-input"

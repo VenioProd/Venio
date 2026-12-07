@@ -49,7 +49,7 @@ describe('Fiche projet — lecture', () => {
     mount()
     expect(await screen.findByRole('heading', { level: 1, name: 'Arrow' })).toBeInTheDocument()
     expect(screen.getAllByText('Brouillon à relire').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: 'Site' })).toHaveAttribute('href', 'https://arrow.example.test')
+    expect(screen.getByRole('link', { name: /^Site/ })).toHaveAttribute('href', 'https://arrow.example.test')
     const toc = screen.getByRole('navigation', { name: 'Sommaire de la fiche' })
     const links = within(toc).getAllByRole('link')
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -88,7 +88,7 @@ describe('Fiche projet — lecture', () => {
     expect(within(section('glossary')).getByText('À compléter')).toBeInTheDocument()
     expect(within(section('stack')).queryByText('À compléter')).toBeNull()
     const links = section('links')
-    expect(within(links).getByRole('link', { name: 'Code' })).toHaveAttribute('href', 'https://git.example.test/arrow')
+    expect(within(links).getByRole('link', { name: /^Code/ })).toHaveAttribute('href', 'https://git.example.test/arrow')
     expect(within(links).getByRole('link', { name: 'CRM : 4 leads ouverts, 2 gagnés' })).toHaveAttribute(
       'href',
       '/admin/crm?project=ARROW',

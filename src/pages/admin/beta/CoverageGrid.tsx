@@ -50,6 +50,7 @@ export default function CoverageGrid({ scenarios, testers, coverage }: Props) {
 
       <div className="beta-coverage-scroll">
         <table className="beta-coverage-table">
+          <caption className="sr-only">{t('beta.coverage.tableCaption')}</caption>
           <thead>
             <tr>
               <th scope="col" className="beta-coverage-corner">

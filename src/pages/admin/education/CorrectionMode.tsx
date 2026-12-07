@@ -19,6 +19,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatDate, formatNumber } from '../../../i18n/format'
 import { ASSIGNMENT_KIND_KEYS, ASSIGNMENT_STATUS_KEYS, SUBMISSION_STATUS_KEYS } from './eduCLabels'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 /**
  * VENIO-30 — Mode correction groupée.
@@ -688,6 +689,7 @@ function CorrectionPanel({
         <div className="edu-correction-link">
           <a href={submission.url} target="_blank" rel="noopener noreferrer">
             {submission.url}
+            <NewTabHint />
           </a>
         </div>
       )}

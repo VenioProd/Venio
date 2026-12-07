@@ -58,6 +58,7 @@ const GroupSection = ({ title, totalLabel, groups, total, details, color }: Grou
       ) : (
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{title}</caption>
             <tbody>
               {groups.map((g) => {
                 const isOpen = !!expanded[g.group]
@@ -238,6 +239,7 @@ const IncomeStatement = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.common.fiscalYear')}
             className="portal-input"
             value={filters.fiscalYear}
             onChange={(e) => setFilters({ ...filters, fiscalYear: e.target.value })}
@@ -255,6 +257,7 @@ const IncomeStatement = () => {
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
             title={t('accAccounts.common.startDate')}
+            aria-label={t('accAccounts.common.startDate')}
           />
           <input
             type="date"
@@ -262,6 +265,7 @@ const IncomeStatement = () => {
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
             title={t('accAccounts.common.endDate')}
+            aria-label={t('accAccounts.common.endDate')}
           />
           <button className="portal-button" onClick={runQuery}>
             {t('accAccounts.common.filter')}

@@ -172,13 +172,14 @@ export function DashboardView({
           <p className="edu-empty">{t('eduB.dashboard.todayEmpty')}</p>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.dashboard.today')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.time')}</th>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.school')}</th>
-                <th>{t('eduB.cols.session')}</th>
-                <th>{t('eduB.cols.status')}</th>
+                <th scope="col">{t('eduB.cols.time')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.school')}</th>
+                <th scope="col">{t('eduB.cols.session')}</th>
+                <th scope="col">{t('eduB.cols.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -233,12 +234,13 @@ export function DashboardView({
           <p className="edu-empty">{t('eduB.dashboard.weekEmpty')}</p>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.dashboard.thisWeek')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.date')}</th>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.school')}</th>
-                <th>{t('eduB.cols.session')}</th>
+                <th scope="col">{t('eduB.cols.date')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.school')}</th>
+                <th scope="col">{t('eduB.cols.session')}</th>
               </tr>
             </thead>
             <tbody>
@@ -281,12 +283,13 @@ export function DashboardView({
           <p className="edu-empty">{t('eduB.dashboard.toPrepareEmpty')}</p>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.dashboard.toPrepare')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.when')}</th>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.session')}</th>
-                <th>{t('eduB.cols.location')}</th>
+                <th scope="col">{t('eduB.cols.when')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.session')}</th>
+                <th scope="col">{t('eduB.cols.location')}</th>
               </tr>
             </thead>
             <tbody>
@@ -334,13 +337,14 @@ export function DashboardView({
           <p className="edu-empty">{t('eduB.dashboard.toGradeEmpty')}</p>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.dashboard.toGrade')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.assignment')}</th>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.type')}</th>
-                <th>{t('eduB.cols.due')}</th>
-                <th>{t('eduB.cols.status')}</th>
+                <th scope="col">{t('eduB.cols.assignment')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.type')}</th>
+                <th scope="col">{t('eduB.cols.due')}</th>
+                <th scope="col">{t('eduB.cols.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -392,13 +396,14 @@ export function DashboardView({
           <p className="edu-empty">{t('eduB.dashboard.noActiveClass')}</p>
         ) : (
           <table className="edu-table">
+            <caption className="sr-only">{t('eduB.dashboard.lastByClass')}</caption>
             <thead>
               <tr>
-                <th>{t('eduB.cols.class')}</th>
-                <th>{t('eduB.cols.school')}</th>
-                <th>{t('eduB.cols.lastSession')}</th>
-                <th>{t('eduB.cols.when')}</th>
-                <th>{t('eduB.cols.status')}</th>
+                <th scope="col">{t('eduB.cols.class')}</th>
+                <th scope="col">{t('eduB.cols.school')}</th>
+                <th scope="col">{t('eduB.cols.lastSession')}</th>
+                <th scope="col">{t('eduB.cols.when')}</th>
+                <th scope="col">{t('eduB.cols.status')}</th>
               </tr>
             </thead>
             <tbody>

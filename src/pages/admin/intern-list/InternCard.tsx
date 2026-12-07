@@ -105,6 +105,7 @@ export default function InternCard({
             <div>
               <FieldLabel label={t('intern.card.fieldType')} />
               <select
+                aria-label={t('intern.card.fieldType')}
                 value={intern.type || 'STAGIAIRE'}
                 onChange={(event) => onTypeChange(intern._id, event.target.value as 'STAGIAIRE' | 'ALTERNANT')}
                 style={typeSelectStyle}

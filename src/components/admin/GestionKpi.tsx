@@ -194,7 +194,12 @@ export default function GestionKpi() {
             </button>
           ))}
         </div>
-        <select className="gestion-project-select" value={userId} onChange={(e) => setUserId(e.target.value)}>
+        <select
+          aria-label={t('compA.gKpi.memberFilter')}
+          className="gestion-project-select"
+          value={userId}
+          onChange={(e) => setUserId(e.target.value)}
+        >
           <option value="">{t('compA.gKpi.allMembers')}</option>
           {kpi.admins.map((a) => (
             <option key={a._id} value={a._id}>
@@ -289,15 +294,16 @@ export default function GestionKpi() {
           <h3>{t('compA.gKpi.perPerson')}</h3>
           <div className="gestion-table-wrap">
             <table className="gestion-table">
+              <caption className="sr-only">{t('compA.gKpi.perPerson')}</caption>
               <thead>
                 <tr>
-                  <th>{t('compA.gKpi.thMember')}</th>
-                  <th>{t('compA.gKpi.thTotal')}</th>
-                  <th>{t('compA.gKpi.cardCompleted')}</th>
-                  <th>{t('compA.taskStatus.inProgress')}</th>
-                  <th>{t('compA.gKpi.cardOverdue')}</th>
-                  <th>{t('compA.gKpi.thDeadline')}</th>
-                  <th>{t('compA.gKpi.thAvgDuration')}</th>
+                  <th scope="col">{t('compA.gKpi.thMember')}</th>
+                  <th scope="col">{t('compA.gKpi.thTotal')}</th>
+                  <th scope="col">{t('compA.gKpi.cardCompleted')}</th>
+                  <th scope="col">{t('compA.taskStatus.inProgress')}</th>
+                  <th scope="col">{t('compA.gKpi.cardOverdue')}</th>
+                  <th scope="col">{t('compA.gKpi.thDeadline')}</th>
+                  <th scope="col">{t('compA.gKpi.thAvgDuration')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -341,12 +347,13 @@ export default function GestionKpi() {
               </h4>
               <div className="gestion-table-wrap">
                 <table className="gestion-table">
+                  <caption className="sr-only">{t('compA.gKpi.assignedBySuper')}</caption>
                   <thead>
                     <tr>
-                      <th>{t('compA.gKpi.thSuperAdmin')}</th>
-                      <th>{t('compA.gKpi.thAssignedBriefs')}</th>
-                      <th>{t('compA.gKpi.thValid')}</th>
-                      <th>{t('compA.gKpi.thDelivered')}</th>
+                      <th scope="col">{t('compA.gKpi.thSuperAdmin')}</th>
+                      <th scope="col">{t('compA.gKpi.thAssignedBriefs')}</th>
+                      <th scope="col">{t('compA.gKpi.thValid')}</th>
+                      <th scope="col">{t('compA.gKpi.thDelivered')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -368,12 +375,13 @@ export default function GestionKpi() {
               </h4>
               <div className="gestion-table-wrap">
                 <table className="gestion-table">
+                  <caption className="sr-only">{t('compA.gKpi.receivedByMembers')}</caption>
                   <thead>
                     <tr>
-                      <th>{t('compA.gKpi.thMember')}</th>
-                      <th>{t('compA.gKpi.thReceived')}</th>
-                      <th>{t('compA.gKpi.thFinished')}</th>
-                      <th>{t('compA.gKpi.thRate')}</th>
+                      <th scope="col">{t('compA.gKpi.thMember')}</th>
+                      <th scope="col">{t('compA.gKpi.thReceived')}</th>
+                      <th scope="col">{t('compA.gKpi.thFinished')}</th>
+                      <th scope="col">{t('compA.gKpi.thRate')}</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -95,6 +95,7 @@ const fr = {
   'eduD.students.importCsv': 'Import CSV',
   'eduD.students.searchLabel': 'Rechercher un étudiant',
   'eduD.students.searchPlaceholder': 'Rechercher par nom ou email…',
+  'eduD.students.tableCaption': 'Liste des étudiants',
   'eduD.students.empty': 'Aucun étudiant. Ajoute-en un ou importe ta liste en CSV.',
   'eduD.students.colAttendance': 'Présence',
   'eduD.students.colAverage': 'Moy.',

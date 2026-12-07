@@ -305,15 +305,30 @@ const AuditLog = () => {
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+              <caption className="sr-only">{t('adminOps.audit.title')}</caption>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-color, #333)', textAlign: 'left' }}>
-                  <th style={headStyle}>{t('adminOps.audit.colDate')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colAction')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colUser')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colEmail')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colDetail')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colIp')}</th>
-                  <th style={headStyle}>{t('adminOps.audit.colBrowser')}</th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colDate')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colAction')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colUser')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colEmail')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colDetail')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colIp')}
+                  </th>
+                  <th scope="col" style={headStyle}>
+                    {t('adminOps.audit.colBrowser')}
+                  </th>
                 </tr>
               </thead>
               <tbody>

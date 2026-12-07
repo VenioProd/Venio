@@ -1076,7 +1076,7 @@ export default function RichLeadTable({
             <thead>
               <tr>
                 {canManageCrm && (
-                  <th className="rich-ck">
+                  <th scope="col" className="rich-ck">
                     <input
                       type="checkbox"
                       aria-label={t('crmRich.table.selectAll')}
@@ -1090,6 +1090,7 @@ export default function RichLeadTable({
                 )}
                 {shown.map((c, i) => (
                   <th
+                    scope="col"
                     key={c.key}
                     className={`${c.align === 'right' ? 'is-r' : ''} ${i === 0 ? 'is-sticky' : ''}`}
                     aria-sort={sort.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}

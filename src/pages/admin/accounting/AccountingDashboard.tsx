@@ -404,11 +404,14 @@ const AccountingDashboard = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.dashboard.topRevenueAccounts')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.code')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th className="amount">{t('accAccounts.col.amount')}</th>
+                  <th scope="col">{t('accAccounts.col.code')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.amount')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -449,15 +452,20 @@ const AccountingDashboard = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.dashboard.recentEntries')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.number')}</th>
-                  <th>{t('accAccounts.col.date')}</th>
-                  <th>{t('accAccounts.col.journal')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th className="amount">{t('accAccounts.col.debit')}</th>
-                  <th className="amount">{t('accAccounts.col.credit')}</th>
-                  <th>{t('accAccounts.col.status')}</th>
+                  <th scope="col">{t('accAccounts.col.number')}</th>
+                  <th scope="col">{t('accAccounts.col.date')}</th>
+                  <th scope="col">{t('accAccounts.col.journal')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.debit')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.credit')}
+                  </th>
+                  <th scope="col">{t('accAccounts.col.status')}</th>
                 </tr>
               </thead>
               <tbody>

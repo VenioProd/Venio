@@ -116,6 +116,8 @@ function ImageThumb({ messageId, index, attachment, onOpen }: ImageThumbProps) {
       ) : (
         <span className="messaging-attachment-thumb-placeholder" aria-hidden="true">
           <svg
+            aria-hidden="true"
+            focusable="false"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -167,6 +169,8 @@ export default function MessageList({ messages, typingUsers, onReplaceMessage }:
       <div className="messaging-empty">
         <div className="messaging-empty-glyph" aria-hidden="true">
           <svg
+            aria-hidden="true"
+            focusable="false"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -277,6 +281,8 @@ export default function MessageList({ messages, typingUsers, onReplaceMessage }:
                               >
                                 <span className="messaging-attachment-icon" aria-hidden="true">
                                   <svg
+                                    aria-hidden="true"
+                                    focusable="false"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"

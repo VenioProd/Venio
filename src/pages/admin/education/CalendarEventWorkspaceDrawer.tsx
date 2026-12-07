@@ -21,6 +21,7 @@ import { formatShortDate } from './eduFormat'
 import { durationLabel, formatRange, monthName, weekdayLong } from './calendarFormat'
 import { DutiesSection, LinksSection, NotesSection, RemarksSection, RemindersSection } from './WorkspaceSections'
 import { EduDrawer } from './EduDrawer'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 /**
  * VENIO-44 — Fiche d'événement Apple Calendar exploitable.
@@ -214,6 +215,7 @@ export function CalendarEventWorkspaceDrawer({
               <ExternalLink size={13} />
               <a href={event.url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)' }}>
                 {event.url}
+                <NewTabHint />
               </a>
             </div>
           )}

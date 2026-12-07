@@ -191,13 +191,22 @@ const EntryForm = () => {
         <h2 style={{ marginTop: 24 }}>{t('accAccounts.entry.lines')}</h2>
         <div className="accounting-table-scroll">
           <table className="accounting-lines-table">
+            <caption className="sr-only">{t('accAccounts.entry.lines')}</caption>
             <thead>
               <tr>
-                <th style={{ width: 200 }}>{t('accAccounts.col.account')}</th>
-                <th>{t('accAccounts.entryForm.lineLabel')}</th>
-                <th style={{ width: 140 }}>{t('accAccounts.col.debit')}</th>
-                <th style={{ width: 140 }}>{t('accAccounts.col.credit')}</th>
-                <th style={{ width: 40 }}></th>
+                <th scope="col" style={{ width: 200 }}>
+                  {t('accAccounts.col.account')}
+                </th>
+                <th scope="col">{t('accAccounts.entryForm.lineLabel')}</th>
+                <th scope="col" style={{ width: 140 }}>
+                  {t('accAccounts.col.debit')}
+                </th>
+                <th scope="col" style={{ width: 140 }}>
+                  {t('accAccounts.col.credit')}
+                </th>
+                <th scope="col" style={{ width: 40 }}>
+                  <span className="sr-only">{t('a11y.menu.actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -205,6 +214,10 @@ const EntryForm = () => {
                 <tr key={idx}>
                   <td>
                     <select
+                      aria-label={t('accAccounts.entryForm.lineField', {
+                        field: t('accAccounts.col.account'),
+                        n: idx + 1,
+                      })}
                       value={line.account}
                       onChange={(e) => updateLine(idx, { account: e.target.value })}
                       required
@@ -219,6 +232,10 @@ const EntryForm = () => {
                   </td>
                   <td>
                     <input
+                      aria-label={t('accAccounts.entryForm.lineField', {
+                        field: t('accAccounts.entryForm.lineLabel'),
+                        n: idx + 1,
+                      })}
                       value={line.label}
                       onChange={(e) => updateLine(idx, { label: e.target.value })}
                       placeholder={form.label}
@@ -229,6 +246,10 @@ const EntryForm = () => {
                       type="number"
                       step="0.01"
                       min="0"
+                      aria-label={t('accAccounts.entryForm.lineField', {
+                        field: t('accAccounts.col.debit'),
+                        n: idx + 1,
+                      })}
                       value={line.debit}
                       onChange={(e) =>
                         updateLine(idx, {
@@ -243,6 +264,10 @@ const EntryForm = () => {
                       type="number"
                       step="0.01"
                       min="0"
+                      aria-label={t('accAccounts.entryForm.lineField', {
+                        field: t('accAccounts.col.credit'),
+                        n: idx + 1,
+                      })}
                       value={line.credit}
                       onChange={(e) =>
                         updateLine(idx, {

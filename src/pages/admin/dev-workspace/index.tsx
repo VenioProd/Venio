@@ -73,6 +73,7 @@ import { MiniStats, type MiniStatItem } from './charts/MiniStats'
 import { VelocityChart } from './charts/VelocityChart'
 import { StatusBreakdownBar } from './charts/StatusBreakdownBar'
 import { HorizontalBarList } from './charts/HorizontalBarList'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import './DevWorkspace.css'
 import '../Production.css'
 
@@ -1094,6 +1095,7 @@ const DevWorkspace = () => {
                           rel="noopener noreferrer"
                         >
                           {item.action.label}
+                          <NewTabHint />
                         </a>
                       ) : (
                         <button
@@ -1232,6 +1234,7 @@ const DevWorkspace = () => {
 
       <div className="dev-toolbar">
         <input
+          aria-label={t('a11y.search')}
           ref={searchRef}
           className="dev-search"
           placeholder={t('devA.toolbar.searchPlaceholder')}
@@ -1239,6 +1242,7 @@ const DevWorkspace = () => {
           onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
         />
         <select
+          aria-label={t('devA.toolbar.filterProject')}
           className="dev-select"
           value={filters.project || 'all'}
           onChange={(e) => {
@@ -1264,6 +1268,7 @@ const DevWorkspace = () => {
           </button>
         )}
         <select
+          aria-label={t('devA.toolbar.filterStatus')}
           className="dev-select"
           value={filters.status || 'open'}
           onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as IssueFilters['status'] }))}
@@ -1277,6 +1282,7 @@ const DevWorkspace = () => {
           ))}
         </select>
         <select
+          aria-label={t('devA.toolbar.filterPriority')}
           className="dev-select"
           value={filters.priority || 'all'}
           onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value as IssueFilters['priority'] }))}
@@ -1289,6 +1295,7 @@ const DevWorkspace = () => {
           ))}
         </select>
         <select
+          aria-label={t('devA.toolbar.filterType')}
           className="dev-select"
           value={filters.type || 'all'}
           onChange={(e) => setFilters((f) => ({ ...f, type: e.target.value as IssueFilters['type'] }))}
@@ -1301,6 +1308,7 @@ const DevWorkspace = () => {
           ))}
         </select>
         <select
+          aria-label={t('devA.toolbar.filterAssignee')}
           className="dev-select"
           value={filters.assignee || 'all'}
           onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value as IssueFilters['assignee'] }))}
@@ -1310,6 +1318,7 @@ const DevWorkspace = () => {
           <option value="unassigned">{t('devA.toolbar.assigneeNone')}</option>
         </select>
         <select
+          aria-label={t('devA.toolbar.groupBy')}
           className="dev-select"
           value={groupBy}
           onChange={(e) => setGroupBy(e.target.value as 'status' | 'priority' | 'none')}
@@ -1319,6 +1328,7 @@ const DevWorkspace = () => {
           <option value="none">{t('devA.toolbar.groupNone')}</option>
         </select>
         <select
+          aria-label={t('devA.toolbar.sortTitle')}
           className="dev-select"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortBy)}
@@ -1336,6 +1346,7 @@ const DevWorkspace = () => {
           {canManage && showQuickCreate && (
             <form className="dev-quick-create" onSubmit={handleQuickCreate}>
               <select
+                aria-label={t('devA.quickCreate.project')}
                 value={quickCreate.project}
                 onChange={(e) => setQuickCreate((q) => ({ ...q, project: e.target.value }))}
               >
@@ -1346,6 +1357,7 @@ const DevWorkspace = () => {
                 ))}
               </select>
               <input
+                aria-label={t('devA.detail.title')}
                 className="title"
                 placeholder={t('devA.quickCreate.titlePlaceholder')}
                 value={quickCreate.title}
@@ -1353,6 +1365,7 @@ const DevWorkspace = () => {
                 autoFocus
               />
               <select
+                aria-label={t('devA.detail.type')}
                 value={quickCreate.type}
                 onChange={(e) => setQuickCreate((q) => ({ ...q, type: e.target.value as DevIssueType }))}
               >
@@ -1363,6 +1376,7 @@ const DevWorkspace = () => {
                 ))}
               </select>
               <select
+                aria-label={t('devA.detail.priority')}
                 value={quickCreate.priority}
                 onChange={(e) => setQuickCreate((q) => ({ ...q, priority: e.target.value as DevIssuePriority }))}
               >
@@ -1373,6 +1387,7 @@ const DevWorkspace = () => {
                 ))}
               </select>
               <select
+                aria-label={t('devA.detail.status')}
                 value={quickCreate.status}
                 onChange={(e) => setQuickCreate((q) => ({ ...q, status: e.target.value as DevIssueStatus }))}
               >
@@ -1561,6 +1576,7 @@ const DevWorkspace = () => {
             <>
               <span className="dev-bulk-count">{t('devA.bulk.selected', { count: selectedIds.size })}</span>
               <select
+                aria-label={t('devA.bulk.statusLabel')}
                 className="dev-select"
                 value={bulkStatus}
                 onChange={(e) => setBulkStatus(e.target.value as '' | DevIssueStatus)}
@@ -1573,6 +1589,7 @@ const DevWorkspace = () => {
                 ))}
               </select>
               <select
+                aria-label={t('devA.bulk.priorityLabel')}
                 className="dev-select"
                 value={bulkPriority}
                 onChange={(e) => setBulkPriority(e.target.value as '' | DevIssuePriority)}
@@ -1584,7 +1601,12 @@ const DevWorkspace = () => {
                   </option>
                 ))}
               </select>
-              <select className="dev-select" value={bulkAssignee} onChange={(e) => setBulkAssignee(e.target.value)}>
+              <select
+                aria-label={t('devA.bulk.assigneeLabel')}
+                className="dev-select"
+                value={bulkAssignee}
+                onChange={(e) => setBulkAssignee(e.target.value)}
+              >
                 <option value="">{t('devA.bulk.assignee')}</option>
                 <option value="none">{t('devA.bulk.unassign')}</option>
                 {assigneeOptions.map((u) => (
@@ -1594,6 +1616,7 @@ const DevWorkspace = () => {
                 ))}
               </select>
               <input
+                aria-label={t('devA.bulk.labelLabel')}
                 className="dev-bulk-label-input"
                 placeholder={t('devA.bulk.labelPlaceholder')}
                 value={bulkLabel}

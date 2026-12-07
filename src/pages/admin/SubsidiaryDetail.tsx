@@ -14,6 +14,7 @@ import ConfirmModal from '../../components/ConfirmModal'
 import DossierSections, { SECTION_IDS } from './subsidiary-detail/DossierSections'
 import { Fields, dossierKey } from './subsidiary-detail/SectionEditor'
 import { subsidiaryLogo } from '../../lib/subsidiaryLogo'
+import NewTabHint from '../../components/ui/NewTabHint'
 import './Subsidiaries.css'
 import './subsidiary-detail/Dossier.css'
 
@@ -203,6 +204,7 @@ export default function SubsidiaryDetail() {
           {sub.nextcloud?.url && (
             <a className="dossier-button" href={sub.nextcloud.url} target="_blank" rel="noopener noreferrer">
               {tr('nextcloud')} ↗
+              <NewTabHint />
             </a>
           )}
           {sub.devProject && (
@@ -215,6 +217,7 @@ export default function SubsidiaryDetail() {
             .map((link, i) => (
               <a className="dossier-button" key={i} href={link.url} target="_blank" rel="noopener noreferrer">
                 {link.label} ↗
+                <NewTabHint />
               </a>
             ))}
           <button

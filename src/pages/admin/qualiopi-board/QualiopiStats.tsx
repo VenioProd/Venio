@@ -32,7 +32,16 @@ const QualiopiStats: React.FC<QualiopiStatsProps> = ({
           onClick={() => setViewMode('list')}
           title={t('orgs.qualiopi.stats.listView')}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <line x1="8" y1="6" x2="21" y2="6" />
             <line x1="8" y1="12" x2="21" y2="12" />
             <line x1="8" y1="18" x2="21" y2="18" />
@@ -47,7 +56,16 @@ const QualiopiStats: React.FC<QualiopiStatsProps> = ({
           onClick={() => setViewMode('kanban')}
           title={t('orgs.qualiopi.stats.kanbanView')}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <rect x="3" y="3" width="5" height="18" rx="1" />
             <rect x="10" y="3" width="5" height="12" rx="1" />
             <rect x="17" y="3" width="5" height="15" rx="1" />

@@ -4,6 +4,7 @@ import { formatMoney, formatDate } from '../../../i18n/format'
 import type { Subsidiary, SubsidiaryCrmLead } from '../../../types/subsidiary.types'
 import SectionEditor, { Fields, RowsEditor, dossierKey, type Field } from './SectionEditor'
 import LegacyResources from './LegacyResources'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 export const SECTION_IDS = [
   'presentation',
@@ -243,10 +244,13 @@ export default function DossierSections({
       >
         {!!sub.competitors?.length && (
           <table className="dossier-table">
+            <caption className="sr-only">{tr('competitors')}</caption>
             <thead>
               <tr>
                 {['name', 'positioning', 'pricingNote', 'strengths', 'weaknesses'].map((key) => (
-                  <th key={key}>{tr(key)}</th>
+                  <th scope="col" key={key}>
+                    {tr(key)}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -258,6 +262,7 @@ export default function DossierSections({
                       {key === 'name' && competitor.url ? (
                         <a href={competitor.url} target="_blank" rel="noopener noreferrer">
                           {competitor.name} ↗
+                          <NewTabHint />
                         </a>
                       ) : (
                         competitor[key as keyof typeof competitor] || '—'

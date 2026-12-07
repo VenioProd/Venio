@@ -98,14 +98,15 @@ export default function TransactionsTab({
         <>
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accVat.esd.tabTx')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accVat.tx.colReceivedAt')}</th>
-                  <th>External ID</th>
-                  <th>{t('accVat.src.colStatus')}</th>
-                  <th>{t('accVat.tx.colAutoValidated')}</th>
-                  <th>{t('accVat.tx.colEntry')}</th>
-                  <th>{t('accVat.src.colActions')}</th>
+                  <th scope="col">{t('accVat.tx.colReceivedAt')}</th>
+                  <th scope="col">External ID</th>
+                  <th scope="col">{t('accVat.src.colStatus')}</th>
+                  <th scope="col">{t('accVat.tx.colAutoValidated')}</th>
+                  <th scope="col">{t('accVat.tx.colEntry')}</th>
+                  <th scope="col">{t('accVat.src.colActions')}</th>
                 </tr>
               </thead>
               <tbody>

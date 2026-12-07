@@ -34,6 +34,7 @@ const QualificationSection: React.FC<SectionProps> = ({ settings, canManage, upd
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.qualification.auto')}
             type="checkbox"
             checked={settings.autoQualifyEnabled}
             onChange={(e) => updateSetting('autoQualifyEnabled', e.target.checked)}

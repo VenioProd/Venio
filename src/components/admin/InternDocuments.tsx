@@ -178,6 +178,7 @@ export default function InternDocuments() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {/* Filtre stagiaire */}
           <select
+            aria-label={t('compA.internDocs.filterIntern')}
             value={filterIntern}
             onChange={(e) => setFilterIntern(e.target.value)}
             style={{
@@ -202,6 +203,7 @@ export default function InternDocuments() {
 
           {/* Filtre type */}
           <select
+            aria-label={t('compA.internDocs.filterType')}
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
             style={{
@@ -224,6 +226,7 @@ export default function InternDocuments() {
 
           {/* Tri */}
           <select
+            aria-label={t('compA.internDocs.sortBy')}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             style={{
@@ -277,6 +280,8 @@ export default function InternDocuments() {
           }}
         >
           <svg
+            aria-hidden="true"
+            focusable="false"
             width="14"
             height="14"
             viewBox="0 0 24 24"
@@ -401,6 +406,8 @@ export default function InternDocuments() {
                 >
                   {!isImg && (
                     <svg
+                      aria-hidden="true"
+                      focusable="false"
                       width="32"
                       height="32"
                       viewBox="0 0 24 24"

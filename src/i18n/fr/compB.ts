@@ -131,6 +131,7 @@ const fr = {
   // Saisie d'un échange
   'compB.interaction.kindGroup': "Type d'échange",
   'compB.interaction.date': 'Date',
+  'compB.interaction.bodyLabel': 'Contenu de l’échange',
   'compB.interaction.notePlaceholder': "Ce qu'il faut retenir…",
   'compB.interaction.bodyPlaceholder': "Ce qui s'est dit…",
   'compB.interaction.saving': 'Enregistrement…',
@@ -208,6 +209,7 @@ const fr = {
   'compB.msg.insertEmoji': 'Insérer un emoji',
   'compB.msg.mentionUser': 'Mentionner un utilisateur',
   'compB.msg.writePlaceholder': 'Écrire un message…',
+  'compB.msg.messageLabel': 'Message',
   'compB.msg.selectToWrite': 'Sélectionnez une conversation pour écrire',
   'compB.msg.sendMessage': 'Envoyer le message',
   'compB.msg.sendHint': 'Entrée pour envoyer · Maj + Entrée pour aller à la ligne',

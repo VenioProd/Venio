@@ -209,6 +209,7 @@ const DraftQueue = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.col.source')}
             className="portal-input"
             value={filters.sourceSlug}
             onChange={(e) => setFilters({ ...filters, sourceSlug: e.target.value, page: 1 })}
@@ -221,6 +222,7 @@ const DraftQueue = () => {
             ))}
           </select>
           <select
+            aria-label={t('accAccounts.col.status')}
             className="portal-input"
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
@@ -233,12 +235,14 @@ const DraftQueue = () => {
           </select>
           <input
             type="date"
+            aria-label={t('accAccounts.common.startDate')}
             className="portal-input"
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
           />
           <input
             type="date"
+            aria-label={t('accAccounts.common.endDate')}
             className="portal-input"
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
@@ -273,26 +277,32 @@ const DraftQueue = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.queue.title')}</caption>
               <thead>
                 <tr>
-                  <th style={{ width: 30 }}>
+                  <th scope="col" style={{ width: 30 }}>
                     <input
                       type="checkbox"
+                      aria-label={t('a11y.selectAll')}
                       checked={allSelected}
                       onChange={toggleAll}
                       disabled={selectableEntries.length === 0}
                     />
                   </th>
-                  <th>{t('accAccounts.col.number')}</th>
-                  <th>{t('accAccounts.col.date')}</th>
-                  <th>{t('accAccounts.queue.colSource')}</th>
-                  <th>{t('accAccounts.queue.colPieceRef')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th className="amount">{t('accAccounts.col.debit')}</th>
-                  <th className="amount">{t('accAccounts.col.credit')}</th>
-                  <th>{t('accAccounts.queue.colAutoValidated')}</th>
-                  <th>{t('accAccounts.col.status')}</th>
-                  <th>{t('accAccounts.queue.colActions')}</th>
+                  <th scope="col">{t('accAccounts.col.number')}</th>
+                  <th scope="col">{t('accAccounts.col.date')}</th>
+                  <th scope="col">{t('accAccounts.queue.colSource')}</th>
+                  <th scope="col">{t('accAccounts.queue.colPieceRef')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.debit')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.credit')}
+                  </th>
+                  <th scope="col">{t('accAccounts.queue.colAutoValidated')}</th>
+                  <th scope="col">{t('accAccounts.col.status')}</th>
+                  <th scope="col">{t('accAccounts.queue.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -302,7 +312,12 @@ const DraftQueue = () => {
                     <tr key={e._id}>
                       <td>
                         {isDraft && (
-                          <input type="checkbox" checked={selected.has(e._id)} onChange={() => toggle(e._id)} />
+                          <input
+                            type="checkbox"
+                            aria-label={t('a11y.selectRow', { name: e.entryNumber })}
+                            checked={selected.has(e._id)}
+                            onChange={() => toggle(e._id)}
+                          />
                         )}
                       </td>
                       <td>

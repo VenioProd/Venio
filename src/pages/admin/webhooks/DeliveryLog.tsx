@@ -159,14 +159,27 @@ export default function DeliveryLog({ selected, onSelect }: Props) {
       ) : (
         <div className="admin-table-wrapper">
           <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <caption className="sr-only">{t('adminTech.webhooks.deliveriesTitle')}</caption>
             <thead>
               <tr>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colDate')}</th>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colEvent')}</th>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.filterStatus')}</th>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.attempts')}</th>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colDuration')}</th>
-                <th style={{ padding: '10px 12px', textAlign: 'left' }}>{t('adminTech.webhooks.colActions')}</th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.colDate')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.colEvent')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.filterStatus')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.attempts')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.colDuration')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px', textAlign: 'left' }}>
+                  {t('adminTech.webhooks.colActions')}
+                </th>
               </tr>
             </thead>
             <tbody>

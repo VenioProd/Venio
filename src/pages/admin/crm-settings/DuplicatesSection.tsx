@@ -20,6 +20,7 @@ const DuplicatesSection: React.FC<SectionProps> = ({ settings, canManage, update
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.duplicates.enable')}
             type="checkbox"
             checked={settings.duplicateDetectionEnabled}
             onChange={(e) => updateSetting('duplicateDetectionEnabled', e.target.checked)}
@@ -38,6 +39,7 @@ const DuplicatesSection: React.FC<SectionProps> = ({ settings, canManage, update
             </div>
             <label className="crm-toggle">
               <input
+                aria-label={t('crm.settings.duplicates.email')}
                 type="checkbox"
                 checked={settings.duplicateCheckEmail}
                 onChange={(e) => updateSetting('duplicateCheckEmail', e.target.checked)}
@@ -54,6 +56,7 @@ const DuplicatesSection: React.FC<SectionProps> = ({ settings, canManage, update
             </div>
             <label className="crm-toggle">
               <input
+                aria-label={t('crm.settings.duplicates.company')}
                 type="checkbox"
                 checked={settings.duplicateCheckCompany}
                 onChange={(e) => updateSetting('duplicateCheckCompany', e.target.checked)}
@@ -70,6 +73,7 @@ const DuplicatesSection: React.FC<SectionProps> = ({ settings, canManage, update
             </div>
             <label className="crm-toggle">
               <input
+                aria-label={t('crm.settings.duplicates.phone')}
                 type="checkbox"
                 checked={settings.duplicateCheckPhone}
                 onChange={(e) => updateSetting('duplicateCheckPhone', e.target.checked)}
@@ -86,6 +90,7 @@ const DuplicatesSection: React.FC<SectionProps> = ({ settings, canManage, update
             </div>
             <label className="crm-toggle">
               <input
+                aria-label={t('crm.settings.duplicates.block')}
                 type="checkbox"
                 checked={Boolean(settings.duplicateBlockOnCreate)}
                 onChange={(e) => updateSetting('duplicateBlockOnCreate', e.target.checked)}

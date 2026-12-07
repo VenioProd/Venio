@@ -263,6 +263,8 @@ export default function Resources() {
                   <button className="portal-button portal-action-link" type="button" onClick={() => setShowForm(true)}>
                     <span className="portal-action-icon" aria-hidden>
                       <svg
+                        aria-hidden="true"
+                        focusable="false"
                         viewBox="0 0 24 24"
                         strokeWidth="2"
                         strokeLinecap="round"
@@ -307,7 +309,9 @@ export default function Resources() {
                 background:
                   filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 10%, transparent)' : 'transparent',
                 borderColor:
-                  filterCat === 'all' ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)' : 'var(--border-color)',
+                  filterCat === 'all'
+                    ? 'color-mix(in srgb, var(--text-primary) 30%, transparent)'
+                    : 'var(--border-color)',
                 color: filterCat === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
             >

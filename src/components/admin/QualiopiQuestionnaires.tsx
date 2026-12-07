@@ -461,6 +461,8 @@ const QualiopiQuestionnaires = () => {
         ) : questionnaires.length === 0 ? (
           <div className="qq-empty">
             <svg
+              aria-hidden="true"
+              focusable="false"
               width="48"
               height="48"
               viewBox="0 0 24 24"
@@ -601,7 +603,11 @@ const QualiopiQuestionnaires = () => {
             <div key={i} className="qq-question-card">
               <div className="qq-question-header">
                 <span className="qq-question-num">Q{i + 1}</span>
-                <select value={q.type} onChange={(e) => updateQuestion(i, { type: e.target.value as any })}>
+                <select
+                  aria-label={t('compA.qualiopi.questionTypeFor', { n: i + 1 })}
+                  value={q.type}
+                  onChange={(e) => updateQuestion(i, { type: e.target.value as any })}
+                >
                   {QUESTION_TYPES.map((qt) => (
                     <option key={qt.value} value={qt.value}>
                       {t(qt.labelKey)}

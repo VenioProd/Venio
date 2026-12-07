@@ -20,6 +20,7 @@ import {
   formatRelative,
   verdictTone,
 } from './helpers'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface Props {
   runs: BetaRun[]
@@ -130,6 +131,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
                 <a href={run.context.url} target="_blank" rel="noreferrer" className="beta-muted">
                   {' '}
                   <ExternalLink size={11} aria-hidden /> {run.context.url}
+                  <NewTabHint />
                 </a>
               )}
               {run.context.userAgent && <div className="beta-muted beta-ua">{run.context.userAgent}</div>}
@@ -145,6 +147,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
           {run.attachments.map((attachment) => (
             <a key={attachment._id} href={runAttachmentUrl(run._id, attachment._id)} target="_blank" rel="noreferrer">
               <img src={runAttachmentUrl(run._id, attachment._id)} alt={attachment.originalName} loading="lazy" />
+              <NewTabHint />
             </a>
           ))}
         </div>

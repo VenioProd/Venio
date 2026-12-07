@@ -46,6 +46,8 @@ const Section = ({ section, isOpen, toggle }: { section: GuideSection; isOpen: b
         <span style={{ fontSize: 20, flexShrink: 0 }}>{section.icon}</span>
         <span style={{ flex: 1 }}>{t(section.title)}</span>
         <svg
+          aria-hidden="true"
+          focusable="false"
           width="18"
           height="18"
           viewBox="0 0 24 24"

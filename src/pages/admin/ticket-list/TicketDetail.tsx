@@ -5,6 +5,7 @@ import UserAvatar from '../../../components/UserAvatar'
 import { useI18n } from '../../../context/I18nContext'
 import type { MultiSelect } from '../../../components/admin/ui/useMultiSelect'
 import { RowCheckbox } from '../../../components/admin/ui/RowCheckbox'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface TicketDetailProps {
   ticket: Ticket
@@ -73,12 +74,22 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                 rel="noopener noreferrer"
                 className="ticket-attachment-file"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                   <polyline points="14 2 14 8 20 8" />
                 </svg>
                 <span>{f.originalName}</span>
                 <span className="ticket-attachment-size">{formatFileSize(f.size)}</span>
+                <NewTabHint />
               </a>
             )}
           </div>
@@ -96,7 +107,16 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
             {f.type.startsWith('image/') ? (
               <img src={URL.createObjectURL(f)} alt={f.name} />
             ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
               </svg>
@@ -172,6 +192,8 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
           {(ticket.attachments?.length || 0) > 0 && (
             <span style={{ opacity: 0.4, fontSize: 12 }}>
               <svg
+                role="img"
+                aria-label={t('orgs.tickets.hasAttachments')}
                 width="12"
                 height="12"
                 viewBox="0 0 24 24"
@@ -188,6 +210,8 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
             <span className="ticket-reply-count">{t('orgs.tickets.replyCount', { count: ticket.replies.length })}</span>
           )}
           <svg
+            aria-hidden="true"
+            focusable="false"
             width="14"
             height="14"
             viewBox="0 0 24 24"
@@ -246,6 +270,7 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
               {isSuperAdmin && ticket.status !== 'FERME' && (
                 <div className="ticket-reply-form">
                   <textarea
+                    aria-label={t('orgs.tickets.detail.replyLabel')}
                     value={replyText}
                     onChange={(e) => onReplyTextChange(e.target.value)}
                     placeholder={t('orgs.tickets.detail.replyPlaceholder')}
@@ -290,6 +315,7 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                       {t('orgs.tickets.detail.reply')}
                     </button>
                     <select
+                      aria-label={t('orgs.tickets.detail.statusLabel')}
                       value={ticket.status}
                       onChange={(e) => onStatusChange(ticket._id, e.target.value)}
                       className="ticket-status-select"
@@ -309,7 +335,16 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                   onClick={() => onArchive(ticket._id)}
                   title={t('orgs.tickets.detail.archive')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <polyline points="21 8 21 21 3 21 3 8" />
                     <rect x="1" y="3" width="22" height="5" />
                     <line x1="10" y1="12" x2="14" y2="12" />
@@ -324,7 +359,16 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                   title={t('orgs.tickets.detail.delete')}
                   aria-label={t('orgs.tickets.detail.delete')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
                     <polyline points="3 6 5 6 21 6" />
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                   </svg>
@@ -336,7 +380,16 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
           {isArchive && isSuperAdmin && (
             <div className="ticket-actions">
               <button className="ticket-archive-btn" onClick={() => onUnarchive(ticket._id)}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <polyline points="1 4 1 10 7 10" />
                   <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
                 </svg>
@@ -348,7 +401,16 @@ const TicketDetail: React.FC<TicketDetailProps> = ({
                 title={t('orgs.tickets.detail.deleteForever')}
                 aria-label={t('orgs.tickets.detail.deleteForever')}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <polyline points="3 6 5 6 21 6" />
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                 </svg>

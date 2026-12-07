@@ -18,6 +18,7 @@ import {
 import { useI18n } from '../../../context/I18nContext'
 import { CI_STATUS_LABEL, ciStatusTone, formatRelative, PRIORITY_ICON } from './helpers'
 import { ReviewEvidence, criterion } from './ReviewEvidence'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import './ReviewQueue.css'
 
 /**
@@ -337,6 +338,7 @@ export function ReviewQueue({
                         </span>
                         <a href={github.prUrl} target="_blank" rel="noopener noreferrer">
                           {github.prNumber ? `#${github.prNumber}` : github.prUrl}
+                          <NewTabHint />
                         </a>
                         {github.branch && <code className="review-queue-branch">{github.branch}</code>}
                         {github.ciStatus && (

@@ -221,11 +221,14 @@ const FecExport = () => {
         </p>
         <div className="accounting-table-scroll">
           <table className="accounting-table">
+            <caption className="sr-only">{t('accAccounts.fec.previewTitle')}</caption>
             <thead>
               <tr>
-                <th style={{ width: 40 }}>#</th>
-                <th>{t('accAccounts.fec.colColumn')}</th>
-                <th>{t('accAccounts.col.description')}</th>
+                <th scope="col" style={{ width: 40 }}>
+                  #
+                </th>
+                <th scope="col">{t('accAccounts.fec.colColumn')}</th>
+                <th scope="col">{t('accAccounts.col.description')}</th>
               </tr>
             </thead>
             <tbody>

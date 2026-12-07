@@ -226,15 +226,26 @@ const SuppressionSection: React.FC<Props> = ({ canManage }) => {
           ) : (
             <div className="crm-suppression-scroll">
               <table className="crm-suppression-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <caption className="sr-only">{t('crmSuppression.title')}</caption>
                 <thead>
                   <tr>
-                    <th style={cell}>
+                    <th scope="col" style={cell}>
                       {t(kind === 'phone' ? 'crmSuppression.col.phone' : 'crmSuppression.col.email')}
                     </th>
-                    <th style={cell}>{t('crmSuppression.col.reason')}</th>
-                    <th style={cell}>{t('crmSuppression.col.date')}</th>
-                    <th style={cell}>{t('crmSuppression.col.by')}</th>
-                    {canManage && <th style={cell}>{t('crmSuppression.col.actions')}</th>}
+                    <th scope="col" style={cell}>
+                      {t('crmSuppression.col.reason')}
+                    </th>
+                    <th scope="col" style={cell}>
+                      {t('crmSuppression.col.date')}
+                    </th>
+                    <th scope="col" style={cell}>
+                      {t('crmSuppression.col.by')}
+                    </th>
+                    {canManage && (
+                      <th scope="col" style={cell}>
+                        {t('crmSuppression.col.actions')}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>

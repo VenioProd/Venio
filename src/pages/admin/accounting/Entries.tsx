@@ -112,6 +112,7 @@ const Entries = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.col.journal')}
             className="portal-input"
             value={filters.journal}
             onChange={(e) => setFilters({ ...filters, journal: e.target.value, page: 1 })}
@@ -124,6 +125,7 @@ const Entries = () => {
             ))}
           </select>
           <select
+            aria-label={t('accAccounts.col.status')}
             className="portal-input"
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
@@ -136,6 +138,7 @@ const Entries = () => {
             ))}
           </select>
           <select
+            aria-label={t('accAccounts.col.source')}
             className="portal-input"
             value={filters.source}
             onChange={(e) => setFilters({ ...filters, source: e.target.value, page: 1 })}
@@ -149,12 +152,14 @@ const Entries = () => {
           </select>
           <input
             type="date"
+            aria-label={t('accAccounts.common.startDate')}
             className="portal-input"
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
           />
           <input
             type="date"
+            aria-label={t('accAccounts.common.endDate')}
             className="portal-input"
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
@@ -195,18 +200,27 @@ const Entries = () => {
           <>
             <div className="accounting-table-scroll">
               <table className="accounting-table">
+                <caption className="sr-only">{t('accAccounts.entries.title')}</caption>
                 <thead>
                   <tr>
-                    {canManage && <th style={{ width: 30 }}></th>}
-                    <th>{t('accAccounts.col.number')}</th>
-                    <th>{t('accAccounts.col.date')}</th>
-                    <th>{t('accAccounts.col.journal')}</th>
-                    <th>{t('accAccounts.col.label')}</th>
-                    <th>{t('accAccounts.col.piece')}</th>
-                    <th className="amount">{t('accAccounts.col.debit')}</th>
-                    <th className="amount">{t('accAccounts.col.credit')}</th>
-                    <th>{t('accAccounts.col.source')}</th>
-                    <th>{t('accAccounts.col.status')}</th>
+                    {canManage && (
+                      <th scope="col" style={{ width: 30 }}>
+                        <span className="sr-only">{t('a11y.selection')}</span>
+                      </th>
+                    )}
+                    <th scope="col">{t('accAccounts.col.number')}</th>
+                    <th scope="col">{t('accAccounts.col.date')}</th>
+                    <th scope="col">{t('accAccounts.col.journal')}</th>
+                    <th scope="col">{t('accAccounts.col.label')}</th>
+                    <th scope="col">{t('accAccounts.col.piece')}</th>
+                    <th scope="col" className="amount">
+                      {t('accAccounts.col.debit')}
+                    </th>
+                    <th scope="col" className="amount">
+                      {t('accAccounts.col.credit')}
+                    </th>
+                    <th scope="col">{t('accAccounts.col.source')}</th>
+                    <th scope="col">{t('accAccounts.col.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -215,7 +229,12 @@ const Entries = () => {
                       {canManage && (
                         <td>
                           {e.status === 'DRAFT' && (
-                            <input type="checkbox" checked={selected.has(e._id)} onChange={() => toggle(e._id)} />
+                            <input
+                              type="checkbox"
+                              aria-label={t('a11y.selectRow', { name: e.entryNumber })}
+                              checked={selected.has(e._id)}
+                              onChange={() => toggle(e._id)}
+                            />
                           )}
                         </td>
                       )}

@@ -1,5 +1,5 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useId, useEffect, useState, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch, apiUpload } from '../../../lib/api'
 import { useAuth } from '../../../context/AuthContext'
@@ -15,6 +15,7 @@ import { errorMessage } from '../../../lib/errorMessage'
 
 const MyReports = () => {
   const { t } = useI18n()
+  const uid = useId()
   const { user } = useAuth()
   const { confirm, ConfirmDialog } = useConfirm()
   const notify = useNotify()
@@ -112,6 +113,8 @@ const MyReports = () => {
           <>
             <Link to="/admin" className="portal-button secondary pilotage-back-link">
               <svg
+                aria-hidden="true"
+                focusable="false"
                 width="16"
                 height="16"
                 viewBox="0 0 24 24"
@@ -126,7 +129,16 @@ const MyReports = () => {
               {t('adminOps.reports.backToDashboard')}
             </Link>
             <button className="portal-button" onClick={() => setShowForm(!showForm)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
@@ -142,16 +154,18 @@ const MyReports = () => {
           <div className="ticket-form">
             <h3 style={{ margin: '0 0 16px', color: 'var(--primary)' }}>{t('adminOps.reports.formTitle')}</h3>
             <div className="ticket-form-field">
-              <label>{t('adminOps.reports.dateLabel')}</label>
+              <label htmlFor={`${uid}-date`}>{t('adminOps.reports.dateLabel')}</label>
               <input
+                id={`${uid}-date`}
                 type="date"
                 value={reportForm.date}
                 onChange={(e) => setReportForm({ ...reportForm, date: e.target.value })}
               />
             </div>
             <div className="ticket-form-field">
-              <label>{t('adminOps.reports.contentLabel')}</label>
+              <label htmlFor={`${uid}-content`}>{t('adminOps.reports.contentLabel')}</label>
               <textarea
+                id={`${uid}-content`}
                 rows={5}
                 placeholder={t('adminOps.reports.contentPlaceholder')}
                 value={reportForm.contenu}
@@ -159,8 +173,9 @@ const MyReports = () => {
               />
             </div>
             <div className="ticket-form-field">
-              <label>{t('adminOps.reports.tasksLabel')}</label>
+              <label htmlFor={`${uid}-tasks`}>{t('adminOps.reports.tasksLabel')}</label>
               <textarea
+                id={`${uid}-tasks`}
                 rows={3}
                 placeholder={t('adminOps.reports.tasksPlaceholder')}
                 value={reportForm.taches}
@@ -265,6 +280,8 @@ const MyReports = () => {
                         }}
                       >
                         <svg
+                          aria-hidden="true"
+                          focusable="false"
                           width="14"
                           height="14"
                           viewBox="0 0 24 24"

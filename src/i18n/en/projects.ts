@@ -196,6 +196,7 @@ const en: Record<keyof typeof fr, string> = {
   'projects.documents.categoryOther': 'Other',
   'projects.documents.uploadHeading': 'Upload a document (legacy system)',
   'projects.documents.typePlaceholder': 'Document type',
+  'projects.documents.fileLabel': 'File to upload',
   'projects.documents.upload': '📎 Upload',
   'projects.documents.readOnly': 'Read-only access to documents.',
   'projects.documents.heading': 'Documents',

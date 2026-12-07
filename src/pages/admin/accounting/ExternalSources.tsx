@@ -357,17 +357,24 @@ const ExternalSources = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accVat.src.title')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accVat.src.colSlug')}</th>
-                  <th>{t('accVat.src.colName')}</th>
-                  <th>{t('accVat.src.colStatus')}</th>
-                  <th>{t('accVat.src.colKeyPrefix')}</th>
-                  <th>{t('accVat.src.colLastActivity')}</th>
-                  <th className="amount">{t('accVat.src.colReceived')}</th>
-                  <th className="amount">{t('accVat.src.colRejected')}</th>
-                  <th className="amount">{t('accVat.src.colDuplicates')}</th>
-                  <th>{t('accVat.src.colActions')}</th>
+                  <th scope="col">{t('accVat.src.colSlug')}</th>
+                  <th scope="col">{t('accVat.src.colName')}</th>
+                  <th scope="col">{t('accVat.src.colStatus')}</th>
+                  <th scope="col">{t('accVat.src.colKeyPrefix')}</th>
+                  <th scope="col">{t('accVat.src.colLastActivity')}</th>
+                  <th scope="col" className="amount">
+                    {t('accVat.src.colReceived')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accVat.src.colRejected')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accVat.src.colDuplicates')}
+                  </th>
+                  <th scope="col">{t('accVat.src.colActions')}</th>
                 </tr>
               </thead>
               <tbody>

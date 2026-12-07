@@ -383,6 +383,10 @@ const en: Record<keyof typeof fr, string> = {
   'accAccounts.confirm.deleteDraft': 'Delete the draft',
   'accAccounts.confirm.deactivateAccount': 'Deactivate the account',
   'accAccounts.confirm.unreconcile': 'Unreconcile code {code}',
+  'accAccounts.accounts.classFilter': 'Account class',
+  'accAccounts.accounts.typeFilter': 'Account type',
+  'accAccounts.vat.typeFilter': 'Return type',
+  'accAccounts.entryForm.lineField': '{field}, line {n}',
 }
 
 export default en

@@ -133,6 +133,7 @@ const en: Record<keyof typeof fr, string> = {
   // Interaction entry
   'compB.interaction.kindGroup': 'Interaction type',
   'compB.interaction.date': 'Date',
+  'compB.interaction.bodyLabel': 'Interaction content',
   'compB.interaction.notePlaceholder': 'What to remember…',
   'compB.interaction.bodyPlaceholder': 'What was said…',
   'compB.interaction.saving': 'Saving…',
@@ -210,6 +211,7 @@ const en: Record<keyof typeof fr, string> = {
   'compB.msg.insertEmoji': 'Insert an emoji',
   'compB.msg.mentionUser': 'Mention a user',
   'compB.msg.writePlaceholder': 'Write a message…',
+  'compB.msg.messageLabel': 'Message',
   'compB.msg.selectToWrite': 'Select a conversation to write',
   'compB.msg.sendMessage': 'Send message',
   'compB.msg.sendHint': 'Enter to send · Shift + Enter for a new line',

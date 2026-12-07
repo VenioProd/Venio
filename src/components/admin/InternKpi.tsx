@@ -316,6 +316,8 @@ export default function InternKpi() {
             }}
           >
             <svg
+              aria-hidden="true"
+              focusable="false"
               width="14"
               height="14"
               viewBox="0 0 24 24"
@@ -344,6 +346,8 @@ export default function InternKpi() {
             }}
           >
             <svg
+              aria-hidden="true"
+              focusable="false"
               width="14"
               height="14"
               viewBox="0 0 24 24"
@@ -545,6 +549,7 @@ export default function InternKpi() {
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <caption className="sr-only">{t('compA.internKpi.tableCaption')}</caption>
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                 {(
@@ -562,6 +567,7 @@ export default function InternKpi() {
                   ] as const
                 ).map((h) => (
                   <th
+                    scope="col"
                     key={h}
                     style={{
                       padding: '10px 8px',

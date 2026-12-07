@@ -68,6 +68,7 @@ const InteractionComposer: React.FC<InteractionComposerProps> = ({ busy, onSubmi
       </div>
 
       <textarea
+        aria-label={t('compB.interaction.bodyLabel')}
         className="portal-input"
         rows={3}
         maxLength={20000}

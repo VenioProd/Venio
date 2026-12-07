@@ -109,14 +109,17 @@ export function StudentsTab({ classId, onChanged }: { classId: string; onChanged
         <div className="edu-empty">{t('eduD.students.empty')}</div>
       ) : (
         <table className="edu-table">
+          <caption className="sr-only">{t('eduD.students.tableCaption')}</caption>
           <thead>
             <tr>
-              <th>{t('eduD.common.name')}</th>
-              <th>{t('eduD.common.email')}</th>
-              <th>{t('eduD.students.colAttendance')}</th>
-              <th>{t('eduD.students.colAverage')}</th>
-              <th>{t('eduD.common.status')}</th>
-              <th></th>
+              <th scope="col">{t('eduD.common.name')}</th>
+              <th scope="col">{t('eduD.common.email')}</th>
+              <th scope="col">{t('eduD.students.colAttendance')}</th>
+              <th scope="col">{t('eduD.students.colAverage')}</th>
+              <th scope="col">{t('eduD.common.status')}</th>
+              <th scope="col">
+                <span className="sr-only">{t('a11y.menu.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>

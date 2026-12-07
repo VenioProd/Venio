@@ -298,16 +298,23 @@ const Lettrage = () => {
               <>
                 <div className="accounting-table-scroll">
                   <table className="accounting-table">
+                    <caption className="sr-only">{t('accAccounts.recon.toReconcile')}</caption>
                     <thead>
                       <tr>
-                        <th style={{ width: 32 }}></th>
-                        <th>{t('accAccounts.col.date')}</th>
-                        <th>{t('accAccounts.col.journal')}</th>
-                        <th>{t('accAccounts.ledger.colEntryNumber')}</th>
-                        <th>{t('accAccounts.col.piece')}</th>
-                        <th>{t('accAccounts.col.label')}</th>
-                        <th className="amount">{t('accAccounts.col.debit')}</th>
-                        <th className="amount">{t('accAccounts.col.credit')}</th>
+                        <th scope="col" style={{ width: 32 }}>
+                          <span className="sr-only">{t('a11y.selection')}</span>
+                        </th>
+                        <th scope="col">{t('accAccounts.col.date')}</th>
+                        <th scope="col">{t('accAccounts.col.journal')}</th>
+                        <th scope="col">{t('accAccounts.ledger.colEntryNumber')}</th>
+                        <th scope="col">{t('accAccounts.col.piece')}</th>
+                        <th scope="col">{t('accAccounts.col.label')}</th>
+                        <th scope="col" className="amount">
+                          {t('accAccounts.col.debit')}
+                        </th>
+                        <th scope="col" className="amount">
+                          {t('accAccounts.col.credit')}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -327,7 +334,12 @@ const Lettrage = () => {
                             }
                           >
                             <td>
-                              <input type="checkbox" checked={isSelected} onChange={() => toggle(line._id)} />
+                              <input
+                                type="checkbox"
+                                aria-label={t('a11y.selectRow', { name: line.entryNumber ?? line.label })}
+                                checked={isSelected}
+                                onChange={() => toggle(line._id)}
+                              />
                             </td>
                             <td>{formatDate(line.date)}</td>
                             <td className="code">{line.journalCode}</td>
@@ -461,14 +473,19 @@ const Lettrage = () => {
 
                       <div className="accounting-table-scroll">
                         <table className="accounting-table">
+                          <caption className="sr-only">{t('accAccounts.recon.reconciled')}</caption>
                           <thead>
                             <tr>
-                              <th>{t('accAccounts.col.date')}</th>
-                              <th>{t('accAccounts.col.journal')}</th>
-                              <th>{t('accAccounts.ledger.colEntryNumber')}</th>
-                              <th>{t('accAccounts.col.label')}</th>
-                              <th className="amount">{t('accAccounts.col.debit')}</th>
-                              <th className="amount">{t('accAccounts.col.credit')}</th>
+                              <th scope="col">{t('accAccounts.col.date')}</th>
+                              <th scope="col">{t('accAccounts.col.journal')}</th>
+                              <th scope="col">{t('accAccounts.ledger.colEntryNumber')}</th>
+                              <th scope="col">{t('accAccounts.col.label')}</th>
+                              <th scope="col" className="amount">
+                                {t('accAccounts.col.debit')}
+                              </th>
+                              <th scope="col" className="amount">
+                                {t('accAccounts.col.credit')}
+                              </th>
                             </tr>
                           </thead>
                           <tbody>

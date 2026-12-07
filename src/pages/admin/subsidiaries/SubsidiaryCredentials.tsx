@@ -6,6 +6,7 @@ import type { SubsidiaryCredential, SubsidiaryCredentialCategory } from '../../.
 import { CREDENTIAL_CATEGORY_LABEL_KEYS } from './labels'
 import { useI18n } from '../../../context/I18nContext'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface FormState {
   category: SubsidiaryCredentialCategory
@@ -155,6 +156,7 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
                   {c.url && (
                     <a href={c.url} target="_blank" rel="noreferrer" className="sub-cred__url">
                       <ExternalLink size={12} /> {c.url}
+                      <NewTabHint />
                     </a>
                   )}
                 </div>
@@ -248,6 +250,7 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
         <div className="sub-cred sub-cred--form" style={{ marginTop: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: 10 }}>
             <select
+              aria-label={t('orgs.subsidiary.credentials.categoryField')}
               className="portal-input"
               value={form.category}
               onChange={(e) => set('category', e.target.value as SubsidiaryCredentialCategory)}
@@ -273,6 +276,7 @@ export default function SubsidiaryCredentials({ subsidiaryId, credentials, accen
               onChange={(e) => set('username', e.target.value)}
             />
             <input
+              aria-label={t('orgs.subsidiary.credentials.secretField')}
               className="portal-input"
               type="text"
               placeholder={

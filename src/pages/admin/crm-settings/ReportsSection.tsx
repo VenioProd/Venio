@@ -21,6 +21,7 @@ const ReportsSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.reports.enable')}
             type="checkbox"
             checked={settings.weeklyReportEnabled}
             onChange={(e) => updateSetting('weeklyReportEnabled', e.target.checked)}
@@ -59,6 +60,7 @@ const ReportsSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               <p>{t('crm.settings.reports.timeDesc')}</p>
             </div>
             <input
+              aria-label={t('crm.settings.reports.time')}
               type="time"
               className="crm-settings-time-input"
               value={settings.weeklyReportTime}
@@ -73,6 +75,7 @@ const ReportsSection: React.FC<SectionProps> = ({ settings, canManage, updateSet
               <p>{t('crm.settings.reports.recipientsDesc')}</p>
             </div>
             <input
+              aria-label={t('crm.settings.reports.recipients')}
               type="text"
               className="crm-settings-text-input"
               placeholder="email1@example.com, email2@example.com"

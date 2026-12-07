@@ -258,6 +258,8 @@ const fr = {
   'adminTech.pilotage.loading': 'Chargement du pilotage…',
   'adminTech.pilotage.funnelTitle': 'Entonnoir — {count, plural, one {# lead} other {# leads}}',
   'adminTech.pilotage.velocityTitle': 'Vélocité',
+  'adminTech.pilotage.perfCaptionOwner': 'Performance par commercial',
+  'adminTech.pilotage.perfCaptionOrigin': 'Performance par origine',
   'adminTech.pilotage.revenueTitle': "Chiffre d'affaires",
   'adminTech.pilotage.lossesTitle': 'Affaires perdues — {count}',
   'adminTech.pilotage.bySource': 'Par source',

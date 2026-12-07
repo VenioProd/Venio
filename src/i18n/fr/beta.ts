@@ -130,6 +130,7 @@ const fr = {
 
   // Admin — grille de couverture
   'beta.coverage.noTesters': 'Aucun testeur invité pour l’instant.',
+  'beta.coverage.tableCaption': 'Couverture des démarches par testeur',
   'beta.coverage.noTestersHint': 'Invitez quelqu’un pour commencer à suivre qui a testé quoi.',
   'beta.coverage.verdictsDone': '{tested} / {expected} verdicts rendus',
   'beta.coverage.silentTesters':

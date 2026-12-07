@@ -21,6 +21,7 @@ const AssignmentSection: React.FC<SectionProps> = ({ settings, canManage, update
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.assignment.roundRobin')}
             type="checkbox"
             checked={settings.roundRobinEnabled}
             onChange={(e) => updateSetting('roundRobinEnabled', e.target.checked)}

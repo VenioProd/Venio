@@ -28,6 +28,7 @@ import type { Subsidiary, SubsidiaryLinkType } from '../../../types/subsidiary.t
 import SubsidiaryDocuments from '../subsidiaries/SubsidiaryDocuments'
 import SubsidiaryCredentials from '../subsidiaries/SubsidiaryCredentials'
 import { LINK_TYPE_LABEL_KEYS } from '../subsidiaries/labels'
+import NewTabHint from '../../../components/ui/NewTabHint'
 /** Bloc documentaire — titre, contenu texte (sauts de ligne préservés) + pièces jointes. */
 function DossierBlock({
   icon,
@@ -208,6 +209,7 @@ function ContexteTab({
               >
                 <span style={{ color: accent, display: 'inline-flex' }}>{linkIcon(l.type)}</span>
                 {l.label || t(LINK_TYPE_LABEL_KEYS[l.type])}
+                <NewTabHint />
               </a>
             ))}
           </div>

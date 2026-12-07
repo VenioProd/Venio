@@ -76,13 +76,24 @@ const AdminChangeRequestList = () => {
       {!loading && changeRequests.length > 0 && (
         <div className="production-table-scroll">
           <table className="admin-table production-request-table">
+            <caption className="sr-only">{t('changeReq.list.title')}</caption>
             <thead>
               <tr>
-                <th style={{ padding: '10px 12px' }}>{t('changeReq.list.colRequest')}</th>
-                <th style={{ padding: '10px 12px' }}>{t('changeReq.list.colClient')}</th>
-                <th style={{ padding: '10px 12px' }}>{t('changeReq.list.colPriority')}</th>
-                <th style={{ padding: '10px 12px' }}>{t('changeReq.list.colStatus')}</th>
-                <th style={{ padding: '10px 12px' }}>{t('changeReq.list.colReceived')}</th>
+                <th scope="col" style={{ padding: '10px 12px' }}>
+                  {t('changeReq.list.colRequest')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px' }}>
+                  {t('changeReq.list.colClient')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px' }}>
+                  {t('changeReq.list.colPriority')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px' }}>
+                  {t('changeReq.list.colStatus')}
+                </th>
+                <th scope="col" style={{ padding: '10px 12px' }}>
+                  {t('changeReq.list.colReceived')}
+                </th>
               </tr>
             </thead>
             <tbody>

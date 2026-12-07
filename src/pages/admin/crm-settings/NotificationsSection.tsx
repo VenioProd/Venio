@@ -54,6 +54,7 @@ const NotificationsSection: React.FC<SectionProps> = ({ settings, canManage, upd
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.notifications.emailOnAssign')}
             type="checkbox"
             checked={settings.emailOnAssignment}
             onChange={(e) => updateSetting('emailOnAssignment', e.target.checked)}
@@ -70,6 +71,7 @@ const NotificationsSection: React.FC<SectionProps> = ({ settings, canManage, upd
         </div>
         <label className="crm-toggle">
           <input
+            aria-label={t('crm.settings.notifications.logging')}
             type="checkbox"
             checked={settings.activityLogging}
             onChange={(e) => updateSetting('activityLogging', e.target.checked)}

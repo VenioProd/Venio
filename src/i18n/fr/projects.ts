@@ -194,6 +194,7 @@ const fr = {
   'projects.documents.categoryOther': 'Autre',
   'projects.documents.uploadHeading': 'Téléverser un document (ancien système)',
   'projects.documents.typePlaceholder': 'Type de document',
+  'projects.documents.fileLabel': 'Fichier à téléverser',
   'projects.documents.upload': '📎 Téléverser',
   'projects.documents.readOnly': 'Accès lecture seule aux documents.',
   'projects.documents.heading': 'Documents',

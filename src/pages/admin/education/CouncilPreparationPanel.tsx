@@ -137,14 +137,15 @@ export function CouncilPreparationPanel({ classId }: { classId: string }) {
 
       <div style={{ overflowX: 'auto', marginBottom: 20 }}>
         <table className="edu-table">
+          <caption className="sr-only">{t('eduD.council.heading')}</caption>
           <thead>
             <tr>
-              <th>{t('eduD.council.colStudent')}</th>
-              <th>{t('eduD.council.colAverage')}</th>
-              <th>{t('eduD.council.colAbsences')}</th>
-              <th>{t('eduD.council.colLates')}</th>
-              <th>{t('eduD.council.colPending')}</th>
-              <th>{t('eduD.council.colLateAssignments')}</th>
+              <th scope="col">{t('eduD.council.colStudent')}</th>
+              <th scope="col">{t('eduD.council.colAverage')}</th>
+              <th scope="col">{t('eduD.council.colAbsences')}</th>
+              <th scope="col">{t('eduD.council.colLates')}</th>
+              <th scope="col">{t('eduD.council.colPending')}</th>
+              <th scope="col">{t('eduD.council.colLateAssignments')}</th>
             </tr>
           </thead>
           <tbody>

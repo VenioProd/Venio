@@ -283,10 +283,13 @@ const ClientAccountList = () => {
             ) : (
               <div className="crm-suivre-tablewrap client-accounts-table">
                 <table className="crm-suivre-table">
+                  <caption className="sr-only">{t('adminAccess.clients.tableCaption')}</caption>
                   <thead>
                     <tr>
                       {TABLE_COLUMN_KEYS.map((h) => (
-                        <th key={h}>{t(h)}</th>
+                        <th scope="col" key={h}>
+                          {t(h)}
+                        </th>
                       ))}
                     </tr>
                   </thead>

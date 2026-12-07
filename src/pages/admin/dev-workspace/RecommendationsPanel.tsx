@@ -25,6 +25,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../i18n'
 import AgentLaunchControl from './AgentLaunchControl'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import './RecommendationsPanel.css'
 
 const SECTION_META: Record<
@@ -142,6 +143,7 @@ const ItemRow = ({ item, projectId, agentAvailability, onOpenIssue }: ItemRowPro
                   title={action.label}
                 >
                   <Icon size={11} /> {action.label}
+                  <NewTabHint />
                 </a>
               )
             }

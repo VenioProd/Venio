@@ -23,6 +23,14 @@ const en: Record<keyof typeof fr, string> = {
   'a11y.collapse': 'Collapse',
   'a11y.footer.accessibility': 'Accessibility: partially compliant',
   'a11y.title.suffix': 'Venio',
+  'a11y.newTab': '(opens in a new tab)',
+  'a11y.filter.from': 'Start date',
+  'a11y.filter.to': 'End date',
+  'a11y.search': 'Search',
+  'a11y.selectAll': 'Select all',
+  'a11y.selectRow': 'Select “{name}”',
+  'a11y.selectThisRow': 'Select this row',
+  'a11y.selection': 'Selection',
 }
 
 export default en

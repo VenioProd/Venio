@@ -13,6 +13,7 @@ import { confirmDiscardChanges } from '../../hooks/useUnsavedChanges'
 import Modal from '../../components/ui/Modal'
 import { promptDialog } from '../../components/ui/dialogs'
 import CustomSelect from '../../components/admin/CustomSelect'
+import NewTabHint from '../../components/ui/NewTabHint'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
 
@@ -274,6 +275,7 @@ const ToolAccessList = () => {
       <div className="portal-card" style={{ marginTop: 16 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <input
+            aria-label={tr('a11y.search')}
             className="portal-input"
             placeholder={tr('adminTech.toolAccess.searchPlaceholder')}
             value={search}
@@ -370,6 +372,7 @@ const ToolAccessList = () => {
                           }}
                         >
                           {tool.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                          <NewTabHint />
                         </a>
                       )}
                     </div>

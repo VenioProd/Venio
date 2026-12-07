@@ -134,12 +134,14 @@ const fr = {
   // Onglet Missions
   'projA.missions.doneOfTotal': '{done}/{total} terminées',
   'projA.missions.empty': "Aucune mission pour l'instant",
+  'projA.missions.tableCaption': 'Missions',
   'projA.missions.colProject': 'Projet',
   'projA.missions.colMission': 'Mission',
   'projA.missions.colAssignedTo': 'Assigné à',
   'projA.missions.colStatus': 'Statut',
   'projA.missions.colProgress': 'Progression',
   'projA.missions.stepsCount': '{done}/{total} étapes',
+  'projA.missions.progressFor': 'Progression de « {name} » (en %)',
   'projA.missions.progressTitle': 'Cliquer pour modifier la progression (%)',
   'projA.missions.addFile': '+ Fichier',
 

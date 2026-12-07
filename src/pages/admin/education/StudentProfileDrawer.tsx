@@ -214,12 +214,13 @@ export function StudentProfileDrawer({
         <div className="edu-empty">{t('eduD.profile.noGraded')}</div>
       ) : (
         <table className="edu-table">
+          <caption className="sr-only">{t('eduD.profile.gradesHeading')}</caption>
           <thead>
             <tr>
-              <th>{t('eduD.profile.colAssignment')}</th>
-              <th>{t('eduD.common.status')}</th>
-              <th>{t('eduD.profile.colGrade')}</th>
-              <th>{t('eduD.profile.colFeedback')}</th>
+              <th scope="col">{t('eduD.profile.colAssignment')}</th>
+              <th scope="col">{t('eduD.common.status')}</th>
+              <th scope="col">{t('eduD.profile.colGrade')}</th>
+              <th scope="col">{t('eduD.profile.colFeedback')}</th>
             </tr>
           </thead>
           <tbody>
@@ -272,11 +273,12 @@ export function StudentProfileDrawer({
         <div className="edu-empty">{t('eduD.profile.noSessions')}</div>
       ) : (
         <table className="edu-table">
+          <caption className="sr-only">{t('eduD.profile.attendanceHeading')}</caption>
           <thead>
             <tr>
-              <th>{t('eduD.profile.colDate')}</th>
-              <th>{t('eduD.profile.colSession')}</th>
-              <th>{t('eduD.profile.colState')}</th>
+              <th scope="col">{t('eduD.profile.colDate')}</th>
+              <th scope="col">{t('eduD.profile.colSession')}</th>
+              <th scope="col">{t('eduD.profile.colState')}</th>
             </tr>
           </thead>
           <tbody>

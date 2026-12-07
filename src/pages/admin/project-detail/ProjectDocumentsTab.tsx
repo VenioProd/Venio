@@ -49,13 +49,20 @@ const ProjectDocumentsTab: React.FC<ProjectDocumentsTabProps> = ({
         <h2>{t('projects.documents.uploadHeading')}</h2>
         {canEditProjects ? (
           <form className="portal-list" onSubmit={upload.onSubmit}>
-            <select className="portal-input" name="type" required>
+            <select aria-label={t('projects.documents.typePlaceholder')} className="portal-input" name="type" required>
               <option value="">{t('projects.documents.typePlaceholder')}</option>
               <option value="DEVIS">{t('projects.documents.docTypeQuote')}</option>
               <option value="FACTURE">{t('projects.documents.docTypeInvoice')}</option>
               <option value="FICHIER_PROJET">{t('projects.documents.docTypeProjectFile')}</option>
             </select>
-            <input className="portal-input" type="file" name="file" required style={{ padding: '8px 14px' }} />
+            <input
+              aria-label={t('projects.documents.fileLabel')}
+              className="portal-input"
+              type="file"
+              name="file"
+              required
+              style={{ padding: '8px 14px' }}
+            />
             <button
               className="portal-button"
               type="submit"

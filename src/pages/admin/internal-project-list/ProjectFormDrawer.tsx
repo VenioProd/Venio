@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useId, type FormEvent } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import { POLE_KEYS, PRIORITY_KEYS, PROJECT_FORM_STATUS_KEYS, labelFor } from './labels'
 import type { Member, Project } from './types'
@@ -45,6 +45,7 @@ export default function ProjectFormDrawer({
   onSubmit,
 }: Props) {
   const { t } = useI18n()
+  const uid = useId()
   return (
     <div className="portal-card" style={{ marginTop: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: 'var(--text-primary)' }}>
@@ -53,8 +54,11 @@ export default function ProjectFormDrawer({
       <form onSubmit={onSubmit}>
         <div className="production-form-grid">
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('projA.projectForm.nameLabel')}</label>
+            <label htmlFor={`${uid}-name`} className="portal-label">
+              {t('projA.projectForm.nameLabel')}
+            </label>
             <input
+              id={`${uid}-name`}
               className="portal-input"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -62,8 +66,11 @@ export default function ProjectFormDrawer({
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="portal-label">{t('projA.common.description')}</label>
+            <label htmlFor={`${uid}-description`} className="portal-label">
+              {t('projA.common.description')}
+            </label>
             <textarea
+              id={`${uid}-description`}
               className="portal-input"
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -73,8 +80,11 @@ export default function ProjectFormDrawer({
             />
           </div>
           <div>
-            <label className="portal-label">{t('projA.projectForm.entityLabel')}</label>
+            <label htmlFor={`${uid}-entity`} className="portal-label">
+              {t('projA.projectForm.entityLabel')}
+            </label>
             <select
+              id={`${uid}-entity`}
               className="portal-input"
               value={form.entity}
               onChange={(e) => setForm((f) => ({ ...f, entity: e.target.value }))}
@@ -87,8 +97,11 @@ export default function ProjectFormDrawer({
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('projA.projectForm.statusLabel')}</label>
+            <label htmlFor={`${uid}-status`} className="portal-label">
+              {t('projA.projectForm.statusLabel')}
+            </label>
             <select
+              id={`${uid}-status`}
               className="portal-input"
               value={form.status}
               onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
@@ -101,8 +114,11 @@ export default function ProjectFormDrawer({
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('projA.projectForm.priorityLabel')}</label>
+            <label htmlFor={`${uid}-priority`} className="portal-label">
+              {t('projA.projectForm.priorityLabel')}
+            </label>
             <select
+              id={`${uid}-priority`}
               className="portal-input"
               value={form.priority}
               onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
@@ -114,8 +130,11 @@ export default function ProjectFormDrawer({
             </select>
           </div>
           <div>
-            <label className="portal-label">{t('projA.projectForm.tagsLabel')}</label>
+            <label htmlFor={`${uid}-tags`} className="portal-label">
+              {t('projA.projectForm.tagsLabel')}
+            </label>
             <input
+              id={`${uid}-tags`}
               className="portal-input"
               value={form.tags}
               onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}

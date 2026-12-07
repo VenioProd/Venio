@@ -26,6 +26,7 @@ import {
   type LinksDraft,
   type TeamDraft,
 } from './editors'
+import NewTabHint from '../../../components/ui/NewTabHint'
 import './ProjectSheets.css'
 
 /** Ordre d'affichage des sections et du sommaire. */
@@ -60,6 +61,7 @@ function SmartLink({ href, children }: { href: string; children: React.ReactNode
     return (
       <a href={safe} target="_blank" rel="noopener noreferrer">
         {children}
+        <NewTabHint />
       </a>
     )
   return <span>{children}</span>

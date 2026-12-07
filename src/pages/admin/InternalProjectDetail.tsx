@@ -653,6 +653,8 @@ export default function InternalProjectDetail() {
           aria-pressed={activeTab === 'missions'}
         >
           <svg
+            aria-hidden="true"
+            focusable="false"
             width="13"
             height="13"
             viewBox="0 0 24 24"

@@ -146,6 +146,7 @@ const TrialBalance = () => {
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
             title={t('accAccounts.common.startDate')}
+            aria-label={t('accAccounts.common.startDate')}
           />
           <input
             type="date"
@@ -153,8 +154,10 @@ const TrialBalance = () => {
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
             title={t('accAccounts.common.endDate')}
+            aria-label={t('accAccounts.common.endDate')}
           />
           <select
+            aria-label={t('accAccounts.common.fiscalYear')}
             className="portal-input"
             value={filters.fiscalYear}
             onChange={(e) => setFilters({ ...filters, fiscalYear: e.target.value })}
@@ -167,6 +170,7 @@ const TrialBalance = () => {
             ))}
           </select>
           <select
+            aria-label={t('accAccounts.accounts.classFilter')}
             className="portal-input"
             value={filters.accountClass}
             onChange={(e) => setFilters({ ...filters, accountClass: e.target.value })}
@@ -201,14 +205,21 @@ const TrialBalance = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accAccounts.trial.title')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accAccounts.col.code')}</th>
-                  <th>{t('accAccounts.col.label')}</th>
-                  <th>{t('accAccounts.accounts.class')}</th>
-                  <th className="amount">{t('accAccounts.col.debit')}</th>
-                  <th className="amount">{t('accAccounts.col.credit')}</th>
-                  <th className="amount">{t('accAccounts.col.balance')}</th>
+                  <th scope="col">{t('accAccounts.col.code')}</th>
+                  <th scope="col">{t('accAccounts.col.label')}</th>
+                  <th scope="col">{t('accAccounts.accounts.class')}</th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.debit')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.credit')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accAccounts.col.balance')}
+                  </th>
                 </tr>
               </thead>
               <tbody>

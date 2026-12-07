@@ -132,6 +132,7 @@ const en: Record<keyof typeof fr, string> = {
 
   // Admin — coverage grid
   'beta.coverage.noTesters': 'No testers invited yet.',
+  'beta.coverage.tableCaption': 'Scenario coverage by tester',
   'beta.coverage.noTestersHint': 'Invite someone to start tracking who tested what.',
   'beta.coverage.verdictsDone': '{tested} / {expected} verdicts submitted',
   'beta.coverage.silentTesters': '{count, plural, one {# tester with no feedback} other {# testers with no feedback}}',

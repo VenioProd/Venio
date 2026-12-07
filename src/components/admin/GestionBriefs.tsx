@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react'
+import { useId, useCallback, useState, useEffect } from 'react'
 import { fetchBriefs, createBrief, updateBrief, deleteBrief } from '../../services/gestion'
 import { apiFetch } from '../../lib/api'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -62,6 +62,7 @@ const emptyForm = {
 
 export default function GestionBriefs({ projects, user }: Props) {
   const { t } = useI18n()
+  const uid = useId()
   const [briefs, setBriefs] = useState<MissionBrief[]>([])
   const [admins, setAdmins] = useState<Admin[]>([])
   const [loading, setLoading] = useState(true)
@@ -179,8 +180,12 @@ export default function GestionBriefs({ projects, user }: Props) {
           <h3>{t('compA.briefs.formTitle')}</h3>
           <div className="gestion-brief-form-grid">
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fProject')}</label>
-              <select value={form.project} onChange={(e) => setForm({ ...form, project: e.target.value })}>
+              <label htmlFor={`${uid}-project`}>{t('compA.briefs.fProject')}</label>
+              <select
+                id={`${uid}-project`}
+                value={form.project}
+                onChange={(e) => setForm({ ...form, project: e.target.value })}
+              >
                 <option value="">{t('compA.briefs.select')}</option>
                 {projects.map((p) => (
                   <option key={p._id} value={p._id}>
@@ -190,8 +195,12 @@ export default function GestionBriefs({ projects, user }: Props) {
               </select>
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fRecipient')}</label>
-              <select value={form.destinataire} onChange={(e) => setForm({ ...form, destinataire: e.target.value })}>
+              <label htmlFor={`${uid}-recipient`}>{t('compA.briefs.fRecipient')}</label>
+              <select
+                id={`${uid}-recipient`}
+                value={form.destinataire}
+                onChange={(e) => setForm({ ...form, destinataire: e.target.value })}
+              >
                 <option value="">{t('compA.briefs.select')}</option>
                 {admins.map((a) => (
                   <option key={a._id} value={a._id}>
@@ -201,8 +210,12 @@ export default function GestionBriefs({ projects, user }: Props) {
               </select>
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fEntity')}</label>
-              <select value={form.entity} onChange={(e) => setForm({ ...form, entity: e.target.value })}>
+              <label htmlFor={`${uid}-entity`}>{t('compA.briefs.fEntity')}</label>
+              <select
+                id={`${uid}-entity`}
+                value={form.entity}
+                onChange={(e) => setForm({ ...form, entity: e.target.value })}
+              >
                 {ENTITY_OPTIONS.map((e) => (
                   <option key={e} value={e}>
                     {e}
@@ -211,8 +224,12 @@ export default function GestionBriefs({ projects, user }: Props) {
               </select>
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fPriority')}</label>
-              <select value={form.briefPriority} onChange={(e) => setForm({ ...form, briefPriority: e.target.value })}>
+              <label htmlFor={`${uid}-priority`}>{t('compA.briefs.fPriority')}</label>
+              <select
+                id={`${uid}-priority`}
+                value={form.briefPriority}
+                onChange={(e) => setForm({ ...form, briefPriority: e.target.value })}
+              >
                 {PRIORITY_OPTIONS.map((p) => (
                   <option key={p} value={p}>
                     {p}
@@ -221,24 +238,27 @@ export default function GestionBriefs({ projects, user }: Props) {
               </select>
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fDeadline')}</label>
+              <label htmlFor={`${uid}-deadline`}>{t('compA.briefs.fDeadline')}</label>
               <input
+                id={`${uid}-deadline`}
                 type="date"
                 value={form.deadline}
                 onChange={(e) => setForm({ ...form, deadline: e.target.value })}
               />
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fMilestone')}</label>
+              <label htmlFor={`${uid}-milestone`}>{t('compA.briefs.fMilestone')}</label>
               <input
+                id={`${uid}-milestone`}
                 type="date"
                 value={form.pointIntermediaire}
                 onChange={(e) => setForm({ ...form, pointIntermediaire: e.target.value })}
               />
             </div>
             <div className="gestion-brief-field full">
-              <label>{t('compA.briefs.fTitle')}</label>
+              <label htmlFor={`${uid}-title`}>{t('compA.briefs.fTitle')}</label>
               <input
+                id={`${uid}-title`}
                 type="text"
                 value={form.intitule}
                 onChange={(e) => setForm({ ...form, intitule: e.target.value })}
@@ -246,16 +266,18 @@ export default function GestionBriefs({ projects, user }: Props) {
               />
             </div>
             <div className="gestion-brief-field full">
-              <label>{t('compA.briefs.fContext')}</label>
+              <label htmlFor={`${uid}-context`}>{t('compA.briefs.fContext')}</label>
               <textarea
+                id={`${uid}-context`}
                 value={form.contexte}
                 onChange={(e) => setForm({ ...form, contexte: e.target.value })}
                 rows={3}
               />
             </div>
             <div className="gestion-brief-field full">
-              <label>{t('compA.briefs.fDeliverables')}</label>
+              <label htmlFor={`${uid}-deliverables`}>{t('compA.briefs.fDeliverables')}</label>
               <textarea
+                id={`${uid}-deliverables`}
                 value={form.livrablesAttendus}
                 onChange={(e) => setForm({ ...form, livrablesAttendus: e.target.value })}
                 rows={3}
@@ -273,24 +295,30 @@ export default function GestionBriefs({ projects, user }: Props) {
               </div>
             </div>
             <div className="gestion-brief-field full">
-              <label>{t('compA.briefs.fResources')}</label>
+              <label htmlFor={`${uid}-resources`}>{t('compA.briefs.fResources')}</label>
               <textarea
+                id={`${uid}-resources`}
                 value={form.ressources}
                 onChange={(e) => setForm({ ...form, ressources: e.target.value })}
                 rows={2}
               />
             </div>
             <div className="gestion-brief-field full">
-              <label>{t('compA.briefs.fWatchPoints')}</label>
+              <label htmlFor={`${uid}-watch`}>{t('compA.briefs.fWatchPoints')}</label>
               <textarea
+                id={`${uid}-watch`}
                 value={form.pointsVigilance}
                 onChange={(e) => setForm({ ...form, pointsVigilance: e.target.value })}
                 rows={2}
               />
             </div>
             <div className="gestion-brief-field">
-              <label>{t('compA.briefs.fValidatedBy')}</label>
-              <select value={form.validationPar} onChange={(e) => setForm({ ...form, validationPar: e.target.value })}>
+              <label htmlFor={`${uid}-validator`}>{t('compA.briefs.fValidatedBy')}</label>
+              <select
+                id={`${uid}-validator`}
+                value={form.validationPar}
+                onChange={(e) => setForm({ ...form, validationPar: e.target.value })}
+              >
                 <option value="">—</option>
                 {admins
                   .filter((a) => a._id !== form.destinataire)
@@ -412,6 +440,7 @@ export default function GestionBriefs({ projects, user }: Props) {
                         {editingComment === brief._id ? (
                           <div style={{ marginTop: 8 }}>
                             <textarea
+                              aria-label={t('compA.briefs.commentLabel')}
                               className="gestion-brief-comment-input"
                               value={commentText}
                               onChange={(e) => setCommentText(e.target.value)}
@@ -451,6 +480,7 @@ export default function GestionBriefs({ projects, user }: Props) {
                     {isSuperAdmin && (
                       <div className="gestion-brief-card-actions">
                         <select
+                          aria-label={t('compA.briefs.statusLabel', { name: brief.intitule })}
                           className="gestion-inline-select"
                           value={brief.statut}
                           onChange={(e) => handleStatusChange(brief._id, e.target.value as BriefStatus)}

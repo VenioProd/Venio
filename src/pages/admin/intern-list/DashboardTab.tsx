@@ -157,6 +157,7 @@ export default function DashboardTab({
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <caption className="sr-only">{t('intern.dash.remindersTitle')}</caption>
               <thead>
                 <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
                   {[
@@ -166,6 +167,7 @@ export default function DashboardTab({
                     t('intern.dash.logRecipients'),
                   ].map((h) => (
                     <th
+                      scope="col"
                       key={h}
                       style={{
                         padding: '8px 16px',
@@ -257,6 +259,7 @@ export default function DashboardTab({
               </span>
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <caption className="sr-only">{t('intern.dash.lastLogins')}</caption>
               <thead>
                 <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
                   {[
@@ -267,6 +270,7 @@ export default function DashboardTab({
                     t('intern.dash.colLastReport'),
                   ].map((h) => (
                     <th
+                      scope="col"
                       key={h}
                       style={{
                         padding: '8px 16px',

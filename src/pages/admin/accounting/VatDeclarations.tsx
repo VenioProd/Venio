@@ -307,11 +307,16 @@ const VatDeclarations = () => {
                   ) : (
                     <div className="accounting-table-scroll">
                       <table className="accounting-table">
+                        <caption className="sr-only">{t('accVat.list.collected')}</caption>
                         <thead>
                           <tr>
-                            <th>{t('accVat.list.colRate')}</th>
-                            <th className="amount">{t('accVat.list.colBaseHt')}</th>
-                            <th className="amount">{t('accVat.list.colVat')}</th>
+                            <th scope="col">{t('accVat.list.colRate')}</th>
+                            <th scope="col" className="amount">
+                              {t('accVat.list.colBaseHt')}
+                            </th>
+                            <th scope="col" className="amount">
+                              {t('accVat.list.colVat')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -345,11 +350,16 @@ const VatDeclarations = () => {
                   ) : (
                     <div className="accounting-table-scroll">
                       <table className="accounting-table">
+                        <caption className="sr-only">{t('accVat.list.deductible')}</caption>
                         <thead>
                           <tr>
-                            <th>{t('accVat.list.colRate')}</th>
-                            <th className="amount">{t('accVat.list.colBaseHt')}</th>
-                            <th className="amount">{t('accVat.list.colVat')}</th>
+                            <th scope="col">{t('accVat.list.colRate')}</th>
+                            <th scope="col" className="amount">
+                              {t('accVat.list.colBaseHt')}
+                            </th>
+                            <th scope="col" className="amount">
+                              {t('accVat.list.colVat')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -382,12 +392,17 @@ const VatDeclarations = () => {
                   </h3>
                   <div className="accounting-table-scroll">
                     <table className="accounting-table">
+                      <caption className="sr-only">{t('accVat.list.ca3Lines')}</caption>
                       <thead>
                         <tr>
-                          <th>{t('accVat.list.colCode')}</th>
-                          <th>{t('accVat.list.colLabel')}</th>
-                          <th className="amount">{t('accVat.list.colBase')}</th>
-                          <th className="amount">{t('accVat.list.colAmount')}</th>
+                          <th scope="col">{t('accVat.list.colCode')}</th>
+                          <th scope="col">{t('accVat.list.colLabel')}</th>
+                          <th scope="col" className="amount">
+                            {t('accVat.list.colBase')}
+                          </th>
+                          <th scope="col" className="amount">
+                            {t('accVat.list.colAmount')}
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -438,6 +453,7 @@ const VatDeclarations = () => {
       <section className="accounting-card">
         <div className="accounting-toolbar">
           <select
+            aria-label={t('accAccounts.col.status')}
             className="portal-input"
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value })}
@@ -449,6 +465,7 @@ const VatDeclarations = () => {
             ))}
           </select>
           <select
+            aria-label={t('accAccounts.vat.typeFilter')}
             className="portal-input"
             value={filters.type}
             onChange={(e) => setFilters({ ...filters, type: e.target.value })}
@@ -471,15 +488,22 @@ const VatDeclarations = () => {
         ) : (
           <div className="accounting-table-scroll">
             <table className="accounting-table">
+              <caption className="sr-only">{t('accVat.list.title')}</caption>
               <thead>
                 <tr>
-                  <th>{t('accVat.list.colPeriod')}</th>
-                  <th>{t('accVat.list.typeLabel')}</th>
-                  <th className="amount">{t('accVat.list.totalCollected')}</th>
-                  <th className="amount">{t('accVat.list.totalDeductible')}</th>
-                  <th className="amount">{t('accVat.list.toPay')}</th>
-                  <th>{t('accVat.list.colStatus')}</th>
-                  <th>{t('accVat.list.colActions')}</th>
+                  <th scope="col">{t('accVat.list.colPeriod')}</th>
+                  <th scope="col">{t('accVat.list.typeLabel')}</th>
+                  <th scope="col" className="amount">
+                    {t('accVat.list.totalCollected')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accVat.list.totalDeductible')}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t('accVat.list.toPay')}
+                  </th>
+                  <th scope="col">{t('accVat.list.colStatus')}</th>
+                  <th scope="col">{t('accVat.list.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
