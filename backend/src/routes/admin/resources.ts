@@ -11,6 +11,7 @@ import User from '../../models/User.js'
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
 import { sendResourcePublishedEmail } from '../../lib/email/templates/project.js'
 import { notifyInternalAdmins } from '../../lib/notifyHelpers.js'
+import { appUrl } from '../../lib/appUrls.js'
 
 const router = express.Router()
 router.use(auth)
@@ -104,8 +105,7 @@ router.post(
       // fire-and-forget notifications to all team members
       ;(async () => {
         try {
-          const baseUrl = process.env.CORS_ORIGIN || 'https://venio.paris'
-          const resourcesUrl = `${baseUrl}/admin/ressources`
+          const resourcesUrl = appUrl('/admin/ressources')
           const members = await User.find({ role: { $ne: 'CLIENT' } }).select('name email')
           for (const member of members) {
             if (member.email) {

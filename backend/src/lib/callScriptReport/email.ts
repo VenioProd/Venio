@@ -1,6 +1,7 @@
 import { emailLayout, highlightBlock, infoLine } from '../email/layout.js'
 import { escapeHtml, getTransporter, type EmailResult } from '../email/transport.js'
 import type { ICallScriptReport } from '../../models/CallScriptReport.js'
+import { appUrl } from '../appUrls.js'
 
 /**
  * E-mail du rapport hebdomadaire des scripts. Aucune citation de transcript ni
@@ -12,8 +13,7 @@ const SAFE = (text: string) =>
   text.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[…]').replace(/\+?\d(?:[\s.-]?\d){7,}/g, '[…]')
 
 function reportUrl(kind: ICallScriptReport['authorKind']): string {
-  const base = (process.env.APP_URL || 'http://localhost:5501').replace(/\/$/, '')
-  return kind === 'rep' ? `${base}/commercial/rapports-scripts` : `${base}/admin/crm/rapports-scripts`
+  return appUrl(kind === 'rep' ? '/commercial/rapports-scripts' : '/admin/crm/rapports-scripts')
 }
 
 export async function sendScriptReportEmail({

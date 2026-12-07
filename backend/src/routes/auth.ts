@@ -40,6 +40,7 @@ import { loadTwoFactorUser, verifySecondFactor } from '../lib/auth/twoFactor.js'
 import accountSecurityRoutes from './accountSecurity.js'
 import { buildActorFromReq, recordAudit } from '../lib/audit/auditHelpers.js'
 import PushSubscription from '../models/PushSubscription.js'
+import { appUrl, APP_PATHS } from '../lib/appUrls.js'
 
 const avatarStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, avatarsDir),
@@ -487,9 +488,9 @@ router.post(
       if (user && user.isActive !== false && user.status !== 'ARCHIVE') {
         // Invalide les liens précédents : seul le dernier envoyé fonctionne.
         const { token } = await issuePasswordResetToken(user._id)
-        const baseUrl = process.env.CORS_ORIGIN || 'http://localhost:5501'
-        const loginPath = STAFF_ROLES.includes(user.role) ? '/admin/login' : '/espace-client/login'
-        const resetUrl = `${baseUrl}${loginPath}?reset=${token}`
+        const resetUrl = appUrl(
+          STAFF_ROLES.includes(user.role) ? APP_PATHS.adminPasswordReset(token) : APP_PATHS.clientPasswordReset(token),
+        )
         try {
           const sent = await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl })
           if (!sent.sent) logger.warn({ userId: String(user._id) }, 'password reset email not sent')

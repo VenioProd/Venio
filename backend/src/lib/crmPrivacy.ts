@@ -19,6 +19,7 @@ import User from '../models/User.js'
 import { EXTERNAL_SALES_ROLE } from './externalSales.js'
 import { logLeadActivity } from './crmAutomations.js'
 import AuditLog from '../models/AuditLog.js'
+import { getPublicAppUrl } from './appUrls.js'
 
 /**
  * Minimum RGPD du CRM (chantier 3D) : opposition (« ne pas contacter »), liste
@@ -199,8 +200,7 @@ export function verifyUnsubscribeToken(token: unknown, now: Date = new Date()): 
 
 /** URL publique du lien de désinscription (le backend sert aussi le site : même origine). */
 export function buildUnsubscribeUrl(leadId: Types.ObjectId | string, email: string, now: Date = new Date()): string {
-  const base = (process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://venio.paris').replace(/\/+$/, '')
-  return `${base}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken({ leadId, email }, now))}`
+  return `${getPublicAppUrl()}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken({ leadId, email }, now))}`
 }
 
 /**

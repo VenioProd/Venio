@@ -6,6 +6,7 @@ import ActivityReport from '../../models/ActivityReport.js'
 import { sendInternReportReminderEmail } from '../../lib/email/templates/report.js'
 import { countWorkingDaysSince } from '../../lib/workingDays.js'
 import { parisParts } from './crmParisTime.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
 
 const definition: AutomationDefinition = {
   key: 'intern.report_reminder',
@@ -61,7 +62,7 @@ const definition: AutomationDefinition = {
 
       // Envoyer si pas de rapport du tout, ou >= 3 jours travaillés sans rapport
       if (workingDaysSince === null || workingDaysSince >= 3) {
-        const loginUrl = `${process.env.APP_URL || 'https://venio.paris'}/espace-client/login`
+        const loginUrl = appUrl(APP_PATHS.adminLogin())
         const result = await sendInternReportReminderEmail({
           to: user.email,
           internName: user.name,

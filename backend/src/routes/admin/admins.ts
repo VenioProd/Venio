@@ -17,6 +17,7 @@ import AuditLog from '../../models/AuditLog.js'
 import { buildActorFromReq, recordAudit } from '../../lib/audit/auditHelpers.js'
 import { readSessionCookie, revokeSession, revokeUserSessions, setSessionCookie } from '../../lib/session.js'
 import { normalizeEntityList } from '../../lib/groupEntities.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
 
 const router = express.Router()
 
@@ -455,9 +456,11 @@ router.post(
       // Jeton persistant (1 h, usage unique) ; les liens précédents sont invalidés.
       const { token } = await issuePasswordResetToken(user._id)
 
-      const baseUrl = process.env.CORS_ORIGIN || 'http://localhost:5501'
-      const loginPath = STAFF_ROLES.includes(user.role as UserRole) ? '/admin/login' : '/espace-client/login'
-      const resetUrl = `${baseUrl}${loginPath}?reset=${token}`
+      const resetUrl = appUrl(
+        STAFF_ROLES.includes(user.role as UserRole)
+          ? APP_PATHS.adminPasswordReset(token)
+          : APP_PATHS.clientPasswordReset(token),
+      )
 
       const emailResult = await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl })
 

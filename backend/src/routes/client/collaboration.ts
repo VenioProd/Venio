@@ -12,6 +12,7 @@ import {
   isValidProjectInvitationToken,
   PROJECT_INVITATION_TTL_MS,
 } from '../../lib/projectInvitations.js'
+import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
 
 const router = express.Router()
 
@@ -66,16 +67,6 @@ function invitationMetadata(invitation: {
 
 function invitationError(res: Response, status: number, code: string, error: string): Response {
   return res.status(status).json({ error, code })
-}
-
-function clientPortalBaseUrl(): string {
-  const explicitClientUrl = process.env.CLIENT_URL?.trim()
-  if (explicitClientUrl) return explicitClientUrl.replace(/\/$/, '')
-
-  const corsOrigin = process.env.CORS_ORIGIN?.trim()
-  if (corsOrigin) return `${corsOrigin.replace(/\/$/, '')}/espace-client`
-
-  return 'http://localhost:5501/espace-client'
 }
 
 const invitationAcceptLimiter = rateLimit({
@@ -149,7 +140,7 @@ router.post(
       // not send it to this server or intermediaries as part of the request.
       return res.status(201).json({
         invitation: invitationMetadata(invitation),
-        invitationUrl: `${clientPortalBaseUrl()}/invitation#${token}`,
+        invitationUrl: `${appUrl(APP_PATHS.clientInvitation())}#${token}`,
       })
     } catch (err) {
       return next(err)

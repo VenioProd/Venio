@@ -1,4 +1,5 @@
-import { getTransporter, escapeHtml, getAdminBaseUrl } from '../transport.js'
+import { appUrl, APP_PATHS } from '../../appUrls.js'
+import { getTransporter, escapeHtml } from '../transport.js'
 import type { EmailResult } from '../transport.js'
 
 /**
@@ -21,7 +22,7 @@ export async function sendAdminCredentials({
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'admin@venio.paris'
   const appName = process.env.APP_NAME || 'Venio'
-  const loginUrl = process.env.ADMIN_LOGIN_URL || `${getAdminBaseUrl()}/login`
+  const loginUrl = appUrl(APP_PATHS.adminLogin())
 
   try {
     await transporter.sendMail({

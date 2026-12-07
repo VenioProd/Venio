@@ -30,13 +30,23 @@ utilisées :
 
 | Groupe | Variables concernées |
 | --- | --- |
-| Runtime | `PORT`, `MONGODB_URI`, `CORS_ORIGIN` |
+| Runtime | `PORT`, `MONGODB_URI`, `CORS_ORIGIN`, `PUBLIC_APP_URL` |
 | Bootstrap administrateur | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` |
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
 | Observabilité | `SENTRY_DSN`, `SENTRY_ENV`, `SENTRY_RELEASE`, `LOG_LEVEL` |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
 | Stockage distant optionnel | `NEXTCLOUD_URL`, `NEXTCLOUD_USER`, `NEXTCLOUD_APP_PASSWORD`, `NEXTCLOUD_BASE_PATH` |
 | Comptabilité | `ACCOUNTING_LOCK_VALIDATED_AFTER_DAYS`, `FACTUR_X_ENABLED` |
+
+`PUBLIC_APP_URL` (ex. `https://venio.paris`, sans barre finale) est la seule
+base des liens envoyés par email et des retours de paiement Stripe. Elle est
+obligatoire en production : sans elle, ni aucune ancienne variable, le serveur
+refuse de démarrer. Les anciennes variables (`APP_URL`, `FRONTEND_URL`,
+`CLIENT_URL`, `ADMIN_LOGIN_URL`, `CRM_URL`, puis `CORS_ORIGIN`) sont encore lues
+en repli, avec un avertissement au démarrage ; les retirer une fois
+`PUBLIC_APP_URL` définie. Les chemins eux-mêmes sont écrits une seule fois dans
+`backend/src/lib/appPaths.ts`, vérifiés contre `src/App.tsx` par
+`src/lib/__tests__/appPaths.routes.test.ts`.
 
 Les valeurs de bootstrap, SMTP, push, stockage distant et DSN sont sensibles.
 Ne pas les afficher dans les logs, issues, captures ou documentation.
