@@ -101,7 +101,9 @@ export function checkEnv(env: NodeJS.ProcessEnv = process.env): EnvCheck {
 
   if (!isSet(env.MONGODB_URI)) errors.push('MONGODB_URI est obligatoire (URI de connexion MongoDB).')
 
-  const parsed = optionalSchema.safeParse(env)
+  // Une variable vide (`SENTRY_DSN=` dans un .env) vaut absente, comme pour le code qui la lit.
+  const present = Object.fromEntries(Object.entries(env).filter(([, value]) => isSet(value)))
+  const parsed = optionalSchema.safeParse(present)
   if (!parsed.success) {
     const seen = new Set<string>()
     for (const issue of parsed.error.issues) {

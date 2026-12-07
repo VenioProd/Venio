@@ -60,6 +60,13 @@ describe('validation de l’environnement au démarrage', () => {
     expect(checkEnv(withoutSentry).warnings).toEqual([expect.stringContaining('SENTRY_DSN absent')])
   })
 
+  it('traite une variable vide (`SENTRY_DSN=`) comme absente, sans bloquer le démarrage', () => {
+    expect(checkEnv({ MONGODB_URI: 'mongodb://localhost/venio', SENTRY_DSN: '', PORT: ' ' }).errors).toEqual([])
+    const result = checkEnv({ ...production, SENTRY_DSN: '' })
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toEqual([expect.stringContaining('SENTRY_DSN absent')])
+  })
+
   it('résume les fonctionnalités actives sans afficher de secret', () => {
     const info = vi.fn()
     validateEnv({ ...production, SMTP_HOST: 'smtp.example.test', MFA_ENABLED: 'TRUE' }, { warn: vi.fn(), info })
