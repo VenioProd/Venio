@@ -138,7 +138,28 @@ function EventDetail({
 
   useEffect(() => {
     closeRef.current?.focus()
-    const onKey = (ev: KeyboardEvent) => ev.key === 'Escape' && onClose(true)
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        onClose(true)
+        return
+      }
+      // Feuille basse (aria-modal) : le focus clavier reste dans le détail (A11Y-11).
+      if (ev.key !== 'Tab' || !sheet || !ref.current) return
+      const items = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]'))
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault()
+        last.focus()
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault()
+        first.focus()
+      } else if (!ref.current.contains(document.activeElement)) {
+        ev.preventDefault()
+        first.focus()
+      }
+    }
     const onDown = (ev: MouseEvent) => {
       if (ref.current && !ref.current.contains(ev.target as Node) && !opened.anchor.contains(ev.target as Node))
         onClose(false)
@@ -152,7 +173,7 @@ function EventDetail({
       document.removeEventListener('mousedown', onDown)
       window.removeEventListener('resize', onResize)
     }
-  }, [opened, onClose])
+  }, [opened, onClose, sheet])
 
   const day = parseDay(e.date)
   const when =

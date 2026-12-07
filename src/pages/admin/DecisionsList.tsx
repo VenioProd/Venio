@@ -1,11 +1,11 @@
 import PageHeader from '../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ApiError, apiDownload, apiFetch, apiUpload } from '../../lib/api'
 import { Plus, Check, X, Trash2, Calendar, User, ChevronDown, ChevronUp, Paperclip, MessageSquare } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { confirmDialog } from '../../components/ui/dialogs'
+import Modal from '../../components/ui/Modal'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
@@ -108,170 +108,95 @@ function FilePreviewModal({ preview, onClose }: { preview: FilePreview; onClose:
   const isPdf = preview.mimeType === 'application/pdf'
   const isVideo = preview.mimeType?.startsWith('video/')
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
-
-  return createPortal(
-    <>
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 2000,
-          background: 'rgba(0,0,0,0.85)',
-          backdropFilter: 'blur(8px)',
-        }}
-        onClick={onClose}
-      />
-      <div
-        style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%,-50%)',
-          zIndex: 2001,
-          width: 'calc(100% - 32px)',
-          maxWidth: 900,
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'var(--bg-card, var(--surface-raised))',
-          borderRadius: 'var(--r-lg)',
-          overflow: 'hidden',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
-        }}
-      >
-        {/* Header */}
-        <div
+  // Modal fournit rôle, titre relié, Échap, piège et restitution du focus (A11Y-03, A11Y-08).
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={preview.name}
+      size="xl"
+      headerActions={
+        <button
+          type="button"
+          onClick={() => forceDownload(preview.objectUrl, preview.name)}
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--border-color)',
-            flexShrink: 0,
+            gap: 6,
+            padding: '6px 12px',
+            background: 'var(--border-color)',
+            border: '1px solid var(--line-strong)',
+            borderRadius: 'var(--r-md)',
+            cursor: 'pointer',
+            color: 'var(--text-secondary)',
+            fontSize: 13,
           }}
         >
-          <span
+          {t('adminOps.decisions.download')}
+        </button>
+      }
+    >
+      <div
+        style={{
+          flex: 1,
+          overflow: 'auto',
+          background: 'var(--bg-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 0,
+        }}
+      >
+        {isImage && (
+          <img
+            src={preview.objectUrl}
+            alt={preview.name}
+            style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', display: 'block' }}
+          />
+        )}
+        {isPdf && (
+          <iframe
+            src={preview.objectUrl}
+            title={preview.name}
+            style={{ width: '100%', height: '80vh', border: 'none', display: 'block' }}
+          />
+        )}
+        {isVideo && (
+          <video src={preview.objectUrl} controls style={{ maxWidth: '100%', maxHeight: '80vh', display: 'block' }} />
+        )}
+        {!isImage && !isPdf && !isVideo && (
+          <div
             style={{
-              fontSize: 14,
-              fontWeight: 500,
-              color: 'var(--text-primary)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 16,
+              padding: 48,
+              background: 'var(--bg-card, var(--surface-raised))',
             }}
           >
-            {preview.name}
-          </span>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            <Paperclip size={48} style={{ color: 'var(--text-muted)' }} />
+            <p style={{ color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>{preview.name}</p>
             <button
               type="button"
               onClick={() => forceDownload(preview.objectUrl, preview.name)}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                background: 'var(--border-color)',
-                border: '1px solid var(--line-strong)',
+                padding: '10px 24px',
+                background: 'var(--primary)',
+                color: 'var(--text-primary)',
+                border: 'none',
                 borderRadius: 'var(--r-md)',
                 cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 14,
               }}
             >
               {t('adminOps.decisions.download')}
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                width: 32,
-                height: 32,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
-                border: 'none',
-                borderRadius: 'var(--r-md)',
-                cursor: 'pointer',
-                color: 'var(--critical)',
-              }}
-            >
-              <X size={16} />
-            </button>
           </div>
-        </div>
-        {/* Contenu */}
-        <div
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            background: 'var(--bg-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: 0,
-          }}
-        >
-          {isImage && (
-            <img
-              src={preview.objectUrl}
-              alt={preview.name}
-              style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', display: 'block' }}
-            />
-          )}
-          {isPdf && (
-            <iframe
-              src={preview.objectUrl}
-              title={preview.name}
-              style={{ width: '100%', height: '80vh', border: 'none', display: 'block' }}
-            />
-          )}
-          {isVideo && (
-            <video src={preview.objectUrl} controls style={{ maxWidth: '100%', maxHeight: '80vh', display: 'block' }} />
-          )}
-          {!isImage && !isPdf && !isVideo && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 16,
-                padding: 48,
-                background: 'var(--bg-card, var(--surface-raised))',
-              }}
-            >
-              <Paperclip size={48} style={{ color: 'var(--text-muted)' }} />
-              <p style={{ color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>{preview.name}</p>
-              <button
-                type="button"
-                onClick={() => forceDownload(preview.objectUrl, preview.name)}
-                style={{
-                  padding: '10px 24px',
-                  background: 'var(--primary)',
-                  color: 'var(--text-primary)',
-                  border: 'none',
-                  borderRadius: 'var(--r-md)',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                {t('adminOps.decisions.download')}
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </>,
-    document.body,
+    </Modal>
   )
 }
 
@@ -1028,16 +953,12 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fieldId = useId()
 
   useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     apiFetch<{ users: UserRef[] }>('/api/admin/messaging/users')
       .then((d) => setAllUsers(d.users))
       .catch(() => {})
-    return () => {
-      document.body.style.overflow = prev
-    }
   }, [])
 
   const parsedOptions = useMemo(
@@ -1056,8 +977,7 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
     )
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async () => {
     if (title.trim().length < 3 || title.trim().length > 200) {
       setErr(t('adminOps.decisions.errTitleLength'))
       return
@@ -1091,200 +1011,226 @@ function CreateDecisionModal({ onClose, onCreated }: CreateModalProps) {
     }
   }
 
-  return createPortal(
-    <>
-      <div className="dm-backdrop" onClick={onClose} />
-      <form className="dm-modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <div className="dm-header">
-          <h2>{t('adminOps.decisions.modalTitle')}</h2>
-          <button type="button" className="dm-close" onClick={onClose}>
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="dm-body">
-          <div className="dm-field">
-            <label className="dm-label">{t('adminOps.decisions.titleLabel')}</label>
-            <input
-              className="portal-input"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              minLength={3}
-              maxLength={200}
-              placeholder={t('adminOps.decisions.titlePlaceholder')}
-            />
-          </div>
-
-          <div className="dm-field">
-            <label className="dm-label">{t('adminOps.decisions.descriptionLabel')}</label>
-            <textarea
-              className="portal-input"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              rows={3}
-              placeholder={t('adminOps.decisions.descriptionPlaceholder')}
-            />
-          </div>
-
-          <div className="dm-row">
-            <div className="dm-field">
-              <label className="dm-label">{t('adminOps.decisions.categoryLabel')}</label>
-              <select
-                className="portal-input"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as DecisionCategory)}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {t(CATEGORY_LABEL_KEYS[c])}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="dm-field">
-              <label className="dm-label">{t('adminOps.decisions.priorityLabel')}</label>
-              <select
-                className="portal-input"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as DecisionPriority)}
-              >
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {t(PRIORITY_LABEL_KEYS[p])}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="dm-field">
-            <label className="dm-label">
-              {t('adminOps.decisions.contextLabel')} <small>{t('adminOps.decisions.optional')}</small>
-            </label>
-            <textarea
-              className="portal-input"
-              value={context}
-              onChange={(e) => setContext(e.target.value)}
-              rows={2}
-              placeholder={t('adminOps.decisions.contextPlaceholder')}
-            />
-          </div>
-
-          <div className="dm-field">
-            <label className="dm-label">
-              {t('adminOps.decisions.optionsLabel')}{' '}
-              <small>{t('adminOps.decisions.optionsHint', { count: parsedOptions.length })}</small>
-            </label>
-            <textarea
-              className="portal-input"
-              value={optionsText}
-              onChange={(e) => setOptionsText(e.target.value)}
-              rows={3}
-              placeholder={t('adminOps.decisions.optionsPlaceholder')}
-            />
-          </div>
-
-          <div className="dm-row">
-            <div className="dm-field">
-              <label className="dm-label">
-                {t('adminOps.decisions.recommendationLabel')} <small>{t('adminOps.decisions.optional')}</small>
-              </label>
-              <textarea
-                className="portal-input"
-                value={recommendation}
-                onChange={(e) => setRecommendation(e.target.value)}
-                rows={2}
-                placeholder={t('adminOps.decisions.recommendationPlaceholder')}
-              />
-            </div>
-            <div className="dm-field">
-              <label className="dm-label">
-                {t('adminOps.decisions.deadlineLabel')} <small>{t('adminOps.decisions.optional')}</small>
-              </label>
-              <input
-                className="portal-input"
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="dm-field">
-            <label className="dm-label">
-              {t('adminOps.decisions.addressTo')} <small>{t('adminOps.decisions.addressToHint')}</small>
-            </label>
-            <div className="dm-chips">
-              {allUsers.length === 0 ? (
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('adminOps.decisions.loading')}</span>
-              ) : (
-                allUsers.map((u) => {
-                  const sel = selectedRecipients.some((r) => r._id === u._id)
-                  return (
-                    <button
-                      key={u._id}
-                      type="button"
-                      className={`dm-chip${sel ? ' on' : ''}`}
-                      onClick={() => toggleRecipient(u)}
-                    >
-                      {u.name || u.email}
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="dm-field">
-            <label className="dm-label">
-              {t('adminOps.decisions.attachmentsLabel')} <small>{t('adminOps.decisions.attachmentsHint')}</small>
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const names = Array.from(e.target.files || []).map((f) => f.name)
-                setFileNames(names)
-              }}
-            />
-            <button type="button" className="dm-file-btn" onClick={() => fileInputRef.current?.click()}>
-              <Paperclip size={14} />
-              <span>
-                {fileNames.length === 0
-                  ? t('adminOps.decisions.filesPrompt')
-                  : t('adminOps.decisions.filesSelected', { count: fileNames.length })}
-              </span>
-            </button>
-            {fileNames.length > 0 && (
-              <div className="dm-file-list">
-                {fileNames.map((name, i) => (
-                  <div key={i} className="dm-file-item">
-                    <Paperclip size={11} />
-                    <span className="dm-fname">{name}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {err && <p className="dm-error">{err}</p>}
-        </div>
-
-        <div className="dm-footer">
+  return (
+    <Modal
+      open
+      onClose={() => {
+        if (!submitting) onClose()
+      }}
+      title={t('adminOps.decisions.modalTitle')}
+      closeOnBackdrop={false}
+      onSubmit={() => void handleSubmit()}
+      footer={
+        <>
           <button type="button" className="portal-button secondary" onClick={onClose} disabled={submitting}>
             {t('common.cancel')}
           </button>
           <button type="submit" className="portal-button" disabled={submitting}>
             {submitting ? t('adminOps.decisions.sending') : t('adminOps.decisions.submit')}
           </button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="dm-field">
+          <label className="dm-label" htmlFor={`${fieldId}-title`}>
+            {t('adminOps.decisions.titleLabel')}
+          </label>
+          <input
+            id={`${fieldId}-title`}
+            className="portal-input"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            minLength={3}
+            maxLength={200}
+            placeholder={t('adminOps.decisions.titlePlaceholder')}
+          />
         </div>
-      </form>
-    </>,
-    document.body,
+
+        <div className="dm-field">
+          <label className="dm-label" htmlFor={`${fieldId}-description`}>
+            {t('adminOps.decisions.descriptionLabel')}
+          </label>
+          <textarea
+            id={`${fieldId}-description`}
+            className="portal-input"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+            rows={3}
+            placeholder={t('adminOps.decisions.descriptionPlaceholder')}
+          />
+        </div>
+
+        <div className="dm-row">
+          <div className="dm-field">
+            <label className="dm-label" htmlFor={`${fieldId}-category`}>
+              {t('adminOps.decisions.categoryLabel')}
+            </label>
+            <select
+              id={`${fieldId}-category`}
+              className="portal-input"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as DecisionCategory)}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {t(CATEGORY_LABEL_KEYS[c])}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="dm-field">
+            <label className="dm-label" htmlFor={`${fieldId}-priority`}>
+              {t('adminOps.decisions.priorityLabel')}
+            </label>
+            <select
+              id={`${fieldId}-priority`}
+              className="portal-input"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as DecisionPriority)}
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {t(PRIORITY_LABEL_KEYS[p])}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="dm-field">
+          <label className="dm-label" htmlFor={`${fieldId}-context`}>
+            {t('adminOps.decisions.contextLabel')} <small>{t('adminOps.decisions.optional')}</small>
+          </label>
+          <textarea
+            id={`${fieldId}-context`}
+            className="portal-input"
+            value={context}
+            onChange={(e) => setContext(e.target.value)}
+            rows={2}
+            placeholder={t('adminOps.decisions.contextPlaceholder')}
+          />
+        </div>
+
+        <div className="dm-field">
+          <label className="dm-label" htmlFor={`${fieldId}-options`}>
+            {t('adminOps.decisions.optionsLabel')}{' '}
+            <small>{t('adminOps.decisions.optionsHint', { count: parsedOptions.length })}</small>
+          </label>
+          <textarea
+            id={`${fieldId}-options`}
+            className="portal-input"
+            value={optionsText}
+            onChange={(e) => setOptionsText(e.target.value)}
+            rows={3}
+            placeholder={t('adminOps.decisions.optionsPlaceholder')}
+          />
+        </div>
+
+        <div className="dm-row">
+          <div className="dm-field">
+            <label className="dm-label" htmlFor={`${fieldId}-recommendation`}>
+              {t('adminOps.decisions.recommendationLabel')} <small>{t('adminOps.decisions.optional')}</small>
+            </label>
+            <textarea
+              id={`${fieldId}-recommendation`}
+              className="portal-input"
+              value={recommendation}
+              onChange={(e) => setRecommendation(e.target.value)}
+              rows={2}
+              placeholder={t('adminOps.decisions.recommendationPlaceholder')}
+            />
+          </div>
+          <div className="dm-field">
+            <label className="dm-label" htmlFor={`${fieldId}-deadline`}>
+              {t('adminOps.decisions.deadlineLabel')} <small>{t('adminOps.decisions.optional')}</small>
+            </label>
+            <input
+              id={`${fieldId}-deadline`}
+              className="portal-input"
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="dm-field">
+          <span className="dm-label" id={`${fieldId}-recipients`}>
+            {t('adminOps.decisions.addressTo')} <small>{t('adminOps.decisions.addressToHint')}</small>
+          </span>
+          <div className="dm-chips" role="group" aria-labelledby={`${fieldId}-recipients`}>
+            {allUsers.length === 0 ? (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('adminOps.decisions.loading')}</span>
+            ) : (
+              allUsers.map((u) => {
+                const sel = selectedRecipients.some((r) => r._id === u._id)
+                return (
+                  <button
+                    key={u._id}
+                    type="button"
+                    aria-pressed={sel}
+                    className={`dm-chip${sel ? ' on' : ''}`}
+                    onClick={() => toggleRecipient(u)}
+                  >
+                    {u.name || u.email}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
+
+        <div className="dm-field">
+          <span className="dm-label" id={`${fieldId}-files`}>
+            {t('adminOps.decisions.attachmentsLabel')} <small>{t('adminOps.decisions.attachmentsHint')}</small>
+          </span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            style={{ display: 'none' }}
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const names = Array.from(e.target.files || []).map((f) => f.name)
+              setFileNames(names)
+            }}
+          />
+          <button
+            type="button"
+            className="dm-file-btn"
+            aria-describedby={`${fieldId}-files`}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Paperclip size={14} aria-hidden="true" />
+            <span>
+              {fileNames.length === 0
+                ? t('adminOps.decisions.filesPrompt')
+                : t('adminOps.decisions.filesSelected', { count: fileNames.length })}
+            </span>
+          </button>
+          {fileNames.length > 0 && (
+            <div className="dm-file-list">
+              {fileNames.map((name, i) => (
+                <div key={i} className="dm-file-item">
+                  <Paperclip size={11} aria-hidden="true" />
+                  <span className="dm-fname">{name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {err && (
+          <p className="dm-error" role="alert">
+            {err}
+          </p>
+        )}
+      </div>
+    </Modal>
   )
 }

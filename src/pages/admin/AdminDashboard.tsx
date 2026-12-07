@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Settings2,
   Sparkles,
-  X,
 } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
 import { useI18n } from '../../context/I18nContext'
@@ -24,6 +23,7 @@ import { useAuth } from '../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
 import { SkeletonRow } from '../../components/Skeleton'
 import ReceivablesPanel, { type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
+import Drawer from '../../components/ui/Drawer'
 import type { Project } from '../../types/project.types'
 import type { Task } from '../../types/task.types'
 import '../espace-client/ClientPortal.css'
@@ -734,54 +734,52 @@ export default function AdminDashboard() {
             )}
           </div>
 
-          {customizeOpen && (
-            <div className="admin-customize-overlay" onClick={() => setCustomizeOpen(false)}>
-              <aside className="admin-customize-panel" onClick={(e) => e.stopPropagation()}>
-                <div className="admin-customize-panel__header">
-                  <div>
-                    <span className="admin-command-eyebrow">{t('adminAccess.dashboard.customizeEyebrow')}</span>
-                    <h2>{t('adminAccess.dashboard.customizeTitle')}</h2>
-                  </div>
-                  <button onClick={() => setCustomizeOpen(false)} aria-label={t('adminAccess.dashboard.close')}>
-                    <X size={16} />
-                  </button>
-                </div>
-                <div className="admin-customize-group">
-                  <span className="admin-customize-label">{t('adminAccess.dashboard.density')}</span>
-                  <div className="admin-segmented-control">
-                    <button
-                      className={prefs.density === 'comfortable' ? 'active' : ''}
-                      onClick={() => setPrefs((p) => ({ ...p, density: 'comfortable' }))}
-                    >
-                      {t('adminAccess.dashboard.densityComfortable')}
-                    </button>
-                    <button
-                      className={prefs.density === 'compact' ? 'active' : ''}
-                      onClick={() => setPrefs((p) => ({ ...p, density: 'compact' }))}
-                    >
-                      {t('adminAccess.dashboard.densityCompact')}
-                    </button>
-                  </div>
-                </div>
-                <label className="admin-toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={prefs.showContext}
-                    onChange={(e) => setPrefs((p) => ({ ...p, showContext: e.target.checked }))}
-                  />
-                  <span>{t('adminAccess.dashboard.sectionToday')}</span>
-                </label>
-                <label className="admin-toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={prefs.showShortcuts}
-                    onChange={(e) => setPrefs((p) => ({ ...p, showShortcuts: e.target.checked }))}
-                  />
-                  <span>{t('adminAccess.dashboard.sectionShortcuts')}</span>
-                </label>
-              </aside>
+          <Drawer
+            open={customizeOpen}
+            onClose={() => setCustomizeOpen(false)}
+            title={t('adminAccess.dashboard.customizeTitle')}
+            closeLabel={t('adminAccess.dashboard.close')}
+            size="sm"
+          >
+            <span className="admin-command-eyebrow">{t('adminAccess.dashboard.customizeEyebrow')}</span>
+            <div className="admin-customize-group">
+              <span className="admin-customize-label">{t('adminAccess.dashboard.density')}</span>
+              <div className="admin-segmented-control" role="group" aria-label={t('adminAccess.dashboard.density')}>
+                <button
+                  type="button"
+                  aria-pressed={prefs.density === 'comfortable'}
+                  className={prefs.density === 'comfortable' ? 'active' : ''}
+                  onClick={() => setPrefs((p) => ({ ...p, density: 'comfortable' }))}
+                >
+                  {t('adminAccess.dashboard.densityComfortable')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={prefs.density === 'compact'}
+                  className={prefs.density === 'compact' ? 'active' : ''}
+                  onClick={() => setPrefs((p) => ({ ...p, density: 'compact' }))}
+                >
+                  {t('adminAccess.dashboard.densityCompact')}
+                </button>
+              </div>
             </div>
-          )}
+            <label className="admin-toggle-row">
+              <input
+                type="checkbox"
+                checked={prefs.showContext}
+                onChange={(e) => setPrefs((p) => ({ ...p, showContext: e.target.checked }))}
+              />
+              <span>{t('adminAccess.dashboard.sectionToday')}</span>
+            </label>
+            <label className="admin-toggle-row">
+              <input
+                type="checkbox"
+                checked={prefs.showShortcuts}
+                onChange={(e) => setPrefs((p) => ({ ...p, showShortcuts: e.target.checked }))}
+              />
+              <span>{t('adminAccess.dashboard.sectionShortcuts')}</span>
+            </label>
+          </Drawer>
         </>
       ) : (
         <div className="admin-command-error">

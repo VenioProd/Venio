@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useId, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AccountingLayout from './AccountingLayout'
 import { listExternalSources, createExternalSource, updateExternalSource } from '../../../services/accounting'
@@ -65,6 +65,7 @@ const INITIAL_FORM: SourceForm = {
 
 const ExternalSources = () => {
   const { t } = useI18n()
+  const fieldId = useId()
   const [sources, setSources] = useState<IExternalSource[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -180,8 +181,9 @@ const ExternalSources = () => {
 
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accVat.src.slugField')}</label>
+              <label htmlFor={`${fieldId}-slugField`}>{t('accVat.src.slugField')}</label>
               <input
+                id={`${fieldId}-slugField`}
                 className="portal-input"
                 placeholder="arrow"
                 value={form.slug}
@@ -198,8 +200,9 @@ const ExternalSources = () => {
               </span>
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.nameField')}</label>
+              <label htmlFor={`${fieldId}-nameField`}>{t('accVat.src.nameField')}</label>
               <input
+                id={`${fieldId}-nameField`}
                 className="portal-input"
                 placeholder="Arrow Productions"
                 value={form.name}
@@ -207,8 +210,9 @@ const ExternalSources = () => {
               />
             </div>
             <div className="accounting-form-field full">
-              <label>{t('accVat.src.description')}</label>
+              <label htmlFor={`${fieldId}-description`}>{t('accVat.src.description')}</label>
               <textarea
+                id={`${fieldId}-description`}
                 className="portal-input"
                 rows={2}
                 placeholder={t('accVat.src.descriptionPlaceholder')}
@@ -237,8 +241,9 @@ const ExternalSources = () => {
               </span>
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.rateLimit')}</label>
+              <label htmlFor={`${fieldId}-rateLimit`}>{t('accVat.src.rateLimit')}</label>
               <input
+                id={`${fieldId}-rateLimit`}
                 type="number"
                 min="1"
                 className="portal-input"
@@ -262,40 +267,45 @@ const ExternalSources = () => {
 
           <div className="accounting-form">
             <div className="accounting-form-field">
-              <label>{t('accVat.src.defaultJournal')}</label>
+              <label htmlFor={`${fieldId}-defaultJournal`}>{t('accVat.src.defaultJournal')}</label>
               <input
+                id={`${fieldId}-defaultJournal`}
                 className="portal-input"
                 value={form.defaultJournalCode}
                 onChange={(e) => setForm({ ...form, defaultJournalCode: e.target.value.toUpperCase() })}
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.customerAccount')}</label>
+              <label htmlFor={`${fieldId}-customerAccount`}>{t('accVat.src.customerAccount')}</label>
               <input
+                id={`${fieldId}-customerAccount`}
                 className="portal-input"
                 value={form.defaultCustomerAccount}
                 onChange={(e) => setForm({ ...form, defaultCustomerAccount: e.target.value })}
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.revenueAccount')}</label>
+              <label htmlFor={`${fieldId}-revenueAccount`}>{t('accVat.src.revenueAccount')}</label>
               <input
+                id={`${fieldId}-revenueAccount`}
                 className="portal-input"
                 value={form.defaultRevenueAccount}
                 onChange={(e) => setForm({ ...form, defaultRevenueAccount: e.target.value })}
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.expenseAccount')}</label>
+              <label htmlFor={`${fieldId}-expenseAccount`}>{t('accVat.src.expenseAccount')}</label>
               <input
+                id={`${fieldId}-expenseAccount`}
                 className="portal-input"
                 value={form.defaultExpenseAccount}
                 onChange={(e) => setForm({ ...form, defaultExpenseAccount: e.target.value })}
               />
             </div>
             <div className="accounting-form-field">
-              <label>{t('accVat.src.bankAccount')}</label>
+              <label htmlFor={`${fieldId}-bankAccount`}>{t('accVat.src.bankAccount')}</label>
               <input
+                id={`${fieldId}-bankAccount`}
                 className="portal-input"
                 value={form.defaultBankAccount}
                 onChange={(e) => setForm({ ...form, defaultBankAccount: e.target.value })}
@@ -397,6 +407,9 @@ const ExternalSources = () => {
                         title={
                           s.status === 'ACTIVE' ? t('accVat.src.togglePauseTitle') : t('accVat.src.toggleResumeTitle')
                         }
+                        aria-label={`${STATUS_LABEL_KEYS[s.status] ? t(STATUS_LABEL_KEYS[s.status]) : s.status} — ${
+                          s.status === 'ACTIVE' ? t('accVat.src.togglePauseTitle') : t('accVat.src.toggleResumeTitle')
+                        }`}
                       >
                         <span className={`accounting-badge ${statusBadgeClass(s.status)}`}>
                           {STATUS_LABEL_KEYS[s.status] ? t(STATUS_LABEL_KEYS[s.status]) : s.status}
@@ -427,8 +440,11 @@ const ExternalSources = () => {
                     </td>
                     <td>
                       <div className="accounting-row-actions">
-                        <Link to={`/admin/comptabilite/sources-externes/${s._id}`}>
-                          <button type="button">{t('accVat.src.detail')}</button>
+                        <Link
+                          to={`/admin/comptabilite/sources-externes/${s._id}`}
+                          className="accounting-row-action-link"
+                        >
+                          {t('accVat.src.detail')}
                         </Link>
                       </div>
                     </td>

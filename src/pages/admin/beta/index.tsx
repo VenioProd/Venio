@@ -7,6 +7,7 @@ import { createCampaign, listCampaigns, type BetaCampaign, type BetaCampaignStat
 import { useI18n } from '../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../i18n'
 import { formatRelative } from './helpers'
+import Modal from '../../../components/ui/Modal'
 import './Beta.css'
 import '../Production.css'
 
@@ -162,8 +163,7 @@ function CampaignCreateModal({ projects, onClose, onCreated }: ModalProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault()
+  async function submit() {
     setSaving(true)
     setError(null)
     try {
@@ -183,65 +183,76 @@ function CampaignCreateModal({ projects, onClose, onCreated }: ModalProps) {
   }
 
   return (
-    <div className="beta-modal-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="beta-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('beta.admin.createTitle')}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <h2>{t('beta.admin.createTitle')}</h2>
-        <form onSubmit={submit}>
-          <label>
-            {t('beta.admin.devProject')}
-            <select value={devProject} onChange={(event) => setDevProject(event.target.value)} required>
-              <option value="">{t('beta.admin.choose')}</option>
-              {projects.map((project) => (
-                <option key={project._id} value={project._id}>
-                  {project.key} — {project.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('beta.admin.name')}
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={t('beta.admin.namePlaceholder')}
-              required
-            />
-          </label>
-          <label>
-            {t('beta.admin.targetUrl')}
-            <input
-              value={targetUrl}
-              onChange={(event) => setTargetUrl(event.target.value)}
-              placeholder={t('beta.admin.targetUrlPlaceholder')}
-            />
-          </label>
-          <label>
-            {t('beta.admin.testersShouldKnow')}
-            <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
-          </label>
-          <label>
-            {t('beta.admin.endsAt')}
-            <input type="date" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
-          </label>
-          <p className="beta-muted beta-hint">{t('beta.admin.endsAtHint')}</p>
+    <Modal
+      open
+      onClose={() => {
+        if (!saving) onClose()
+      }}
+      title={t('beta.admin.createTitle')}
+      closeOnBackdrop={false}
+      bodyClassName="beta-modal-form"
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <button type="button" className="beta-btn" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="beta-btn beta-btn-primary" disabled={saving || !devProject || !name}>
+            {saving ? t('beta.admin.creating') : t('beta.admin.create')}
+          </button>
+        </>
+      }
+    >
+      <label>
+        {t('beta.admin.devProject')}
+        <select value={devProject} onChange={(event) => setDevProject(event.target.value)} required>
+          <option value="">{t('beta.admin.choose')}</option>
+          {projects.map((project) => (
+            <option key={project._id} value={project._id}>
+              {project.key} — {project.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t('beta.admin.name')}
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t('beta.admin.namePlaceholder')}
+          required
+        />
+      </label>
+      <label>
+        {t('beta.admin.targetUrl')}
+        <input
+          value={targetUrl}
+          onChange={(event) => setTargetUrl(event.target.value)}
+          placeholder={t('beta.admin.targetUrlPlaceholder')}
+        />
+      </label>
+      <label>
+        {t('beta.admin.testersShouldKnow')}
+        <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+      </label>
+      <label>
+        {t('beta.admin.endsAt')}
+        <input
+          type="date"
+          value={endsAt}
+          onChange={(event) => setEndsAt(event.target.value)}
+          aria-describedby="beta-ends-at-hint"
+        />
+      </label>
+      <p id="beta-ends-at-hint" className="beta-muted beta-hint">
+        {t('beta.admin.endsAtHint')}
+      </p>
 
-          {error && <p className="beta-error">{error}</p>}
-          <div className="beta-modal-actions">
-            <button type="button" className="beta-btn" onClick={onClose}>
-              {t('common.cancel')}
-            </button>
-            <button type="submit" className="beta-btn beta-btn-primary" disabled={saving || !devProject || !name}>
-              {saving ? t('beta.admin.creating') : t('beta.admin.create')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      {error && (
+        <p className="beta-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Modal>
   )
 }

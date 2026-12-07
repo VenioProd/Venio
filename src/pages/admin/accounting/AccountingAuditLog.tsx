@@ -7,6 +7,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import type { MessageKey } from '../../../i18n'
 import { formatDateTime as formatDateTimeIntl } from '../../../i18n/format'
+import Modal from '../../../components/ui/Modal'
 
 function formatDateTime(d: string | undefined | null): string {
   if (!d) return '—'
@@ -276,85 +277,70 @@ const AccountingAuditLog = () => {
       </section>
 
       {selected && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-          }}
-          onClick={() => setSelected(null)}
+        <Modal
+          open
+          onClose={() => setSelected(null)}
+          title={actionLabel(selected.action)}
+          size="lg"
+          footer={
+            <button type="button" className="portal-button" onClick={() => setSelected(null)}>
+              {t('common.close')}
+            </button>
+          }
         >
-          <div
-            className="accounting-card"
-            style={{ maxWidth: 800, width: '100%', maxHeight: '90vh', overflow: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2>{actionLabel(selected.action)}</h2>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                {formatDateTime(selected.createdAt)} — {selected.entityType}
-                {selected.entityRef && ` (${selected.entityRef})`}
-              </span>
-            </div>
-
-            {selected.summary && <p style={{ color: 'var(--text-primary)' }}>{selected.summary}</p>}
-
-            {selected.diff && selected.diff.length > 0 && (
-              <>
-                <h3 style={{ fontSize: '0.9rem', marginTop: 16 }}>{t('accAccounts.audit.changedFields')}</h3>
-                <div className="accounting-table-scroll">
-                  <table className="accounting-table">
-                    <thead>
-                      <tr>
-                        <th>{t('accAccounts.audit.colField')}</th>
-                        <th>{t('accAccounts.audit.colBefore')}</th>
-                        <th>{t('accAccounts.audit.colAfter')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selected.diff.map((d, idx) => (
-                        <tr key={idx}>
-                          <td className="code">{d.field}</td>
-                          <td style={{ color: 'var(--critical)' }}>{JSON.stringify(d.before)}</td>
-                          <td style={{ color: 'var(--good)' }}>{JSON.stringify(d.after)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-
-            {selected.metadata && (
-              <>
-                <h3 style={{ fontSize: '0.9rem', marginTop: 16 }}>{t('accAccounts.audit.metadata')}</h3>
-                <pre
-                  style={{
-                    background: 'rgba(0,0,0,0.4)',
-                    padding: 12,
-                    borderRadius: 'var(--r-md)',
-                    fontSize: '0.78rem',
-                    overflow: 'auto',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  {JSON.stringify(selected.metadata, null, 2)}
-                </pre>
-              </>
-            )}
-
-            <div className="accounting-toolbar" style={{ marginTop: 16, justifyContent: 'flex-end' }}>
-              <button className="portal-button" onClick={() => setSelected(null)}>
-                {t('common.close')}
-              </button>
-            </div>
+          <div style={{ marginBottom: 12 }}>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+              {formatDateTime(selected.createdAt)} — {selected.entityType}
+              {selected.entityRef && ` (${selected.entityRef})`}
+            </span>
           </div>
-        </div>
+
+          {selected.summary && <p style={{ color: 'var(--text-primary)' }}>{selected.summary}</p>}
+
+          {selected.diff && selected.diff.length > 0 && (
+            <>
+              <h3 style={{ fontSize: '0.9rem', marginTop: 16 }}>{t('accAccounts.audit.changedFields')}</h3>
+              <div className="accounting-table-scroll">
+                <table className="accounting-table">
+                  <thead>
+                    <tr>
+                      <th>{t('accAccounts.audit.colField')}</th>
+                      <th>{t('accAccounts.audit.colBefore')}</th>
+                      <th>{t('accAccounts.audit.colAfter')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selected.diff.map((d, idx) => (
+                      <tr key={idx}>
+                        <td className="code">{d.field}</td>
+                        <td style={{ color: 'var(--critical)' }}>{JSON.stringify(d.before)}</td>
+                        <td style={{ color: 'var(--good)' }}>{JSON.stringify(d.after)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {selected.metadata && (
+            <>
+              <h3 style={{ fontSize: '0.9rem', marginTop: 16 }}>{t('accAccounts.audit.metadata')}</h3>
+              <pre
+                style={{
+                  background: 'rgba(0,0,0,0.4)',
+                  padding: 12,
+                  borderRadius: 'var(--r-md)',
+                  fontSize: '0.78rem',
+                  overflow: 'auto',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {JSON.stringify(selected.metadata, null, 2)}
+              </pre>
+            </>
+          )}
+        </Modal>
       )}
     </AccountingLayout>
   )

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AccountingLayout from './AccountingLayout'
+import Modal from '../../../components/ui/Modal'
 import { getVatDeclaration, submitVatDeclaration } from '../../../services/accounting'
 import { useAuth } from '../../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
@@ -499,60 +500,51 @@ const VatDeclarationDetail = () => {
         </>
       )}
 
-      {showSubmitModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: 20,
-          }}
-          onClick={() => !submitting && setShowSubmitModal(false)}
-        >
-          <div
-            className="accounting-card"
-            style={{ maxWidth: 480, width: '100%' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>{t('accVat.detail.modalTitle')}</h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{t('accVat.detail.modalText')}</p>
-            <div className="accounting-form-field">
-              <label>{t('accVat.detail.refLabel')}</label>
-              <input
-                type="text"
-                className="portal-input"
-                placeholder={t('accVat.detail.refPlaceholder')}
-                value={submittedRef}
-                onChange={(e) => setSubmittedRef(e.target.value)}
-                disabled={submitting}
-              />
-            </div>
-
-            {submitError && (
-              <div className="accounting-message error" style={{ marginTop: 12 }}>
-                {submitError}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 16, justifyContent: 'flex-end' }}>
-              <button
-                className="portal-button secondary"
-                onClick={() => setShowSubmitModal(false)}
-                disabled={submitting}
-              >
-                {t('common.cancel')}
-              </button>
-              <button className="portal-button" onClick={handleSubmit} disabled={submitting}>
-                {submitting ? t('accVat.detail.submitting') : t('accVat.detail.confirmSubmit')}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={showSubmitModal}
+        onClose={() => {
+          if (!submitting) setShowSubmitModal(false)
+        }}
+        title={t('accVat.detail.modalTitle')}
+        description={t('accVat.detail.modalText')}
+        size="sm"
+        closeOnBackdrop={!submittedRef.trim()}
+        onSubmit={() => void handleSubmit()}
+        footer={
+          <>
+            <button
+              type="button"
+              className="portal-button secondary"
+              onClick={() => setShowSubmitModal(false)}
+              disabled={submitting}
+            >
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className="portal-button" disabled={submitting}>
+              {submitting ? t('accVat.detail.submitting') : t('accVat.detail.confirmSubmit')}
+            </button>
+          </>
+        }
+      >
+        <div className="accounting-form-field">
+          <label htmlFor="vat-submitted-ref">{t('accVat.detail.refLabel')}</label>
+          <input
+            id="vat-submitted-ref"
+            type="text"
+            className="portal-input"
+            placeholder={t('accVat.detail.refPlaceholder')}
+            value={submittedRef}
+            onChange={(e) => setSubmittedRef(e.target.value)}
+            disabled={submitting}
+          />
         </div>
-      )}
+
+        {submitError && (
+          <div className="accounting-message error" role="alert" style={{ marginTop: 12 }}>
+            {submitError}
+          </div>
+        )}
+      </Modal>
     </AccountingLayout>
   )
 }
