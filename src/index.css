@@ -294,6 +294,101 @@ p,
   outline-offset: 2px;
 }
 
+/* Modale unique (src/components/ui/Modal.tsx) : mêmes classes que la
+   confirmation, plus des largeurs et un corps défilant. */
+.ui-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.ui-modal--sm {
+  max-width: 400px;
+}
+.ui-modal--md {
+  max-width: 520px;
+}
+.ui-modal--lg {
+  max-width: 720px;
+}
+.ui-modal--xl {
+  max-width: 960px;
+}
+.ui-modal .confirm-modal__body {
+  overflow-y: auto;
+  min-height: 0;
+}
+.ui-modal__form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ui-modal .confirm-modal__close svg {
+  width: 18px;
+  height: 18px;
+}
+.ui-modal:focus {
+  outline: none;
+}
+.confirm-modal__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* ============================================================
+   Champ de saisie des dialogues (PromptModal, promptDialog)
+   ============================================================ */
+.prompt-modal__input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+
+.prompt-modal__input:focus {
+  border-color: var(--primary);
+}
+
+.prompt-modal__input--multiline {
+  resize: vertical;
+  min-height: 120px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.prompt-modal__error {
+  margin: 8px 0 0;
+  color: var(--critical);
+  font-size: 12px;
+}
+
+[data-theme='light'] .prompt-modal__input {
+  background: var(--bg-card);
+  border-color: var(--line-strong);
+  color: var(--text-primary);
+}
+
+.prompt-modal__label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.ui-secret-ack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 /* ============================================
    Toast Notification System
    ============================================ */
@@ -404,6 +499,32 @@ p,
 .toast-close:hover {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
+}
+
+.toast-action {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary, #0ea5e9);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.toast-item.is-paused .toast-progress {
+  animation-play-state: paused;
+}
+
+.toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .toast-progress {
