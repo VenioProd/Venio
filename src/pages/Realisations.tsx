@@ -36,7 +36,7 @@ const Realisations = () => {
   const total = String(PORTFOLIO_PROJECTS.length).padStart(2, '0')
 
   return (
-    <main className="rl-page sy-secondary">
+    <div className="rl-page sy-secondary">
       <SEO
         title={t('pubHome.work.seoTitle')}
         description={t('pubHome.work.seoDescription')}
@@ -145,7 +145,7 @@ const Realisations = () => {
       </section>
 
       <NeedStart preset="realisations" />
-    </main>
+    </div>
   )
 }
 

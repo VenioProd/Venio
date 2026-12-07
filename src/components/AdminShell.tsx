@@ -21,6 +21,7 @@ import ThemeToggle from './ThemeToggle'
 import UserAvatar from './UserAvatar'
 import NotificationBell from './admin/NotificationBell'
 import { NotificationProvider } from '../context/NotificationContext'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './AdminShell.css'
 
 const LS_KEY = 'venio-admin-sidebar-collapsed'
@@ -64,6 +65,8 @@ const AdminShellInner = ({
         ? t('shell.nav.statement')
         : currentModule?.label
   const quickActions = getCommandPaletteItems(user).filter((item) => item.kind === 'action')
+  // Titre de l'onglet = rubrique courante (A11Y-05) ; une page de détail peut le préciser.
+  useDocumentTitle(pageTitle || t('shell.nav.adminHome'), 0)
 
   return (
     <div className="admin-shell" data-collapsed={collapsed ? 'true' : 'false'}>

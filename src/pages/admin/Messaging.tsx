@@ -131,7 +131,7 @@ function MessagingSurface() {
             }
           }}
         />
-        <main className="messaging-main">
+        <div className="messaging-main">
           <ConversationHeader
             conversation={activeConversation}
             connected={connected}
@@ -253,7 +253,7 @@ function MessagingSurface() {
             }}
             onTyping={emitTyping}
           />
-        </main>
+        </div>
       </div>
     </div>
   )

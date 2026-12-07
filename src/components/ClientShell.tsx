@@ -1,18 +1,37 @@
 import { useState } from 'react'
-import { Outlet, NavLink } from 'react-router-dom'
+import { Outlet, NavLink, useLocation } from 'react-router-dom'
 import { Menu, FolderKanban, BookOpen, User, HelpCircle } from 'lucide-react'
 import ClientSidebar from './ClientSidebar'
 import PushPermissionPrompt from './PushPermissionPrompt'
 import LanguageSelect from './LanguageSelect'
 import { useI18n } from '../context/I18nContext'
+import type { MessageKey } from '../i18n'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './ClientShell.css'
+
+/** Titre de rubrique de l'espace client (A11Y-05) ; une page de détail peut le préciser. */
+const CLIENT_TITLES: [prefix: string, key: MessageKey][] = [
+  ['/espace-client/documents', 'shell.client.myDocuments'],
+  ['/espace-client/fichiers', 'shell.client.yourFiles'],
+  ['/espace-client/guide', 'shell.client.guide'],
+  ['/espace-client/profil', 'shell.client.profile'],
+  ['/espace-client/securite', 'security.title'],
+  ['/espace-client/demandes', 'shell.client.requests'],
+  ['/espace-client', 'shell.client.myProjects'],
+]
 
 const ClientShell = () => {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { t } = useI18n()
+  const { pathname } = useLocation()
+  const titleKey = CLIENT_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1]
+  useDocumentTitle(titleKey ? `${t(titleKey)} · ${t('nav.clientPortal')}` : t('nav.clientPortal'), 0)
 
   return (
     <div className="client-shell">
+      <a className="skip-link" href="#client-main">
+        {t('a11y.skipToContent')}
+      </a>
       <ClientSidebar drawerOpen={drawerOpen} onDrawerClose={() => setDrawerOpen(false)} />
       <div className="client-shell-body">
         <header className="client-shell-topbar">
@@ -21,13 +40,14 @@ const ClientShell = () => {
             className="client-shell-burger"
             onClick={() => setDrawerOpen(true)}
             aria-label={t('shell.nav.openMenu')}
+            aria-expanded={drawerOpen}
           >
             <Menu size={20} aria-hidden />
           </button>
           <span className="client-shell-kicker">{t('nav.clientPortal')}</span>
           <LanguageSelect compact />
         </header>
-        <main className="client-shell-main">
+        <main id="client-main" className="client-shell-main" tabIndex={-1}>
           <PushPermissionPrompt variant="client" />
           <Outlet />
         </main>
@@ -57,7 +77,7 @@ const ClientShell = () => {
           type="button"
           className={`client-mobile-tab${drawerOpen ? ' active' : ''}`}
           onClick={() => setDrawerOpen(true)}
-          aria-label={t('shell.nav.openFullNav')}
+          aria-expanded={drawerOpen}
         >
           <HelpCircle size={22} aria-hidden />
           <span>{t('shell.client.tabSupport')}</span>

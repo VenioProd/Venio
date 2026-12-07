@@ -106,7 +106,7 @@ export default function EducationWorkspace() {
   const { t } = useI18n()
   const dashboardRequest = useRef(0)
   const dashboardScope = useRef<string | null>(null)
-  const mainRef = useRef<HTMLElement>(null)
+  const mainRef = useRef<HTMLDivElement>(null)
   const cockpitScroll = useRef<{ main: number; window: number } | null>(null)
   const [view, setView] = useState<View>(() => loadContext().view)
   const [dashboard, setDashboard] = useState<EducationDashboard | null>(null)
@@ -355,7 +355,7 @@ export default function EducationWorkspace() {
         )}
       </aside>
 
-      <main className="edu-main" ref={mainRef}>
+      <div className="edu-main" ref={mainRef}>
         {selectedClassId ? (
           <ClassWorkspace
             classId={selectedClassId}
@@ -478,7 +478,7 @@ export default function EducationWorkspace() {
             }}
           />
         )}
-      </main>
+      </div>
 
       {showCreateClass && (
         <ClassFormDrawer

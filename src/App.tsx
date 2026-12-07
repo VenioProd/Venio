@@ -1,7 +1,8 @@
 import { lazyWithRetry as lazy } from './lib/lazyWithRetry'
 import ErrorBoundary from './components/ErrorBoundary'
 import NotFound from './pages/NotFound'
-import { useEffect, useRef, Suspense } from 'react'
+import { useEffect, useRef, Suspense, Fragment } from 'react'
+import { focusPageStart } from './lib/routeFocus'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import ToastContainer from './components/ToastContainer'
 import { DialogHost } from './components/ui/dialogs'
@@ -50,6 +51,7 @@ const Legal = lazy(() => import('./pages/Legal'))
 const CGU = lazy(() => import('./pages/CGU'))
 const CGV = lazy(() => import('./pages/CGV'))
 const Confidentialite = lazy(() => import('./pages/Confidentialite'))
+const Accessibilite = lazy(() => import('./pages/Accessibilite'))
 const PublicQuestionnaire = lazy(() => import('./pages/PublicQuestionnaire'))
 const PublicQuestionnaireBuilder = lazy(() => import('./pages/PublicQuestionnaireBuilder'))
 
@@ -174,6 +176,17 @@ function AppShell() {
   // Seule source de vérité du « on est sur le site public » : thème Monolithe
   // et socle de conversion s'y accrochent tous les deux.
   const isPublicSite = !isPortal && !isPublicQuestionnaire && !isPrivateLinkSpace
+  // Les shells admin, espace client et commercial (et les pages bêta, paiement, MFA) posent leur
+  // propre <main> ; partout ailleurs (site public, connexions, invitation, questionnaires, 404)
+  // l'application l'apporte, précédé d'un lien d'évitement (A11Y-06).
+  const path = location.pathname
+  const hasOwnMain =
+    isPrivateLinkSpace ||
+    (isAdminArea && path !== '/admin/login') ||
+    path.startsWith('/commercial') ||
+    (path.startsWith('/espace-client') && path !== '/espace-client/login' && path !== '/espace-client/invitation')
+  const MainLandmark = hasOwnMain ? Fragment : 'main'
+  const mainProps = hasOwnMain ? {} : { id: 'contenu', tabIndex: -1, className: 'app-main' }
 
   const previousPath = useRef(location.pathname)
   useEffect(() => {
@@ -187,8 +200,13 @@ function AppShell() {
     }
     const previousHub = hubOf(previousPath.current)
     const nextHub = hubOf(location.pathname)
-    if (!previousHub || previousHub !== nextHub) window.scrollTo(0, 0)
+    const firstRender = previousPath.current === location.pathname
     previousPath.current = location.pathname
+    // Onglet d'un même hub : le focus reste sur la barre d'onglets (motif tablist).
+    if (previousHub && previousHub === nextHub) return
+    window.scrollTo(0, 0)
+    // Nouvelle page : le focus part du titre principal (A11Y-07). Pas au premier affichage.
+    if (!firstRender) return focusPageStart()
   }, [location.pathname])
 
   // Thème Monolithe : scopé au site public (hors portail & questionnaire).
@@ -216,6 +234,11 @@ function AppShell() {
         <ThemeProvider>
           <ThemeSync />
           <ToastProvider>
+            {!hasOwnMain && (
+              <a className="skip-link" href="#contenu">
+                {translate('a11y.skipToContent')}
+              </a>
+            )}
             <Suspense fallback={null}>
               {!isPublicQuestionnaire && !isPrivateLinkSpace && !isPortal && <PublicHeader />}
             </Suspense>
@@ -227,524 +250,541 @@ function AppShell() {
                 </div>
               }
             >
-              <Suspense
-                fallback={
-                  <div role="status" style={{ padding: 32 }}>
-                    {translate('shell.app.loading')}
-                  </div>
-                }
-              >
-                <Routes>
-                  {/* Site vitrine */}
-                  <Route path="/" element={<Home />} />
-                  <Route path="/services/sites" element={<ServicesSites />} />
-                  <Route path="/conseil-communication" element={<ConseilCommunication />} />
-                  {/* Redirections : anciennes pages services fusionnées, /au-dela-du-site et /poles retirés de la nav */}
-                  <Route path="/au-dela-du-site" element={<Navigate to="/conseil-communication" replace />} />
-                  <Route path="/services/conseil" element={<Navigate to="/conseil-communication" replace />} />
-                  <Route
-                    path="/services/developpement"
-                    element={<Navigate to="/conseil-communication#et-aussi" replace />}
-                  />
-                  <Route path="/services/communication" element={<Navigate to="/conseil-communication" replace />} />
-                  <Route path="/poles" element={<Navigate to="/a-propos#poles" replace />} />
-                  <Route path="/realisations" element={<Realisations />} />
-                  <Route path="/realisations/:slug" element={<CaseStudyDetail />} />
-                  <Route path="/methode" element={<Methode />} />
-                  <Route path="/a-propos" element={<APropos />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="/legal" element={<Legal />} />
-                  <Route path="/cgu" element={<CGU />} />
-                  <Route path="/cgv" element={<CGV />} />
-                  <Route path="/confidentialite" element={<Confidentialite />} />
-                  <Route path="/questionnaire/creer/:token" element={<PublicQuestionnaireBuilder />} />
-                  <Route path="/questionnaire/:token" element={<PublicQuestionnaire />} />
+              <MainLandmark {...mainProps}>
+                <Suspense
+                  fallback={
+                    <div role="status" style={{ padding: 32 }}>
+                      {translate('shell.app.loading')}
+                    </div>
+                  }
+                >
+                  <Routes>
+                    {/* Site vitrine */}
+                    <Route path="/" element={<Home />} />
+                    <Route path="/services/sites" element={<ServicesSites />} />
+                    <Route path="/conseil-communication" element={<ConseilCommunication />} />
+                    {/* Redirections : anciennes pages services fusionnées, /au-dela-du-site et /poles retirés de la nav */}
+                    <Route path="/au-dela-du-site" element={<Navigate to="/conseil-communication" replace />} />
+                    <Route path="/services/conseil" element={<Navigate to="/conseil-communication" replace />} />
+                    <Route
+                      path="/services/developpement"
+                      element={<Navigate to="/conseil-communication#et-aussi" replace />}
+                    />
+                    <Route path="/services/communication" element={<Navigate to="/conseil-communication" replace />} />
+                    <Route path="/poles" element={<Navigate to="/a-propos#poles" replace />} />
+                    <Route path="/realisations" element={<Realisations />} />
+                    <Route path="/realisations/:slug" element={<CaseStudyDetail />} />
+                    <Route path="/methode" element={<Methode />} />
+                    <Route path="/a-propos" element={<APropos />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/legal" element={<Legal />} />
+                    <Route path="/cgu" element={<CGU />} />
+                    <Route path="/cgv" element={<CGV />} />
+                    <Route path="/confidentialite" element={<Confidentialite />} />
+                    <Route path="/accessibilite" element={<Accessibilite />} />
+                    <Route path="/questionnaire/creer/:token" element={<PublicQuestionnaireBuilder />} />
+                    <Route path="/questionnaire/:token" element={<PublicQuestionnaire />} />
 
-                  {/* Espace beta tests : le jeton du lien porte l'identité du
+                    {/* Espace beta tests : le jeton du lien porte l'identité du
                     testeur, il n'y a donc ni compte ni session à créer. */}
-                  <Route path="/beta/:token" element={<BetaTesterSpace />} />
-                  <Route path="/payer/:token" element={<PaymentPage />} />
-                  <Route path="/payer/succes" element={<PaymentPage result="success" />} />
-                  <Route path="/payer/:token/annulation" element={<PaymentPage result="cancel" />} />
+                    <Route path="/beta/:token" element={<BetaTesterSpace />} />
+                    <Route path="/payer/:token" element={<PaymentPage />} />
+                    <Route path="/payer/succes" element={<PaymentPage result="success" />} />
+                    <Route path="/payer/:token/annulation" element={<PaymentPage result="cancel" />} />
 
-                  {/* Espace client */}
-                  <Route path="/espace-client/login" element={<ClientLogin />} />
-                  <Route path="/espace-client/invitation" element={<ClientProjectInvitationAccept />} />
-                  <Route
-                    path="/espace-client"
-                    element={
-                      <ProtectedRoute role="CLIENT" redirectTo="/espace-client/login">
-                        <ClientShell />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<ClientDashboard />} />
-                    <Route path="documents" element={<ClientDocuments />} />
-                    <Route path="fichiers" element={<ClientMyFiles />} />
-                    <Route path="guide" element={<ClientGuide />} />
-                    <Route path="profil" element={<ClientProfile />} />
-                    <Route path="securite" element={<AccountSecurity />} />
-                    {/* « nouvelle » avant « :id » : sinon le mot serait capturé comme identifiant. */}
-                    <Route path="demandes" element={<ClientChangeRequests />} />
-                    <Route path="demandes/nouvelle" element={<ClientChangeRequestNew />} />
-                    <Route path="demandes/:id" element={<ClientChangeRequestDetail />} />
-                    <Route path="projets/:id" element={<ClientProjectDetail />} />
-                    <Route path="projets/:projectId/propositions/:proposalId" element={<ClientQuoteProposal />} />
-                    <Route path="projets/:projectId/facturation" element={<ClientBilling />} />
-                  </Route>
-
-                  {/* Espace commercial externe : connexion par /admin/login */}
-                  <Route
-                    path="/commercial"
-                    element={
-                      <ProtectedRoute role="COMMERCIAL_EXTERNE" redirectTo="/admin/login">
-                        <CommercialSpace />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<CommercialLeads />} />
-                    <Route path="calls" element={<CommercialCalls />} />
-                    <Route path="rapports-scripts" element={<CommercialScriptReports />} />
-                    <Route path="leads/:id" element={<CommercialLeadDetail />} />
-                    <Route path="clients" element={<CommercialClients />} />
-                    <Route path="commissions" element={<CommercialCommissions />} />
+                    {/* Espace client */}
+                    <Route path="/espace-client/login" element={<ClientLogin />} />
+                    <Route path="/espace-client/invitation" element={<ClientProjectInvitationAccept />} />
                     <Route
-                      path="securite"
+                      path="/espace-client"
                       element={
-                        <>
-                          <AccountSecurity />
-                          <CommercialBridgeSettings prefix="/api/commercial" />
-                        </>
+                        <ProtectedRoute role="CLIENT" redirectTo="/espace-client/login">
+                          <ClientShell />
+                        </ProtectedRoute>
+                      }
+                    >
+                      <Route index element={<ClientDashboard />} />
+                      <Route path="documents" element={<ClientDocuments />} />
+                      <Route path="fichiers" element={<ClientMyFiles />} />
+                      <Route path="guide" element={<ClientGuide />} />
+                      <Route path="profil" element={<ClientProfile />} />
+                      <Route path="securite" element={<AccountSecurity />} />
+                      {/* « nouvelle » avant « :id » : sinon le mot serait capturé comme identifiant. */}
+                      <Route path="demandes" element={<ClientChangeRequests />} />
+                      <Route path="demandes/nouvelle" element={<ClientChangeRequestNew />} />
+                      <Route path="demandes/:id" element={<ClientChangeRequestDetail />} />
+                      <Route path="projets/:id" element={<ClientProjectDetail />} />
+                      <Route path="projets/:projectId/propositions/:proposalId" element={<ClientQuoteProposal />} />
+                      <Route path="projets/:projectId/facturation" element={<ClientBilling />} />
+                    </Route>
+
+                    {/* Espace commercial externe : connexion par /admin/login */}
+                    <Route
+                      path="/commercial"
+                      element={
+                        <ProtectedRoute role="COMMERCIAL_EXTERNE" redirectTo="/admin/login">
+                          <CommercialSpace />
+                        </ProtectedRoute>
+                      }
+                    >
+                      <Route index element={<CommercialLeads />} />
+                      <Route path="calls" element={<CommercialCalls />} />
+                      <Route path="rapports-scripts" element={<CommercialScriptReports />} />
+                      <Route path="leads/:id" element={<CommercialLeadDetail />} />
+                      <Route path="clients" element={<CommercialClients />} />
+                      <Route path="commissions" element={<CommercialCommissions />} />
+                      <Route
+                        path="securite"
+                        element={
+                          <>
+                            <AccountSecurity />
+                            <CommercialBridgeSettings prefix="/api/commercial" />
+                          </>
+                        }
+                      />
+                    </Route>
+
+                    {/* Admin */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route
+                      path="/admin/mfa-setup"
+                      element={
+                        <ProtectedRoute role={[...ADMIN_ROLES]} redirectTo="/admin/login">
+                          <MfaSetup />
+                        </ProtectedRoute>
                       }
                     />
-                  </Route>
-
-                  {/* Admin */}
-                  <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route
-                    path="/admin/mfa-setup"
-                    element={
-                      <ProtectedRoute role={[...ADMIN_ROLES]} redirectTo="/admin/login">
-                        <MfaSetup />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin"
-                    element={
-                      <ProtectedRoute role={[...ADMIN_ROLES]} redirectTo="/admin/login">
-                        <AdminShell />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<AccueilHub />} />
-                    <Route path="mon-espace" element={<AccueilHub />} />
-                    <Route path="decisions" element={<DecisionsList />} />
-                    {Object.entries(LEGACY_ADMIN_LIST_ROUTES).map(([path, to]) => (
-                      <Route key={path} path={path.slice('/admin/'.length)} element={<LegacyAdminRedirect to={to} />} />
-                    ))}
-                    {ADMIN_HUBS.inbox.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<InboxHub />} />
-                    ))}
-                    <Route path="inbox" element={<InboxHub />} />
-                    {ADMIN_HUBS.analytics.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<AnalyticsHub />} />
-                    ))}
-                    {/* CRM en quatre moments : chaque sous-onglet accepte des sous-chemins
+                    <Route
+                      path="/admin"
+                      element={
+                        <ProtectedRoute role={[...ADMIN_ROLES]} redirectTo="/admin/login">
+                          <AdminShell />
+                        </ProtectedRoute>
+                      }
+                    >
+                      <Route index element={<AccueilHub />} />
+                      <Route path="mon-espace" element={<AccueilHub />} />
+                      <Route path="decisions" element={<DecisionsList />} />
+                      {Object.entries(LEGACY_ADMIN_LIST_ROUTES).map(([path, to]) => (
+                        <Route
+                          key={path}
+                          path={path.slice('/admin/'.length)}
+                          element={<LegacyAdminRedirect to={to} />}
+                        />
+                      ))}
+                      {ADMIN_HUBS.inbox.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<InboxHub />} />
+                      ))}
+                      <Route path="inbox" element={<InboxHub />} />
+                      {ADMIN_HUBS.analytics.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<AnalyticsHub />} />
+                      ))}
+                      {/* CRM en quatre moments : chaque sous-onglet accepte des sous-chemins
                         (`/*`) que son écran peut lire sans retoucher ce routage. */}
-                    <Route path="crm" element={<CrmRootRedirect />} />
-                    {ADMIN_HUBS.crm.tabs.flatMap((tab) => [
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<CrmHub />} />,
-                      <Route key={`${tab.to}/*`} path={`${tab.to.slice('/admin/'.length)}/*`} element={<CrmHub />} />,
-                    ])}
-                    {CRM_MOMENTS.map((moment) => (
-                      <Route key={moment.to} path={moment.to.slice('/admin/'.length)} element={<CrmHub />} />
-                    ))}
-                    <Route path={CRM_PLAN_PATH.slice('/admin/'.length)} element={<CrmHub />} />
-                    {Object.entries(CRM_LEGACY_ROUTES).map(([path, to]) => (
-                      <Route key={path} path={path.slice('/admin/'.length)} element={<LegacyAdminRedirect to={to} />} />
-                    ))}
-                    {ADMIN_HUBS.projets.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<ProjetsHub />} />
-                    ))}
-                    <Route path="projets" element={<ProjetsHub />} />
-                    {ADMIN_HUBS.demandes.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<DemandesHub />} />
-                    ))}
-                    <Route path="demandes" element={<DemandesHub />} />
-                    {ADMIN_HUBS.dev.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<DevHub />} />
-                    ))}
-                    {ADMIN_HUBS.equipe.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<EquipeHub />} />
-                    ))}
-                    <Route path="equipe" element={<EquipeHub />} />
-                    {ADMIN_HUBS.formation.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<FormationHub />} />
-                    ))}
-                    <Route path="formation" element={<FormationHub />} />
-                    {ADMIN_HUBS.systeme.tabs.map((tab) => (
-                      <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<SystemeHub />} />
-                    ))}
-                    <Route path="systeme" element={<SystemeHub />} />
-                    <Route path="profil" element={<AdminProfile />} />
-                    <Route path="securite" element={<AccountSecurity />} />
-                    <Route path="mon-releve" element={<MyAccountingStatement />} />
+                      <Route path="crm" element={<CrmRootRedirect />} />
+                      {ADMIN_HUBS.crm.tabs.flatMap((tab) => [
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<CrmHub />} />,
+                        <Route key={`${tab.to}/*`} path={`${tab.to.slice('/admin/'.length)}/*`} element={<CrmHub />} />,
+                      ])}
+                      {CRM_MOMENTS.map((moment) => (
+                        <Route key={moment.to} path={moment.to.slice('/admin/'.length)} element={<CrmHub />} />
+                      ))}
+                      <Route path={CRM_PLAN_PATH.slice('/admin/'.length)} element={<CrmHub />} />
+                      {Object.entries(CRM_LEGACY_ROUTES).map(([path, to]) => (
+                        <Route
+                          key={path}
+                          path={path.slice('/admin/'.length)}
+                          element={<LegacyAdminRedirect to={to} />}
+                        />
+                      ))}
+                      {ADMIN_HUBS.projets.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<ProjetsHub />} />
+                      ))}
+                      <Route path="projets" element={<ProjetsHub />} />
+                      {ADMIN_HUBS.demandes.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<DemandesHub />} />
+                      ))}
+                      <Route path="demandes" element={<DemandesHub />} />
+                      {ADMIN_HUBS.dev.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<DevHub />} />
+                      ))}
+                      {ADMIN_HUBS.equipe.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<EquipeHub />} />
+                      ))}
+                      <Route path="equipe" element={<EquipeHub />} />
+                      {ADMIN_HUBS.formation.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<FormationHub />} />
+                      ))}
+                      <Route path="formation" element={<FormationHub />} />
+                      {ADMIN_HUBS.systeme.tabs.map((tab) => (
+                        <Route key={tab.to} path={tab.to.slice('/admin/'.length)} element={<SystemeHub />} />
+                      ))}
+                      <Route path="systeme" element={<SystemeHub />} />
+                      <Route path="profil" element={<AdminProfile />} />
+                      <Route path="securite" element={<AccountSecurity />} />
+                      <Route path="mon-releve" element={<MyAccountingStatement />} />
 
-                    {/* Clients */}
-                    <Route
-                      path="comptes-clients/nouveau"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_CLIENTS} redirectTo="/admin">
-                          <ClientAccountNew />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptes-clients/:userId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_CLIENTS} redirectTo="/admin">
-                          <ClientAccountDetail />
-                        </RequirePermission>
-                      }
-                    />
+                      {/* Clients */}
+                      <Route
+                        path="comptes-clients/nouveau"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_CLIENTS} redirectTo="/admin">
+                            <ClientAccountNew />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptes-clients/:userId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_CLIENTS} redirectTo="/admin">
+                            <ClientAccountDetail />
+                          </RequirePermission>
+                        }
+                      />
 
-                    {/* Admins */}
-                    <Route
-                      path="comptes-admin/nouveau"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ADMINS} redirectTo="/admin">
-                          <AdminNew />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptes-admin/:userId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ADMINS} redirectTo="/admin">
-                          <AdminEdit />
-                        </RequirePermission>
-                      }
-                    />
+                      {/* Admins */}
+                      <Route
+                        path="comptes-admin/nouveau"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_ADMINS} redirectTo="/admin">
+                            <AdminNew />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptes-admin/:userId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_ADMINS} redirectTo="/admin">
+                            <AdminEdit />
+                          </RequirePermission>
+                        }
+                      />
 
-                    <Route
-                      path="calendrier"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
-                          <Calendar />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="projets/nouveau"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.EDIT_PROJECTS} redirectTo="/admin">
-                          <ProjectForm />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="projets/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
-                          <AdminProjectDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    {/* Redirects: /admin/projects/* → /admin/projets/* */}
-                    <Route path="projects/:id" element={<ProjectsRedirect />} />
-                    <Route
-                      path="crm/leads/:leadId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_CRM} redirectTo="/admin">
-                          <CrmHub />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="demandes-clients/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_CHANGE_REQUESTS} redirectTo="/admin">
-                          <AdminChangeRequestDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="dev/issues/:issueId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_DEV} redirectTo="/admin">
-                          <DevWorkspace />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="dev/projects/:projectId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_DEV} redirectTo="/admin">
-                          <DevProjectCockpit />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="beta/campaigns/:campaignId"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_BETA} redirectTo="/admin">
-                          <BetaCampaignCockpit />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="stagiaires/:id"
-                      element={
-                        <ProtectedRoute role={['SUPER_ADMIN', 'RH']} redirectTo="/admin/login">
-                          <InternDetail />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="projets-internes/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
-                          <InternalProjectDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="ressources"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_CONTENT} redirectTo="/admin">
-                          <Resources />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="filiales/:id"
-                      element={
-                        <ProtectedRoute role={['SUPER_ADMIN']} redirectTo="/admin">
-                          <SubsidiaryDetail />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="projets/fiches/:slug"
-                      element={
-                        <ProtectedRoute
-                          role={[
-                            'SUPER_ADMIN',
-                            'ADMIN',
-                            'MANAGER',
-                            'RH',
-                            'COMMERCIAL',
-                            'COMPTABLE',
-                            'VIEWER',
-                            'STAGIAIRE',
-                          ]}
-                          redirectTo="/admin"
-                        >
-                          <ProjectSheetDetail />
-                        </ProtectedRoute>
-                      }
-                    />
-                    {/* Intentionnellement non protégé: accessible à tout admin authentifié (ProtectedRoute parent suffit) */}
-                    <Route path="guide" element={<AdminGuide />} />
+                      <Route
+                        path="calendrier"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
+                            <Calendar />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="projets/nouveau"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.EDIT_PROJECTS} redirectTo="/admin">
+                            <ProjectForm />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="projets/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
+                            <AdminProjectDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      {/* Redirects: /admin/projects/* → /admin/projets/* */}
+                      <Route path="projects/:id" element={<ProjectsRedirect />} />
+                      <Route
+                        path="crm/leads/:leadId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_CRM} redirectTo="/admin">
+                            <CrmHub />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="demandes-clients/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_CHANGE_REQUESTS} redirectTo="/admin">
+                            <AdminChangeRequestDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="dev/issues/:issueId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_DEV} redirectTo="/admin">
+                            <DevWorkspace />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="dev/projects/:projectId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_DEV} redirectTo="/admin">
+                            <DevProjectCockpit />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="beta/campaigns/:campaignId"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_BETA} redirectTo="/admin">
+                            <BetaCampaignCockpit />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="stagiaires/:id"
+                        element={
+                          <ProtectedRoute role={['SUPER_ADMIN', 'RH']} redirectTo="/admin/login">
+                            <InternDetail />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="projets-internes/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_PROJECTS} redirectTo="/admin">
+                            <InternalProjectDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="ressources"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_CONTENT} redirectTo="/admin">
+                            <Resources />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="filiales/:id"
+                        element={
+                          <ProtectedRoute role={['SUPER_ADMIN']} redirectTo="/admin">
+                            <SubsidiaryDetail />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="projets/fiches/:slug"
+                        element={
+                          <ProtectedRoute
+                            role={[
+                              'SUPER_ADMIN',
+                              'ADMIN',
+                              'MANAGER',
+                              'RH',
+                              'COMMERCIAL',
+                              'COMPTABLE',
+                              'VIEWER',
+                              'STAGIAIRE',
+                            ]}
+                            redirectTo="/admin"
+                          >
+                            <ProjectSheetDetail />
+                          </ProtectedRoute>
+                        }
+                      />
+                      {/* Intentionnellement non protégé: accessible à tout admin authentifié (ProtectedRoute parent suffit) */}
+                      <Route path="guide" element={<AdminGuide />} />
 
-                    {/* Comptabilité */}
-                    <Route
-                      path="comptabilite/stripe"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <StripeEventsPage />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/projets"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <ProjectFinanceDashboard />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/beneficiaires"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingBeneficiaries />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/beneficiaires/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingBeneficiaryDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/modeles-repartition"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingShareTemplates />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingDashboard />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/parametres"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin/comptabilite">
-                          <AccountingSettings />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/plan-comptable"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <ChartOfAccounts />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/journaux"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingJournals />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/ecritures"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingEntries />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/ecritures/nouvelle"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin/comptabilite">
-                          <AccountingEntryForm />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/ecritures/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingEntryDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/grand-livre"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <GeneralLedger />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/balance"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <TrialBalance />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/bilan"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <BalanceSheet />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/resultat"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <IncomeStatement />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/tva"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_VAT} redirectTo="/admin">
-                          <VatDeclarations />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/tva/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_VAT} redirectTo="/admin">
-                          <VatDeclarationDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/fec"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.EXPORT_FEC} redirectTo="/admin">
-                          <FecExport />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/lettrage"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin">
-                          <Lettrage />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/sources-externes"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_EXTERNAL_SOURCES} redirectTo="/admin">
-                          <ExternalSources />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/sources-externes/:id"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_EXTERNAL_SOURCES} redirectTo="/admin">
-                          <ExternalSourceDetail />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/file-attente"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin">
-                          <DraftQueue />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="comptabilite/audit"
-                      element={
-                        <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
-                          <AccountingAuditLog />
-                        </RequirePermission>
-                      }
-                    />
-                  </Route>
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
+                      {/* Comptabilité */}
+                      <Route
+                        path="comptabilite/stripe"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <StripeEventsPage />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/projets"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <ProjectFinanceDashboard />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/beneficiaires"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingBeneficiaries />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/beneficiaires/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingBeneficiaryDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/modeles-repartition"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingShareTemplates />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingDashboard />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/parametres"
+                        element={
+                          <RequirePermission
+                            permission={PERMISSIONS.MANAGE_ACCOUNTING}
+                            redirectTo="/admin/comptabilite"
+                          >
+                            <AccountingSettings />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/plan-comptable"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <ChartOfAccounts />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/journaux"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingJournals />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/ecritures"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingEntries />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/ecritures/nouvelle"
+                        element={
+                          <RequirePermission
+                            permission={PERMISSIONS.MANAGE_ACCOUNTING}
+                            redirectTo="/admin/comptabilite"
+                          >
+                            <AccountingEntryForm />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/ecritures/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingEntryDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/grand-livre"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <GeneralLedger />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/balance"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <TrialBalance />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/bilan"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <BalanceSheet />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/resultat"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <IncomeStatement />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/tva"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_VAT} redirectTo="/admin">
+                            <VatDeclarations />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/tva/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_VAT} redirectTo="/admin">
+                            <VatDeclarationDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/fec"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.EXPORT_FEC} redirectTo="/admin">
+                            <FecExport />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/lettrage"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin">
+                            <Lettrage />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/sources-externes"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_EXTERNAL_SOURCES} redirectTo="/admin">
+                            <ExternalSources />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/sources-externes/:id"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_EXTERNAL_SOURCES} redirectTo="/admin">
+                            <ExternalSourceDetail />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/file-attente"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.MANAGE_ACCOUNTING} redirectTo="/admin">
+                            <DraftQueue />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="comptabilite/audit"
+                        element={
+                          <RequirePermission permission={PERMISSIONS.VIEW_ACCOUNTING} redirectTo="/admin">
+                            <AccountingAuditLog />
+                          </RequirePermission>
+                        }
+                      />
+                    </Route>
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </MainLandmark>
               <CookieConsent />
               {isPublicSite && <StickyCta />}
               <ToastContainer />
