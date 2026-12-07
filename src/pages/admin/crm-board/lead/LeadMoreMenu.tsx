@@ -41,7 +41,7 @@ export default function LeadMoreMenu({ label, items }: { label: string; items: L
             tabIndex={-1}
             aria-label={label}
             className="crm-lead-menu"
-            style={{ ...menuProps.style, zIndex: 1200 }}
+            style={{ ...menuProps.style, zIndex: 'var(--z-overlay)' }}
           >
             {items.map((item) => {
               const common = {

@@ -333,12 +333,12 @@ p,
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 1001;
+  z-index: calc(var(--z-modal) + 1);
   display: flex;
   flex-direction: column;
   width: min(100vw, 560px);
-  background: var(--bg-secondary, #0a0a0a);
-  border-left: 1px solid var(--line-strong, rgba(255, 255, 255, 0.12));
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--line-strong);
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   animation: uiDrawerIn 0.22s ease-out;
@@ -362,7 +362,7 @@ p,
 }
 .ui-drawer .confirm-modal__footer {
   padding-top: 12px;
-  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--border-color);
 }
 .ui-drawer:focus {
   outline: none;
@@ -423,13 +423,13 @@ p,
 /* Lien d'évitement (site public, connexions, espace client, espace commercial). */
 .skip-link {
   position: fixed;
-  z-index: 10000;
+  z-index: calc(var(--z-max) + 10);
   top: -100px;
   left: 12px;
   padding: 8px 14px;
   border-radius: 8px;
-  background: var(--text-primary, #fff);
-  color: var(--bg-primary, #000);
+  background: var(--text-primary);
+  color: var(--bg-primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -822,7 +822,7 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
 .form-field__error {
   font-size: 12px;
   font-weight: 600;
-  color: var(--critical, #ef4444);
+  color: var(--critical);
   margin: 4px 0 0;
   animation: formFieldSlideDown 0.2s ease-out;
 }

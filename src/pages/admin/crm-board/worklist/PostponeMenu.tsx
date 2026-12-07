@@ -81,7 +81,7 @@ const PostponeMenu: React.FC<PostponeMenuProps> = ({ disabled, ariaLabel, onPost
             className="crm-worklist-popover"
             style={{
               ...menuProps.style,
-              zIndex: 1200,
+              zIndex: 'var(--z-overlay)',
               width: 200,
               maxHeight: 'calc(100dvh - 16px)',
               overflowY: 'auto',

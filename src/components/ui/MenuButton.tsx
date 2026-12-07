@@ -100,7 +100,7 @@ export function useMenuButton({ align = 'start' }: { align?: 'start' | 'end' } =
         position: 'fixed',
         top,
         left: Math.max(8, Math.min(left, window.innerWidth - width - 8)),
-        zIndex: 1100,
+        zIndex: 'var(--z-floating)',
       })
     }
     place()
