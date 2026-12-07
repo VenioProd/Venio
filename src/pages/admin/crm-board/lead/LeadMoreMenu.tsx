@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { MoreHorizontal } from 'lucide-react'
+import { useMenuButton } from '../../../../components/ui/MenuButton'
 import './lead.css'
 
 export interface LeadMenuItem {
@@ -19,82 +20,29 @@ export interface LeadMenuItem {
 
 /**
  * Menu « Autres actions » de la fiche. Le calque est portalisé dans `body` (`src/App.css` isole chaque élément,
- * un menu resté dans la fiche serait rogné ou recouvert). Flèches, Début/Fin, Échap, clic extérieur.
+ * un menu resté dans la fiche serait rogné ou recouvert). Motif « bouton de menu » partagé (`useMenuButton`) :
+ * Entrée/Espace/flèches ouvrent, flèches circulaires, Début/Fin, Échap et Tab ferment en rendant le focus.
  */
 export default function LeadMoreMenu({ label, items }: { label: string; items: LeadMenuItem[] }) {
-  const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState<CSSProperties>({})
-  const trigger = useRef<HTMLButtonElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
-  const id = useId()
-
-  useEffect(() => {
-    if (!open) return
-    const place = () => {
-      const rect = trigger.current?.getBoundingClientRect()
-      if (rect) setPos({ position: 'fixed', top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right) })
-    }
-    const outside = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (!menu.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
-    }
-    place()
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    document.addEventListener('mousedown', outside)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-      document.removeEventListener('mousedown', outside)
-    }
-  }, [open])
+  const { open, close, triggerProps, menuProps } = useMenuButton({ align: 'end' })
 
   if (items.length === 0) return null
 
-  const close = (refocus: boolean) => {
-    setOpen(false)
-    if (refocus) trigger.current?.focus()
-  }
-  const move = (event: React.KeyboardEvent) => {
-    const nodes = [
-      ...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? []),
-    ]
-    const index = nodes.indexOf(document.activeElement as HTMLElement)
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      close(true)
-    } else if (event.key === 'Tab') {
-      setOpen(false)
-    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault()
-      const next =
-        event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? nodes.length - 1
-            : (index + (event.key === 'ArrowDown' ? 1 : -1) + nodes.length) % nodes.length
-      nodes[next]?.focus()
-    }
-  }
-
   return (
     <>
-      <button
-        type="button"
-        ref={trigger}
-        className="crm-ui-btn"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
-      >
+      <button {...triggerProps} className="crm-ui-btn" aria-label={label}>
         <MoreHorizontal aria-hidden="true" />
       </button>
       {open &&
         createPortal(
-          <div ref={menu} id={id} role="menu" aria-label={label} className="crm-lead-menu" style={pos} onKeyDown={move}>
+          <div
+            {...menuProps}
+            role="menu"
+            tabIndex={-1}
+            aria-label={label}
+            className="crm-lead-menu"
+            style={{ ...menuProps.style, zIndex: 1200 }}
+          >
             {items.map((item) => {
               const common = {
                 role: 'menuitem',
@@ -122,7 +70,8 @@ export default function LeadMoreMenu({ label, items }: { label: string; items: L
                   {...common}
                   onClick={() => {
                     if (item.disabled) return
-                    close(false)
+                    // Le focus revient au bouton « … » : une modale ouverte par l'action le lui rendra.
+                    close(true)
                     item.onSelect?.()
                   }}
                 >
