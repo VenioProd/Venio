@@ -4,7 +4,6 @@ import BillingDocument from '../../models/BillingDocument.js'
 import ProjectFinance from '../../models/ProjectFinance.js'
 import Project from '../../models/Project.js'
 import ProjectPhase from '../../models/ProjectPhase.js'
-import { getNextSequence } from '../../models/Sequence.js'
 import { runInTransaction } from '../transaction.js'
 import { lockProject } from '../projectWriteLock.js'
 import { assertCents, moneyError, toCents, vatCents } from './money.js'
@@ -117,12 +116,11 @@ export async function generateInstallmentInvoices({
           continue
         }
         const amount = amounts[index]!
-        const { formatted: number } = await getNextSequence('invoiceNumber', { prefix: 'FAC-', padding: 4, session })
         let description = `${installment.label} — ${project.name}`
         if (finance.payers.length > 1) description += ` — quote-part ${(payer.shareBp / 100).toLocaleString('fr-FR')} %`
         const invoice = new BillingDocument({
           type: 'INVOICE',
-          number,
+          // Numéro provisoire : le définitif est pris à l'émission (lib/billing/invoiceIssuance).
           project: project._id,
           client: project.client,
           status: 'DRAFT',
@@ -289,12 +287,11 @@ async function createSubscriptionPeriod(
   const formatDate = (date: Date) => date.toLocaleDateString('fr-FR', { timeZone: 'UTC' })
   for (const [payerIndex, payer] of finance.payers.entries()) {
     const amount = amounts[payerIndex]!
-    const { formatted: number } = await getNextSequence('invoiceNumber', { prefix: 'FAC-', padding: 4, session })
     let description = `${project.name} — abonnement du ${formatDate(periodStart)} au ${formatDate(periodEnd)}`
     if (finance.payers.length > 1) description += ` — quote-part ${(payer.shareBp / 100).toLocaleString('fr-FR')} %`
     const invoice = new BillingDocument({
       type: 'INVOICE',
-      number,
+      // Numéro provisoire : le définitif est pris à l'émission (lib/billing/invoiceIssuance).
       project: project._id,
       client: project.client,
       status: 'DRAFT',

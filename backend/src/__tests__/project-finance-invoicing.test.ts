@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
+import { billingContact, seedInvoiceMentions } from './helpers/invoiceMentions.js'
 import { createSession } from '../lib/session.js'
 import { resetTransactionSupportCache } from '../lib/transaction.js'
 import accountingRoutes from '../routes/admin/accounting/index.js'
@@ -85,6 +86,7 @@ beforeEach(async () => {
   cookie = `venio_session=${(await createSession(adminId)).token}`
   clientCookie = `venio_session=${(await createSession(clientId)).token}`
   projectId = String((await Project.create({ name: 'Projet Démo', client: clientId }))._id)
+  await seedInvoiceMentions([clientId])
   finance = await ProjectFinance.create({
     project: projectId,
     mode: 'ECHEANCIER',
@@ -99,7 +101,7 @@ beforeEach(async () => {
       {
         kind: 'THIRD_PARTY',
         shareBp: 7000,
-        billingContact: { name: 'OPCO', email: 'opco@example.test' },
+        billingContact: billingContact('OPCO', 'opco@example.test'),
         paymentMethod: 'VIREMENT',
       },
       { kind: 'CLIENT', user: clientId, shareBp: 3000, isPrincipal: true, paymentMethod: 'VIREMENT' },
@@ -120,7 +122,9 @@ it('génère R1/R2 au centime et réutilise les factures sans consommer de numé
   expect(second.body.invoices.map((doc: { _id: string }) => doc._id)).toEqual(
     first.body.invoices.map((doc: { _id: string }) => doc._id),
   )
-  expect((await Sequence.findOne({ name: 'invoiceNumber' }))!.value).toBe(2)
+  // Brouillons : numéros provisoires, aucun numéro de la série consommé avant l'émission.
+  expect(await Sequence.findOne({ name: 'invoiceNumber' })).toBeNull()
+  expect(docs.every((doc) => doc.number.startsWith('BROUILLON-'))).toBe(true)
   expect(await BillingDocument.countDocuments()).toBe(2)
   expect(await AuditLog.countDocuments({ action: 'PROJECT_FINANCE_INVOICES_GENERATE' })).toBe(2)
   // Un document en centimes exacts n'a droit à aucun écart ; la tolérance est réservée aux montants fractionnaires.
@@ -138,7 +142,7 @@ it('deux générations concurrentes créent exactement une facture par payeur', 
   )
   expect(results.every((result) => 'invoices' in result || result.status === 409)).toBe(true)
   expect(await BillingDocument.countDocuments()).toBe(2)
-  expect((await Sequence.findOne({ name: 'invoiceNumber' }))!.value).toBe(2)
+  expect(await Sequence.findOne({ name: 'invoiceNumber' })).toBeNull()
 })
 
 it('annule les factures et la séquence si la seconde création échoue', async () => {
@@ -159,7 +163,7 @@ it('annule les factures et la séquence si la seconde création échoue', async 
   expect(await BillingDocument.countDocuments()).toBe(0)
   expect(await Sequence.findOne({ name: 'invoiceNumber' })).toBeNull()
   await generate()
-  expect((await BillingDocument.findOne().sort({ number: 1 }))!.number).toBe('FAC-0001')
+  expect((await BillingDocument.findOne().sort({ number: 1 }))!.number).toMatch(/^BROUILLON-/)
 })
 
 it('refuse de modifier les lignes après émission même si le statut est remis en brouillon', async () => {
@@ -216,16 +220,19 @@ it('refuse une sauvegarde périmée quand l’annulation et l’émission se cro
   await seedAccounting()
   const { invoices } = await generate()
   const cancelFirst = invoices[0]!
-  vi.mocked(generateBillingPdf).mockImplementationOnce(async () => {
-    cancelFirst.status = 'CANCELLED'
-    await cancelFirst.save()
-    return '/unused.pdf'
-  })
-  await request(app).post(`/billing/${cancelFirst._id}/generate-pdf`).set('Cookie', cookie).expect(409)
+  // L'émission lit le document (brouillon), puis l'annulation passe avant la transaction d'émission.
+  const staleForIssue = (await BillingDocument.findById(cancelFirst._id))!
+  cancelFirst.status = 'CANCELLED'
+  await cancelFirst.save()
+  const { issueProjectInvoice } = await import('../lib/projectFinance/issueInvoice.js')
+  await expect(issueProjectInvoice(staleForIssue, () => 'unused.pdf', adminId)).rejects.toMatchObject({ status: 409 })
   const cancelled = (await BillingDocument.findById(cancelFirst._id))!
   expect(cancelled.status).toBe('CANCELLED')
   expect(cancelled.financeKey).toBeNull()
+  expect(cancelled.number).toMatch(/^BROUILLON-/)
   expect(await AccountingEntry.countDocuments()).toBe(0)
+  // Rien n'a été consommé dans la série : la transaction d'émission a été annulée.
+  expect(await Sequence.findOne({ name: 'invoiceNumber' })).toBeNull()
   const issueFirst = invoices[1]!
   const staleDraft = (await BillingDocument.findById(issueFirst._id))!
   await request(app).post(`/billing/${issueFirst._id}/generate-pdf`).set('Cookie', cookie).expect(200)
@@ -306,7 +313,7 @@ it('émet au TTC exact avec un auxiliaire par payeur et une échéance à trente
     expect(String(customer.auxiliaryRef.id)).toBe(doc.payer!.kind === 'CLIENT' ? clientId : 'null')
   }
   expect(vi.mocked(generateBillingPdf).mock.calls[0]![0].dueAt).toBeTruthy()
-  await CompanySettings.create({ paymentTermsDays: 45 })
+  await CompanySettings.updateOne({ singletonKey: 'MAIN' }, { $set: { paymentTermsDays: 45 } })
   const next = await import('../lib/projectFinance/invoicing.js')
   const { invoices: later } = await next.generateInstallmentInvoices({
     projectId,

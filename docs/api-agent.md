@@ -203,6 +203,34 @@ Réponse :
 | Users            | `/users`                         | `read:users`         | `write:users`          |
 | Accueil (file d'actions) | `/home/queue`            | un des scopes ci-dessous | —                  |
 
+### Factures : numérotation à l'émission (`/billing`)
+
+La série des factures est continue et sans trou (CGI art. 242 nonies A).
+
+**Brouillon.**
+
+- Une facture créée par `POST /billing` porte un numéro provisoire `BROUILLON-<id>`.
+- Un numéro explicite est refusé : `400 NUMBER_ASSIGNED_AT_ISSUE`.
+- Un brouillon provisoire se supprime librement.
+
+**Émission.** `POST /billing/:id/issue` attribue le numéro définitif `FAC-NNNN`, dans la même transaction que le passage en `ISSUED`. Elle génère aussi le PDF et l'écriture de vente.
+
+**Mentions obligatoires.** Une mention manquante bloque l'émission : `422 INVOICE_MENTIONS_MISSING`, avec la liste dans `details.missing`. Aucun numéro n'est consommé. Les mentions vérifiées :
+
+- côté agence : raison sociale, forme, adresse, SIRET ou SIREN, TVA ou mention d'exonération, pénalités de retard et indemnité de 40 € ;
+- côté client : nom et adresse ;
+- échéance ;
+- au moins une ligne.
+
+**Facture émise.**
+
+- Elle ne se supprime pas et ne s'annule pas : `409 CREDIT_NOTE_REQUIRED`. On établit un avoir.
+- Son numéro ne se modifie jamais.
+
+**Brouillons hérités.** Un brouillon créé avant ce changement porte déjà un `FAC-NNNN`. Il le garde à l'émission. Il ne se supprime pas (`409 NUMBERED_DRAFT`) : on l'annule (`/cancel`) pour qu'il reste dans la série.
+
+Les devis gardent leur numérotation à la création.
+
 ### File d'actions de l'accueil (`GET /home/queue`)
 
 Équivalent agent de `GET /api/admin/home/queue` (accueil admin) : une seule

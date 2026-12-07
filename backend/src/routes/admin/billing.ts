@@ -11,11 +11,9 @@ import Project from '../../models/Project.js'
 import User from '../../models/User.js'
 import BillingDocument from '../../models/BillingDocument.js'
 import { canReadProject } from '../../lib/adminProjectAccess.js'
-import CompanySettings from '../../models/CompanySettings.js'
 import AccountingEntry from '../../models/AccountingEntry.js'
 import AccountingLine from '../../models/AccountingLine.js'
 import { getNextSequence } from '../../models/Sequence.js'
-import { generateBillingPdf } from '../../lib/pdfBilling.js'
 import { PERMISSIONS } from '../../lib/permissions.js'
 import { sendInvoiceEmail, sendInvoiceReminderEmail, sendQuoteAvailableEmail } from '../../lib/email.js'
 import { appUrl, APP_PATHS } from '../../lib/appUrls.js'
@@ -24,7 +22,8 @@ import { createNotification } from '../../lib/notifications.js'
 import { notifySuperAdmins } from '../../lib/notifyHelpers.js'
 import { createSaleEntryFromBilling, buildBillingIdempotencyKey } from '../../lib/accounting/billingToEntry.js'
 import ProjectPayment from '../../models/ProjectPayment.js'
-import { issueProjectInvoice } from '../../lib/projectFinance/issueInvoice.js'
+import { generateBillingDocument } from '../../lib/billing/generateBillingDocument.js'
+import { InvoiceNotIssuableError } from '../../lib/billing/invoiceIssuance.js'
 import { invoicePaymentBalance, markInvoicePaid } from '../../lib/projectFinance/payments.js'
 import { expireInvoiceCheckout } from '../../lib/stripe/checkoutSession.js'
 import { createPaymentEntryFromBilling } from '../../lib/accounting/paymentToEntry.js'
@@ -164,11 +163,6 @@ router.post(
         return res.status(404).json({ error: 'Project not found' })
       }
 
-      const { formatted } = await getNextSequence('invoiceNumber', {
-        prefix: 'FAC-',
-        padding: 4,
-      })
-
       const budgetAmount = (project as any).budget?.amount ?? (project as any).billing?.amountInvoiced ?? 0
       const currency = (project as any).budget?.currency || 'EUR'
       const rawLines =
@@ -195,7 +189,7 @@ router.post(
         createBillingDocument(
           {
             type: 'INVOICE',
-            number: formatted,
+            // Brouillon : numéro provisoire ; le numéro définitif est pris à l'émission (génération du PDF).
             project: project._id,
             client: project.client,
             status: 'DRAFT',
@@ -217,7 +211,7 @@ router.post(
       // Notif aux super admins
       notifySuperAdmins({
         type: 'BILLING_INVOICE_CREATED',
-        title: `Nouvelle facture ${formatted}`,
+        title: `Nouveau brouillon de facture`,
         message: `${(project as any).name} — ${total.toLocaleString('fr-FR')} ${currency}`,
         link: APP_PATHS.adminProjectTab(project._id, 'billing'),
         metadata: { documentId: String(doc._id), projectId: String(project._id) },
@@ -332,6 +326,12 @@ router.post(
       const doc = await BillingDocument.findById(req.params.id)
       if (!doc) {
         return res.status(404).json({ error: 'Billing document not found' })
+      }
+      if (doc.type === 'INVOICE' && ['DRAFT', 'CANCELLED'].includes(doc.status)) {
+        return res.status(409).json({
+          error: 'Émettez la facture (génération du PDF) avant de l’envoyer : un brouillon n’a pas de numéro définitif',
+          code: 'INVOICE_NOT_ISSUED',
+        })
       }
       const payerEmail = doc.payer?.billingContact.email?.trim()
       if (doc.type === 'INVOICE' && doc.payer && doc.payer.kind !== 'CLIENT' && !payerEmail) {
@@ -454,70 +454,19 @@ router.post(
   },
 )
 
-// Generate PDF and store path
+// Émet le document (brouillon) ou régénère son PDF : voir lib/billing/generateBillingDocument.ts.
 router.post(
   '/:id/generate-pdf',
   requirePermission(PERMISSIONS.MANAGE_BILLING),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const doc = await BillingDocument.findById(req.params.id)
-      if (!doc) {
-        return res.status(404).json({ error: 'Billing document not found' })
-      }
-      if ((doc.financeLink || doc.creditedInvoice) && doc.status === 'CANCELLED') {
-        return res.status(409).json({ error: 'Une facture d’échéance annulée ne peut pas être émise' })
-      }
-      if (doc.type === 'INVOICE') await assertTransactionsSupported()
-      const project = await Project.findById(doc.project).lean()
-      const client = await User.findById(doc.client).lean()
-      if (!project || !client) {
-        return res.status(400).json({ error: 'Project or client not found' })
-      }
-
-      const wasDraft = doc.status === 'DRAFT'
-      doc.issuedAt ||= new Date()
-      if (doc.type === 'INVOICE' && doc.financeLink && !doc.dueAt) {
-        const settings = await CompanySettings.findOne({ singletonKey: 'MAIN' }).lean()
-        doc.dueAt = new Date(doc.issuedAt)
-        doc.dueAt.setUTCDate(doc.dueAt.getUTCDate() + (settings?.paymentTermsDays ?? 30))
-      }
-
-      const filename = `${doc.type}-${doc.number.replace(/\//g, '-')}.pdf`
-      const storagePath = path.join('uploads', 'billing', doc.project.toString(), filename)
-      await generateBillingPdf(doc, client, project, storagePath, { paymentUrl: await paymentLinkUrl(doc) })
-
-      let saleEntry: unknown = null
-      let accountingWarning: string | null = null
-      if (doc.financeLink || doc.creditedInvoice) {
-        saleEntry = await issueProjectInvoice(doc, storagePath, req.user!.id)
-      } else {
-        doc.pdfStoragePath = storagePath
-        if (wasDraft) doc.status = 'ISSUED'
-        await doc.save()
-      }
-      const updated = await BillingDocument.findById(doc._id).lean()
-
-      // Hook comptable : générer l'écriture de vente si c'est une facture émise
-      if (
-        !doc.financeLink &&
-        !doc.creditedInvoice &&
-        updated &&
-        updated.type === 'INVOICE' &&
-        (wasDraft || updated.status !== 'DRAFT')
-      ) {
-        try {
-          const r = await createSaleEntryFromBilling(updated as any, { userId: req.user!.id })
-          saleEntry = r.entry
-        } catch (err) {
-          accountingWarning = `Écriture de vente non générée : ${(err as Error).message}`
-        }
-      }
-
-      return res.json({
-        document: updated,
-        accounting: saleEntry ? { saleEntry } : accountingWarning ? { warning: accountingWarning } : undefined,
-      })
+      return res.json(await generateBillingDocument(String(req.params.id), req.user!.id))
     } catch (err) {
+      if (err instanceof InvoiceNotIssuableError) {
+        return res.status(err.status).json({ error: err.message, code: err.code, missing: err.missing })
+      }
+      const status = (err as { status?: number }).status
+      if (status && status < 500) return res.status(status).json({ error: (err as Error).message })
       return next(err)
     }
   },

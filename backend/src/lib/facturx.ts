@@ -110,7 +110,13 @@ export function billingBuyer(
     }
   }
   if (payer?.kind === 'SUBSIDIARY' && subsidiary?.name) return { name: subsidiary.name }
-  return client ?? null
+  if (!client) return null
+  // Le compte client range son code postal dans `address.postalCode` : ramené à `zip`, attendu par le PDF,
+  // Factur-X et le contrôle des mentions obligatoires.
+  const address = client.address as (FacturXClient['address'] & { postalCode?: string }) | undefined
+  if (address && !address.zip && address.postalCode)
+    return { ...client, address: { ...address, zip: address.postalCode } }
+  return client
 }
 
 export interface FacturXProject {

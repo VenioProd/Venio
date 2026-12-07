@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
+import { seedInvoiceMentions } from './helpers/invoiceMentions.js'
 import { createSession } from '../lib/session.js'
 import { resetTransactionSupportCache } from '../lib/transaction.js'
 import { recordPayment, recordRefund, projectFinanceSummary } from '../lib/projectFinance/payments.js'
@@ -113,6 +114,7 @@ beforeEach(async () => {
   clientId = String(client._id)
   cookie = `venio_session=${(await createSession(userId)).token}`
   projectId = String((await Project.create({ name: 'Projet Démo', client: clientId }))._id)
+  await seedInvoiceMentions([clientId])
   await ChartOfAccount.create({ code: '604000', label: 'Sous-traitance', accountClass: 6, type: 'CHARGE' })
   beneficiaries = (
     await Beneficiary.create(

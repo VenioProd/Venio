@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
+import { seedInvoiceMentions } from './helpers/invoiceMentions.js'
 import { createSession } from '../lib/session.js'
 import { resetTransactionSupportCache } from '../lib/transaction.js'
 import accountingRoutes from '../routes/admin/accounting/index.js'
@@ -106,6 +107,7 @@ beforeEach(async () => {
   clientId = String(client._id)
   cookie = `venio_session=${(await createSession(userId)).token}`
   projectId = String((await Project.create({ name: 'Maintenance', client: clientId }))._id)
+  await seedInvoiceMentions([clientId])
   await Journal.create({ code: 'VE', label: 'Ventes', type: 'VENTE' })
   await ChartOfAccount.create([
     { code: '411000', label: 'Clients', accountClass: 4, type: 'ACTIF' },
@@ -254,7 +256,8 @@ it('génère une seule série de factures pour deux appels simultanés', async (
   await subscription('2026-01-31', '2026-03-31')
   await Promise.all([generate('2026-04-01'), generate('2026-04-01')])
   expect(await BillingDocument.countDocuments()).toBe(3)
-  expect((await Sequence.findOne({ name: 'invoiceNumber' }))!.value).toBe(3)
+  // Brouillons : aucun numéro de la série consommé avant l'émission.
+  expect(await Sequence.findOne({ name: 'invoiceNumber' })).toBeNull()
 })
 it('conserve les périodes annulées et régénère sur demande explicite valide', async () => {
   await subscription('2026-01-31', '2026-03-31')
