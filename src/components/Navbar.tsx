@@ -235,7 +235,12 @@ const Navbar = () => {
           <Suspense fallback={null}>
             <TicketFab />
           </Suspense>
-          <Link to="/admin/demandes/equipe" className="ticket-fab-tickets" title={t('pubHome.nav.myRequests')}>
+          <Link
+            aria-label={t('pubHome.nav.myRequests')}
+            to="/admin/demandes/equipe"
+            className="ticket-fab-tickets"
+            title={t('pubHome.nav.myRequests')}
+          >
             <MessageSquare size={22} aria-hidden="true" />
           </Link>
         </>

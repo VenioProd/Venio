@@ -97,6 +97,7 @@ const ProjectDatesSection: React.FC<ProjectDatesSectionProps> = ({ form, setForm
                 style={{ width: 200, margin: 0 }}
               />
               <button
+                aria-label={t('a11y.removeItem', { name: d.label || `#${i + 1}` })}
                 type="button"
                 className="portal-button secondary"
                 onClick={() => removeDeadline(i)}

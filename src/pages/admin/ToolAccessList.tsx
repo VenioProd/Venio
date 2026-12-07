@@ -391,6 +391,7 @@ const ToolAccessList = () => {
                       {canWrite && (
                         <>
                           <button
+                            aria-label={tr('common.edit')}
                             type="button"
                             onClick={() => handleOpenForm(tool)}
                             title={tr('common.edit')}
@@ -406,6 +407,7 @@ const ToolAccessList = () => {
                           </button>
                           {user?.role === 'SUPER_ADMIN' && (
                             <button
+                              aria-label={tr('common.delete')}
                               type="button"
                               onClick={() => handleDelete(tool)}
                               title={tr('common.delete')}

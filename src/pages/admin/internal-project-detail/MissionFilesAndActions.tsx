@@ -97,6 +97,7 @@ export default function MissionFilesAndActions({
                   {t('projB.detail.fileSize', { size: (f.size / 1024).toFixed(0) })}
                 </span>
                 <button
+                  aria-label={t('a11y.removeItem', { name: f.originalName })}
                   type="button"
                   onClick={() => handleDeleteFile(mission._id, f._id)}
                   style={{

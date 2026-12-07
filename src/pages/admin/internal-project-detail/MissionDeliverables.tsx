@@ -146,6 +146,7 @@ export default function MissionDeliverables({
                   </div>
                   {isSuperAdmin && (
                     <button
+                      aria-label={t('a11y.removeItem', { name: d.title })}
                       type="button"
                       onClick={() => handleDeliverableDelete(mission._id, mission, d._id)}
                       style={{
@@ -265,6 +266,7 @@ export default function MissionDeliverables({
                   style={{ fontSize: 12, padding: '5px 9px', flex: 1 }}
                 />
                 <button
+                  aria-label={t('common.add')}
                   type="button"
                   onClick={() => handleDeliverableAdd(mission._id, mission)}
                   style={{

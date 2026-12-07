@@ -480,6 +480,8 @@ export default function EmailComposer() {
                   />
                 </div>
                 <button
+                  type="button"
+                  aria-label={t('common.add')}
                   onClick={addCustomEmail}
                   style={{
                     padding: '10px 14px',
@@ -515,6 +517,8 @@ export default function EmailComposer() {
                     >
                       {e}
                       <button
+                        type="button"
+                        aria-label={t('a11y.removeItem', { name: e })}
                         onClick={() => setCustomEmails((p) => p.filter((x) => x !== e))}
                         style={{
                           background: 'none',

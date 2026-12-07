@@ -251,6 +251,7 @@ const EntryForm = () => {
                   <td>
                     {form.lines.length > 2 && (
                       <button
+                        aria-label={t('accAccounts.entryForm.removeLine')}
                         type="button"
                         onClick={() => removeLine(idx)}
                         style={{

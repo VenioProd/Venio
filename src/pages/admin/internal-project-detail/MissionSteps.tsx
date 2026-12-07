@@ -239,6 +239,7 @@ export default function MissionSteps({
                   )}
                   {isSuperAdmin && (
                     <button
+                      aria-label={t('a11y.removeItem', { name: step.title })}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -385,6 +386,7 @@ export default function MissionSteps({
                   style={{ fontSize: 12, padding: '5px 9px', flex: 1 }}
                 />
                 <button
+                  aria-label={t('common.add')}
                   type="button"
                   onClick={() => {
                     if (stepInputs[mission._id]?.trim()) {
