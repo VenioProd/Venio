@@ -311,6 +311,27 @@ const en: Record<keyof typeof fr, string> = {
   'eduD.autosave.recovered': 'Local draft recovered. Save it to continue.',
   'eduD.autosave.failed': 'Save failed',
   'eduD.confirm.deleteStudent': 'Delete the student',
+
+  // Accessibility (field labels, icon buttons, menus)
+  'eduD.a11y.periodStart': 'Period start',
+  'eduD.a11y.periodEnd': 'Period end',
+  'eduD.a11y.propType': 'Type of property “{name}”',
+  'eduD.a11y.propValue': 'Value of property “{name}”',
+  'eduD.a11y.coverPreset': 'Cover {n}',
+  'eduD.a11y.submissionStatus': 'Submission status for {name}',
+  'eduD.a11y.submissionGrade': 'Grade for {name}',
+  'eduD.a11y.submissionFeedback': 'Feedback for {name}',
+  'eduD.a11y.filterByClass': 'Filter by class',
+  'eduD.a11y.attendanceFor': 'Attendance for {name}',
+  'eduD.a11y.searchTitle': 'Search training',
+  'eduD.a11y.filterByKind': 'Filter by type',
+  'eduD.a11y.openDocument': 'Open or download “{name}”',
+  'eduD.a11y.editItem': 'Edit “{name}”',
+  'eduD.a11y.criterionPoints': 'Points for criterion {n}',
+  'eduD.a11y.markDone': 'Mark “{name}” as done',
+  'eduD.a11y.linkUrl': 'Link address',
+  'eduD.a11y.noteTitle': 'Note title',
+  'eduD.a11y.noteBlock': 'Note block {n}',
 }
 
 export default en

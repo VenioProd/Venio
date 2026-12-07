@@ -1,5 +1,5 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, Apple, MapPin, Clock, AlertTriangle, X } from 'lucide-react'
 import {
   fetchAppleCalendar,
@@ -15,6 +15,7 @@ import { CalendarEventWorkspaceDrawer } from './CalendarEventWorkspaceDrawer'
 import { SessionDetailDrawer } from './SessionDetailDrawer'
 import { formatShortDate } from './eduFormat'
 import { formatClock, formatRange, messageWithNode, monthName, weekdayShort } from './calendarFormat'
+import { EduDrawer } from './EduDrawer'
 
 type Mode = 'week' | 'month'
 
@@ -645,104 +646,114 @@ function CreateSessionModal({
     }
   }
 
+  const fieldId = useId()
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer" style={{ width: 'min(520px, 92vw)' }}>
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduB.createSession.title')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose} aria-label={t('common.close')}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          {error && (
-            <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
-              {error}
-            </div>
-          )}
-          <div className="edu-form-group">
-            <label>{t('eduB.createSession.classLabel')}</label>
-            <select className="edu-select" value={classId} onChange={(e) => setClassId(e.target.value)} autoFocus>
-              <option value="">{t('eduB.createSession.classPlaceholder')}</option>
-              {classes.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {(event.classLabel || event.school) && !classId && (
-              <p className="edu-sub" style={{ marginTop: 4 }}>
-                {t('eduB.createSession.noMatch', { label: event.classLabel || event.school || '' })}
-              </p>
-            )}
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduB.createSession.titleLabel')}</label>
-            <input className="edu-input" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduB.createSession.dateLabel')}</label>
-              <input
-                type="datetime-local"
-                className="edu-input"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduB.createSession.durationLabel')}</label>
-              <input
-                type="number"
-                className="edu-input"
-                value={durationMin}
-                onChange={(e) => setDurationMin(Number(e.target.value) || 0)}
-              />
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduB.createSession.locationLabel')}</label>
-            <input className="edu-input" value={location} onChange={(e) => setLocation(e.target.value)} />
-          </div>
-
-          {duplicate && (
-            <div className="edu-cal-state edu-cal-state-warn" role="alert">
-              <AlertTriangle size={16} />
-              <div style={{ fontSize: 12.5 }}>
-                {messageWithNode(
-                  'eduB.createSession.duplicate',
-                  'session',
-                  <strong>
-                    {duplicate.title} — {formatShortDate(duplicate.date, true)}
-                  </strong>,
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      className="edu-drawer--form"
+      title={t('eduB.createSession.title')}
+      onSubmit={() => {
+        if (saving) return
+        if (duplicate) void submit(true)
+        else if (classId && title.trim() && date) void submit(false)
+      }}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.cancel')}
           </button>
           {duplicate ? (
-            <button className="edu-btn" disabled={saving} onClick={() => submit(true)}>
+            <button type="submit" className="edu-btn" disabled={saving}>
               {saving ? t('eduB.createSession.creating') : t('eduB.createSession.createAnyway')}
             </button>
           ) : (
-            <button
-              className="edu-btn"
-              disabled={!classId || !title.trim() || !date || saving}
-              onClick={() => submit(false)}
-            >
+            <button type="submit" className="edu-btn" disabled={!classId || !title.trim() || !date || saving}>
               {saving ? t('eduB.createSession.creating') : t('eduB.createSession.title')}
             </button>
           )}
+        </>
+      }
+    >
+      {error && (
+        <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
+          {error}
+        </div>
+      )}
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f1`}>{t('eduB.createSession.classLabel')}</label>
+        <select
+          id={`${fieldId}-f1`}
+          className="edu-select"
+          value={classId}
+          onChange={(e) => setClassId(e.target.value)}
+          data-autofocus
+        >
+          <option value="">{t('eduB.createSession.classPlaceholder')}</option>
+          {classes.map((c) => (
+            <option key={c._id} value={c._id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {(event.classLabel || event.school) && !classId && (
+          <p className="edu-sub" style={{ marginTop: 4 }}>
+            {t('eduB.createSession.noMatch', { label: event.classLabel || event.school || '' })}
+          </p>
+        )}
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f2`}>{t('eduB.createSession.titleLabel')}</label>
+        <input id={`${fieldId}-f2`} className="edu-input" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f3`}>{t('eduB.createSession.dateLabel')}</label>
+          <input
+            id={`${fieldId}-f3`}
+            type="datetime-local"
+            className="edu-input"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-f4`}>{t('eduB.createSession.durationLabel')}</label>
+          <input
+            id={`${fieldId}-f4`}
+            type="number"
+            className="edu-input"
+            value={durationMin}
+            onChange={(e) => setDurationMin(Number(e.target.value) || 0)}
+          />
         </div>
       </div>
-    </>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-f5`}>{t('eduB.createSession.locationLabel')}</label>
+        <input
+          id={`${fieldId}-f5`}
+          className="edu-input"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+        />
+      </div>
+
+      {duplicate && (
+        <div className="edu-cal-state edu-cal-state-warn" role="alert">
+          <AlertTriangle size={16} />
+          <div style={{ fontSize: 12.5 }}>
+            {messageWithNode(
+              'eduB.createSession.duplicate',
+              'session',
+              <strong>
+                {duplicate.title} — {formatShortDate(duplicate.date, true)}
+              </strong>,
+            )}
+          </div>
+        </div>
+      )}
+    </EduDrawer>
   )
 }
 

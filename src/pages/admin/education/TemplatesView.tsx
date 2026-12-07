@@ -1,9 +1,8 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
 import { useI18n } from '../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../i18n'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2, X, FileText, BookOpen, ClipboardList, GraduationCap } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { Plus, Trash2, FileText, BookOpen, ClipboardList, GraduationCap } from 'lucide-react'
 import {
   listTemplates,
   createTemplate,
@@ -18,6 +17,7 @@ import {
 import { TemplateBodyEditor, TemplatePreview, templateBodyError } from './TemplateBodyEditor'
 import { TemplateApplyDrawer } from './TemplateApplyDrawer'
 import { confirmDialog } from '../../../components/ui/dialogs'
+import { EduDrawer } from './EduDrawer'
 
 const TEMPLATE_KINDS: EducationTemplateKind[] = ['session', 'assignment', 'note', 'class']
 
@@ -94,6 +94,7 @@ export function TemplatesView({
                 <select
                   className="edu-select"
                   style={{ width: 170 }}
+                  aria-label={t('eduD.a11y.filterByKind')}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as EducationTemplateKind | 'all')}
                 >
@@ -105,7 +106,7 @@ export function TemplatesView({
                   ))}
                 </select>
                 <button className="edu-btn" onClick={() => setShowCreate('note')}>
-                  <Plus size={14} /> {t('eduA.templates.new')}
+                  <Plus size={14} aria-hidden="true" /> {t('eduA.templates.new')}
                 </button>
               </div>
             </>
@@ -130,13 +131,13 @@ export function TemplatesView({
           <div className="edu-empty-sub">{t('eduA.templates.emptyText')}</div>
           <div className="edu-row" style={{ justifyContent: 'center', gap: 8, marginTop: 12 }}>
             <button className="edu-btn ghost" onClick={() => setShowCreate('session')}>
-              <BookOpen size={13} /> {t('eduA.templates.emptySession')}
+              <BookOpen size={13} aria-hidden="true" /> {t('eduA.templates.emptySession')}
             </button>
             <button className="edu-btn ghost" onClick={() => setShowCreate('assignment')}>
-              <ClipboardList size={13} /> {t('eduA.templates.emptyAssignment')}
+              <ClipboardList size={13} aria-hidden="true" /> {t('eduA.templates.emptyAssignment')}
             </button>
             <button className="edu-btn" onClick={() => setShowCreate('note')}>
-              <FileText size={13} /> {t('eduA.templates.emptyNote')}
+              <FileText size={13} aria-hidden="true" /> {t('eduA.templates.emptyNote')}
             </button>
           </div>
         </div>
@@ -208,7 +209,7 @@ function TemplateCard({ t: tpl, onOpen, onApply }: { t: EducationTemplate; onOpe
   return (
     <div className="edu-template-card">
       <div className="edu-template-card-icon">
-        <Icon size={16} />
+        <Icon size={16} aria-hidden="true" />
       </div>
       <button className="edu-btn ghost edu-template-card-title" onClick={onOpen}>
         {tpl.name}
@@ -325,131 +326,37 @@ function TemplateEditorDrawer({ template, kind: initialKind, onClose, onSaved }:
     }
   }
 
+  const fieldId = useId()
+  const requestClose = () => {
+    if (!saving) onClose()
+  }
   return (
-    <WorkspaceOverlayPortal>
-      <div
-        className="edu-drawer-backdrop"
-        onClick={() => {
-          if (!saving) onClose()
-        }}
-      />
-      <div className="edu-drawer">
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {template ? t('eduA.templates.edit') : t('eduA.templates.new')}
-          </h2>
-          <div className="edu-row" style={{ gap: 6 }}>
-            {template && (
-              <button className="edu-btn-icon" title={t('common.delete')} onClick={remove}>
-                <Trash2 size={16} />
-              </button>
-            )}
-            <button
-              className="edu-btn-icon"
-              onClick={() => {
-                if (!saving) onClose()
-              }}
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="edu-drawer-body">
-          <div className="edu-form-group">
-            <label>{t('eduA.templates.type')}</label>
-            <select
-              className="edu-select"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as EducationTemplateKind)}
-              disabled={!!template}
-            >
-              {TEMPLATE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t(KIND_LABEL_KEYS[k])}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduA.templates.name')}</label>
-            <input
-              className="edu-input"
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('eduA.templates.namePlaceholder')}
-            />
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduA.templates.description')}</label>
-            <textarea
-              className="edu-textarea"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('eduA.templates.descriptionPlaceholder')}
-            />
-          </div>
-          <div className="edu-form-group">
-            <label>
-              {t('eduA.templates.tags')}{' '}
-              <span style={{ color: 'var(--text-muted)' }}>{t('eduA.templates.tagsHint')}</span>
-            </label>
-            <input
-              className="edu-input"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder={t('eduA.templates.tagsPlaceholder')}
-            />
-          </div>
-          <TemplateBodyEditor kind={kind} body={body} onChange={changeBody} />
-          <TemplatePreview kind={kind} body={body} />
-          <details className="edu-template-advanced">
-            <summary>{t('eduA.templates.advanced')}</summary>
-            <label className="edu-form-group">
-              {t('eduA.templates.advancedContent')}
-              <textarea
-                className="edu-textarea"
-                value={bodyText}
-                onChange={(e) => {
-                  setBodyText(e.target.value)
-                  setAdvancedDirty(true)
-                }}
-                spellCheck={false}
-                style={{ fontFamily: 'var(--font-mono)', minHeight: 220 }}
-              />
-            </label>
-            <button
-              className="edu-btn ghost"
-              onClick={() => {
-                try {
-                  changeBody(resolvedBody())
-                  setError(null)
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : t('eduA.templates.invalidContent'))
-                }
-              }}
-            >
-              {t('eduA.templates.refreshPreview')}
-            </button>
-          </details>
-          {error && (
-            <div className="edu-banner-error" role="alert">
-              {error}
-            </div>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
+    <EduDrawer
+      open
+      onClose={requestClose}
+      closeOnBackdrop={false}
+      title={template ? t('eduA.templates.edit') : t('eduA.templates.new')}
+      headerActions={
+        template ? (
           <button
-            className="edu-btn ghost"
-            disabled={saving}
-            onClick={() => {
-              if (!saving) onClose()
-            }}
+            type="button"
+            className="edu-btn-icon"
+            title={t('common.delete')}
+            aria-label={t('eduA.confirm.deleteTemplate')}
+            onClick={remove}
           >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" disabled={saving} onClick={requestClose}>
             {t('common.cancel')}
           </button>
           {template && (
             <button
+              type="button"
               className="edu-btn ghost"
               disabled={saving || !name.trim()}
               onClick={() => {
@@ -460,6 +367,7 @@ function TemplateEditorDrawer({ template, kind: initialKind, onClose, onSaved }:
             </button>
           )}
           <button
+            type="button"
             className="edu-btn"
             disabled={!name.trim() || saving}
             onClick={() => {
@@ -468,9 +376,97 @@ function TemplateEditorDrawer({ template, kind: initialKind, onClose, onSaved }:
           >
             {saving ? t('eduA.common.saving') : template ? t('common.save') : t('eduA.templates.createTemplate')}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-kind`}>{t('eduA.templates.type')}</label>
+        <select
+          id={`${fieldId}-kind`}
+          className="edu-select"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as EducationTemplateKind)}
+          disabled={!!template}
+        >
+          {TEMPLATE_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {t(KIND_LABEL_KEYS[k])}
+            </option>
+          ))}
+        </select>
       </div>
-    </WorkspaceOverlayPortal>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-name`}>{t('eduA.templates.name')}</label>
+        <input
+          id={`${fieldId}-name`}
+          className="edu-input"
+          data-autofocus
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('eduA.templates.namePlaceholder')}
+        />
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-description`}>{t('eduA.templates.description')}</label>
+        <textarea
+          id={`${fieldId}-description`}
+          className="edu-textarea"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={t('eduA.templates.descriptionPlaceholder')}
+        />
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-tags`}>
+          {t('eduA.templates.tags')} <span style={{ color: 'var(--text-muted)' }}>{t('eduA.templates.tagsHint')}</span>
+        </label>
+        <input
+          id={`${fieldId}-tags`}
+          className="edu-input"
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          placeholder={t('eduA.templates.tagsPlaceholder')}
+        />
+      </div>
+      <TemplateBodyEditor kind={kind} body={body} onChange={changeBody} />
+      <TemplatePreview kind={kind} body={body} />
+      <details className="edu-template-advanced">
+        <summary>{t('eduA.templates.advanced')}</summary>
+        <label className="edu-form-group">
+          {t('eduA.templates.advancedContent')}
+          <textarea
+            className="edu-textarea"
+            value={bodyText}
+            onChange={(e) => {
+              setBodyText(e.target.value)
+              setAdvancedDirty(true)
+            }}
+            spellCheck={false}
+            style={{ fontFamily: 'var(--font-mono)', minHeight: 220 }}
+          />
+        </label>
+        <button
+          type="button"
+          className="edu-btn ghost"
+          onClick={() => {
+            try {
+              changeBody(resolvedBody())
+              setError(null)
+            } catch (err) {
+              setError(err instanceof Error ? err.message : t('eduA.templates.invalidContent'))
+            }
+          }}
+        >
+          {t('eduA.templates.refreshPreview')}
+        </button>
+      </details>
+      {error && (
+        <div className="edu-banner-error" role="alert">
+          {error}
+        </div>
+      )}
+    </EduDrawer>
   )
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
-import { X, Check, Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import {
   updateSession,
   type EducationAssignment,
@@ -11,14 +11,15 @@ import {
 import { AssignmentForm } from './assignment-parts'
 import { SessionForm } from './session-parts'
 import { formatShortDate as formatDate } from './eduFormat'
+import { EduDrawer } from './EduDrawer'
 
 /**
  * Enchaînement post-séance — checklist guidée après le passage d'une séance
  * en TERMINEE : compléter le compte-rendu, créer le devoir donné, planifier
  * la séance suivante. Les trois étapes sont optionnelles.
  *
- * Modale au-dessus du mode live (z-index 1200+) ; les forms imbriqués
- * (AssignmentForm / SessionForm) sont remontés dans une couche dédiée.
+ * Tiroir (Drawer) ouvert au-dessus du mode live ; les forms imbriqués
+ * (AssignmentForm / SessionForm) s'empilent par-dessus.
  */
 
 /** Date de la séance + 7 jours, même heure, au format datetime-local. */
@@ -77,144 +78,127 @@ export function PostSessionFlow({
 
   return (
     <>
-      <div className="edu-drawer-backdrop edu-postflow-backdrop" onClick={onClose} />
-      <div className="edu-drawer edu-postflow" role="dialog" aria-label={t('eduB.postFlow.dialog')}>
-        <div className="edu-drawer-head">
-          <div>
-            <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-              {t('eduB.postFlow.title')}
-            </h2>
-            <div className="edu-postflow-subtitle">
-              {session.title}
-              {className ? ` · ${className}` : ''}
-            </div>
-          </div>
-          <button className="edu-btn-icon" onClick={onClose} title={t('common.close')}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="edu-drawer-body">
-          {error && (
-            <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
-              {error}
-              <button className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
-                {t('common.close')}
-              </button>
-            </div>
-          )}
-          <p className="edu-sub" style={{ marginBottom: 4 }}>
-            {t('eduB.postFlow.intro')}
-          </p>
-
-          {/* Étape 1 — compte-rendu */}
-          <div className="edu-postflow-step">
-            <StepBadge done={recapDone} index={1} />
-            <div className="edu-postflow-step-body">
-              <strong>{t('eduB.postFlow.step1')}</strong>
-              <textarea
-                className="edu-textarea"
-                value={recap}
-                onChange={(e) => setRecap(e.target.value)}
-                placeholder={t('eduB.postFlow.recapPlaceholder')}
-                style={{ minHeight: 110 }}
-                aria-label={t('eduB.shared.recapTitle')}
-              />
-              <div>
-                <button className="edu-btn" disabled={recapSaving} onClick={saveRecap}>
-                  {recapSaving ? t('eduB.autosave.saving') : t('common.save')}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Étape 2 — devoir donné */}
-          <div className="edu-postflow-step">
-            <StepBadge done={assignmentDone} index={2} />
-            <div className="edu-postflow-step-body">
-              <strong>{t('eduB.postFlow.step2')}</strong>
-              {assignmentDone ? (
-                <span className="edu-postflow-done-note">
-                  {createdAssignment
-                    ? t('eduB.postFlow.assignmentDoneNamed', { title: createdAssignment.title })
-                    : t('eduB.postFlow.assignmentDone')}
-                </span>
-              ) : (
-                <div>
-                  <button className="edu-btn" onClick={() => setShowAssignmentForm(true)}>
-                    <Plus size={14} /> {t('eduB.postFlow.createAssignment')}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Étape 3 — prochaine séance */}
-          <div className="edu-postflow-step">
-            <StepBadge done={nextSessionDone} index={3} />
-            <div className="edu-postflow-step-body">
-              <strong>{t('eduB.postFlow.step3')}</strong>
-              {nextSessionDone ? (
-                <span className="edu-postflow-done-note">
-                  {createdSession
-                    ? t('eduB.postFlow.sessionDoneNamed', {
-                        title: createdSession.title,
-                        date: formatDate(createdSession.date, true),
-                      })
-                    : t('eduB.postFlow.sessionDone')}
-                </span>
-              ) : (
-                <div>
-                  <button className="edu-btn" onClick={() => setShowSessionForm(true)}>
-                    <Plus size={14} /> {t('eduB.postFlow.schedule')}
-                  </button>
-                  <span className="edu-sub" style={{ marginLeft: 10 }}>
-                    {t('eduB.postFlow.proposedDate')}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="edu-drawer-foot">
-          <button className="edu-btn" onClick={onClose}>
+      <EduDrawer
+        open
+        onClose={onClose}
+        className="edu-postflow"
+        title={t('eduB.postFlow.title')}
+        description={`${session.title}${className ? ` · ${className}` : ''}`}
+        footer={
+          <button type="button" className="edu-btn" onClick={onClose}>
             {t('eduB.postFlow.finish')}
           </button>
-        </div>
-      </div>
+        }
+      >
+        {error && (
+          <div className="edu-banner-error" role="alert" style={{ marginBottom: 12 }}>
+            {error}
+            <button type="button" className="edu-btn ghost" style={{ marginLeft: 12 }} onClick={() => setError(null)}>
+              {t('common.close')}
+            </button>
+          </div>
+        )}
+        <p className="edu-sub" style={{ marginBottom: 4 }}>
+          {t('eduB.postFlow.intro')}
+        </p>
 
-      {/* Forms imbriqués remontés au-dessus de la modale (z-index 1300). */}
-      {showAssignmentForm && (
-        <div className="edu-postflow-form-layer">
-          <AssignmentForm
-            classId={classId}
-            templates={templates.filter((t) => t.kind === 'assignment')}
-            onClose={() => setShowAssignmentForm(false)}
-            onSaved={(created) => {
-              setShowAssignmentForm(false)
-              setAssignmentDone(true)
-              setCreatedAssignment(created ?? null)
-              onChanged()
-            }}
-          />
+        {/* Étape 1 — compte-rendu */}
+        <div className="edu-postflow-step">
+          <StepBadge done={recapDone} index={1} />
+          <div className="edu-postflow-step-body">
+            <strong>{t('eduB.postFlow.step1')}</strong>
+            <textarea
+              className="edu-textarea"
+              value={recap}
+              onChange={(e) => setRecap(e.target.value)}
+              placeholder={t('eduB.postFlow.recapPlaceholder')}
+              style={{ minHeight: 110 }}
+              aria-label={t('eduB.shared.recapTitle')}
+            />
+            <div>
+              <button type="button" className="edu-btn" disabled={recapSaving} onClick={saveRecap}>
+                {recapSaving ? t('eduB.autosave.saving') : t('common.save')}
+              </button>
+            </div>
+          </div>
         </div>
+
+        {/* Étape 2 — devoir donné */}
+        <div className="edu-postflow-step">
+          <StepBadge done={assignmentDone} index={2} />
+          <div className="edu-postflow-step-body">
+            <strong>{t('eduB.postFlow.step2')}</strong>
+            {assignmentDone ? (
+              <span className="edu-postflow-done-note">
+                {createdAssignment
+                  ? t('eduB.postFlow.assignmentDoneNamed', { title: createdAssignment.title })
+                  : t('eduB.postFlow.assignmentDone')}
+              </span>
+            ) : (
+              <div>
+                <button type="button" className="edu-btn" onClick={() => setShowAssignmentForm(true)}>
+                  <Plus size={14} aria-hidden="true" /> {t('eduB.postFlow.createAssignment')}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Étape 3 — prochaine séance */}
+        <div className="edu-postflow-step">
+          <StepBadge done={nextSessionDone} index={3} />
+          <div className="edu-postflow-step-body">
+            <strong>{t('eduB.postFlow.step3')}</strong>
+            {nextSessionDone ? (
+              <span className="edu-postflow-done-note">
+                {createdSession
+                  ? t('eduB.postFlow.sessionDoneNamed', {
+                      title: createdSession.title,
+                      date: formatDate(createdSession.date, true),
+                    })
+                  : t('eduB.postFlow.sessionDone')}
+              </span>
+            ) : (
+              <div>
+                <button type="button" className="edu-btn" onClick={() => setShowSessionForm(true)}>
+                  <Plus size={14} aria-hidden="true" /> {t('eduB.postFlow.schedule')}
+                </button>
+                <span className="edu-sub" style={{ marginLeft: 10 }}>
+                  {t('eduB.postFlow.proposedDate')}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </EduDrawer>
+
+      {/* Forms imbriqués : tiroirs empilés au-dessus de l'enchaînement (Échap ne ferme que celui du dessus). */}
+      {showAssignmentForm && (
+        <AssignmentForm
+          classId={classId}
+          templates={templates.filter((t) => t.kind === 'assignment')}
+          onClose={() => setShowAssignmentForm(false)}
+          onSaved={(created) => {
+            setShowAssignmentForm(false)
+            setAssignmentDone(true)
+            setCreatedAssignment(created ?? null)
+            onChanged()
+          }}
+        />
       )}
       {showSessionForm && (
-        <div className="edu-postflow-form-layer">
-          <SessionForm
-            classId={classId}
-            templates={templates.filter((t) => t.kind === 'session')}
-            defaultDate={plusSevenDaysLocal(session.date)}
-            onClose={() => setShowSessionForm(false)}
-            onSaved={(created) => {
-              setShowSessionForm(false)
-              setNextSessionDone(true)
-              setCreatedSession(created ?? null)
-              onChanged()
-            }}
-          />
-        </div>
+        <SessionForm
+          classId={classId}
+          templates={templates.filter((t) => t.kind === 'session')}
+          defaultDate={plusSevenDaysLocal(session.date)}
+          onClose={() => setShowSessionForm(false)}
+          onSaved={(created) => {
+            setShowSessionForm(false)
+            setNextSessionDone(true)
+            setCreatedSession(created ?? null)
+            onChanged()
+          }}
+        />
       )}
     </>
   )
@@ -224,11 +208,9 @@ export function PostSessionFlow({
 function StepBadge({ done, index }: { done: boolean; index: number }) {
   const { t } = useI18n()
   return (
-    <span
-      className={`edu-postflow-badge${done ? ' done' : ''}`}
-      aria-label={done ? t('eduB.postFlow.stepDone') : t('eduB.postFlow.stepN', { n: index })}
-    >
-      {done ? <Check size={14} /> : index}
+    <span className={`edu-postflow-badge${done ? ' done' : ''}`}>
+      <span aria-hidden="true">{done ? <Check size={14} /> : index}</span>
+      <span className="sr-only">{done ? t('eduB.postFlow.stepDone') : t('eduB.postFlow.stepN', { n: index })}</span>
     </span>
   )
 }

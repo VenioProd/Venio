@@ -6,8 +6,8 @@ import PageHeader from '../../../components/admin/ui/PageHeader'
  * un follow-up — voir issue #87). Un découpage par domaine (classes/students/
  * sessions/assignments/notes) est suggéré pour atteindre le DOD strict.
  */
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, X, ChevronRight } from 'lucide-react'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Plus, ChevronRight } from 'lucide-react'
 import {
   listSessions,
   createSession,
@@ -24,6 +24,7 @@ import { CorrectionMode } from './CorrectionMode'
 import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { formatShortDate as formatDate } from './eduFormat'
+import { EduDrawer } from './EduDrawer'
 
 export type NoteSaveState = 'idle' | 'saving' | 'saved' | 'error'
 export type ClassTab = 'overview' | 'students' | 'sessions' | 'assignments' | 'notes'
@@ -63,7 +64,7 @@ export function SessionsTab({
       <div className="edu-row between" style={{ marginBottom: 12 }}>
         <strong>{t('eduB.sessionsList.count', { count: sessions.length })}</strong>
         <button className="edu-btn" onClick={() => setShowCreate(true)}>
-          <Plus size={14} /> {t('eduB.sessionsList.newSession')}
+          <Plus size={14} aria-hidden="true" /> {t('eduB.sessionsList.newSession')}
         </button>
       </div>
 
@@ -85,10 +86,12 @@ export function SessionsTab({
               const present = s.attendance.filter((a) => a.state === 'PRESENT').length
               const total = s.attendance.length
               return (
-                <tr key={s._id} onClick={() => setOpenSessionId(s._id)} style={{ cursor: 'pointer' }}>
+                <tr key={s._id} className="edu-row-clickable">
                   <td>{formatDate(s.date, true)}</td>
                   <td>
-                    <strong>{s.title}</strong>
+                    <button type="button" className="edu-row-link" onClick={() => setOpenSessionId(s._id)}>
+                      <strong>{s.title}</strong>
+                    </button>
                     {s.theme && <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{s.theme}</div>}
                   </td>
                   <td>
@@ -98,7 +101,7 @@ export function SessionsTab({
                     {present} / {total}
                   </td>
                   <td>
-                    <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
+                    <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
                   </td>
                 </tr>
               )
@@ -188,152 +191,166 @@ export function SessionForm({
     }))
   }
 
+  const fieldId = useId()
+  const canSave = !!form.title.trim() && !!form.date && !!classChoice && !saving
+  async function save() {
+    if (!canSave) return
+    setSaving(true)
+    try {
+      const r = await createSession({
+        classId: classChoice,
+        title: form.title,
+        theme: form.theme,
+        date: new Date(form.date).toISOString(),
+        durationMin: form.durationMin,
+        location: form.location,
+        agenda: form.agenda,
+        objectives: form.objectives,
+      })
+      onSaved(r.session)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <>
-      <div className="edu-drawer-backdrop" onClick={onClose} />
-      <div className="edu-drawer" style={{ width: 'min(560px, 92vw)' }}>
-        <div className="edu-drawer-head">
-          <h2 className="edu-h1" style={{ fontSize: 18, margin: 0 }}>
-            {t('eduB.sessionsList.newSession')}
-          </h2>
-          <button className="edu-btn-icon" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </div>
-        <div className="edu-drawer-body">
-          {templates && templates.length > 0 && (
-            <div className="edu-form-group">
-              <label>{t('eduB.sessionForm.fromTemplate')}</label>
-              <select className="edu-select" value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
-                <option value="">{t('eduB.sessionForm.none')}</option>
-                {templates.map((t) => (
-                  <option key={t._id} value={t._id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {!classId && (
-            <div className="edu-form-group">
-              <label>{t('eduB.createSession.classLabel')}</label>
-              <select className="edu-select" value={classChoice} onChange={(e) => setClassChoice(e.target.value)}>
-                <option value="">{t('eduB.createSession.classPlaceholder')}</option>
-                {(classes ?? []).map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="edu-form-group">
-            <label>{t('eduB.createSession.titleLabel')}</label>
-            <input
-              className="edu-input"
-              autoFocus
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-            />
-          </div>
-          <div className="edu-grid-2">
-            <div className="edu-form-group">
-              <label>{t('eduB.createSession.dateLabel')}</label>
-              <input
-                type="datetime-local"
-                className="edu-input"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-              />
-            </div>
-            <div className="edu-form-group">
-              <label>{t('eduB.createSession.durationLabel')}</label>
-              <input
-                type="number"
-                className="edu-input"
-                value={form.durationMin}
-                onChange={(e) => setForm({ ...form, durationMin: Number(e.target.value) || 0 })}
-              />
-            </div>
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduB.sessionForm.theme')}</label>
-            <input
-              className="edu-input"
-              value={form.theme}
-              onChange={(e) => setForm({ ...form, theme: e.target.value })}
-            />
-          </div>
-          <EducationAiDraftPanel
-            mode="session_plan"
-            onApply={(draft) => {
-              const fields = draft.fields
-              setForm((current) => ({
-                ...current,
-                title: typeof fields.title === 'string' ? fields.title : current.title,
-                theme: typeof fields.theme === 'string' ? fields.theme : current.theme,
-                agenda: typeof fields.agenda === 'string' ? fields.agenda : current.agenda,
-                objectives: Array.isArray(fields.objectives) ? fields.objectives : current.objectives,
-                durationMin:
-                  typeof fields.durationMin === 'string'
-                    ? Number(fields.durationMin) || current.durationMin
-                    : current.durationMin,
-              }))
-            }}
-          />
-          <div className="edu-form-group">
-            <label>{t('eduB.createSession.locationLabel')}</label>
-            <input
-              className="edu-input"
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-            />
-          </div>
-          <div className="edu-form-group">
-            <label>{t('eduB.sessionForm.agenda')}</label>
-            <textarea
-              className="edu-textarea"
-              value={form.agenda}
-              onChange={(e) => setForm({ ...form, agenda: e.target.value })}
-            />
-          </div>
-          {form.objectives.length > 0 && (
-            <p className="edu-sub" style={{ marginTop: 4 }}>
-              {t('eduB.sessionForm.objectives', { list: form.objectives.join(' · ') })}
-            </p>
-          )}
-        </div>
-        <div className="edu-drawer-foot">
-          <button className="edu-btn ghost" onClick={onClose}>
+    <EduDrawer
+      open
+      onClose={onClose}
+      closeOnBackdrop={false}
+      className="edu-drawer--form"
+      title={t('eduB.sessionsList.newSession')}
+      onSubmit={() => void save()}
+      footer={
+        <>
+          <button type="button" className="edu-btn ghost" onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button
-            className="edu-btn"
-            disabled={!form.title.trim() || !form.date || !classChoice || saving}
-            onClick={async () => {
-              setSaving(true)
-              try {
-                const r = await createSession({
-                  classId: classChoice,
-                  title: form.title,
-                  theme: form.theme,
-                  date: new Date(form.date).toISOString(),
-                  durationMin: form.durationMin,
-                  location: form.location,
-                  agenda: form.agenda,
-                  objectives: form.objectives,
-                })
-                onSaved(r.session)
-              } finally {
-                setSaving(false)
-              }
-            }}
-          >
+          <button type="submit" className="edu-btn" disabled={!canSave}>
             {saving ? t('eduB.createSession.creating') : t('eduB.createSession.title')}
           </button>
+        </>
+      }
+    >
+      {templates && templates.length > 0 && (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-template`}>{t('eduB.sessionForm.fromTemplate')}</label>
+          <select
+            id={`${fieldId}-template`}
+            className="edu-select"
+            value={templateId}
+            onChange={(e) => applyTemplate(e.target.value)}
+          >
+            <option value="">{t('eduB.sessionForm.none')}</option>
+            {templates.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!classId && (
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-class`}>{t('eduB.createSession.classLabel')}</label>
+          <select
+            id={`${fieldId}-class`}
+            className="edu-select"
+            value={classChoice}
+            onChange={(e) => setClassChoice(e.target.value)}
+          >
+            <option value="">{t('eduB.createSession.classPlaceholder')}</option>
+            {(classes ?? []).map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-title`}>{t('eduB.createSession.titleLabel')}</label>
+        <input
+          id={`${fieldId}-title`}
+          className="edu-input"
+          data-autofocus
+          required
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+        />
+      </div>
+      <div className="edu-grid-2">
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-date`}>{t('eduB.createSession.dateLabel')}</label>
+          <input
+            id={`${fieldId}-date`}
+            type="datetime-local"
+            className="edu-input"
+            value={form.date}
+            onChange={(e) => setForm({ ...form, date: e.target.value })}
+          />
+        </div>
+        <div className="edu-form-group">
+          <label htmlFor={`${fieldId}-duration`}>{t('eduB.createSession.durationLabel')}</label>
+          <input
+            id={`${fieldId}-duration`}
+            type="number"
+            className="edu-input"
+            value={form.durationMin}
+            onChange={(e) => setForm({ ...form, durationMin: Number(e.target.value) || 0 })}
+          />
         </div>
       </div>
-    </>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-theme`}>{t('eduB.sessionForm.theme')}</label>
+        <input
+          id={`${fieldId}-theme`}
+          className="edu-input"
+          value={form.theme}
+          onChange={(e) => setForm({ ...form, theme: e.target.value })}
+        />
+      </div>
+      <EducationAiDraftPanel
+        mode="session_plan"
+        onApply={(draft) => {
+          const fields = draft.fields
+          setForm((current) => ({
+            ...current,
+            title: typeof fields.title === 'string' ? fields.title : current.title,
+            theme: typeof fields.theme === 'string' ? fields.theme : current.theme,
+            agenda: typeof fields.agenda === 'string' ? fields.agenda : current.agenda,
+            objectives: Array.isArray(fields.objectives) ? fields.objectives : current.objectives,
+            durationMin:
+              typeof fields.durationMin === 'string'
+                ? Number(fields.durationMin) || current.durationMin
+                : current.durationMin,
+          }))
+        }}
+      />
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-location`}>{t('eduB.createSession.locationLabel')}</label>
+        <input
+          id={`${fieldId}-location`}
+          className="edu-input"
+          value={form.location}
+          onChange={(e) => setForm({ ...form, location: e.target.value })}
+        />
+      </div>
+      <div className="edu-form-group">
+        <label htmlFor={`${fieldId}-agenda`}>{t('eduB.sessionForm.agenda')}</label>
+        <textarea
+          id={`${fieldId}-agenda`}
+          className="edu-textarea"
+          value={form.agenda}
+          onChange={(e) => setForm({ ...form, agenda: e.target.value })}
+        />
+      </div>
+      {form.objectives.length > 0 && (
+        <p className="edu-sub" style={{ marginTop: 4 }}>
+          {t('eduB.sessionForm.objectives', { list: form.objectives.join(' · ') })}
+        </p>
+      )}
+    </EduDrawer>
   )
 }
 
@@ -396,6 +413,7 @@ export function SessionsView({
                   <select
                     className="edu-select"
                     style={{ width: 220 }}
+                    aria-label={t('eduD.a11y.filterByClass')}
                     value={filterClass}
                     onChange={(e) => setFilterClass(e.target.value)}
                   >
@@ -407,7 +425,7 @@ export function SessionsView({
                     ))}
                   </select>
                   <button className="edu-btn" onClick={() => setShowCreate(true)}>
-                    <Plus size={14} /> {t('eduB.sessionsList.newSession')}
+                    <Plus size={14} aria-hidden="true" /> {t('eduB.sessionsList.newSession')}
                   </button>
                 </div>
               </>
@@ -444,17 +462,25 @@ export function SessionsView({
                 const present = s.attendance.filter((a) => a.state === 'PRESENT').length
                 const liveable = isToday(s.date) && s.status !== 'TERMINEE' && s.status !== 'ANNULEE'
                 return (
-                  <tr key={s._id} onClick={() => setOpenSessionId(s._id)} style={{ cursor: 'pointer' }}>
+                  <tr key={s._id} className="edu-row-clickable">
                     <td>{formatDate(s.date, true)}</td>
                     <td>
                       {cls && (
                         <span className="edu-pill">
-                          <span className="edu-pill-dot" style={{ background: cls.color || 'var(--good)' }} />
+                          <span
+                            className="edu-pill-dot"
+                            style={{ background: cls.color || 'var(--good)' }}
+                            aria-hidden="true"
+                          />
                           {cls.name}
                         </span>
                       )}
                     </td>
-                    <td>{s.title}</td>
+                    <td>
+                      <button type="button" className="edu-row-link" onClick={() => setOpenSessionId(s._id)}>
+                        {s.title}
+                      </button>
+                    </td>
                     <td>
                       <span className="edu-pill">{SESSION_STATUS_LABEL[s.status]}</span>
                     </td>
@@ -464,12 +490,10 @@ export function SessionsView({
                     <td>
                       {liveable && (
                         <button
+                          type="button"
                           className="edu-btn"
                           title={t('eduB.sessionDrawer.liveModeTitle')}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setLiveId(s._id)
-                          }}
+                          onClick={() => setLiveId(s._id)}
                         >
                           {t('eduB.sessionsView.live')}
                         </button>
