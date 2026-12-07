@@ -272,6 +272,13 @@ export const ADMIN_HUBS = {
     subtitleKey: 'shell.hub.systeme.subtitle',
     tabs: [
       { id: 'sante', labelKey: 'shell.hub.systeme.sante', to: '/admin/systeme/sante', modules: ['health'] },
+      // Même module que Santé (manage_admins) : l'API exige cette permission.
+      {
+        id: 'automatisations',
+        labelKey: 'shell.hub.systeme.automations',
+        to: '/admin/systeme/automatisations',
+        modules: ['health'],
+      },
       { id: 'audit', labelKey: 'shell.hub.systeme.audit', to: '/admin/systeme/audit', modules: ['audit'] },
       {
         id: 'integrations',

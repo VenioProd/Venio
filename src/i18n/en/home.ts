@@ -137,7 +137,7 @@ const en: Record<keyof typeof fr, string> = {
   'home.pulse.pipeline': 'Pipeline',
   'home.pulse.pipelineSub': 'budgets of open deals',
   'home.pulse.invoiced': 'Invoiced',
-  'home.pulse.invoicedSub': 'total across projects',
+  'home.pulse.invoicedSub': 'excl. VAT, this month',
   'home.pulse.tickets': 'Open tickets',
   'home.pulse.ticketsSub': '{count, plural, =0 {none in progress} one {# in progress} other {# in progress}}',
   'home.pulse.activeProjects': 'Active projects',

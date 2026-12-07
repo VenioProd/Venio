@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext'
 
 const SystemHealth = lazy(() => import('../SystemHealth'))
 const AuditLog = lazy(() => import('../AuditLog'))
+const AutomationsMonitor = lazy(() => import('../AutomationsMonitor'))
 const AgentTokensList = lazy(() => import('../AgentTokensList'))
 const Webhooks = lazy(() => import('../Webhooks'))
 
@@ -34,6 +35,7 @@ export default function SystemeHub() {
       definition={ADMIN_HUBS.systeme}
       panels={{
         sante: <SystemHealth />,
+        automatisations: <AutomationsMonitor />,
         audit: <AuditLog />,
         integrations: <Integrations />,
       }}

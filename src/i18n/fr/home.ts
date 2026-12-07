@@ -135,7 +135,7 @@ const fr = {
   'home.pulse.pipeline': 'Pipeline',
   'home.pulse.pipelineSub': 'budgets des affaires ouvertes',
   'home.pulse.invoiced': 'Facturé',
-  'home.pulse.invoicedSub': 'cumul des projets',
+  'home.pulse.invoicedSub': 'HT, mois en cours',
   'home.pulse.tickets': 'Tickets ouverts',
   'home.pulse.ticketsSub': '{count, plural, =0 {aucun en cours} one {# en cours} other {# en cours}}',
   'home.pulse.activeProjects': 'Projets actifs',

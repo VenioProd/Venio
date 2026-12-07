@@ -31,6 +31,7 @@ const ALLOWED_FIELDS = [
   'currency',
   'ibanList',
   'paymentTermsDays',
+  'monthlyRevenueTarget',
   'legalMentions',
   'invoiceFooterNote',
   'latePaymentRateNote',

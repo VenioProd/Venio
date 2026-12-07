@@ -11,6 +11,7 @@ import { getAllAutomations } from '../../automation/registry.js'
 import AutomationLog from '../../automation/models/AutomationLog.js'
 import { getCrmSchedulerHealth } from '../../lib/crmScheduler.js'
 import { getAutoLockSchedulerHealth } from '../../lib/accounting/autoLock.js'
+import { getIntegrationsHealth } from '../../lib/health/integrations.js'
 
 const router = express.Router()
 const RECENT_ERROR_LIMIT = 10
@@ -46,7 +47,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
     }
 
     const uploadsRoot = path.resolve(process.cwd(), 'uploads')
-    const [documents, tickets, messaging, automationFailures] = await Promise.all([
+    const [documents, tickets, messaging, automationFailures, integrations] = await Promise.all([
       directoryStatus(uploadsRoot),
       directoryStatus(path.join(uploadsRoot, 'tickets')),
       directoryStatus(path.join(uploadsRoot, 'internal-messaging')),
@@ -55,6 +56,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
         .limit(RECENT_ERROR_LIMIT)
         .select('automationKey status startedAt')
         .lean(),
+      getIntegrationsHealth(checkedAt),
     ])
 
     const automation = getAutomationSchedulerHealth()
@@ -72,6 +74,9 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       ...automationFailures.map((failure) => ({
         source: `automation:${failure.automationKey}`,
         occurredAt: failure.startedAt.toISOString(),
+        // Clé seule (jamais errorMessage, qui peut contenir des secrets) : l'écran
+        // Automatisations du hub Système détaille l'exécution.
+        automationKey: failure.automationKey,
       })),
     ]
       .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
@@ -84,7 +89,10 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       : 'error'
     const overallStatus: CheckStatus = [databaseStatus, automationStatus, uploadStatus].includes('error')
       ? 'error'
-      : recentErrors.length > 0 || !process.env.SMTP_HOST || !process.env.VAPID_PUBLIC_KEY
+      : recentErrors.length > 0 ||
+          !process.env.SMTP_HOST ||
+          !process.env.VAPID_PUBLIC_KEY ||
+          integrations.some((integration) => integration.status === 'error' || integration.status === 'warning')
         ? 'warning'
         : 'ok'
 
@@ -111,6 +119,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
           { name: 'messagerie', status: messaging },
         ],
       },
+      integrations,
       recentErrors,
       checkedAt: checkedAt.toISOString(),
     })

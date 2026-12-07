@@ -289,6 +289,8 @@ export type AuditAction =
   // ── Dev Tracker : archivage des projets ──
   | 'DEV_PROJECT_ARCHIVED'
   | 'DEV_PROJECT_RESTORED'
+  // ── Journal d'audit ──
+  | 'AUDIT_LOG_EXPORT'
 
 // ─── Agent (API Bearer + scopes) ───
 export type AgentTokenStatus = 'ACTIVE' | 'REVOKED'

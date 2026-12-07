@@ -21,6 +21,7 @@ import {
   type AttentionItem,
 } from '../../components/dashboard'
 import PulseStatus from '../../components/dashboard/PulseStatus'
+import ReceivablesPanel, { type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
 import FinancialChart from '../../components/dashboard/FinancialChart'
 import type { PulseCheck } from '../../components/dashboard/types'
 import { ACCENT, STATUS, PROJECT_STATUS_COLORS } from '../../lib/chartColors'
@@ -97,7 +98,8 @@ interface SuperDashboard {
     ca: {
       value: number
       delta: { value: number; direction: 'up' | 'down' | 'flat' }
-      objective: { current: number; target: number; label?: string }
+      /** target null : aucun objectif défini (Comptabilité › Paramètres ou objectifs commerciaux). */
+      objective: { current: number; target: number | null; label?: string }
     }
     pipeline: {
       value: number
@@ -106,6 +108,7 @@ interface SuperDashboard {
     hotLeads: { value: number }
     activeProjects: { value: number }
   }
+  receivables?: ReceivablesSummary
 }
 
 const PROJECT_STATUS_LABEL_KEYS: Record<string, MessageKey> = {
@@ -278,7 +281,12 @@ const SuperAdminDashboard = () => {
               accentColor={ACCENT}
               accentRgb={ACCENT_RGB}
               delta={data.kpis.ca.delta}
-              objective={data.kpis.ca.objective}
+              objective={
+                data.kpis.ca.objective.target
+                  ? { ...data.kpis.ca.objective, target: data.kpis.ca.objective.target }
+                  : undefined
+              }
+              hint={data.kpis.ca.objective.target ? undefined : t('adminOps.superDash.objectiveMissing')}
               sparkline={caSparkline}
             />
             <DashKpiCard
@@ -302,6 +310,15 @@ const SuperAdminDashboard = () => {
               accentColor={STATUS.good}
               accentRgb={GOOD_RGB}
             />
+            {data.receivables && (
+              <DashKpiCard
+                label={t('adminOps.superDash.kpiOverdue')}
+                value={formatEUR(data.receivables.overdueTtc)}
+                accentColor={data.receivables.overdueCount > 0 ? STATUS.warning : STATUS.good}
+                accentRgb={data.receivables.overdueCount > 0 ? WARNING_RGB : GOOD_RGB}
+                to="/admin/comptabilite"
+              />
+            )}
           </div>
 
           {/* ─── 2. Chiffre d'affaires ─── */}
@@ -316,6 +333,12 @@ const SuperAdminDashboard = () => {
               <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t('adminOps.superDash.noBillingData')}</p>
             )}
           </DashSection>
+
+          {data.receivables && data.receivables.outstandingCount > 0 && (
+            <DashSection title={t('shared.receivables.title')} icon={<AlertTriangle size={16} />}>
+              <ReceivablesPanel data={data.receivables} />
+            </DashSection>
+          )}
 
           {/* ─── 3. Attention requise ─── */}
           <DashSection title={t('adminOps.superDash.attentionTitle')} icon={<AlertTriangle size={16} />}>

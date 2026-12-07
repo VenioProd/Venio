@@ -124,6 +124,8 @@ const auditLogSchema = new mongoose.Schema<IAuditLog>(
         // ── Dev Tracker : archivage des projets ──
         'DEV_PROJECT_ARCHIVED',
         'DEV_PROJECT_RESTORED',
+        // ── Journal d'audit ──
+        'AUDIT_LOG_EXPORT',
       ],
     },
     ip: { type: String, default: '' },

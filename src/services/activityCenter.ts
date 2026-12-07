@@ -13,8 +13,22 @@ export interface SystemHealth {
     accounting: { running: boolean; lastRunAt: string | null }
   }
   uploads: { status: HealthStatus; directories: Array<{ name: string; status: HealthStatus }> }
-  recentErrors: Array<{ source: string; occurredAt: string }>
+  /** Stripe, téléphonie, Nextcloud, webhooks sortants, sauvegardes (backend/src/lib/health/integrations.ts). */
+  integrations?: IntegrationHealth[]
+  recentErrors: Array<{ source: string; occurredAt: string; automationKey?: string }>
   checkedAt: string
+}
+
+export type IntegrationStatus = HealthStatus | 'disabled'
+
+export interface IntegrationHealth {
+  key: 'stripe' | 'telephony' | 'nextcloud' | 'webhooks' | 'backup'
+  label: string
+  configured: boolean
+  status: IntegrationStatus
+  lastSuccessAt: string | null
+  lastFailureAt: string | null
+  detail: string
 }
 
 export interface ActivityEntry {

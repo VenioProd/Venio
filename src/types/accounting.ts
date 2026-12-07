@@ -26,6 +26,8 @@ export interface ICompanySettings {
   vatPeriodicity?: 'MENSUEL' | 'TRIMESTRIEL' | 'ANNUEL'
   fiscalYearStartMonth?: number
   paymentTermsDays?: number
+  /** Objectif mensuel de CA facturé HT (euros), null si non défini. */
+  monthlyRevenueTarget?: number | null
   latePaymentRateNote?: string
   legalMentions?: string
   isConfigured?: boolean

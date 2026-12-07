@@ -90,3 +90,59 @@ describe('VENIO-102 — cockpit frais et préférences non PII', () => {
     expect(screen.queryByText('Pipeline')).not.toBeInTheDocument()
   })
 })
+
+describe('CA facturé et impayés sur la vue business (audit DASH-06, DASH-10)', () => {
+  const renderWith = async (extra: Record<string, unknown>) => {
+    mockedApiFetch.mockReset()
+    mockedApiFetch.mockImplementation((path: string) => {
+      if (path === '/api/admin/dashboard') return Promise.resolve({ ...dashboard, ...extra })
+      if (path === '/api/admin/internal-projects') return Promise.resolve({ projects: [] })
+      return Promise.resolve({ missions: [] })
+    })
+    const view = render(
+      <MemoryRouter>
+        <AdminDashboard />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByText('Mode calme')).toBeInTheDocument())
+    return view
+  }
+
+  it('affiche le CA à un ADMIN dès que le serveur le renvoie, et le masque sinon', async () => {
+    const withBilling = await renderWith({ totalRevenue: 12500 })
+    expect(screen.getByText('CA facturé HT · mois')).toBeInTheDocument()
+    withBilling.unmount()
+    await renderWith({ totalRevenue: null })
+    expect(screen.queryByText('CA facturé HT · mois')).not.toBeInTheDocument()
+  })
+
+  it('liste les impayés échus avec un lien vers la facture du projet', async () => {
+    await renderWith({
+      totalRevenue: 0,
+      receivables: {
+        outstandingTtc: 1800,
+        outstandingCount: 2,
+        overdueTtc: 1200,
+        overdueCount: 1,
+        averageDaysLate: 12,
+        topOverdue: [
+          {
+            id: 'inv-1',
+            number: 'F-2026-001',
+            projectId: 'proj-1',
+            clientName: 'Acme',
+            dueAt: '2026-06-30T00:00:00.000Z',
+            remainingTtc: 1200,
+            daysLate: 12,
+          },
+        ],
+        generatedAt: '2026-07-12T09:30:00.000Z',
+      },
+    })
+    expect(screen.getByText('Impayés échus')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voir la facture F-2026-001' })).toHaveAttribute(
+      'href',
+      '/admin/projets/proj-1?tab=billing',
+    )
+  })
+})

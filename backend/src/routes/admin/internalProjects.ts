@@ -19,6 +19,7 @@ import {
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
 import { createNotification } from '../../lib/notifications.js'
 import { notifySuperAdmins, notifyUsers } from '../../lib/notifyHelpers.js'
+import { isRestrictedInternUser } from '../../lib/internAccess.js'
 
 const router = express.Router()
 router.use(auth)
@@ -42,23 +43,17 @@ const missionUpload = multer({
   limits: { fileSize: 50 * 1024 * 1024 },
 }) // 50MB
 
-// Resolve whether the current user can see a project (admin always yes, intern only if member by pole or direct)
+// Un compte interne voit tous les projets internes, sauf les stagiaires et
+// alternants (rôle STAGIAIRE, ou ancien compte ADMIN étiqueté) : projets dont
+// ils sont membres, ou projets de leur pôle d'après leur fiche stagiaire.
 async function canAccess(userId: string, userRole: string, project: any): Promise<boolean> {
-  if (userRole !== 'CLIENT') {
-    // Check if user is a stagiaire/alternant with restricted access
-    const intern = await Intern.findOne({ userId, status: 'ACTIF' })
-    if (!intern) return true // Regular admin
-    // Intern: check if their role pole matches OR directly assigned
-    const user = await User.findById(userId).select('tags')
-    if (!user?.tags?.includes('STAGIAIRE')) return true // Regular admin
-    // members may be populated objects or ObjectIds — extract the string id safely
-    const memberIds = project.members.map((m: any) => (m._id ?? m).toString())
-    if (memberIds.includes(userId)) return true
-    // Check pole match
-    if (intern.departement && project.poles.includes(intern.departement)) return true
-    return false
-  }
-  return false
+  if (userRole === 'CLIENT') return false
+  if (!(await isRestrictedInternUser(userId))) return true
+  // members may be populated objects or ObjectIds — extract the string id safely
+  const memberIds = project.members.map((m: any) => (m._id ?? m).toString())
+  if (memberIds.includes(userId)) return true
+  const intern = await Intern.findOne({ userId, status: 'ACTIF' }).select('departement')
+  return Boolean(intern?.departement && project.poles.includes(intern.departement))
 }
 
 // GET / — list all internal projects
@@ -67,10 +62,7 @@ router.get(
   requirePermission(PERMISSIONS.VIEW_PROJECTS),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const isStagiaire = await (async () => {
-        const user = await User.findById(req.user!.id).select('tags')
-        return user?.tags?.includes('STAGIAIRE') ?? false
-      })()
+      const isStagiaire = await isRestrictedInternUser(req.user!.id)
 
       let projects
       if (isStagiaire) {

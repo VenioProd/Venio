@@ -59,6 +59,16 @@ const companySettingsSchema = new mongoose.Schema<ICompanySettings, CompanySetti
     currency: { type: String, default: 'EUR' },
     ibanList: { type: [ibanSchema], default: [] },
     paymentTermsDays: { type: Number, default: 30 },
+    // Objectif mensuel de CA facturé HT (euros) suivi par les tableaux de bord.
+    // null : non défini (lib/dashboard/revenue.ts retombe alors sur les objectifs commerciaux).
+    monthlyRevenueTarget: {
+      type: Number,
+      default: null,
+      validate: {
+        validator: (v: number | null) => v === null || (Number.isFinite(v) && v >= 0),
+        message: 'L’objectif mensuel de CA doit être un montant positif',
+      },
+    },
     legalMentions: { type: String, default: '' },
     invoiceFooterNote: { type: String, default: '' },
     latePaymentRateNote: {
