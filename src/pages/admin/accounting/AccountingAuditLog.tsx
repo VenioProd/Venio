@@ -128,6 +128,7 @@ const AccountingAuditLog = () => {
         <div className="accounting-toolbar">
           <select
             className="portal-input"
+            aria-label={t('accAccounts.audit.colAction')}
             value={filters.action}
             onChange={(e) => setFilters({ ...filters, action: e.target.value, page: 1 })}
           >
@@ -140,6 +141,7 @@ const AccountingAuditLog = () => {
           </select>
           <select
             className="portal-input"
+            aria-label={t('accAccounts.audit.colEntity')}
             value={filters.entityType}
             onChange={(e) => setFilters({ ...filters, entityType: e.target.value, page: 1 })}
           >
@@ -155,12 +157,14 @@ const AccountingAuditLog = () => {
           <input
             type="date"
             className="portal-input"
+            aria-label={t('accAccounts.common.startDate')}
             value={filters.from}
             onChange={(e) => setFilters({ ...filters, from: e.target.value })}
           />
           <input
             type="date"
             className="portal-input"
+            aria-label={t('accAccounts.common.endDate')}
             value={filters.to}
             onChange={(e) => setFilters({ ...filters, to: e.target.value })}
           />

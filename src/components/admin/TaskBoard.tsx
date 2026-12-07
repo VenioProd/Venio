@@ -134,14 +134,15 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
 
   // Après un déplacement au menu, la carte est re-rendue dans sa nouvelle colonne :
   // le focus revient sur son bouton « Déplacer » au lieu de se perdre.
-  const [focusMoveOf, setFocusMoveOf] = useState<string | null>(null)
+  const focusMoveOf = useRef<string | null>(null)
   useEffect(() => {
-    if (!focusMoveOf) return
-    const trigger = document.querySelector<HTMLElement>(`[data-task-id="${focusMoveOf}"] .task-card-move`)
+    const id = focusMoveOf.current
+    if (!id) return
+    const trigger = document.querySelector<HTMLElement>(`[data-task-id="${id}"] .task-card-move`)
     if (!trigger) return
     trigger.focus()
-    setFocusMoveOf(null)
-  }, [tasks, focusMoveOf])
+    focusMoveOf.current = null
+  }, [tasks])
 
   const moveColumns = TASK_COLUMNS.map((column) => ({ id: column.key, label: t(column.labelKey) }))
 
@@ -359,9 +360,9 @@ const TaskBoard = ({ projectId }: TaskBoardProps) => {
                           name={task.title}
                           columns={moveColumns}
                           currentColumn={task.status}
-                          onMove={async (status) => {
-                            await moveToColumn(task._id, status as TaskStatus)
-                            setFocusMoveOf(task._id)
+                          onMove={(status) => {
+                            focusMoveOf.current = task._id
+                            return moveToColumn(task._id, status as TaskStatus)
                           }}
                           triggerClassName="task-card-move"
                         />

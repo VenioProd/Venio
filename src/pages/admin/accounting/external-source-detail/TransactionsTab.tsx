@@ -53,6 +53,7 @@ export default function TransactionsTab({
       <div className="accounting-toolbar">
         <select
           className="portal-input"
+          aria-label={t('accVat.src.colStatus')}
           value={filters.status}
           onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
         >
@@ -65,6 +66,7 @@ export default function TransactionsTab({
         <input
           className="portal-input"
           placeholder="External ID…"
+          aria-label={t('accVat.tx.externalIdFilter')}
           value={filters.externalId}
           onChange={(e) => setFilters({ ...filters, externalId: e.target.value })}
           onKeyDown={(e) => e.key === 'Enter' && onReload()}
@@ -72,12 +74,14 @@ export default function TransactionsTab({
         <input
           type="date"
           className="portal-input"
+          aria-label={t('accAccounts.common.startDate')}
           value={filters.from}
           onChange={(e) => setFilters({ ...filters, from: e.target.value })}
         />
         <input
           type="date"
           className="portal-input"
+          aria-label={t('accAccounts.common.endDate')}
           value={filters.to}
           onChange={(e) => setFilters({ ...filters, to: e.target.value })}
         />

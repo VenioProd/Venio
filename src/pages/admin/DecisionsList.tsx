@@ -765,6 +765,7 @@ export default function DecisionsList() {
                               <>
                                 <textarea
                                   className="portal-input"
+                                  aria-label={t('adminOps.decisions.decisionCommentLabel')}
                                   value={commentDrafts[d._id] ?? d.decisionComment ?? ''}
                                   onChange={(event) =>
                                     setCommentDrafts((prev) => ({ ...prev, [d._id]: event.target.value }))

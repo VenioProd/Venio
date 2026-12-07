@@ -329,6 +329,7 @@ const en: Record<keyof typeof fr, string> = {
   'accVat.esd.webhookSecret': 'Webhook signing secret',
   'accVat.tx.confirmReplay': 'Replay transaction {id}?',
   'accVat.tx.filter': 'Filter',
+  'accVat.tx.externalIdFilter': 'External ID',
   'accVat.tx.empty': 'No transaction received for these filters.',
   'accVat.tx.colReceivedAt': 'Received on',
   'accVat.tx.colAutoValidated': 'Auto-validated',
