@@ -489,6 +489,15 @@ const en: Record<keyof typeof fr, string> = {
   'projects.admin.updating': 'Updating...',
   'projects.admin.save': 'Save',
   'projects.admin.back': 'Back',
+  'projects.admin.contractType': 'Contract type',
+  'projects.form.a11y.budgetAmount': 'Estimated budget amount',
+  'projects.form.a11y.budgetCurrency': 'Budget currency',
+  'projects.form.a11y.budgetNote': 'Budget note',
+  'projects.form.a11y.invoicedAmount': 'Invoiced amount',
+  'projects.form.a11y.billingStatus': 'Billing status',
+  'projects.form.a11y.quoteRef': 'Quote reference',
+  'projects.form.a11y.deadlineLabel': 'Deadline {n} label',
+  'projects.form.a11y.deadlineDate': 'Deadline {n} date',
 }
 
 export default en

@@ -4,6 +4,7 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import FormField from '../../components/FormField'
+import PasswordInput from '../../components/auth/PasswordInput'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import type { ValidationSchema } from '../../hooks/useFormValidation'
 import { CRM_SERVICE_TYPES } from '../../lib/formatUtils'
@@ -52,7 +53,6 @@ const ClientAccountNew = () => {
   const { showToast } = useToast()
   const { t } = useI18n()
   const [admins, setAdmins] = useState<AdminUser[]>([])
-  const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState<ClientForm>({
     companyName: '',
     serviceType: '',
@@ -254,10 +254,14 @@ const ClientAccountNew = () => {
               />
             </FormField>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                id="client-account-new-client-new-service-label"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.serviceLabel')}
               </label>
               <CustomSelect
+                aria-labelledby="client-account-new-client-new-service-label"
                 className="portal-input"
                 value={form.serviceType}
                 onChange={(v) => setForm({ ...form, serviceType: v })}
@@ -288,42 +292,26 @@ const ClientAccountNew = () => {
               />
             </FormField>
             <FormField label={t('adminAccess.clientNew.password')} error={fieldErrors.password} required>
-              <div style={{ position: 'relative' }}>
-                <input
-                  className="portal-input"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={t('adminAccess.clientNew.passwordPlaceholder')}
-                  value={form.password}
-                  onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                    setForm({ ...form, password: event.target.value })
-                  }
-                  onBlur={() => handleBlur('password')}
-                  style={{ paddingRight: 44 }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: 10,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--text-secondary)',
-                    fontSize: 18,
-                  }}
-                >
-                  {showPassword ? '🙈' : '👁'}
-                </button>
-              </div>
+              <PasswordInput
+                className="portal-input"
+                autoComplete="new-password"
+                placeholder={t('adminAccess.clientNew.passwordPlaceholder')}
+                value={form.password}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setForm({ ...form, password: event.target.value })
+                }
+                onBlur={() => handleBlur('password')}
+              />
             </FormField>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                htmlFor="client-account-new-client-new-phone"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.phone')}
               </label>
               <input
+                id="client-account-new-client-new-phone"
                 className="portal-input"
                 placeholder="+33 ..."
                 value={form.phone}
@@ -333,10 +321,14 @@ const ClientAccountNew = () => {
               />
             </div>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                htmlFor="client-account-new-client-new-website"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.website')}
               </label>
               <input
+                id="client-account-new-client-new-website"
                 className="portal-input"
                 placeholder="https://..."
                 value={form.website}
@@ -346,10 +338,14 @@ const ClientAccountNew = () => {
               />
             </div>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                id="client-account-new-client-new-source-label"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.source')}
               </label>
               <CustomSelect
+                aria-labelledby="client-account-new-client-new-source-label"
                 className="portal-input"
                 value={form.source}
                 onChange={(v) => setForm({ ...form, source: v })}
@@ -357,10 +353,14 @@ const ClientAccountNew = () => {
               />
             </div>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                id="client-account-new-client-new-owner-label"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.owner')}
               </label>
               <CustomSelect
+                aria-labelledby="client-account-new-client-new-owner-label"
                 className="portal-input"
                 value={form.ownerAdminId}
                 onChange={(v) => setForm({ ...form, ownerAdminId: v })}
@@ -371,10 +371,14 @@ const ClientAccountNew = () => {
               />
             </div>
             <div>
-              <label style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}>
+              <label
+                htmlFor="client-account-new-client-new-tags"
+                style={{ display: 'block', marginBottom: 8, fontSize: 14, color: 'var(--text-secondary)' }}
+              >
                 {t('adminAccess.clientNew.tagsLabel')}
               </label>
               <input
+                id="client-account-new-client-new-tags"
                 className="portal-input"
                 placeholder={t('adminAccess.clientNew.tagsPlaceholder')}
                 value={form.tagsRaw}

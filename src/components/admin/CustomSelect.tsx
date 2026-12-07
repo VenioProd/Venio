@@ -13,9 +13,25 @@ interface CustomSelectProps {
   className?: string
   /** Libellé du champ : nom du combobox et de la liste (sinon, la liste prend la valeur courante). */
   label?: string
+  /** Id du déclencheur (pour un `<label htmlFor>`). */
+  id?: string
+  /** Nom accessible du champ (A11Y-01) : libellé visible relié ou, à défaut, texte. */
+  'aria-labelledby'?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
 }
 
-const CustomSelect = ({ options, value, onChange, className, label }: CustomSelectProps) => {
+const CustomSelect = ({
+  options,
+  value,
+  onChange,
+  className,
+  label,
+  id: triggerId,
+  'aria-labelledby': labelledBy,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+}: CustomSelectProps) => {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const id = useId()
@@ -120,10 +136,13 @@ const CustomSelect = ({ options, value, onChange, className, label }: CustomSele
       <button
         type="button"
         ref={triggerRef}
+        id={triggerId}
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : ariaLabel ?? label}
+        aria-describedby={describedBy}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={label}
         aria-controls={open ? id : undefined}
         aria-activedescendant={open && options[active] ? `${id}-${active}` : undefined}
         className="custom-select-trigger"
@@ -157,7 +176,8 @@ const CustomSelect = ({ options, value, onChange, className, label }: CustomSele
             role="listbox"
             className="custom-select-menu"
             style={menuPos}
-            aria-label={label || selected?.label || '—'}
+            aria-labelledby={labelledBy}
+            aria-label={labelledBy ? undefined : label || ariaLabel || selected?.label || '—'}
           >
             {options.map((opt, index) => (
               <div
