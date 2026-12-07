@@ -187,6 +187,43 @@ describe('invitation des testeurs', () => {
     expect(stored!.tokenHash).not.toBe(hashBetaTesterToken(invited.body.token))
   })
 
+  // Audit parcours B1 : l'échéance des liens était figée à l'invitation.
+  it('prolonge les liens testeurs quand la campagne est prolongee', async () => {
+    const firstEnd = new Date(Date.now() + 2 * 86400_000)
+    const { body } = await createCampaign(adminCookie, { endsAt: firstEnd.toISOString() })
+    const invited = await invite(body.campaign._id).expect(201)
+    expect(new Date(invited.body.tester.expiresAt).getTime()).toBe(firstEnd.getTime())
+
+    const newEnd = new Date(Date.now() + 20 * 86400_000)
+    await request(app)
+      .patch(`/api/admin/beta/campaigns/${body.campaign._id}`)
+      .set('Cookie', adminCookie)
+      .send({ endsAt: newEnd.toISOString() })
+      .expect(200)
+    expect((await BetaTester.findById(invited.body.tester._id))!.expiresAt!.getTime()).toBe(newEnd.getTime())
+
+    // Sans date de fin, un mois glissant à partir de maintenant.
+    await request(app)
+      .patch(`/api/admin/beta/campaigns/${body.campaign._id}`)
+      .set('Cookie', adminCookie)
+      .send({ endsAt: null })
+      .expect(200)
+    const open = (await BetaTester.findById(invited.body.tester._id))!.expiresAt!.getTime()
+    expect(open).toBeGreaterThan(Date.now() + 29 * 86400_000)
+  })
+
+  it('un lien renouvele suit l echeance actuelle de la campagne', async () => {
+    const { body } = await createCampaign()
+    const invited = await invite(body.campaign._id).expect(201)
+    // Lien expiré (campagne sans date de fin, invitation ancienne).
+    await BetaTester.updateOne({ _id: invited.body.tester._id }, { $set: { expiresAt: new Date(Date.now() - 1000) } })
+    const rotated = await request(app)
+      .post(`/api/admin/beta/testers/${invited.body.tester._id}/rotate`)
+      .set('Cookie', adminCookie)
+      .expect(200)
+    expect(new Date(rotated.body.tester.expiresAt).getTime()).toBeGreaterThan(Date.now() + 29 * 86400_000)
+  })
+
   it('interdit au lecteur d inviter', async () => {
     const { body } = await createCampaign()
     await request(app)

@@ -5,17 +5,11 @@ import BetaTester from '../../../models/BetaTester.js'
 import { createBetaTesterToken, hashBetaTesterToken } from '../../../lib/beta/tokens.js'
 import User from '../../../models/User.js'
 import { isObjectId, isPlausibleEmail, loadCampaign, readString } from './shared.js'
+import { testerExpiryFor, testerExpiryForCampaign } from '../../../lib/beta/testerExpiry.js'
 
 const router = express.Router()
 
 const DUPLICATE_KEY = 11000
-
-/**
- * Le lien expire avec la campagne quand elle a une date de fin, et un mois
- * après l'invitation sinon : un lien oublié ne doit pas rester valable
- * indéfiniment.
- */
-const DEFAULT_TESTER_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
  * POST /api/admin/beta/campaigns/:campaignId/testers/me
@@ -55,7 +49,7 @@ router.post(
         name: me.name,
         email: me.email,
         tokenHash: hashBetaTesterToken(token),
-        expiresAt: campaign.endsAt ?? new Date(Date.now() + DEFAULT_TESTER_TTL_MS),
+        expiresAt: testerExpiryFor(campaign),
       })
 
       const { tokenHash: _hidden, ...safe } = tester.toObject()
@@ -87,7 +81,7 @@ router.post(
         name,
         email: String(req.body.email).trim(),
         tokenHash: hashBetaTesterToken(token),
-        expiresAt: campaign.endsAt ?? new Date(Date.now() + DEFAULT_TESTER_TTL_MS),
+        expiresAt: testerExpiryFor(campaign),
       })
 
       // Le secret n'est lisible qu'ici. Passé cette réponse, seul un
@@ -140,6 +134,8 @@ router.post(
       const token = createBetaTesterToken()
       tester.tokenHash = hashBetaTesterToken(token)
       tester.revokedAt = null
+      // Le nouveau lien vaut jusqu'à la fin actuelle de la campagne (audit B1).
+      tester.expiresAt = await testerExpiryForCampaign(tester.campaign)
       await tester.save()
 
       const { tokenHash: _hidden, ...safe } = tester.toObject()
