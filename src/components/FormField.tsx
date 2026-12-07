@@ -51,7 +51,10 @@ const FormField: React.FC<FormFieldProps> = ({
   const generatedId = useId()
   const element = typeof children !== 'function' && isValidElement(children) ? children : null
   const childProps = (element?.props ?? {}) as Record<string, unknown>
-  const fieldId = (typeof childProps.id === 'string' && childProps.id) || htmlFor || `field${generatedId}`
+  const fieldId =
+    (typeof childProps.id === 'string' && childProps.id) ||
+    htmlFor ||
+    `field-${generatedId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const hintId = hint ? `${fieldId}-hint` : undefined
   const errorId = error ? `${fieldId}-error` : undefined
   const describedBy =
@@ -65,6 +68,16 @@ const FormField: React.FC<FormFieldProps> = ({
     ...(error ? { 'aria-invalid': true as const } : {}),
     ...(required ? { 'aria-required': true as const } : {}),
     ...(autoComplete && !childProps.autoComplete ? { autoComplete } : {}),
+  }
+
+  if (
+    import.meta.env?.DEV &&
+    element &&
+    typeof element.type === 'string' &&
+    !['input', 'select', 'textarea'].includes(element.type)
+  ) {
+    // Un conteneur recevrait l'id à la place du champ : le libellé ne serait relié à rien.
+    console.warn(`FormField : l'enfant <${element.type}> n'est pas un champ ; utilisez la variante fonction.`)
   }
 
   let control: React.ReactNode = children as React.ReactNode
