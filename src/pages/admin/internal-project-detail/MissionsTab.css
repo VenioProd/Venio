@@ -1,0 +1,413 @@
+/* Onglet Missions du détail de projet interne.
+   Le tableau vit dans `.production-table-scroll`, dont Production.css stylise
+   le conteneur, les `th` et les `td` à (0,2,1) : les règles des cellules passent
+   donc par `.ipd-missions .production-table-scroll …` (0,3,0).
+   Le focus clavier du portail impose `border-radius: var(--r-sm)` à (0,3,1) ;
+   les contrôles arrondis gardent leur rayon via la règle en fin de feuille. */
+
+.portal-card.ipd-missions {
+  margin-top: var(--sp-4);
+}
+
+/* ── En-tête ─────────────────────────────────────────────── */
+.ipd-missions__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+  gap: var(--sp-2-5);
+  flex-wrap: wrap;
+}
+.ipd-missions__title {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  margin: 0;
+}
+.ipd-missions__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ipd-missions__view-toggle {
+  display: flex;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  overflow: hidden;
+}
+.ipd-missions__view-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: none;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ipd-missions__new-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+  color: var(--good);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+/* ── États ───────────────────────────────────────────────── */
+.ipd-missions__loading {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+.ipd-missions__empty {
+  text-align: center;
+  padding: var(--sp-10) 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+}
+.ipd-missions__empty-icon {
+  font-size: var(--fs-4xl);
+  margin-bottom: var(--sp-2-5);
+  opacity: 0.4;
+}
+.ipd-missions__no-match {
+  text-align: center;
+  padding: var(--sp-8) 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+}
+
+/* ── Filtres ─────────────────────────────────────────────── */
+.ipd-missions__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  margin-bottom: var(--sp-3);
+  flex-wrap: wrap;
+}
+.ipd-missions__status-filters {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+.ipd-missions__status-btn {
+  padding: var(--sp-1) 11px;
+  border-radius: var(--r-lg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+/* Les sélecteurs du portail (`html.theme-portail .portal-container select`)
+   montent à (0,2,2). */
+:root .ipd-missions select.ipd-missions__assignee {
+  padding: 5px var(--sp-2-5);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.ipd-missions__count {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+/* ── Vue tableau ─────────────────────────────────────────── */
+.ipd-missions .production-table-scroll.ipd-missions__table-wrap {
+  overflow-x: auto;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ipd-missions__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+}
+.ipd-missions__thead-row {
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+.ipd-missions .production-table-scroll .ipd-missions__th {
+  text-align: left;
+  padding: var(--sp-2-5) var(--sp-3-5);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ipd-missions .production-table-scroll .ipd-missions__th--sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.ipd-missions .production-table-scroll .ipd-missions__th-toggle {
+  width: 28px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ipd-missions__row {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.ipd-missions .production-table-scroll .ipd-missions__td {
+  padding: var(--sp-2-5) var(--sp-3-5);
+}
+.ipd-missions .production-table-scroll .ipd-missions__td--title {
+  max-width: 320px;
+}
+.ipd-missions .production-table-scroll .ipd-missions__td--nowrap {
+  white-space: nowrap;
+}
+.ipd-missions .production-table-scroll .ipd-missions__td--small {
+  font-size: var(--fs-sm);
+}
+.ipd-missions .production-table-scroll .ipd-missions__td--chevron {
+  padding: var(--sp-2-5) var(--sp-2);
+  text-align: center;
+  color: var(--primary);
+  opacity: 0.5;
+}
+.ipd-missions .production-table-scroll .ipd-missions__td--flush {
+  padding: 0;
+}
+/* La ligne de détail garde son fond au survol (`tbody tr:hover` à (0,3,2)). */
+:root .ipd-missions .production-table-scroll tr.ipd-missions__detail-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+.ipd-missions__row-title {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ipd-missions__row-desc {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+.ipd-missions__review-tag {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: var(--fs-2xs);
+  padding: 1px var(--sp-1-5);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  color: var(--warning);
+}
+.ipd-missions__status-badge {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  padding: var(--sp-0-5) 9px;
+  border-radius: var(--r-md);
+}
+.ipd-missions__status-badge--compact {
+  padding: var(--sp-0-5) var(--sp-2);
+}
+.ipd-missions__none {
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--text-secondary) 40%, transparent);
+}
+.ipd-missions__avatars {
+  display: flex;
+  align-items: center;
+}
+.ipd-missions__avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+  border: 1.5px solid var(--bg-secondary, var(--bg-secondary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-secondary);
+}
+.ipd-missions__avatars-more {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  margin-left: 5px;
+}
+.ipd-missions__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 120px;
+}
+.ipd-missions__track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-hair);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.ipd-missions__fill {
+  height: 100%;
+  border-radius: var(--r-hair);
+  transition: width 0.3s;
+}
+.ipd-missions__pct {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.ipd-missions__pct--table {
+  min-width: 32px;
+  text-align: right;
+}
+.ipd-missions__pct--card {
+  min-width: 26px;
+}
+.ipd-missions__chevron {
+  display: inline-block;
+  transition: transform 0.2s;
+}
+.ipd-missions__chevron--card {
+  font-size: var(--fs-xs);
+  color: var(--primary);
+  opacity: 0.5;
+}
+
+/* ── Vue cartes ──────────────────────────────────────────── */
+.ipd-missions__card {
+  margin-bottom: var(--sp-2-5);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.ipd-missions__card-head {
+  padding: var(--sp-3) var(--sp-4);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  justify-content: space-between;
+}
+.ipd-missions__card-main {
+  flex: 1;
+  min-width: 0;
+}
+.ipd-missions__card-tags {
+  display: flex;
+  gap: var(--sp-1-5);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.ipd-missions__flag {
+  font-size: var(--fs-xs);
+  padding: var(--sp-0-5) 7px;
+  border-radius: var(--r-sm);
+}
+.ipd-missions__flag--late {
+  background: color-mix(in srgb, var(--critical) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 30%, transparent);
+  color: var(--critical);
+}
+.ipd-missions__flag--review {
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  color: var(--warning);
+}
+.ipd-missions__card-due {
+  font-size: var(--fs-xs);
+}
+.ipd-missions__card-title {
+  display: block;
+  text-align: left;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+.ipd-missions__card-desc {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.ipd-missions__chips {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1-5);
+  flex-wrap: wrap;
+}
+.ipd-missions__chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-0-5) 7px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-secondary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 15%, transparent);
+}
+.ipd-missions__chip-avatar {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-secondary) 20%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: var(--fw-bold);
+  color: var(--text-secondary);
+}
+.ipd-missions__muted-xs {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+.ipd-missions__card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1-5);
+  flex-shrink: 0;
+}
+.ipd-missions__mini-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+.ipd-missions__mini-track {
+  width: 60px;
+  height: 4px;
+  border-radius: var(--r-hair);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+/* ── Pied ────────────────────────────────────────────────── */
+.ipd-missions__footer {
+  margin-top: var(--sp-2-5);
+  text-align: right;
+}
+.ipd-missions__see-all {
+  font-size: var(--fs-sm);
+  color: var(--primary);
+  text-decoration: none;
+}
+
+/* Le rayon posé en ligne primait sur celui du focus clavier du portail. */
+:root .ipd-missions :is(.ipd-missions__new-btn, .ipd-missions__assignee):focus-visible {
+  border-radius: var(--r-md);
+}
+:root .ipd-missions .ipd-missions__status-btn:focus-visible {
+  border-radius: var(--r-lg);
+}

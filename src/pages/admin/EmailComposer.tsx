@@ -9,6 +9,7 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import type { MessageKey } from '../../i18n'
 import '../espace-client/ClientPortal.css'
 import './AdminPortal.css'
+import './EmailComposer.css'
 
 interface Recipient {
   _id: string
@@ -39,7 +40,7 @@ function EmphasizedCount({ text, count }: { text: string; count: number }) {
   return (
     <>
       {text.slice(0, at)}
-      <strong style={{ color: 'var(--primary)' }}>{count}</strong>
+      <strong className="email-composer__count-emphasis">{count}</strong>
       {text.slice(at + String(count).length)}
     </>
   )
@@ -208,7 +209,7 @@ export default function EmailComposer() {
             {fromEmail && <span className="email-sender-chip">{t('adminOps.email.from', { email: fromEmail })}</span>}
             <div className="email-send-actions">
               {totalSelected > 0 && (
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                <span className="email-composer__recipient-count">
                   <EmphasizedCount
                     text={t('adminOps.email.recipientCount', { count: totalSelected })}
                     count={totalSelected}
@@ -234,7 +235,7 @@ export default function EmailComposer() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      style={{ animation: 'spin 1s linear infinite' }}
+                      className="email-composer__spinner"
                     >
                       <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                     </svg>
@@ -268,28 +269,15 @@ export default function EmailComposer() {
 
       <div className="email-composer-grid">
         {/* ── Panneau destinataires ── */}
-        <div className="portal-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="portal-card email-composer__recipients-card">
           {/* Header du panel */}
-          <div
-            style={{
-              padding: '16px 20px',
-              borderBottom: '1px solid var(--border-color)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--ink-body)' }}>
-              {t('adminOps.email.recipientsTitle')}
-            </span>
+          <div className="email-composer__panel-header">
+            <span className="email-composer__panel-title">{t('adminOps.email.recipientsTitle')}</span>
             <span
+              className="email-composer__selected-badge"
               style={{
                 background: totalSelected > 0 ? 'rgba(var(--primary-rgb), 0.15)' : 'var(--border-color)',
                 color: totalSelected > 0 ? 'var(--primary-light)' : 'var(--ink-ghost)',
-                borderRadius: 'var(--r-pill)',
-                padding: '2px 10px',
-                fontSize: 12,
-                fontWeight: 700,
                 border: totalSelected > 0 ? '1px solid rgba(var(--primary-rgb), 0.3)' : '1px solid var(--line-strong)',
               }}
             >
@@ -297,9 +285,9 @@ export default function EmailComposer() {
             </span>
           </div>
 
-          <div style={{ padding: '14px 16px' }}>
+          <div className="email-composer__panel-body">
             {/* Recherche */}
-            <div className="ticket-form-field" style={{ marginBottom: 10 }}>
+            <div className="ticket-form-field email-composer__search-field">
               <input
                 aria-label={t('adminOps.email.searchPlaceholder')}
                 type="text"
@@ -310,22 +298,8 @@ export default function EmailComposer() {
             </div>
 
             {/* Bouton tout sélectionner */}
-            <div style={{ marginBottom: 14 }}>
-              <button
-                onClick={selectAllAdmins}
-                style={{
-                  width: '100%',
-                  padding: '7px 0',
-                  borderRadius: 'var(--r-md)',
-                  border: '1px solid rgba(var(--primary-rgb), 0.25)',
-                  background: 'rgba(var(--primary-rgb), 0.06)',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  transition: 'all 0.15s',
-                }}
-              >
+            <div className="email-composer__select-all-wrap">
+              <button onClick={selectAllAdmins} className="email-composer__select-all">
                 {admins.length > 0 && admins.every((a) => selectedEmails.has(a.email))
                   ? t('adminOps.email.deselectAll')
                   : t('adminOps.email.selectTeam', { count: admins.length })}
@@ -334,22 +308,11 @@ export default function EmailComposer() {
 
             {/* Chips cliquables — membres */}
             {loadingRecipients ? (
-              <div style={{ color: 'var(--ink-ghost)', fontSize: 13, padding: '8px 0' }}>{t('common.loading')}</div>
+              <div className="email-composer__empty">{t('common.loading')}</div>
             ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 5,
-                  maxHeight: 320,
-                  overflowY: 'auto',
-                  marginBottom: 14,
-                }}
-              >
+              <div className="email-composer__recipient-list">
                 {filteredList.length === 0 ? (
-                  <div style={{ color: 'var(--ink-ghost)', fontSize: 13, padding: '8px 0' }}>
-                    {t('adminOps.email.noResults')}
-                  </div>
+                  <div className="email-composer__empty">{t('adminOps.email.noResults')}</div>
                 ) : (
                   filteredList.map((r) => {
                     const selected = selectedEmails.has(r.email)
@@ -358,83 +321,42 @@ export default function EmailComposer() {
                         key={r.email}
                         type="button"
                         onClick={() => toggleEmail(r.email)}
+                        className="email-composer__recipient"
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10,
-                          padding: '9px 12px',
-                          borderRadius: 'var(--r-md)',
-                          cursor: 'pointer',
-                          textAlign: 'left',
                           background: selected ? 'rgba(var(--primary-rgb), 0.12)' : 'var(--bg-card)',
                           border: selected
                             ? '1px solid rgba(var(--primary-rgb), 0.35)'
                             : '1px solid var(--border-color)',
-                          transition: 'all 0.15s',
-                          width: '100%',
                         }}
                       >
                         {/* Avatar */}
                         <div
+                          className="email-composer__avatar"
                           style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            flexShrink: 0,
                             background: selected ? 'rgba(var(--primary-rgb), 0.25)' : 'var(--border-color)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 13,
-                            fontWeight: 700,
                             color: selected ? 'var(--primary-light)' : 'var(--text-secondary)',
-                            transition: 'all 0.15s',
                           }}
                         >
                           {r.name.charAt(0).toUpperCase()}
                         </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="email-composer__recipient-info">
                           <div
-                            style={{
-                              fontSize: 13,
-                              fontWeight: 600,
-                              color: selected ? 'var(--ink-body)' : 'var(--text-secondary)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                            }}
+                            className="email-composer__recipient-name"
+                            style={{ color: selected ? 'var(--ink-body)' : 'var(--text-secondary)' }}
                           >
                             {r.name}
                             {r.tags?.includes('STAGIAIRE') && (
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  background: 'color-mix(in srgb, var(--primary) 15%, transparent)',
-                                  color: 'var(--primary)',
-                                  padding: '1px 5px',
-                                  borderRadius: 'var(--r-sm)',
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {t('adminOps.email.internTag')}
-                              </span>
+                              <span className="email-composer__intern-tag">{t('adminOps.email.internTag')}</span>
                             )}
                           </div>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{r.email}</div>
+                          <div className="email-composer__recipient-email">{r.email}</div>
                         </div>
                         {/* Indicateur sélection */}
                         <div
+                          className="email-composer__check"
                           style={{
-                            width: 18,
-                            height: 18,
-                            borderRadius: '50%',
-                            flexShrink: 0,
                             background: selected ? 'var(--primary)' : 'var(--border-color)',
                             border: selected ? 'none' : '1px solid var(--line-strong)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            transition: 'all 0.15s',
                           }}
                         >
                           {selected && (
@@ -462,21 +384,10 @@ export default function EmailComposer() {
             )}
 
             {/* Adresse externe */}
-            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 12 }}>
-              <div
-                style={{
-                  fontSize: 11,
-                  color: 'var(--text-muted)',
-                  marginBottom: 6,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  letterSpacing: 'normal',
-                }}
-              >
-                {t('adminOps.email.externalAddress')}
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <div className="ticket-form-field" style={{ flex: 1, marginBottom: 0 }}>
+            <div className="email-composer__external">
+              <div className="email-composer__external-label">{t('adminOps.email.externalAddress')}</div>
+              <div className="email-composer__external-row">
+                <div className="ticket-form-field email-composer__external-field">
                   <input
                     aria-label={t('adminOps.email.externalPlaceholder')}
                     ref={customInputRef}
@@ -491,53 +402,21 @@ export default function EmailComposer() {
                   type="button"
                   aria-label={t('common.add')}
                   onClick={addCustomEmail}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--r-md)',
-                    border: 'none',
-                    background: 'rgba(var(--primary-rgb), 0.15)',
-                    color: 'var(--primary-light)',
-                    cursor: 'pointer',
-                    fontSize: 18,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                  }}
+                  className="email-composer__add-btn"
                 >
                   +
                 </button>
               </div>
               {customEmails.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+                <div className="email-composer__custom-list">
                   {customEmails.map((e) => (
-                    <span
-                      key={e}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '3px 8px',
-                        borderRadius: 'var(--r-pill)',
-                        background: 'rgba(var(--primary-rgb), 0.1)',
-                        border: '1px solid rgba(var(--primary-rgb), 0.25)',
-                        fontSize: 11,
-                        color: 'var(--primary-light)',
-                      }}
-                    >
+                    <span key={e} className="email-composer__custom-chip">
                       {e}
                       <button
                         type="button"
                         aria-label={t('a11y.removeItem', { name: e })}
                         onClick={() => setCustomEmails((p) => p.filter((x) => x !== e))}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: 'var(--text-muted)',
-                          padding: 0,
-                          lineHeight: 1,
-                          fontSize: 14,
-                          display: 'flex',
-                        }}
+                        className="email-composer__custom-remove"
                       >
                         ×
                       </button>
@@ -550,10 +429,10 @@ export default function EmailComposer() {
         </div>
 
         {/* ── Panneau rédaction ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="email-composer__compose">
           {/* Objet */}
-          <div className="portal-card" style={{ padding: '20px 24px' }}>
-            <div className="ticket-form-field" style={{ marginBottom: 0 }}>
+          <div className="portal-card email-composer__card">
+            <div className="ticket-form-field email-composer__field-flush">
               <label htmlFor="email-composer-email-subject">{t('adminOps.email.subjectLabel')}</label>
               <input
                 id="email-composer-email-subject"
@@ -561,30 +440,16 @@ export default function EmailComposer() {
                 placeholder={t('adminOps.email.subjectPlaceholder')}
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                style={{ fontSize: 15, fontWeight: 500 }}
+                className="email-composer__subject-input"
               />
             </div>
           </div>
 
           {/* Corps */}
-          <div className="portal-card" style={{ padding: '20px 24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <label
-                style={{
-                  fontSize: 12,
-                  textTransform: 'none',
-                  letterSpacing: 'normal',
-                  color: 'var(--text-secondary)',
-                  fontWeight: 600,
-                }}
-              >
-                {t('adminOps.email.bodyLabel')}
-              </label>
-              <button
-                onClick={() => setPreview((p) => !p)}
-                className="ticket-back-btn"
-                style={{ marginBottom: 0, fontSize: 12, padding: '4px 12px' }}
-              >
+          <div className="portal-card email-composer__card">
+            <div className="email-composer__body-head">
+              <label className="email-composer__body-label">{t('adminOps.email.bodyLabel')}</label>
+              <button onClick={() => setPreview((p) => !p)} className="ticket-back-btn email-composer__preview-toggle">
                 {preview ? (
                   <>
                     <svg
@@ -624,22 +489,11 @@ export default function EmailComposer() {
             </div>
 
             {preview ? (
-              <div
-                style={{
-                  minHeight: 200,
-                  padding: '18px 20px',
-                  borderRadius: 'var(--r-md)',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid rgba(var(--primary-rgb), 0.15)',
-                  fontSize: 14,
-                  color: 'var(--ink-soft)',
-                  lineHeight: 1.8,
-                }}
-              >
+              <div className="email-composer__preview">
                 {body.trim() ? (
                   body.split('\n').map((line, i) =>
                     line.trim() ? (
-                      <p key={i} style={{ margin: '0 0 10px 0' }}>
+                      <p key={i} className="email-composer__preview-line">
                         {line}
                       </p>
                     ) : (
@@ -647,57 +501,41 @@ export default function EmailComposer() {
                     ),
                   )
                 ) : (
-                  <span style={{ color: 'var(--ink-whisper)', fontStyle: 'italic' }}>
-                    {t('adminOps.email.noContent')}
-                  </span>
+                  <span className="email-composer__preview-empty">{t('adminOps.email.noContent')}</span>
                 )}
                 {showCta && ctaUrl && ctaLabel && (
-                  <div style={{ marginTop: 16 }}>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        padding: '10px 22px',
-                        borderRadius: 'var(--r-md)',
-                        background: 'linear-gradient(135deg, var(--primary), var(--primary))',
-                        color: 'var(--text-primary)',
-                        fontWeight: 600,
-                        fontSize: 13,
-                      }}
-                    >
-                      {ctaLabel}
-                    </span>
+                  <div className="email-composer__preview-cta-wrap">
+                    <span className="email-composer__preview-cta">{ctaLabel}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="ticket-form-field" style={{ marginBottom: 0 }}>
+              <div className="ticket-form-field email-composer__field-flush">
                 <textarea
                   aria-label={t('adminOps.email.bodyPlaceholder')}
                   placeholder={t('adminOps.email.bodyPlaceholder')}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  style={{ minHeight: 200, fontSize: 14, lineHeight: 1.7 }}
+                  className="email-composer__body-textarea"
                 />
               </div>
             )}
           </div>
 
           {/* Bouton CTA optionnel */}
-          <div className="portal-card" style={{ padding: '16px 24px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+          <div className="portal-card email-composer__card--compact">
+            <label className="email-composer__cta-toggle">
               <input
                 type="checkbox"
                 checked={showCta}
                 onChange={(e) => setShowCta(e.target.checked)}
-                style={{ accentColor: 'var(--primary)', width: 14, height: 14 }}
+                className="email-composer__cta-checkbox"
               />
-              <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500 }}>
-                {t('adminOps.email.ctaToggle')}
-              </span>
+              <span className="email-composer__cta-toggle-text">{t('adminOps.email.ctaToggle')}</span>
             </label>
             {showCta && (
-              <div className="ticket-form-row" style={{ marginTop: 14, marginBottom: 0 }}>
-                <div className="ticket-form-field" style={{ marginBottom: 0 }}>
+              <div className="ticket-form-row email-composer__cta-row">
+                <div className="ticket-form-field email-composer__field-flush">
                   <label htmlFor="email-composer-email-cta-label">{t('adminOps.email.ctaLabelLabel')}</label>
                   <input
                     id="email-composer-email-cta-label"
@@ -707,7 +545,7 @@ export default function EmailComposer() {
                     onChange={(e) => setCtaLabel(e.target.value)}
                   />
                 </div>
-                <div className="ticket-form-field" style={{ marginBottom: 0 }}>
+                <div className="ticket-form-field email-composer__field-flush">
                   <label htmlFor="email-composer-email-cta-url">{t('adminOps.email.ctaUrlLabel')}</label>
                   <input
                     id="email-composer-email-cta-url"
@@ -723,18 +561,8 @@ export default function EmailComposer() {
 
           {/* Résultats */}
           {results && (
-            <div className="portal-card" style={{ padding: '20px 24px' }}>
-              <div
-                style={{
-                  fontWeight: 600,
-                  fontSize: 14,
-                  marginBottom: 12,
-                  color: 'var(--ink-body)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
+            <div className="portal-card email-composer__card">
+              <div className="email-composer__results-title">
                 <svg
                   aria-hidden="true"
                   focusable="false"
@@ -748,25 +576,17 @@ export default function EmailComposer() {
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                 </svg>
                 {t('adminOps.email.resultsTitle')}
-                <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--good)', fontWeight: 600 }}>
-                  {results.filter((r) => r.success).length} ✓
-                </span>
+                <span className="email-composer__results-ok">{results.filter((r) => r.success).length} ✓</span>
                 {results.filter((r) => !r.success).length > 0 && (
-                  <span style={{ fontSize: 13, color: 'var(--critical)', fontWeight: 600 }}>
-                    {results.filter((r) => !r.success).length} ✗
-                  </span>
+                  <span className="email-composer__results-ko">{results.filter((r) => !r.success).length} ✗</span>
                 )}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 220, overflowY: 'auto' }}>
+              <div className="email-composer__results-list">
                 {results.map((r) => (
                   <div
                     key={r.email}
+                    className="email-composer__result"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '7px 12px',
-                      borderRadius: 'var(--r-md)',
                       background: r.success
                         ? 'color-mix(in srgb, var(--good) 6%, transparent)'
                         : 'color-mix(in srgb, var(--critical) 6%, transparent)',
@@ -774,14 +594,18 @@ export default function EmailComposer() {
                     }}
                   >
                     <span
-                      style={{ fontSize: 13, color: r.success ? 'var(--good)' : 'var(--critical)', fontWeight: 700 }}
+                      className="email-composer__result-icon"
+                      style={{ color: r.success ? 'var(--good)' : 'var(--critical)' }}
                     >
                       {r.success ? '✓' : '✗'}
                     </span>
-                    <span style={{ flex: 1, fontSize: 13, color: r.success ? 'var(--good)' : 'var(--critical)' }}>
+                    <span
+                      className="email-composer__result-email"
+                      style={{ color: r.success ? 'var(--good)' : 'var(--critical)' }}
+                    >
                       {r.email}
                     </span>
-                    {r.error && <span style={{ color: 'var(--critical)', fontSize: 11 }}>{r.error}</span>}
+                    {r.error && <span className="email-composer__result-error">{r.error}</span>}
                   </div>
                 ))}
               </div>

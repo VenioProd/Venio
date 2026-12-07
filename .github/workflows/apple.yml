@@ -15,3 +15,30 @@ jobs:
       - name: Test VenioKit
         working-directory: apps/apple/Packages/VenioKit
         run: swift test
+
+  ios-simulator-build:
+    # Compile l'app iOS (schéma Venio) pour le simulateur arm64, sans signature :
+    # attrape les erreurs de compilation de l'app, des extensions et des
+    # dépendances SwiftPM que `swift test` sur VenioKit ne voit pas.
+    # project.yml exige Xcode 27.1 et iOS 27 : le runner doit fournir ce SDK.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: apps/apple
+        run: xcodegen generate --quiet
+      - name: Build Venio for iOS Simulator (arm64)
+        working-directory: apps/apple
+        run: >-
+          xcodebuild build
+          -project Venio.xcodeproj
+          -scheme Venio
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath .build/DD-ci
+          ARCHS=arm64
+          ONLY_ACTIVE_ARCH=YES
+          CODE_SIGNING_ALLOWED=NO
+          COMPILER_INDEX_STORE_ENABLE=NO

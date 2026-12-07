@@ -21,6 +21,7 @@ import {
 import type { ActivityReport } from '../intern-list/types'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
+import './InternDetail.css'
 import DocPreviewModal from '../../../components/DocPreviewModal'
 import Modal from '../../../components/ui/Modal'
 import NewTabHint from '../../../components/ui/NewTabHint'
@@ -270,10 +271,7 @@ const InternDetail = () => {
 
   if (loading)
     return (
-      <div
-        className="portal-container lot-c-page intern-detail-page"
-        style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-primary)' }}
-      >
+      <div className="portal-container lot-c-page intern-detail-page intern-detail__loading">
         {t('intern.list.loading')}
       </div>
     )
@@ -340,24 +338,12 @@ const InternDetail = () => {
               {intern.departement ? ` — ${intern.departement}` : ''}
             </span>
             <span className="lot-c-chips">
-              <span
-                style={{
-                  padding: '4px 12px',
-                  borderRadius: 'var(--r-sm)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  background: 'color-mix(in srgb, var(--primary) 15%, transparent)',
-                  color: 'var(--primary)',
-                }}
-              >
+              <span className="intern-detail__chip intern-detail__chip--type">
                 {intern.type === 'ALTERNANT' ? t('intern.type.apprentice') : t('intern.type.intern')}
               </span>
               <span
+                className="intern-detail__chip"
                 style={{
-                  padding: '4px 12px',
-                  borderRadius: 'var(--r-sm)',
-                  fontSize: 12,
-                  fontWeight: 600,
                   background: `color-mix(in srgb, ${statusCfg.color} 13.3%, transparent)`,
                   color: statusCfg.color,
                 }}
@@ -386,17 +372,13 @@ const InternDetail = () => {
               </svg>
               {t('intern.detail.backToTeam')}
             </Link>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="intern-detail__actions">
               {isSuperAdmin && !editing && (
                 <>
-                  <button className="ticket-new-btn" onClick={() => setEditing(true)} style={{ fontSize: 13 }}>
+                  <button className="ticket-new-btn intern-detail__btn-md" onClick={() => setEditing(true)}>
                     {t('intern.card.edit')}
                   </button>
-                  <button
-                    className="ticket-back-btn"
-                    onClick={handleDelete}
-                    style={{ fontSize: 13, color: 'var(--critical)' }}
-                  >
+                  <button className="ticket-back-btn intern-detail__btn-danger" onClick={handleDelete}>
                     {t('intern.card.delete')}
                   </button>
                 </>
@@ -407,7 +389,7 @@ const InternDetail = () => {
       />
 
       {/* Stats cards */}
-      <div className="ticket-stats" style={{ marginBottom: 20 }}>
+      <div className="ticket-stats intern-detail__stats">
         <StatCard
           value={String(stats.totalReports)}
           label={t('intern.detail.statTotalReports')}
@@ -446,25 +428,16 @@ const InternDetail = () => {
       </div>
 
       {/* Infos + Edit */}
-      <div className="portal-card" style={{ marginBottom: 20 }}>
-        <div style={{ padding: '20px 24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, color: 'var(--primary)', fontSize: 16 }}>{t('intern.detail.infoTitle')}</h3>
+      <div className="portal-card intern-detail__card">
+        <div className="intern-detail__card-body">
+          <div className="intern-detail__section-head">
+            <h3 className="intern-detail__title intern-detail__title--primary">{t('intern.detail.infoTitle')}</h3>
             {editing && (
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  className="ticket-new-btn"
-                  onClick={handleSave}
-                  disabled={submitting}
-                  style={{ fontSize: 12, padding: '6px 14px' }}
-                >
+              <div className="intern-detail__actions">
+                <button className="ticket-new-btn intern-detail__btn-sm" onClick={handleSave} disabled={submitting}>
                   {submitting ? t('intern.settings.saving') : t('intern.settings.save')}
                 </button>
-                <button
-                  className="ticket-back-btn"
-                  onClick={() => setEditing(false)}
-                  style={{ fontSize: 12, padding: '6px 14px' }}
-                >
+                <button className="ticket-back-btn intern-detail__btn-sm" onClick={() => setEditing(false)}>
                   {t('intern.card.cancel')}
                 </button>
               </div>
@@ -472,13 +445,7 @@ const InternDetail = () => {
           </div>
 
           {!editing ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
-                gap: 16,
-              }}
-            >
+            <div className="intern-detail__info-grid">
               <InfoField label={t('intern.card.fieldEmail')} value={intern.userId.email} />
               <InfoField label={t('intern.card.fieldPhone')} value={intern.userId.phone || '—'} />
               <InfoField label={t('intern.detail.mission')} value={intern.poste} />
@@ -529,15 +496,7 @@ const InternDetail = () => {
                     id={`${fieldId}-fieldType`}
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value as 'STAGIAIRE' | 'ALTERNANT' })}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 'var(--r-md)',
-                      background: 'color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                      border: '1px solid color-mix(in srgb, var(--text-primary) 12%, transparent)',
-                      color: 'inherit',
-                      fontSize: 14,
-                    }}
+                    className="intern-detail__select"
                   >
                     <option value="STAGIAIRE">{t('intern.type.intern')}</option>
                     <option value="ALTERNANT">{t('intern.type.apprentice')}</option>
@@ -637,17 +596,10 @@ const InternDetail = () => {
                 />
               </div>
               <div className="ticket-form-field">
-                <span
-                  id={`${fieldId}-presenceDays`}
-                  style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}
-                >
+                <span id={`${fieldId}-presenceDays`} className="intern-detail__presence-label">
                   {t('intern.form.presenceDays')}
                 </span>
-                <div
-                  role="group"
-                  aria-labelledby={`${fieldId}-presenceDays`}
-                  style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}
-                >
+                <div role="group" aria-labelledby={`${fieldId}-presenceDays`} className="intern-detail__presence-group">
                   {INTERN_DAYS.map((jour) => {
                     const checked = form.joursPresence.includes(jour)
                     return (
@@ -661,21 +613,13 @@ const InternDetail = () => {
                             : [...form.joursPresence, jour]
                           setForm({ ...form, joursPresence: next })
                         }}
+                        className="intern-detail__day"
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          cursor: 'pointer',
-                          padding: '5px 12px',
-                          borderRadius: 'var(--r-sm)',
                           background: checked
                             ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
                             : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
                           border: `1px solid ${checked ? 'var(--primary)' : 'color-mix(in srgb, var(--text-primary) 10%, transparent)'}`,
                           color: checked ? 'var(--primary)' : 'var(--text-secondary)',
-                          transition: 'all 0.15s',
-                          userSelect: 'none',
-                          font: 'inherit',
-                          fontSize: 13,
                         }}
                       >
                         {t(INTERN_DAY_LABEL_KEYS[jour])}
@@ -688,22 +632,15 @@ const InternDetail = () => {
           )}
 
           {/* Barre de progression du stage */}
-          <div style={{ marginTop: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{t('intern.card.progress')}</span>
-              <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{stats.progress}%</span>
+          <div className="intern-detail__progress">
+            <div className="intern-detail__progress-head">
+              <span className="intern-detail__progress-label">{t('intern.card.progress')}</span>
+              <span className="intern-detail__progress-label">{stats.progress}%</span>
             </div>
-            <div
-              style={{
-                height: 6,
-                borderRadius: 'var(--r-sm)',
-                background: 'color-mix(in srgb, var(--text-primary) 6%, transparent)',
-              }}
-            >
+            <div className="intern-detail__progress-track">
               <div
+                className="intern-detail__progress-bar"
                 style={{
-                  height: '100%',
-                  borderRadius: 'var(--r-sm)',
                   width: `${stats.progress}%`,
                   background:
                     stats.progress >= 90
@@ -711,102 +648,47 @@ const InternDetail = () => {
                       : stats.progress >= 70
                         ? 'var(--warning)'
                         : 'var(--primary)',
-                  transition: 'width 0.5s ease',
                 }}
               />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{formatDate(intern.dateDebut)}</span>
-              <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{formatDate(intern.dateFin)}</span>
+            <div className="intern-detail__progress-dates">
+              <span className="intern-detail__muted-xs">{formatDate(intern.dateDebut)}</span>
+              <span className="intern-detail__muted-xs">{formatDate(intern.dateFin)}</span>
             </div>
           </div>
 
           {/* Notes internes */}
           {intern.notes && !editing && (
-            <div
-              style={{
-                marginTop: 16,
-                padding: '12px 16px',
-                borderRadius: 'var(--r-md)',
-                background: 'color-mix(in srgb, var(--primary) 6%, transparent)',
-                borderLeft: '3px solid var(--primary)',
-              }}
-            >
-              <span style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>
-                {t('intern.form.internalNotes')}
-              </span>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>
-                {intern.notes}
-              </p>
+            <div className="intern-detail__notes">
+              <span className="intern-detail__eyebrow">{t('intern.form.internalNotes')}</span>
+              <p className="intern-detail__notes-text">{intern.notes}</p>
             </div>
           )}
 
           {/* Compte Nextcloud */}
           {!editing && intern.nextcloudUsername && (
-            <div
-              style={{
-                marginTop: 16,
-                padding: '14px 16px',
-                borderRadius: 'var(--r-md)',
-                background: 'color-mix(in srgb, var(--primary) 6%, transparent)',
-                borderLeft: '3px solid var(--primary)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>
-                  {t('intern.detail.nextcloudAccount')}
-                </span>
+            <div className="intern-detail__nextcloud">
+              <div className="intern-detail__nc-head">
+                <span className="intern-detail__eyebrow">{t('intern.detail.nextcloudAccount')}</span>
                 <a
                   href="https://cloud.susanoo.app"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    color: 'var(--primary)',
-                    fontSize: 11,
-                    textDecoration: 'none',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--r-sm)',
-                    border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                    background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                  }}
+                  className="intern-detail__nc-link"
                 >
                   {t('intern.detail.openNextcloud')}
                   <NewTabHint />
                 </a>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="intern-detail__nc-grid">
                 <div>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 11, display: 'block', marginBottom: 2 }}>
-                    {t('intern.detail.username')}
-                  </span>
-                  <code
-                    style={{
-                      color: 'var(--text-primary)',
-                      fontSize: 13,
-                      background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                      padding: '3px 8px',
-                      borderRadius: 'var(--r-sm)',
-                    }}
-                  >
-                    {intern.nextcloudUsername}
-                  </code>
+                  <span className="intern-detail__field-label">{t('intern.detail.username')}</span>
+                  <code className="intern-detail__code">{intern.nextcloudUsername}</code>
                 </div>
                 {intern.nextcloudPassword && (
                   <div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11, display: 'block', marginBottom: 2 }}>
-                      {t('intern.detail.initialPassword')}
-                    </span>
-                    <code
-                      style={{
-                        color: 'var(--text-primary)',
-                        fontSize: 13,
-                        background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                        padding: '3px 8px',
-                        borderRadius: 'var(--r-sm)',
-                      }}
-                    >
-                      {intern.nextcloudPassword}
-                    </code>
+                    <span className="intern-detail__field-label">{t('intern.detail.initialPassword')}</span>
+                    <code className="intern-detail__code">{intern.nextcloudPassword}</code>
                   </div>
                 )}
               </div>
@@ -816,29 +698,24 @@ const InternDetail = () => {
       </div>
 
       {/* Conventions de stage */}
-      <div className="portal-card" style={{ marginBottom: 20 }}>
-        <div style={{ padding: '20px 24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, color: 'var(--warning)', fontSize: 16 }}>
+      <div className="portal-card intern-detail__card">
+        <div className="intern-detail__card-body">
+          <div className="intern-detail__section-head intern-detail__section-head--tight">
+            <h3 className="intern-detail__title intern-detail__title--warning">
               {t('intern.detail.agreementsTitle')}
               {(intern.conventions?.length ?? 0) > 0 && (
-                <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' }}>
+                <span className="intern-detail__count">
                   {t('intern.detail.agreementsCount', { count: intern.conventions!.length })}
                 </span>
               )}
             </h3>
             <label
+              className="intern-detail__upload"
               style={{
-                display: 'inline-block',
-                padding: '6px 14px',
-                borderRadius: 'var(--r-sm)',
-                fontSize: 12,
-                fontWeight: 600,
                 background: conventionUploading
                   ? 'color-mix(in srgb, var(--text-primary) 6%, transparent)'
                   : 'color-mix(in srgb, var(--primary) 15%, transparent)',
                 color: conventionUploading ? 'var(--text-muted)' : 'var(--primary)',
-                border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
                 cursor: conventionUploading ? 'not-allowed' : 'pointer',
               }}
             >
@@ -846,7 +723,7 @@ const InternDetail = () => {
               <input
                 type="file"
                 accept=".pdf,.doc,.docx"
-                style={{ display: 'none' }}
+                className="intern-detail__file-input"
                 onChange={handleConventionUpload}
                 disabled={conventionUploading}
               />
@@ -854,22 +731,11 @@ const InternDetail = () => {
           </div>
 
           {(intern.conventions?.length ?? 0) === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>{t('intern.detail.noAgreement')}</p>
+            <p className="intern-detail__empty">{t('intern.detail.noAgreement')}</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="intern-detail__conv-list">
               {intern.conventions!.map((conv) => (
-                <div
-                  key={conv.filename}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '12px 16px',
-                    borderRadius: 'var(--r-md)',
-                    background: 'color-mix(in srgb, var(--warning) 5%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--warning) 12%, transparent)',
-                  }}
-                >
+                <div key={conv.filename} className="intern-detail__conv">
                   <svg
                     aria-hidden="true"
                     focusable="false"
@@ -881,25 +747,14 @@ const InternDetail = () => {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    style={{ flexShrink: 0 }}
+                    className="intern-detail__conv-icon"
                   >
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                     <polyline points="14 2 14 8 20 8" />
                   </svg>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        color: 'var(--text-primary)',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {conv.originalName}
-                    </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 1 }}>
+                  <div className="intern-detail__conv-body">
+                    <div className="intern-detail__conv-name">{conv.originalName}</div>
+                    <div className="intern-detail__conv-meta">
                       {formatFileSize(conv.size)} — {formatDate(conv.uploadedAt)}
                     </div>
                   </div>
@@ -910,50 +765,21 @@ const InternDetail = () => {
                         name: conv.originalName,
                       })
                     }
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: 'var(--r-sm)',
-                      fontSize: 12,
-                      background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                      color: 'var(--primary)',
-                      border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                    }}
+                    className="intern-detail__conv-btn intern-detail__conv-btn--view"
                   >
                     {t('intern.detail.view')}
                   </button>
                   <a
                     href={`/api/admin/interns/conventions/files/${conv.filename}`}
                     download={conv.originalName}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: 'var(--r-sm)',
-                      fontSize: 12,
-                      background: 'color-mix(in srgb, var(--warning) 8%, transparent)',
-                      color: 'var(--warning)',
-                      border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
-                      textDecoration: 'none',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                    }}
+                    className="intern-detail__conv-btn intern-detail__conv-btn--download"
                   >
                     {t('intern.detail.download')}
                   </a>
                   {isSuperAdmin && (
                     <button
                       onClick={() => handleConventionDelete(conv.filename, conv.originalName)}
-                      style={{
-                        padding: '5px 8px',
-                        borderRadius: 'var(--r-sm)',
-                        fontSize: 12,
-                        background: 'color-mix(in srgb, var(--critical) 6%, transparent)',
-                        color: 'var(--critical)',
-                        border: '1px solid color-mix(in srgb, var(--critical) 15%, transparent)',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
+                      className="intern-detail__conv-delete"
                     >
                       {t('intern.card.delete')}
                     </button>
@@ -966,26 +792,20 @@ const InternDetail = () => {
       </div>
 
       {/* Rapports d'activite */}
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0, color: 'var(--text-primary)', fontSize: 16 }}>
+      <div className="intern-detail__reports-head">
+        <h3 className="intern-detail__title intern-detail__title--default">
           {t('intern.detail.reportsTitle', { count: reports.length })}
         </h3>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div className="intern-detail__view-toggle">
           {(['cards', 'liste'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setReportView(v)}
+              className="intern-detail__view-btn"
               style={{
-                padding: '5px 12px',
-                borderRadius: 'var(--r-sm)',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                border: 'none',
                 background:
                   reportView === v ? 'var(--primary)' : 'color-mix(in srgb, var(--text-primary) 6%, transparent)',
                 color: reportView === v ? 'var(--text-primary)' : 'var(--text-secondary)',
-                transition: 'all 0.2s',
               }}
             >
               {v === 'cards' ? t('intern.detail.viewCards') : t('intern.reports.viewList')}
@@ -995,14 +815,14 @@ const InternDetail = () => {
       </div>
 
       {reports.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 40 }}>{t('intern.detail.noReports')}</p>
+        <p className="intern-detail__no-reports">{t('intern.detail.noReports')}</p>
       ) : reportView === 'liste' ? (
         /* ── VUE LISTE (tableau) ── */
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div className="intern-detail__table-wrap">
+          <table className="intern-detail__table">
             <caption className="sr-only">{t('intern.detail.reportsTitle', { count: reports.length })}</caption>
             <thead>
-              <tr style={{ borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)' }}>
+              <tr className="intern-detail__thead-row">
                 {[
                   t('intern.dash.logDate'),
                   t('intern.detail.status'),
@@ -1011,19 +831,7 @@ const InternDetail = () => {
                   t('intern.report.summary'),
                   t('intern.detail.colActions'),
                 ].map((h) => (
-                  <th
-                    scope="col"
-                    key={h}
-                    style={{
-                      padding: '10px 8px',
-                      textAlign: 'left',
-                      color: 'var(--text-secondary)',
-                      fontWeight: 600,
-                      fontSize: 11,
-                      textTransform: 'none',
-                      letterSpacing: 'normal',
-                    }}
-                  >
+                  <th scope="col" key={h} className="intern-detail__th">
                     {h}
                   </th>
                 ))}
@@ -1035,29 +843,17 @@ const InternDetail = () => {
                 return (
                   <tr
                     key={report._id}
-                    style={{ borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 4%, transparent)' }}
+                    className="intern-detail__row"
                     onMouseEnter={(e) =>
                       (e.currentTarget.style.background = 'color-mix(in srgb, var(--text-primary) 3%, transparent)')
                     }
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                   >
-                    <td
-                      style={{
-                        padding: '10px 8px',
-                        color: 'var(--text-primary)',
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {formatDate(report.date)}
-                    </td>
-                    <td style={{ padding: '10px 8px' }}>
+                    <td className="intern-detail__td intern-detail__td--date">{formatDate(report.date)}</td>
+                    <td className="intern-detail__td">
                       <span
+                        className="intern-detail__badge"
                         style={{
-                          padding: '2px 8px',
-                          borderRadius: 'var(--r-sm)',
-                          fontSize: 11,
-                          fontWeight: 600,
                           background: `color-mix(in srgb, ${sCfg.color} 13.3%, transparent)`,
                           color: sCfg.color,
                         }}
@@ -1065,48 +861,23 @@ const InternDetail = () => {
                         {t(sCfg.labelKey)}
                       </span>
                     </td>
-                    <td style={{ padding: '10px 8px', color: 'var(--text-secondary)' }}>{report.taches.length}</td>
-                    <td style={{ padding: '10px 8px', color: 'var(--text-secondary)' }}>{report.attachments.length}</td>
-                    <td
-                      style={{
-                        padding: '10px 8px',
-                        color: 'var(--text-secondary)',
-                        maxWidth: 300,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
+                    <td className="intern-detail__td intern-detail__td--muted">{report.taches.length}</td>
+                    <td className="intern-detail__td intern-detail__td--muted">{report.attachments.length}</td>
+                    <td className="intern-detail__td intern-detail__td--summary">
                       {report.contenu.length > 80 ? report.contenu.slice(0, 80) + '...' : report.contenu}
                     </td>
-                    <td style={{ padding: '10px 8px' }}>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                    <td className="intern-detail__td">
+                      <div className="intern-detail__row-actions">
                         <button
                           onClick={() => setExpandedReport(expandedReport === report._id ? null : report._id)}
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 'var(--r-sm)',
-                            fontSize: 11,
-                            cursor: 'pointer',
-                            border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                            background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                            color: 'var(--primary)',
-                          }}
+                          className="intern-detail__mini-btn intern-detail__mini-btn--primary"
                         >
                           {expandedReport === report._id ? t('intern.comment.close') : t('intern.detail.view')}
                         </button>
                         {isSuperAdmin && report.status === 'SOUMIS' && (
                           <button
                             onClick={() => handleValidateReport(report._id, 'VALIDE')}
-                            style={{
-                              padding: '3px 8px',
-                              borderRadius: 'var(--r-sm)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              border: '1px solid color-mix(in srgb, var(--good) 30%, transparent)',
-                              background: 'color-mix(in srgb, var(--good) 8%, transparent)',
-                              color: 'var(--good)',
-                            }}
+                            className="intern-detail__mini-btn intern-detail__mini-btn--good"
                           >
                             {t('intern.report.validate')}
                           </button>
@@ -1126,23 +897,13 @@ const InternDetail = () => {
               if (!report) return null
               const sCfg = REPORT_STATUS_CONFIG[report.status]
               return (
-                <div className="portal-card" style={{ marginTop: 8, borderLeft: `3px solid ${sCfg.color}` }}>
-                  <div style={{ padding: '16px 20px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 12,
-                      }}
-                    >
-                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{formatDate(report.date)}</span>
+                <div className="portal-card intern-detail__expanded" style={{ borderLeft: `3px solid ${sCfg.color}` }}>
+                  <div className="intern-detail__expanded-body">
+                    <div className="intern-detail__expanded-head">
+                      <span className="intern-detail__strong">{formatDate(report.date)}</span>
                       <span
+                        className="intern-detail__badge"
                         style={{
-                          padding: '2px 8px',
-                          borderRadius: 'var(--r-sm)',
-                          fontSize: 11,
-                          fontWeight: 600,
                           background: `color-mix(in srgb, ${sCfg.color} 13.3%, transparent)`,
                           color: sCfg.color,
                         }}
@@ -1150,28 +911,18 @@ const InternDetail = () => {
                         {t(sCfg.labelKey)}
                       </span>
                     </div>
-                    <p
-                      style={{
-                        color: 'var(--text-primary)',
-                        fontSize: 14,
-                        margin: '0 0 12px',
-                        whiteSpace: 'pre-wrap',
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      {report.contenu}
-                    </p>
+                    <p className="intern-detail__content">{report.contenu}</p>
                     {report.taches.length > 0 && (
-                      <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}>
+                      <ul className="intern-detail__tasks">
                         {report.taches.map((task, i) => (
-                          <li key={i} style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 4 }}>
+                          <li key={i} className="intern-detail__task">
                             {task}
                           </li>
                         ))}
                       </ul>
                     )}
                     {report.attachments.length > 0 && (
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                      <div className="intern-detail__files">
                         {report.attachments.map((f, i) => (
                           <button
                             key={i}
@@ -1181,42 +932,21 @@ const InternDetail = () => {
                                 name: f.originalName,
                               })
                             }
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: 'var(--r-sm)',
-                              background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                              color: 'var(--primary)',
-                              fontSize: 12,
-                              border: 'none',
-                              cursor: 'pointer',
-                            }}
+                            className="intern-detail__file-btn"
                           >
-                            {f.originalName}{' '}
-                            <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>({formatFileSize(f.size)})</span>
+                            {f.originalName} <span className="intern-detail__muted-xs">({formatFileSize(f.size)})</span>
                           </button>
                         ))}
                       </div>
                     )}
                     {report.commentaireAdmin && (
-                      <div
-                        style={{
-                          padding: '10px 14px',
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                          borderLeft: '3px solid var(--primary)',
-                          marginBottom: 12,
-                        }}
-                      >
-                        <span style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>
-                          {t('intern.report.adminComment')}
-                        </span>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0' }}>
-                          {report.commentaireAdmin}
-                        </p>
+                      <div className="intern-detail__comment">
+                        <span className="intern-detail__eyebrow">{t('intern.report.adminComment')}</span>
+                        <p className="intern-detail__comment-text">{report.commentaireAdmin}</p>
                       </div>
                     )}
                     {report.status === 'VALIDE' && report.validePar && (
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <div className="intern-detail__validated">
                         {report.valideAt
                           ? t('intern.report.validatedByOn', {
                               name: report.validePar.name,
@@ -1240,39 +970,27 @@ const InternDetail = () => {
               <div key={report._id} className="ticket-card" style={{ borderLeft: `3px solid ${sCfg.color}` }}>
                 <button
                   type="button"
-                  className="ticket-card-header"
+                  className="ticket-card-header intern-detail__report-toggle"
                   aria-expanded={expanded}
                   onClick={() => setExpandedReport(expanded ? null : report._id)}
-                  style={{
-                    cursor: 'pointer',
-                    width: '100%',
-                    border: 'none',
-                    background: 'none',
-                    font: 'inherit',
-                    color: 'inherit',
-                    textAlign: 'left',
-                  }}
                 >
-                  <span style={{ flex: 1 }}>
-                    <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{formatDate(report.date)}</span>
+                  <span className="intern-detail__report-main">
+                    <span className="intern-detail__strong">{formatDate(report.date)}</span>
                     {report.taches.length > 0 && (
-                      <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 10 }}>
+                      <span className="intern-detail__task-count">
                         {t('intern.reports.taskCount', { count: report.taches.length })}
                       </span>
                     )}
                   </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="intern-detail__report-meta">
                     {report.attachments.length > 0 && (
-                      <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                      <span className="intern-detail__muted-sm">
                         {t('intern.detail.fileCount', { count: report.attachments.length })}
                       </span>
                     )}
                     <span
+                      className="intern-detail__badge"
                       style={{
-                        padding: '2px 8px',
-                        borderRadius: 'var(--r-sm)',
-                        fontSize: 11,
-                        fontWeight: 600,
                         background: `color-mix(in srgb, ${sCfg.color} 13.3%, transparent)`,
                         color: sCfg.color,
                       }}
@@ -1281,43 +999,25 @@ const InternDetail = () => {
                     </span>
                     <span
                       aria-hidden="true"
-                      style={{
-                        color: 'var(--text-muted)',
-                        transform: expanded ? 'rotate(180deg)' : 'none',
-                        transition: 'transform 0.2s',
-                      }}
+                      className="intern-detail__chevron"
+                      style={{ transform: expanded ? 'rotate(180deg)' : 'none' }}
                     >
                       &#9660;
                     </span>
                   </span>
                 </button>
                 {expanded && (
-                  <div
-                    style={{
-                      padding: '16px 20px',
-                      borderTop: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                    }}
-                  >
-                    <div style={{ marginBottom: 12 }}>
-                      <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('intern.report.summary')}</span>
-                      <p
-                        style={{
-                          color: 'var(--text-primary)',
-                          fontSize: 14,
-                          margin: '4px 0 0',
-                          whiteSpace: 'pre-wrap',
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        {report.contenu}
-                      </p>
+                  <div className="intern-detail__report-body">
+                    <div className="intern-detail__block">
+                      <span className="intern-detail__muted-xs">{t('intern.report.summary')}</span>
+                      <p className="intern-detail__summary-text">{report.contenu}</p>
                     </div>
                     {report.taches.length > 0 && (
-                      <div style={{ marginBottom: 12 }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('intern.report.tasksDone')}</span>
-                        <ul style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+                      <div className="intern-detail__block">
+                        <span className="intern-detail__muted-xs">{t('intern.report.tasksDone')}</span>
+                        <ul className="intern-detail__tasks-cards">
                           {report.taches.map((task, i) => (
-                            <li key={i} style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 4 }}>
+                            <li key={i} className="intern-detail__task">
                               {task}
                             </li>
                           ))}
@@ -1325,11 +1025,9 @@ const InternDetail = () => {
                       </div>
                     )}
                     {report.attachments.length > 0 && (
-                      <div style={{ marginBottom: 12 }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                          {t('intern.report.attachments')}
-                        </span>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                      <div className="intern-detail__block">
+                        <span className="intern-detail__muted-xs">{t('intern.report.attachments')}</span>
+                        <div className="intern-detail__files-cards">
                           {report.attachments.map((f, i) => (
                             <button
                               key={i}
@@ -1339,48 +1037,23 @@ const InternDetail = () => {
                                   name: f.originalName,
                                 })
                               }
-                              style={{
-                                padding: '6px 10px',
-                                borderRadius: 'var(--r-sm)',
-                                background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                color: 'var(--primary)',
-                                fontSize: 12,
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 6,
-                              }}
+                              className="intern-detail__file-btn intern-detail__file-btn--icon"
                             >
                               {isImage(f.mimetype) ? '~img' : '~doc'} {f.originalName}
-                              <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                                ({formatFileSize(f.size)})
-                              </span>
+                              <span className="intern-detail__muted-xs">({formatFileSize(f.size)})</span>
                             </button>
                           ))}
                         </div>
                       </div>
                     )}
                     {report.commentaireAdmin && (
-                      <div
-                        style={{
-                          padding: '10px 14px',
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                          marginBottom: 12,
-                          borderLeft: '3px solid var(--primary)',
-                        }}
-                      >
-                        <span style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>
-                          {t('intern.report.adminComment')}
-                        </span>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0' }}>
-                          {report.commentaireAdmin}
-                        </p>
+                      <div className="intern-detail__comment">
+                        <span className="intern-detail__eyebrow">{t('intern.report.adminComment')}</span>
+                        <p className="intern-detail__comment-text">{report.commentaireAdmin}</p>
                       </div>
                     )}
                     {report.status === 'VALIDE' && report.validePar && (
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 12 }}>
+                      <div className="intern-detail__validated intern-detail__validated--spaced">
                         {report.valideAt
                           ? t('intern.report.validatedByOn', {
                               name: report.validePar.name,
@@ -1390,19 +1063,17 @@ const InternDetail = () => {
                       </div>
                     )}
                     {isSuperAdmin && (
-                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                      <div className="intern-detail__report-actions">
                         {report.status === 'SOUMIS' && (
                           <button
-                            className="ticket-new-btn"
-                            style={{ fontSize: 12, padding: '6px 14px' }}
+                            className="ticket-new-btn intern-detail__btn-sm"
                             onClick={() => handleValidateReport(report._id, 'VALIDE')}
                           >
                             {t('intern.report.validate')}
                           </button>
                         )}
                         <button
-                          className="ticket-back-btn"
-                          style={{ fontSize: 12, padding: '6px 14px' }}
+                          className="ticket-back-btn intern-detail__btn-sm"
                           onClick={() => {
                             setCommentModal({ reportId: report._id, status: report.status })
                             setCommentText(report.commentaireAdmin || '')
@@ -1424,16 +1095,20 @@ const InternDetail = () => {
 }
 
 const StatCard = ({ value, label, color }: { value: string; label: string; color: string }) => (
-  <div className="ticket-stat-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-    <span style={{ color, fontWeight: 700, fontSize: 22, display: 'block' }}>{value}</span>
-    <span style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'block' }}>{label}</span>
+  <div className="ticket-stat-card intern-detail__stat">
+    <span className="intern-detail__stat-value" style={{ color }}>
+      {value}
+    </span>
+    <span className="intern-detail__stat-label">{label}</span>
   </div>
 )
 
 const InfoField = ({ label, value, color }: { label: string; value: string; color?: string }) => (
   <div>
-    <span style={{ color: 'var(--text-muted)', fontSize: 11, display: 'block', marginBottom: 2 }}>{label}</span>
-    <span style={{ color: color || 'var(--text-primary)', fontSize: 14, fontWeight: 500 }}>{value}</span>
+    <span className="intern-detail__field-label">{label}</span>
+    <span className="intern-detail__field-value" style={{ color: color || 'var(--text-primary)' }}>
+      {value}
+    </span>
   </div>
 )
 

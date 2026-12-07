@@ -4,6 +4,7 @@ import { formatDateTime } from '../../../i18n/format'
 import { apiFetch } from '../../../lib/api'
 import type { Intern } from './types'
 import { formatDate, INTERN_DAYS } from './types'
+import './DashboardTab.css'
 
 const DAY_SHORT_KEYS: Record<string, MessageKey> = {
   lundi: 'intern.dayShort.monday',
@@ -69,23 +70,11 @@ export default function DashboardTab({
     <>
       {/* Rappels manuels + logs — toujours visible */}
       {!dashboardLoading && (
-        <div className="portal-card" style={{ marginTop: 16, marginBottom: 20 }}>
-          <div
-            style={{
-              padding: '14px 20px',
-              borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
+        <div className="portal-card intern-dashboard__panel">
+          <div className="intern-dashboard__panel-header intern-dashboard__panel-header--split">
             <div>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: 14 }}>
-                {t('intern.dash.remindersTitle')}
-              </span>
-              <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 10 }}>
-                {t('intern.dash.remindersSchedule')}
-              </span>
+              <span className="intern-dashboard__section-title">{t('intern.dash.remindersTitle')}</span>
+              <span className="intern-dashboard__section-hint">{t('intern.dash.remindersSchedule')}</span>
             </div>
             {isSuperAdmin && (
               <button
@@ -106,17 +95,8 @@ export default function DashboardTab({
                   }
                 }}
                 disabled={sendingReminders}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 'var(--r-md)',
-                  background: 'var(--primary)',
-                  color: 'var(--text-primary)',
-                  border: 'none',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  opacity: sendingReminders ? 0.6 : 1,
-                }}
+                className="intern-dashboard__send-btn"
+                style={{ opacity: sendingReminders ? 0.6 : 1 }}
               >
                 {sendingReminders ? t('intern.dash.sending') : t('intern.dash.sendNow')}
               </button>
@@ -124,23 +104,24 @@ export default function DashboardTab({
           </div>
           {reminderResult && (
             <div
+              className="intern-dashboard__result"
               style={{
-                padding: '10px 20px',
                 background:
                   reminderResult.sent > 0
                     ? 'color-mix(in srgb, var(--good) 8%, transparent)'
                     : 'color-mix(in srgb, var(--warning) 8%, transparent)',
-                borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                fontSize: 13,
               }}
             >
-              <span style={{ color: reminderResult.sent > 0 ? 'var(--good)' : 'var(--warning)', fontWeight: 600 }}>
+              <span
+                className="intern-dashboard__result-count"
+                style={{ color: reminderResult.sent > 0 ? 'var(--good)' : 'var(--warning)' }}
+              >
                 {reminderResult.sent === 0
                   ? t('intern.dash.noneSent')
                   : t('intern.dash.sentCount', { count: reminderResult.sent })}
               </span>
               {reminderResult.details && (
-                <span style={{ color: 'var(--text-muted)', marginLeft: 10, fontSize: 11 }}>
+                <span className="intern-dashboard__result-details">
                   {t('intern.dash.resultDetails', {
                     total: reminderResult.details.totalInterns ?? '',
                     day: reminderResult.details.today ?? '',
@@ -152,31 +133,19 @@ export default function DashboardTab({
             </div>
           )}
           {reminderLogs.length === 0 ? (
-            <div style={{ padding: '20px', color: 'var(--text-muted)', fontSize: 13, textAlign: 'center' }}>
-              {t('intern.dash.noActivity')}
-            </div>
+            <div className="intern-dashboard__no-activity">{t('intern.dash.noActivity')}</div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="intern-dashboard__table">
               <caption className="sr-only">{t('intern.dash.remindersTitle')}</caption>
               <thead>
-                <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
+                <tr className="intern-dashboard__thead-row">
                   {[
                     t('intern.dash.logDate'),
                     t('intern.dash.logStatus'),
                     t('intern.dash.logSent'),
                     t('intern.dash.logRecipients'),
                   ].map((h) => (
-                    <th
-                      scope="col"
-                      key={h}
-                      style={{
-                        padding: '8px 16px',
-                        textAlign: 'left',
-                        fontSize: 11,
-                        color: 'var(--text-muted)',
-                        fontWeight: 600,
-                      }}
-                    >
+                    <th scope="col" key={h} className="intern-dashboard__th">
                       {h}
                     </th>
                   ))}
@@ -184,11 +153,8 @@ export default function DashboardTab({
               </thead>
               <tbody>
                 {reminderLogs.map((log: any) => (
-                  <tr
-                    key={log._id}
-                    style={{ borderTop: '1px solid color-mix(in srgb, var(--text-primary) 4%, transparent)' }}
-                  >
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <tr key={log._id} className="intern-dashboard__row">
+                    <td className="intern-dashboard__cell intern-dashboard__cell--soft">
                       {formatDateTime(log.startedAt, {
                         day: '2-digit',
                         month: 'short',
@@ -196,13 +162,10 @@ export default function DashboardTab({
                         minute: '2-digit',
                       })}
                     </td>
-                    <td style={{ padding: '10px 16px' }}>
+                    <td className="intern-dashboard__cell">
                       <span
+                        className="intern-dashboard__status"
                         style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: 'var(--r-sm)',
                           background:
                             log.status === 'SUCCESS'
                               ? 'color-mix(in srgb, var(--good) 10%, transparent)'
@@ -224,10 +187,10 @@ export default function DashboardTab({
                             : t('intern.dash.logError')}
                       </span>
                     </td>
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
+                    <td className="intern-dashboard__cell intern-dashboard__cell--strong">
                       {log.actionsExecuted?.length || 0}
                     </td>
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text-secondary)', maxWidth: 280 }}>
+                    <td className="intern-dashboard__cell intern-dashboard__cell--soft intern-dashboard__cell--recipients">
                       {log.recipientsNotified?.join(', ') || '—'}
                     </td>
                   </tr>
@@ -239,29 +202,20 @@ export default function DashboardTab({
       )}
 
       {dashboardLoading ? (
-        <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 40 }}>{t('intern.dash.loading')}</p>
+        <p className="intern-dashboard__empty">{t('intern.dash.loading')}</p>
       ) : dashboard.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 40 }}>
-          {t('intern.dash.noActiveMember')}
-        </p>
+        <p className="intern-dashboard__empty">{t('intern.dash.noActiveMember')}</p>
       ) : (
         <>
           {/* Tableau récap activité */}
-          <div className="portal-card" style={{ marginTop: 16, marginBottom: 20, overflow: 'hidden' }}>
-            <div
-              style={{
-                padding: '14px 20px',
-                borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-              }}
-            >
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: 14 }}>
-                {t('intern.dash.lastLogins')}
-              </span>
+          <div className="portal-card intern-dashboard__panel intern-dashboard__panel--clip">
+            <div className="intern-dashboard__panel-header">
+              <span className="intern-dashboard__section-title">{t('intern.dash.lastLogins')}</span>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="intern-dashboard__table">
               <caption className="sr-only">{t('intern.dash.lastLogins')}</caption>
               <thead>
-                <tr style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' }}>
+                <tr className="intern-dashboard__thead-row">
                   {[
                     t('intern.dash.colIntern'),
                     t('intern.dash.colRole'),
@@ -269,18 +223,7 @@ export default function DashboardTab({
                     t('intern.dash.colLastLogin'),
                     t('intern.dash.colLastReport'),
                   ].map((h) => (
-                    <th
-                      scope="col"
-                      key={h}
-                      style={{
-                        padding: '8px 16px',
-                        textAlign: 'left',
-                        fontSize: 11,
-                        color: 'var(--text-muted)',
-                        fontWeight: 600,
-                        letterSpacing: 'normal',
-                      }}
-                    >
+                    <th scope="col" key={h} className="intern-dashboard__th intern-dashboard__th--plain">
                       {h}
                     </th>
                   ))}
@@ -315,33 +258,24 @@ export default function DashboardTab({
                   return (
                     <tr
                       key={di._id}
-                      style={{
-                        borderTop: '1px solid color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                        cursor: 'pointer',
-                      }}
+                      className="intern-dashboard__row intern-dashboard__row--link"
                       onClick={(event) => {
                         // Confort souris : le nom est un bouton natif (A11Y-02).
                         if (!(event.target as HTMLElement).closest('button, a, input, label'))
                           navigate(`/admin/stagiaires/${di._id}`)
                       }}
                     >
-                      <td style={{ padding: '10px 16px' }}>
+                      <td className="intern-dashboard__cell">
                         <button
                           type="button"
-                          className="a11y-inline-btn"
+                          className="a11y-inline-btn intern-dashboard__name-btn"
                           onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
-                          style={{ color: 'var(--text-primary)', fontWeight: 500, fontSize: 13 }}
                         >
                           {(di.userId as any)?.name}
                         </button>
                         <span
+                          className="intern-dashboard__type-tag"
                           style={{
-                            display: 'inline-block',
-                            marginLeft: 7,
-                            padding: '1px 6px',
-                            borderRadius: 'var(--r-sm)',
-                            fontSize: 10,
-                            fontWeight: 600,
                             background:
                               di.type === 'ALTERNANT'
                                 ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
@@ -354,17 +288,14 @@ export default function DashboardTab({
                             : t('intern.dash.typeInternShort')}
                         </span>
                       </td>
-                      <td style={{ padding: '10px 16px', color: 'var(--text-secondary)', fontSize: 12 }}>{di.poste}</td>
-                      <td style={{ padding: '10px 16px' }}>
-                        <div style={{ display: 'flex', gap: 3 }}>
+                      <td className="intern-dashboard__cell intern-dashboard__cell--soft">{di.poste}</td>
+                      <td className="intern-dashboard__cell">
+                        <div className="intern-dashboard__days">
                           {INTERN_DAYS.map((j) => (
                             <span
                               key={j}
+                              className="intern-dashboard__day"
                               style={{
-                                fontSize: 10,
-                                fontWeight: 600,
-                                padding: '2px 4px',
-                                borderRadius: 'var(--r-sm)',
                                 background: jours.includes(j)
                                   ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
                                   : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
@@ -378,8 +309,8 @@ export default function DashboardTab({
                           ))}
                         </div>
                       </td>
-                      <td style={{ padding: '10px 16px' }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: loginColor }}>
+                      <td className="intern-dashboard__cell">
+                        <span className="intern-dashboard__since" style={{ color: loginColor }}>
                           {loginAt
                             ? daysSinceLogin === 0
                               ? t('intern.dash.today')
@@ -389,7 +320,7 @@ export default function DashboardTab({
                             : t('intern.dash.never')}
                         </span>
                         {loginAt && (
-                          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
+                          <div className="intern-dashboard__since-date">
                             {formatDateTime(loginAt, {
                               day: '2-digit',
                               month: 'short',
@@ -399,8 +330,8 @@ export default function DashboardTab({
                           </div>
                         )}
                       </td>
-                      <td style={{ padding: '10px 16px' }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: reportColor }}>
+                      <td className="intern-dashboard__cell">
+                        <span className="intern-dashboard__since" style={{ color: reportColor }}>
                           {ds.lastActivity
                             ? ds.daysSinceLastReport === 0
                               ? t('intern.dash.today')
@@ -410,9 +341,7 @@ export default function DashboardTab({
                             : t('intern.dash.noReport')}
                         </span>
                         {ds.lastActivity && (
-                          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
-                            {formatDate(ds.lastActivity)}
-                          </div>
+                          <div className="intern-dashboard__since-date">{formatDate(ds.lastActivity)}</div>
                         )}
                       </td>
                     </tr>
@@ -422,13 +351,7 @@ export default function DashboardTab({
             </table>
           </div>
           {/* Cartes détaillées */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
-              gap: 16,
-            }}
-          >
+          <div className="intern-dashboard__grid">
             {dashboard.map((item: any) => {
               const { intern: di, stats: ds } = item
               const alertLevel =
@@ -460,50 +383,38 @@ export default function DashboardTab({
                 // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clic de conteneur = confort souris, un bouton natif interne porte l’action au clavier (A11Y-02)
                 <div
                   key={di._id}
-                  className="portal-card"
-                  style={{ cursor: 'pointer', borderLeft: `3px solid ${alertColor}`, transition: 'transform 0.15s' }}
+                  className="portal-card intern-dashboard__card"
+                  style={{ borderLeft: `3px solid ${alertColor}` }}
                   onClick={(event) => {
                     // Confort souris : le nom est un bouton natif (A11Y-02).
                     if (!(event.target as HTMLElement).closest('button, a, input, label'))
                       navigate(`/admin/stagiaires/${di._id}`)
                   }}
                 >
-                  <div style={{ padding: '16px 20px' }}>
+                  <div className="intern-dashboard__card-body">
                     {/* Header */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                    <div className="intern-dashboard__card-header">
                       <div
+                        className="intern-dashboard__avatar"
                         style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: '50%',
                           background: `color-mix(in srgb, ${avatarColor} 13.3%, transparent)`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
                           color: avatarColor,
-                          fontWeight: 700,
-                          fontSize: 16,
-                          flexShrink: 0,
                         }}
                       >
                         {(di.userId?.name || '?').charAt(0).toUpperCase()}
                       </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div className="intern-dashboard__identity">
+                        <div className="intern-dashboard__identity-row">
                           <button
                             type="button"
-                            className="a11y-inline-btn"
+                            className="a11y-inline-btn intern-dashboard__card-name"
                             onClick={() => navigate(`/admin/stagiaires/${di._id}`)}
-                            style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: 15 }}
                           >
                             {di.userId?.name}
                           </button>
                           <span
+                            className="intern-dashboard__card-type"
                             style={{
-                              padding: '1px 7px',
-                              borderRadius: 'var(--r-sm)',
-                              fontSize: 10,
-                              fontWeight: 600,
                               background:
                                 di.type === 'ALTERNANT'
                                   ? 'color-mix(in srgb, var(--primary) 15%, transparent)'
@@ -514,89 +425,53 @@ export default function DashboardTab({
                             {di.type === 'ALTERNANT' ? t('intern.type.apprentice') : t('intern.type.intern')}
                           </span>
                         </div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                        <div className="intern-dashboard__card-role">
                           {di.poste}
                           {di.departement ? ` — ${di.departement}` : ''}
                         </div>
                       </div>
                       {alertLevel === 'danger' && (
-                        <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 'var(--r-sm)',
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: 'color-mix(in srgb, var(--critical) 13.33%, transparent)',
-                            color: 'var(--critical)',
-                          }}
-                        >
+                        <span className="intern-dashboard__alert intern-dashboard__alert--danger">
                           {t('intern.dash.inactive', { count: ds.daysSinceLastReport })}
                         </span>
                       )}
                       {alertLevel === 'warning' && (
-                        <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 'var(--r-sm)',
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: 'color-mix(in srgb, var(--warning) 13.33%, transparent)',
-                            color: 'var(--warning)',
-                          }}
-                        >
+                        <span className="intern-dashboard__alert intern-dashboard__alert--warning">
                           {t('intern.dash.noReportFor', { count: ds.daysSinceLastReport })}
                         </span>
                       )}
                     </div>
 
                     {/* Stats mini */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 12 }}>
-                      <div
-                        style={{
-                          textAlign: 'center',
-                          padding: '8px 4px',
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                        }}
-                      >
-                        <div style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 18 }}>
+                    <div className="intern-dashboard__stats">
+                      <div className="intern-dashboard__stat">
+                        <div className="intern-dashboard__stat-value intern-dashboard__stat-value--primary">
                           {ds.reportsThisWeek}
                         </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: 10 }}>{t('intern.dash.thisWeek')}</div>
+                        <div className="intern-dashboard__stat-label">{t('intern.dash.thisWeek')}</div>
                       </div>
-                      <div
-                        style={{
-                          textAlign: 'center',
-                          padding: '8px 4px',
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                        }}
-                      >
-                        <div style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 18 }}>
+                      <div className="intern-dashboard__stat">
+                        <div className="intern-dashboard__stat-value intern-dashboard__stat-value--primary">
                           {ds.validationRate}%
                         </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: 10 }}>{t('intern.dash.validation')}</div>
+                        <div className="intern-dashboard__stat-label">{t('intern.dash.validation')}</div>
                       </div>
-                      <div
-                        style={{
-                          textAlign: 'center',
-                          padding: '8px 4px',
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                        }}
-                      >
-                        <div style={{ color: 'var(--good)', fontWeight: 700, fontSize: 18 }}>{ds.totalReports}</div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: 10 }}>{t('intern.dash.totalReports')}</div>
+                      <div className="intern-dashboard__stat">
+                        <div className="intern-dashboard__stat-value intern-dashboard__stat-value--good">
+                          {ds.totalReports}
+                        </div>
+                        <div className="intern-dashboard__stat-label">{t('intern.dash.totalReports')}</div>
                       </div>
                     </div>
 
                     {/* Barre de progression */}
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                      <div className="intern-dashboard__progress-head">
+                        <span className="intern-dashboard__progress-label">
                           {t('intern.dash.internshipProgress', { progress: ds.progress })}
                         </span>
                         <span
+                          className="intern-dashboard__progress-remaining"
                           style={{
                             color:
                               ds.daysRemaining <= 7
@@ -604,7 +479,6 @@ export default function DashboardTab({
                                 : ds.daysRemaining <= 30
                                   ? 'var(--warning)'
                                   : 'var(--text-muted)',
-                            fontSize: 11,
                           }}
                         >
                           {ds.daysRemaining > 0
@@ -612,17 +486,10 @@ export default function DashboardTab({
                             : t('intern.status.finished')}
                         </span>
                       </div>
-                      <div
-                        style={{
-                          height: 4,
-                          borderRadius: 'var(--r-sm)',
-                          background: 'color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                        }}
-                      >
+                      <div className="intern-dashboard__progress-track">
                         <div
+                          className="intern-dashboard__progress-fill"
                           style={{
-                            height: '100%',
-                            borderRadius: 'var(--r-sm)',
                             width: `${ds.progress}%`,
                             background:
                               ds.progress >= 90
@@ -630,14 +497,13 @@ export default function DashboardTab({
                                 : ds.progress >= 70
                                   ? 'var(--warning)'
                                   : 'var(--primary)',
-                            transition: 'width 0.5s',
                           }}
                         />
                       </div>
                     </div>
 
                     {/* Derniere activite */}
-                    <div style={{ marginTop: 10, fontSize: 11, color: 'var(--text-muted)' }}>
+                    <div className="intern-dashboard__last-activity">
                       {t('intern.dash.lastActivity', {
                         value: ds.lastActivity ? formatDate(ds.lastActivity) : t('intern.dash.lastActivityNone'),
                       })}

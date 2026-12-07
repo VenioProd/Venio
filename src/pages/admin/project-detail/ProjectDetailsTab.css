@@ -1,0 +1,159 @@
+/* Onglet « Détails » du détail de projet.
+   Les primitives (.portal-input, .portal-button, .admin-list-item, .admin-badge)
+   et la charte Portail les stylisent jusqu'à (0,2,2) : les surcharges qui
+   remplacent un style en ligne passent par `:root .project-details-tab …`
+   pour garder la priorité qu'avait l'attribut style. */
+
+.admin-form-section.project-details-tab {
+  margin-top: var(--sp-6);
+}
+.project-details-tab__label {
+  display: block;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+:root .project-details-tab textarea.project-details-tab__textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+.project-details-tab__dates {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.project-details-tab__date-field {
+  flex: 1 1 160px;
+}
+:root .project-details-tab h2.project-details-tab__options-title {
+  margin-top: var(--sp-6);
+  margin-bottom: var(--sp-4);
+}
+.project-details-tab__field {
+  margin-bottom: var(--sp-5);
+}
+.project-details-tab__field--spaced {
+  margin-top: var(--sp-5);
+}
+.project-details-tab__input-row {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+:root .project-details-tab .portal-input.project-details-tab__type-input {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+.project-details-tab__tags {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-top: var(--sp-2-5);
+}
+
+/* Échéances */
+.project-details-tab__deadline {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-2);
+}
+:root .project-details-tab .portal-input.project-details-tab__deadline-label {
+  flex: 1;
+}
+.project-details-tab__relative {
+  position: relative;
+}
+:root .project-details-tab .portal-input.project-details-tab__deadline-date {
+  width: 200px;
+}
+
+/* Budget et facturation */
+.project-details-tab__amount-row {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.project-details-tab__amount-row--center {
+  align-items: center;
+}
+:root .project-details-tab .portal-input.project-details-tab__amount {
+  width: 140px;
+}
+:root .project-details-tab .portal-input.project-details-tab__note {
+  margin-top: var(--sp-2);
+}
+.project-details-tab__reminder-wrap {
+  position: relative;
+  display: inline-block;
+}
+:root .project-details-tab .portal-input.project-details-tab__reminder {
+  width: 220px;
+}
+.project-details-tab__archive {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+}
+.project-details-tab__archive-text {
+  font-size: var(--fs-md);
+}
+
+/* Devis et factures */
+.project-form-section.project-details-tab__billing {
+  margin-top: var(--sp-8);
+}
+.project-details-tab__billing-actions {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+.admin-info.project-details-tab__readonly {
+  margin-bottom: var(--sp-4);
+}
+.project-details-tab__empty {
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+}
+.admin-list.project-details-tab__docs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root .project-details-tab .admin-list-item.project-details-tab__doc {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+.project-details-tab__doc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.project-details-tab__doc-title {
+  font-weight: var(--fw-semibold);
+}
+:root .project-details-tab .admin-badge.project-details-tab__badge {
+  text-transform: capitalize;
+}
+.project-details-tab__doc-total {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+.project-details-tab__doc-actions {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+:root .project-details-tab .portal-button.project-details-tab__doc-btn {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-base);
+}
+:root .project-details-tab .portal-button.project-details-tab__submit {
+  margin-top: var(--sp-6);
+}

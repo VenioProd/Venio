@@ -31,15 +31,14 @@ export default defineConfig({
         'src/models/Sequence.ts',
       ],
       exclude: ['**/*.test.ts', '**/__tests__/**'],
-      // Mesuré le 2026-12-07 sur la suite complète : 53,09 / 44,51 / 59,57 / 54,96 %.
-      // vatComputation.ts (déclarations de TVA) n'est couvert par aucun test (< 1 %) :
-      // c'est lui qui tire la moyenne vers le bas ; facturation et numérotation
-      // sont entre 70 et 100 %. Relever ces seuils quand des tests TVA arrivent.
+      // Mesuré le 2026-12-07 sur la suite complète, avec les tests TVA
+      // (vat-computation.test.ts) : 91,13 / 82,09 / 96 / 93,62 %
+      // (vatComputation.ts seul : 98,8 / 89,5 / 95,2 / 99,3 %).
       thresholds: {
-        statements: 53,
-        branches: 44,
-        functions: 59,
-        lines: 54,
+        statements: 91,
+        branches: 82,
+        functions: 96,
+        lines: 93,
       },
     },
   },

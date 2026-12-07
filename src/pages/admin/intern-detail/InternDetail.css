@@ -1,0 +1,552 @@
+/* Fiche d'un stagiaire (admin/intern-detail).
+   Ces règles remplacent des styles inline : elles sont rattachées à
+   `.lot-c-page.intern-detail-page` (0,2,0) pour l'emporter, comme le faisait
+   l'inline, sur les règles partagées d'OrganisationSysteme.css, AdminPortal.css
+   et portail.css (au plus 0,3,1 sur ces éléments). Les éléments qui portent déjà
+   une classe partagée (.portal-card, .ticket-*) combinent les deux classes. */
+
+/* ── Chargement ─────────────────────────────────────────────────── */
+/* Bat `html.theme-portail .admin-hub-panel .lot-c-page.portal-container` (0,4,1). */
+:root .portal-container.lot-c-page.intern-detail-page.intern-detail__loading {
+  padding: 60px var(--sp-5);
+  text-align: center;
+  color: var(--text-primary);
+}
+
+/* ── En-tête ────────────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__chip {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.lot-c-page.intern-detail-page .intern-detail__chip--type {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  color: var(--primary);
+}
+.lot-c-page.intern-detail-page .intern-detail__actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+.lot-c-page.intern-detail-page .ticket-new-btn.intern-detail__btn-md {
+  font-size: var(--fs-base);
+}
+.lot-c-page.intern-detail-page .ticket-back-btn.intern-detail__btn-danger {
+  font-size: var(--fs-base);
+  color: var(--critical);
+}
+.lot-c-page.intern-detail-page :is(.ticket-new-btn, .ticket-back-btn).intern-detail__btn-sm {
+  font-size: var(--fs-sm);
+  padding: var(--sp-1-5) var(--sp-3-5);
+}
+
+/* ── Statistiques ───────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .ticket-stats.intern-detail__stats {
+  margin-bottom: var(--sp-5);
+}
+.lot-c-page.intern-detail-page .ticket-stat-card.intern-detail__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.lot-c-page.intern-detail-page .intern-detail__stat-value {
+  font-weight: var(--fw-bold);
+  font-size: 22px;
+  display: block;
+}
+.lot-c-page.intern-detail-page .intern-detail__stat-label {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  display: block;
+}
+
+/* ── Cartes ─────────────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .portal-card.intern-detail__card {
+  margin-bottom: var(--sp-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__card-body {
+  padding: var(--sp-5) var(--sp-6);
+}
+.lot-c-page.intern-detail-page .intern-detail__section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-4);
+}
+.lot-c-page.intern-detail-page .intern-detail__section-head--tight {
+  margin-bottom: var(--sp-3-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.lot-c-page.intern-detail-page .intern-detail__title--primary {
+  color: var(--primary);
+}
+.lot-c-page.intern-detail-page .intern-detail__title--warning {
+  color: var(--warning);
+}
+.lot-c-page.intern-detail-page .intern-detail__title--default {
+  color: var(--text-primary);
+}
+
+/* ── Informations ───────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-4);
+}
+.lot-c-page.intern-detail-page .intern-detail__field-label {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  display: block;
+  margin-bottom: var(--sp-0-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__field-value {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+
+/* ── Formulaire d'édition ───────────────────────────────────────── */
+/* `html` + .ticket-form-field : bat `html.theme-portail .portal-container select`
+   (0,2,2) et le rayon imposé par `…:focus-visible` (0,3,1) dans portail.css. */
+html .lot-c-page.intern-detail-page .ticket-form-field select.intern-detail__select {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+  color: inherit;
+  font-size: var(--fs-md);
+}
+.lot-c-page.intern-detail-page .intern-detail__presence-label {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  font-weight: var(--fw-semibold);
+}
+.lot-c-page.intern-detail-page .intern-detail__presence-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.lot-c-page.intern-detail-page .intern-detail__day {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 5px var(--sp-3);
+  border-radius: var(--r-sm);
+  transition: all var(--dur-fast);
+  user-select: none;
+  font: inherit;
+  font-size: var(--fs-base);
+}
+
+/* ── Progression ────────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__progress {
+  margin-top: var(--sp-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__progress-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--sp-1-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__progress-label {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.lot-c-page.intern-detail-page .intern-detail__progress-track {
+  height: 6px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__progress-bar {
+  height: 100%;
+  border-radius: var(--r-sm);
+  transition: width 0.5s ease;
+}
+.lot-c-page.intern-detail-page .intern-detail__progress-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-1);
+}
+
+/* ── Notes internes et compte Nextcloud ─────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__notes,
+.lot-c-page.intern-detail-page .intern-detail__nextcloud {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  border-left: 3px solid var(--primary);
+}
+.lot-c-page.intern-detail-page .intern-detail__nextcloud {
+  padding: var(--sp-3-5) var(--sp-4);
+}
+.lot-c-page.intern-detail-page .intern-detail__eyebrow {
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.lot-c-page.intern-detail-page .intern-detail__notes-text {
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  margin: var(--sp-1) 0 0;
+  white-space: pre-wrap;
+}
+.lot-c-page.intern-detail-page .intern-detail__nc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-2-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__nc-link {
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__nc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.lot-c-page.intern-detail-page .intern-detail__code {
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+/* ── Conventions ────────────────────────────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__count {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+}
+.lot-c-page.intern-detail-page .intern-detail__upload {
+  display: inline-block;
+  padding: var(--sp-1-5) var(--sp-3-5);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__file-input {
+  display: none;
+}
+.lot-c-page.intern-detail-page .intern-detail__empty {
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  margin: 0;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.lot-c-page.intern-detail-page .intern-detail__conv {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--warning) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 12%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-icon {
+  flex-shrink: 0;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-body {
+  flex: 1;
+  min-width: 0;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-name {
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-meta {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  margin-top: 1px;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-btn {
+  padding: 5px var(--sp-2-5);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-btn--view {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  cursor: pointer;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-btn--download {
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 20%, transparent);
+  text-decoration: none;
+}
+.lot-c-page.intern-detail-page .intern-detail__conv-delete {
+  padding: 5px var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  background: color-mix(in srgb, var(--critical) 6%, transparent);
+  color: var(--critical);
+  border: 1px solid color-mix(in srgb, var(--critical) 15%, transparent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── Rapports : en-tête et bascule de vue ───────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__reports-head {
+  margin-bottom: var(--sp-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lot-c-page.intern-detail-page .intern-detail__view-toggle {
+  display: flex;
+  gap: var(--sp-1-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__view-btn {
+  padding: 5px var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  border: none;
+  transition: all var(--dur-base);
+}
+.lot-c-page.intern-detail-page .intern-detail__no-reports {
+  color: var(--text-muted);
+  text-align: center;
+  padding: var(--sp-10);
+}
+
+/* ── Rapports : vue liste ───────────────────────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__table-wrap {
+  overflow-x: auto;
+}
+.lot-c-page.intern-detail-page .intern-detail__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+}
+.lot-c-page.intern-detail-page .intern-detail__thead-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__th {
+  padding: var(--sp-2-5) var(--sp-2);
+  text-align: left;
+  color: var(--text-secondary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-xs);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.lot-c-page.intern-detail-page .intern-detail__row {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__td {
+  padding: var(--sp-2-5) var(--sp-2);
+}
+.lot-c-page.intern-detail-page .intern-detail__td--date {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+.lot-c-page.intern-detail-page .intern-detail__td--muted {
+  color: var(--text-secondary);
+}
+.lot-c-page.intern-detail-page .intern-detail__td--summary {
+  color: var(--text-secondary);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lot-c-page.intern-detail-page .intern-detail__badge {
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.lot-c-page.intern-detail-page .intern-detail__row-actions {
+  display: flex;
+  gap: var(--sp-1-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__mini-btn {
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.lot-c-page.intern-detail-page .intern-detail__mini-btn--primary {
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  color: var(--primary);
+}
+.lot-c-page.intern-detail-page .intern-detail__mini-btn--good {
+  border: 1px solid color-mix(in srgb, var(--good) 30%, transparent);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+  color: var(--good);
+}
+.lot-c-page.intern-detail-page .portal-card.intern-detail__expanded {
+  margin-top: var(--sp-2);
+}
+.lot-c-page.intern-detail-page .intern-detail__expanded-body {
+  padding: var(--sp-4) var(--sp-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__expanded-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+
+/* ── Rapports : contenu commun aux deux vues ────────────────────── */
+.lot-c-page.intern-detail-page .intern-detail__strong {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+}
+.lot-c-page.intern-detail-page .intern-detail__content {
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  margin: 0 0 var(--sp-3);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.lot-c-page.intern-detail-page .intern-detail__summary-text {
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  margin: var(--sp-1) 0 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.lot-c-page.intern-detail-page .intern-detail__tasks {
+  margin: 0 0 var(--sp-3);
+  padding-left: var(--sp-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__tasks-cards {
+  margin: var(--sp-1-5) 0 0;
+  padding-left: var(--sp-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__task {
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  margin-bottom: var(--sp-1);
+}
+.lot-c-page.intern-detail-page .intern-detail__files {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.lot-c-page.intern-detail-page .intern-detail__files-cards {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-top: var(--sp-1-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__file-btn {
+  padding: var(--sp-1-5) var(--sp-2-5);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--primary);
+  font-size: var(--fs-sm);
+  border: none;
+  cursor: pointer;
+}
+.lot-c-page.intern-detail-page .intern-detail__file-btn--icon {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__muted-xs {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.lot-c-page.intern-detail-page .intern-detail__muted-sm {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.lot-c-page.intern-detail-page .intern-detail__comment {
+  padding: var(--sp-2-5) var(--sp-3-5);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  border-left: 3px solid var(--primary);
+  margin-bottom: var(--sp-3);
+}
+.lot-c-page.intern-detail-page .intern-detail__comment-text {
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  margin: var(--sp-1) 0 0;
+}
+.lot-c-page.intern-detail-page .intern-detail__validated {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.lot-c-page.intern-detail-page .intern-detail__validated--spaced {
+  margin-bottom: var(--sp-3);
+}
+
+/* ── Rapports : vue cartes ──────────────────────────────────────── */
+.lot-c-page.intern-detail-page .ticket-card-header.intern-detail__report-toggle {
+  cursor: pointer;
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.lot-c-page.intern-detail-page .intern-detail__report-main {
+  flex: 1;
+}
+.lot-c-page.intern-detail-page .intern-detail__task-count {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin-left: var(--sp-2-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__report-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+}
+.lot-c-page.intern-detail-page .intern-detail__chevron {
+  color: var(--text-muted);
+  transition: transform var(--dur-base);
+}
+.lot-c-page.intern-detail-page .intern-detail__report-body {
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.lot-c-page.intern-detail-page .intern-detail__block {
+  margin-bottom: var(--sp-3);
+}
+.lot-c-page.intern-detail-page .intern-detail__report-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+/* Reprend `.lot-c-page [style*='grid-template-columns: 1fr 1fr']`
+   (OrganisationSysteme.css), qui visait cette grille quand elle était en ligne. */
+@media (max-width: 640px) {
+  .lot-c-page.intern-detail-page .intern-detail__nc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

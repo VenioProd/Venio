@@ -92,7 +92,11 @@ describe('contrat de jetons CSS', () => {
   it('couleurs : aucun fichier ne gagne de littéral hex/rgb/hsl', () => {
     const current = Object.fromEntries(files.map((path) => [path, countColorLiterals(read(path))]))
     if (process.env.UPDATE_CSS_BASELINE === '1') {
-      const next = Object.fromEntries(Object.entries(current).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b)))
+      const next = Object.fromEntries(
+        Object.entries(current)
+          .filter(([, n]) => n > 0)
+          .sort(([a], [b]) => a.localeCompare(b)),
+      )
       console.log(JSON.stringify(next, null, 2))
     }
     const offenders = Object.entries(current)

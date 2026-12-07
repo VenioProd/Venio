@@ -117,25 +117,10 @@ export default function MissionDetailDrawer({ ctx }: Props) {
     badge?: ReactNode
     children: ReactNode
   }) => (
-    <div
-      style={{
-        padding: '18px 24px',
-        borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <span style={{ fontSize: 14 }}>{icon}</span>
-        <span
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            textTransform: 'none',
-            letterSpacing: 'normal',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          {title}
-        </span>
+    <div className="mdd-section">
+      <div className="mdd-section__head">
+        <span className="mdd-section__icon">{icon}</span>
+        <span className="mdd-section__title">{title}</span>
         {badge}
       </div>
       {children}
@@ -153,77 +138,27 @@ export default function MissionDetailDrawer({ ctx }: Props) {
       bodyClassName="mission-detail-drawer__body"
     >
       {/* ── HEADER ── */}
-      <div
-        style={{
-          padding: '22px 24px 18px',
-          background:
-            'linear-gradient(180deg, color-mix(in srgb, var(--primary) 6%, transparent) 0%, transparent 100%)',
-          borderBottom: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  borderRadius: 'var(--r-sm)',
-                  background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                  color: 'var(--primary)',
-                }}
-              >
-                {m.internalProject?.entity}
-              </span>
-              <span style={{ fontSize: 12, color: 'color-mix(in srgb, var(--text-secondary) 50%, transparent)' }}>
-                ·
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{m.internalProject?.name}</span>
-              {isOverdue && (
-                <span
-                  style={{
-                    fontSize: 11,
-                    padding: '2px 7px',
-                    borderRadius: 'var(--r-sm)',
-                    background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--critical) 30%, transparent)',
-                    color: 'var(--critical)',
-                  }}
-                >
-                  {t('projA.common.overdue')}
-                </span>
-              )}
+      <div className="mdd-header">
+        <div className="mdd-header__row">
+          <div className="mdd-header__main">
+            <div className="mdd-header__meta">
+              <span className="mdd-entity-tag">{m.internalProject?.entity}</span>
+              <span className="mdd-header__dot">·</span>
+              <span className="mdd-header__project">{m.internalProject?.name}</span>
+              {isOverdue && <span className="mdd-overdue-tag">{t('projA.common.overdue')}</span>}
             </div>
-            <p
-              aria-hidden="true"
-              style={{
-                fontSize: 19,
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                margin: '0 0 8px',
-                lineHeight: 1.3,
-              }}
-            >
+            <p aria-hidden="true" className="mdd-header__title">
               {m.title}
             </p>
-            {m.description && (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-                {m.description}
-              </p>
-            )}
+            {m.description && <p className="mdd-header__desc">{m.description}</p>}
           </div>
         </div>
 
         {/* Statut global + deadline */}
-        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="mdd-header__status">
           <span
+            className="mdd-status-pill"
             style={{
-              fontSize: 12,
-              fontWeight: 600,
-              padding: '4px 12px',
-              borderRadius: 'var(--r-pill)',
               color: SC[m.status],
               background: SBg[m.status],
               border: `1px solid ${SBo[m.status]}`,
@@ -238,25 +173,15 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                 key={v}
                 type="button"
                 onClick={() => handleMissionStatusUpdate(m._id, m.internalProject?._id, v)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 'var(--r-pill)',
-                  border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  transition: 'all .15s',
-                }}
+                className="mdd-status-switch"
               >
                 {statusLabel(v)}
               </button>
             ))}
           {m.dueDate && (
             <span
+              className="mdd-header__due"
               style={{
-                marginLeft: 'auto',
-                fontSize: 12,
                 color: isOverdue ? 'var(--critical)' : 'var(--text-secondary)',
                 fontWeight: isOverdue ? 600 : 400,
               }}
@@ -269,26 +194,16 @@ export default function MissionDetailDrawer({ ctx }: Props) {
 
       {/* ── PROGRESSION GLOBALE ── */}
       <Section icon="📊" title={t('projA.drawer.overallProgress')}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              flex: 1,
-              height: 8,
-              borderRadius: 'var(--r-sm)',
-              background: 'color-mix(in srgb, var(--text-primary) 7%, transparent)',
-              overflow: 'hidden',
-            }}
-          >
+        <div className="mdd-progress">
+          <div className="mdd-progress__track">
             <div
+              className="mdd-progress__fill"
               style={{
-                height: '100%',
-                borderRadius: 'var(--r-sm)',
                 background:
                   (m.progress ?? 0) === 100
                     ? 'linear-gradient(90deg,var(--good),var(--good))'
                     : 'linear-gradient(90deg,var(--primary),var(--primary))',
                 width: `${m.progress ?? 0}%`,
-                transition: 'width .4s',
               }}
             />
           </div>
@@ -304,22 +219,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
               e.target.value = String(v)
               handleMissionProgressUpdate(m._id, m.internalProject?._id, v)
             }}
-            style={{
-              width: 52,
-              fontSize: 15,
-              fontWeight: 700,
-              padding: '3px 6px',
-              borderRadius: 'var(--r-sm)',
-              border: '1px solid color-mix(in srgb, var(--text-primary) 12%, transparent)',
-              background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)',
-              color: (m.progress ?? 0) === 100 ? 'var(--good)' : 'var(--primary)',
-              textAlign: 'center',
-            }}
+            className="mdd-progress__input"
+            style={{ color: (m.progress ?? 0) === 100 ? 'var(--good)' : 'var(--primary)' }}
           />
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>%</span>
+          <span className="mdd-progress__unit">%</span>
         </div>
         {totalSteps > 0 && (
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+          <div className="mdd-progress__counts">
             {t('projA.drawer.stepsCount', { done: doneCount, total: totalSteps })} ·{' '}
             {(m.deliverables || []).length > 0 &&
               t('projA.drawer.deliverablesCount', { done: delivDone, total: (m.deliverables || []).length })}
@@ -340,22 +246,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
               title={t('projA.drawer.memberProgress')}
               badge={
                 blockedCount > 0 ? (
-                  <span
-                    style={{
-                      fontSize: 11,
-                      padding: '1px 7px',
-                      borderRadius: 'var(--r-md)',
-                      background: 'color-mix(in srgb, var(--critical) 12%, transparent)',
-                      border: '1px solid color-mix(in srgb, var(--critical) 30%, transparent)',
-                      color: 'var(--critical)',
-                    }}
-                  >
+                  <span className="mdd-count-badge mdd-count-badge--critical">
                     {t('projA.drawer.blockedCount', { count: blockedCount })}
                   </span>
                 ) : undefined
               }
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="mdd-members">
                 {(m.participants || []).map((p) => {
                   const canEdit = isSuperAdmin || p.user?._id === user?._id
                   // Étapes assignées à cette personne
@@ -414,72 +311,32 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                   return (
                     <div
                       key={p._id}
+                      className="mdd-member"
                       style={{
-                        borderRadius: 'var(--r-md)',
                         background: cardBg,
                         border: `1px solid ${cardBorder}`,
-                        overflow: 'hidden',
                       }}
                     >
-                      <div style={{ padding: '12px 14px' }}>
+                      <div className="mdd-member__body">
                         {/* Ligne 1 : avatar + nom + badges */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 9 }}>
+                        <div className="mdd-member__head">
                           <div
+                            className="mdd-member__avatar"
                             style={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: '50%',
                               background: avatarBg,
                               border: `1.5px solid ${avatarBorder}`,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 12,
-                              fontWeight: 700,
                               color: avatarColor,
-                              flexShrink: 0,
                             }}
                           >
                             {p.blocked ? '🚫' : p.user?.name?.[0]?.toUpperCase()}
                           </div>
-                          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', flex: 1 }}>
-                            {p.user?.name}
-                          </span>
-                          {p.user?._id === user?._id && (
-                            <span
-                              style={{
-                                fontSize: 10,
-                                color: 'var(--primary)',
-                                background: 'color-mix(in srgb, var(--primary) 10%, transparent)',
-                                border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)',
-                                borderRadius: 'var(--r-md)',
-                                padding: '1px 6px',
-                              }}
-                            >
-                              {t('projA.drawer.me')}
-                            </span>
-                          )}
-                          {p.blocked && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                padding: '2px 8px',
-                                borderRadius: 'var(--r-md)',
-                                background: 'color-mix(in srgb, var(--critical) 15%, transparent)',
-                                border: '1px solid color-mix(in srgb, var(--critical) 35%, transparent)',
-                                color: 'var(--critical)',
-                                fontWeight: 600,
-                              }}
-                            >
-                              {t('projA.drawer.blocked')}
-                            </span>
-                          )}
+                          <span className="mdd-member__name">{p.user?.name}</span>
+                          {p.user?._id === user?._id && <span className="mdd-me-tag">{t('projA.drawer.me')}</span>}
+                          {p.blocked && <span className="mdd-blocked-tag">{t('projA.drawer.blocked')}</span>}
                           {!p.blocked && (
                             <span
+                              className="mdd-member__status"
                               style={{
-                                fontSize: 11,
-                                padding: '2px 8px',
-                                borderRadius: 'var(--r-md)',
                                 color: SC[p.status] || 'var(--text-secondary)',
                                 background: SBg[p.status] || 'color-mix(in srgb, var(--text-primary) 5%, transparent)',
                                 border: `1px solid ${SBo[p.status] || 'color-mix(in srgb, var(--text-primary) 10%, transparent)'}`,
@@ -489,40 +346,20 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                             </span>
                           )}
                           {isBehind && !p.blocked && (
-                            <span
-                              title={t('projA.drawer.behindGroup')}
-                              style={{
-                                fontSize: 11,
-                                padding: '2px 6px',
-                                borderRadius: 'var(--r-md)',
-                                background: 'color-mix(in srgb, var(--warning) 10%, transparent)',
-                                border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
-                                color: 'var(--warning)',
-                              }}
-                            >
+                            <span title={t('projA.drawer.behindGroup')} className="mdd-behind-tag">
                               {t('projA.common.overdue')}
                             </span>
                           )}
                         </div>
 
                         {/* Barre de progression + % */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
-                          <div
-                            style={{
-                              flex: 1,
-                              height: 6,
-                              borderRadius: 'var(--r-hair)',
-                              background: 'color-mix(in srgb, var(--text-primary) 7%, transparent)',
-                              overflow: 'hidden',
-                            }}
-                          >
+                        <div className="mdd-member__progress">
+                          <div className="mdd-member__track">
                             <div
+                              className="mdd-member__fill"
                               style={{
-                                height: '100%',
-                                borderRadius: 'var(--r-hair)',
                                 background: barColor,
                                 width: `${p.progress ?? 0}%`,
-                                transition: 'width .3s',
                               }}
                             />
                           </div>
@@ -539,47 +376,31 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                                 e.target.value = String(v)
                                 handleParticipantUpdate(m._id, m.internalProject?._id, p.user?._id, { progress: v })
                               }}
-                              style={{
-                                width: 44,
-                                fontSize: 13,
-                                fontWeight: 700,
-                                padding: '2px 4px',
-                                borderRadius: 'var(--r-sm)',
-                                border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-                                background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                color: p.progress === 100 ? 'var(--good)' : 'var(--primary)',
-                                textAlign: 'center',
-                              }}
+                              className="mdd-member__input"
+                              style={{ color: p.progress === 100 ? 'var(--good)' : 'var(--primary)' }}
                             />
                           ) : (
                             <span
-                              style={{
-                                fontSize: 13,
-                                fontWeight: 700,
-                                color: p.progress === 100 ? 'var(--good)' : 'var(--primary)',
-                                minWidth: 28,
-                                textAlign: 'right',
-                              }}
+                              className="mdd-member__pct"
+                              style={{ color: p.progress === 100 ? 'var(--good)' : 'var(--primary)' }}
                             >
                               {p.progress ?? 0}
                             </span>
                           )}
-                          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>%</span>
+                          <span className="mdd-unit-sm">%</span>
                         </div>
 
                         {/* Étapes + livrables calculés */}
-                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: canEdit ? 8 : 0 }}>
+                        <div className="mdd-member__counts" style={{ marginBottom: canEdit ? 8 : 0 }}>
                           {mySteps.length > 0 && (
                             <span
+                              className="mdd-count-chip"
                               style={{
-                                fontSize: 11,
                                 color: myStepsDone === mySteps.length ? 'var(--good)' : 'var(--text-secondary)',
                                 background:
                                   myStepsDone === mySteps.length
                                     ? 'color-mix(in srgb, var(--good) 8%, transparent)'
                                     : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                borderRadius: 'var(--r-sm)',
-                                padding: '2px 7px',
                                 border: `1px solid ${myStepsDone === mySteps.length ? 'color-mix(in srgb, var(--good) 20%, transparent)' : 'color-mix(in srgb, var(--text-primary) 6%, transparent)'}`,
                               }}
                             >
@@ -587,30 +408,19 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                             </span>
                           )}
                           {commonSteps.length > 0 && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: 'var(--text-secondary)',
-                                background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                borderRadius: 'var(--r-sm)',
-                                padding: '2px 7px',
-                                border: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                              }}
-                            >
+                            <span className="mdd-count-chip mdd-count-chip--neutral">
                               {t('projA.drawer.sharedSteps', { done: commonDone, total: commonSteps.length })}
                             </span>
                           )}
                           {myDelivs.length > 0 && (
                             <span
+                              className="mdd-count-chip"
                               style={{
-                                fontSize: 11,
                                 color: myDelivsDone === myDelivs.length ? 'var(--primary)' : 'var(--text-secondary)',
                                 background:
                                   myDelivsDone === myDelivs.length
                                     ? 'color-mix(in srgb, var(--primary) 8%, transparent)'
                                     : 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                                borderRadius: 'var(--r-sm)',
-                                padding: '2px 7px',
                                 border: `1px solid ${myDelivsDone === myDelivs.length ? 'color-mix(in srgb, var(--primary) 20%, transparent)' : 'color-mix(in srgb, var(--text-primary) 6%, transparent)'}`,
                               }}
                             >
@@ -621,21 +431,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                             commonSteps.length === 0 &&
                             myDelivs.length === 0 &&
                             (m.steps || []).length === 0 && (
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  color: 'color-mix(in srgb, var(--text-secondary) 35%, transparent)',
-                                  fontStyle: 'italic',
-                                }}
-                              >
-                                {t('projA.common.noStepDefined')}
-                              </span>
+                              <span className="mdd-member__empty">{t('projA.common.noStepDefined')}</span>
                             )}
                         </div>
 
                         {/* Boutons statut */}
                         {canEdit && (
-                          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          <div className="mdd-member__actions">
                             {(['A_FAIRE', 'EN_COURS', 'TERMINE'] as const).map((v) => (
                               <button
                                 key={v}
@@ -643,16 +445,12 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                                 onClick={() =>
                                   handleParticipantUpdate(m._id, m.internalProject?._id, p.user?._id, { status: v })
                                 }
+                                className="mdd-member__status-btn"
                                 style={{
-                                  padding: '3px 9px',
-                                  borderRadius: 'var(--r-md)',
                                   border: `1px solid ${p.status === v ? SBo[v] : 'color-mix(in srgb, var(--text-primary) 8%, transparent)'}`,
                                   background: p.status === v ? SBg[v] : 'transparent',
                                   color: p.status === v ? SC[v] : 'var(--text-secondary)',
-                                  fontSize: 11,
-                                  cursor: 'pointer',
                                   fontWeight: p.status === v ? 600 : 400,
-                                  transition: 'all .15s',
                                 }}
                               >
                                 {statusLabel(v)}
@@ -667,9 +465,8 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                                   blockedReason: p.blocked ? '' : p.blockedReason,
                                 })
                               }
+                              className="mdd-member__status-btn mdd-member__status-btn--push"
                               style={{
-                                padding: '3px 9px',
-                                borderRadius: 'var(--r-md)',
                                 border: `1px solid ${p.blocked ? 'color-mix(in srgb, var(--critical) 40%, transparent)' : 'color-mix(in srgb, var(--critical) 20%, transparent)'}`,
                                 background: p.blocked
                                   ? 'color-mix(in srgb, var(--critical) 12%, transparent)'
@@ -677,11 +474,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                                 color: p.blocked
                                   ? 'var(--critical)'
                                   : 'color-mix(in srgb, var(--critical) 50%, transparent)',
-                                fontSize: 11,
-                                cursor: 'pointer',
                                 fontWeight: p.blocked ? 600 : 400,
-                                marginLeft: 'auto',
-                                transition: 'all .15s',
                               }}
                             >
                               {p.blocked ? t('projA.drawer.unblock') : t('projA.drawer.reportBlocker')}
@@ -692,13 +485,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
 
                       {/* Raison du blocage */}
                       {p.blocked && (
-                        <div
-                          style={{
-                            padding: '8px 14px 12px',
-                            borderTop: '1px solid color-mix(in srgb, var(--critical) 15%, transparent)',
-                            background: 'color-mix(in srgb, var(--critical) 3%, transparent)',
-                          }}
-                        >
+                        <div className="mdd-member__blocker">
                           {canEdit ? (
                             <textarea
                               aria-label={t('projA.drawer.blockerPlaceholder')}
@@ -711,34 +498,12 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                               }
                               placeholder={t('projA.drawer.blockerPlaceholder')}
                               rows={2}
-                              style={{
-                                width: '100%',
-                                fontSize: 12,
-                                padding: '6px 9px',
-                                borderRadius: 'var(--r-sm)',
-                                border: '1px solid color-mix(in srgb, var(--critical) 20%, transparent)',
-                                background: 'color-mix(in srgb, var(--critical) 6%, transparent)',
-                                color: 'var(--critical)',
-                                resize: 'vertical',
-                                lineHeight: 1.5,
-                                boxSizing: 'border-box',
-                              }}
+                              className="mdd-member__reason"
                             />
                           ) : p.blockedReason ? (
-                            <p style={{ fontSize: 12, color: 'var(--critical)', margin: 0, lineHeight: 1.5 }}>
-                              "{p.blockedReason}"
-                            </p>
+                            <p className="mdd-member__reason-text">"{p.blockedReason}"</p>
                           ) : (
-                            <p
-                              style={{
-                                fontSize: 12,
-                                color: 'color-mix(in srgb, var(--critical) 50%, transparent)',
-                                margin: 0,
-                                fontStyle: 'italic',
-                              }}
-                            >
-                              {t('projA.drawer.noReason')}
-                            </p>
+                            <p className="mdd-member__reason-empty">{t('projA.drawer.noReason')}</p>
                           )}
                         </div>
                       )}
@@ -756,16 +521,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
         title={t('projA.drawer.steps')}
         badge={
           totalSteps > 0 ? (
-            <span
-              style={{
-                fontSize: 11,
-                padding: '1px 7px',
-                borderRadius: 'var(--r-md)',
-                background: 'color-mix(in srgb, var(--good) 10%, transparent)',
-                border: '1px solid color-mix(in srgb, var(--good) 20%, transparent)',
-                color: 'var(--good)',
-              }}
-            >
+            <span className="mdd-count-badge mdd-count-badge--good">
               {doneCount}/{totalSteps}
             </span>
           ) : undefined
@@ -778,22 +534,17 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             return (
               <div
                 key={step._id}
+                className="mdd-step"
                 style={{
-                  marginBottom: 6,
-                  borderRadius: 'var(--r-md)',
                   background: step.done
                     ? 'color-mix(in srgb, var(--good) 4%, transparent)'
                     : step.waitingReview
                       ? 'color-mix(in srgb, var(--warning) 4%, transparent)'
                       : 'color-mix(in srgb, var(--text-primary) 2%, transparent)',
                   border: `1px solid ${step.done ? 'color-mix(in srgb, var(--good) 15%, transparent)' : step.waitingReview ? 'color-mix(in srgb, var(--warning) 20%, transparent)' : 'color-mix(in srgb, var(--text-primary) 5%, transparent)'}`,
-                  overflow: 'hidden',
                 }}
               >
-                <div
-                  className="mdd-step-head"
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', cursor: 'pointer' }}
-                >
+                <div className="mdd-step-head">
                   <input
                     type="checkbox"
                     aria-label={step.title}
@@ -803,26 +554,10 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                       handleMissionToggleStep(m._id, m.internalProject?._id, m, step._id)
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    style={{ cursor: 'pointer', width: 15, height: 15, accentColor: 'var(--good)', flexShrink: 0 }}
+                    className="mdd-check mdd-check--good"
                   />
                   {stepAssignee && (
-                    <div
-                      title={stepAssignee.name}
-                      style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: '50%',
-                        background: 'color-mix(in srgb, var(--primary) 15%, transparent)',
-                        border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 9,
-                        fontWeight: 700,
-                        color: 'var(--primary)',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <div title={stepAssignee.name} className="mdd-assignee-avatar">
                       {stepAssignee.name[0]?.toUpperCase()}
                     </div>
                   )}
@@ -832,8 +567,6 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                     aria-expanded={isOpen}
                     onClick={() => setExpandedStep(isOpen ? null : step._id)}
                     style={{
-                      fontSize: 13,
-                      flex: 1,
                       color: step.done ? 'var(--text-secondary)' : 'var(--text-primary)',
                       textDecoration: step.done ? 'line-through' : 'none',
                     }}
@@ -841,24 +574,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                     {step.title}
                   </button>
                   {step.description && (
-                    <span aria-hidden="true" style={{ fontSize: 10, color: 'var(--text-secondary)', opacity: 0.6 }}>
+                    <span aria-hidden="true" className="mdd-step__note-icon">
                       📝
                     </span>
                   )}
                   {step.waitingReview && !step.done && (
                     <>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: 'var(--warning)',
-                          background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
-                          border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)',
-                          borderRadius: 'var(--r-md)',
-                          padding: '1px 6px',
-                        }}
-                      >
-                        {t('projA.drawer.stepPending')}
-                      </span>
+                      <span className="mdd-pending-tag">{t('projA.drawer.stepPending')}</span>
                       {isSuperAdmin && (
                         <button
                           type="button"
@@ -872,15 +594,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                               setMissions((ms) => ms.map((x) => (x._id === m._id ? data.mission : x)))
                             } catch {}
                           }}
-                          style={{
-                            fontSize: 11,
-                            padding: '2px 7px',
-                            borderRadius: 'var(--r-sm)',
-                            border: '1px solid color-mix(in srgb, var(--good) 35%, transparent)',
-                            background: 'color-mix(in srgb, var(--good) 10%, transparent)',
-                            color: 'var(--good)',
-                            cursor: 'pointer',
-                          }}
+                          className="mdd-validate-btn"
                         >
                           {t('projA.drawer.validate')}
                         </button>
@@ -889,25 +603,14 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                   )}
                   <span
                     aria-hidden="true"
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--text-secondary)',
-                      opacity: 0.5,
-                      transform: isOpen ? 'rotate(180deg)' : 'none',
-                      transition: 'transform .2s',
-                      display: 'inline-block',
-                    }}
+                    className="mdd-step__chevron"
+                    style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}
                   >
                     ▾
                   </span>
                 </div>
                 {isOpen && (
-                  <div
-                    style={{
-                      padding: '0 12px 10px',
-                      borderTop: '1px solid color-mix(in srgb, var(--text-primary) 4%, transparent)',
-                    }}
-                  >
+                  <div className="mdd-step__details">
                     <textarea
                       defaultValue={step.description || ''}
                       key={`desc-${step._id}`}
@@ -915,19 +618,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                       placeholder={t('projA.drawer.stepNotesPlaceholder')}
                       aria-label={t('projA.drawer.stepNotesPlaceholder')}
                       rows={3}
-                      style={{
-                        width: '100%',
-                        marginTop: 8,
-                        fontSize: 12,
-                        padding: '7px 10px',
-                        borderRadius: 'var(--r-sm)',
-                        border: '1px solid color-mix(in srgb, var(--text-primary) 8%, transparent)',
-                        background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-                        color: 'var(--text-primary)',
-                        resize: 'vertical',
-                        lineHeight: 1.5,
-                        boxSizing: 'border-box',
-                      }}
+                      className="mdd-step__notes"
                     />
                   </div>
                 )}
@@ -935,28 +626,23 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             )
           })
         ) : (
-          <p style={{ fontSize: 13, color: 'color-mix(in srgb, var(--text-secondary) 30%, transparent)', margin: 0 }}>
-            {t('projA.common.noStepDefined')}
-          </p>
+          <p className="mdd-empty">{t('projA.common.noStepDefined')}</p>
         )}
         {isSuperAdmin && (
-          <div style={{ marginTop: 10 }}>
+          <div className="mdd-composer">
             {(m.assignedTo || []).length > 1 && (
-              <div style={{ display: 'flex', gap: 5, marginBottom: 7, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{t('projA.drawer.forLabel')}</span>
+              <div className="mdd-assign-row">
+                <span className="mdd-assign-row__label">{t('projA.drawer.forLabel')}</span>
                 <button
                   type="button"
                   onClick={() => setStepAssigneeInputs((s) => ({ ...s, [m._id]: '' }))}
+                  className="mdd-assign-btn"
                   style={{
-                    padding: '2px 8px',
-                    borderRadius: 'var(--r-md)',
                     border: `1px solid ${!stepAssigneeInputs[m._id] ? 'color-mix(in srgb, var(--text-secondary) 35%, transparent)' : 'color-mix(in srgb, var(--text-primary) 7%, transparent)'}`,
                     background: !stepAssigneeInputs[m._id]
                       ? 'color-mix(in srgb, var(--text-secondary) 8%, transparent)'
                       : 'transparent',
                     color: !stepAssigneeInputs[m._id] ? 'var(--text-secondary)' : 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
                   }}
                 >
                   {t('projA.drawer.everyone')}
@@ -966,45 +652,25 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                     key={a._id}
                     type="button"
                     onClick={() => setStepAssigneeInputs((s) => ({ ...s, [m._id]: s[m._id] === a._id ? '' : a._id }))}
+                    className="mdd-assign-btn mdd-assign-btn--person"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '2px 8px',
-                      borderRadius: 'var(--r-md)',
                       border: `1px solid ${stepAssigneeInputs[m._id] === a._id ? 'color-mix(in srgb, var(--primary) 40%, transparent)' : 'color-mix(in srgb, var(--text-primary) 7%, transparent)'}`,
                       background:
                         stepAssigneeInputs[m._id] === a._id
                           ? 'color-mix(in srgb, var(--primary) 10%, transparent)'
                           : 'transparent',
                       color: stepAssigneeInputs[m._id] === a._id ? 'var(--primary)' : 'var(--text-secondary)',
-                      fontSize: 11,
-                      cursor: 'pointer',
                     }}
                   >
-                    <div
-                      style={{
-                        width: 13,
-                        height: 13,
-                        borderRadius: '50%',
-                        background: 'color-mix(in srgb, var(--text-secondary) 10%, transparent)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 8,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {a.name[0]?.toUpperCase()}
-                    </div>
+                    <div className="mdd-assign-btn__avatar">{a.name[0]?.toUpperCase()}</div>
                     {a.name.split(' ')[0]}
                   </button>
                 ))}
               </div>
             )}
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="mdd-composer__row">
               <input
-                className="portal-input"
+                className="portal-input mdd-composer__input"
                 value={missionStepInputs[m._id] || ''}
                 onChange={(e) => setMissionStepInputs((s) => ({ ...s, [m._id]: e.target.value }))}
                 onKeyDown={(e) => {
@@ -1019,7 +685,6 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                 }}
                 placeholder={t('projA.drawer.newStepPlaceholder')}
                 aria-label={t('projA.drawer.newStepPlaceholder')}
-                style={{ fontSize: 13, padding: '6px 10px', flex: 1 }}
               />
               <button
                 aria-label={t('projA.drawer.addStep')}
@@ -1034,15 +699,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                       stepAssigneeInputs[m._id] || undefined,
                     )
                 }}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--r-sm)',
-                  border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                  background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                  color: 'var(--primary)',
-                  fontSize: 15,
-                  cursor: 'pointer',
-                }}
+                className="mdd-add-btn"
               >
                 <span aria-hidden="true">+</span>
               </button>
@@ -1057,38 +714,22 @@ export default function MissionDetailDrawer({ ctx }: Props) {
         title={t('projA.drawer.deliverables')}
         badge={
           (m.deliverables || []).length > 0 ? (
-            <span
-              style={{
-                fontSize: 11,
-                padding: '1px 7px',
-                borderRadius: 'var(--r-md)',
-                background: 'color-mix(in srgb, var(--primary) 10%, transparent)',
-                border: '1px solid color-mix(in srgb, var(--primary) 25%, transparent)',
-                color: 'var(--primary)',
-              }}
-            >
+            <span className="mdd-count-badge mdd-count-badge--primary">
               {delivDone}/{(m.deliverables || []).length}
             </span>
           ) : undefined
         }
       >
         {(m.deliverables || []).length === 0 ? (
-          <p style={{ fontSize: 13, color: 'color-mix(in srgb, var(--text-secondary) 30%, transparent)', margin: 0 }}>
-            {t('projA.drawer.noDeliverable')}
-          </p>
+          <p className="mdd-empty">{t('projA.drawer.noDeliverable')}</p>
         ) : (
           (m.deliverables || []).map((d) => {
             const da = d.assignedTo ? (m.assignedTo || []).find((a) => a._id === d.assignedTo) : null
             return (
               <div
                 key={d._id}
+                className="mdd-deliv"
                 style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 10,
-                  marginBottom: 8,
-                  padding: '10px 12px',
-                  borderRadius: 'var(--r-md)',
                   background: d.done
                     ? 'color-mix(in srgb, var(--primary) 4%, transparent)'
                     : 'color-mix(in srgb, var(--text-primary) 2%, transparent)',
@@ -1100,70 +741,33 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                   aria-label={d.title}
                   checked={d.done}
                   onChange={() => handleDeliverableToggle(m._id, m.internalProject?._id, m, d._id)}
-                  style={{
-                    cursor: 'pointer',
-                    width: 15,
-                    height: 15,
-                    accentColor: 'var(--primary)',
-                    flexShrink: 0,
-                    marginTop: 2,
-                  }}
+                  className="mdd-check mdd-check--primary"
                 />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="mdd-deliv__main">
+                  <div className="mdd-deliv__head">
                     {da && (
-                      <div
-                        title={da.name}
-                        style={{
-                          width: 16,
-                          height: 16,
-                          borderRadius: '50%',
-                          background: 'color-mix(in srgb, var(--primary) 15%, transparent)',
-                          border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 9,
-                          fontWeight: 700,
-                          color: 'var(--primary)',
-                          flexShrink: 0,
-                        }}
-                      >
+                      <div title={da.name} className="mdd-assignee-avatar mdd-assignee-avatar--sm">
                         {da.name[0]?.toUpperCase()}
                       </div>
                     )}
                     <span
+                      className="mdd-deliv__title"
                       style={{
-                        fontSize: 13,
                         color: d.done ? 'var(--text-secondary)' : 'var(--text-primary)',
                         textDecoration: d.done ? 'line-through' : 'none',
-                        fontWeight: 500,
                       }}
                     >
                       {d.title}
                     </span>
                   </div>
-                  {d.description && (
-                    <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '3px 0 0', lineHeight: 1.4 }}>
-                      {d.description}
-                    </p>
-                  )}
+                  {d.description && <p className="mdd-deliv__desc">{d.description}</p>}
                 </div>
                 {isSuperAdmin && (
                   <button
                     aria-label={t('a11y.removeItem', { name: d.title })}
                     type="button"
                     onClick={() => handleDeliverableDelete(m._id, m.internalProject?._id, m, d._id)}
-                    style={{
-                      fontSize: 10,
-                      padding: '2px 6px',
-                      borderRadius: 'var(--r-sm)',
-                      border: '1px solid color-mix(in srgb, var(--critical) 20%, transparent)',
-                      background: 'color-mix(in srgb, var(--critical) 5%, transparent)',
-                      color: 'var(--critical)',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
+                    className="mdd-remove-btn"
                   >
                     <span aria-hidden="true">✕</span>
                   </button>
@@ -1173,10 +777,10 @@ export default function MissionDetailDrawer({ ctx }: Props) {
           })
         )}
         {isSuperAdmin && (
-          <div style={{ marginTop: 8 }}>
+          <div className="mdd-composer mdd-composer--tight">
             {(m.assignedTo || []).length > 1 && (
-              <div style={{ display: 'flex', gap: 5, marginBottom: 7, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{t('projA.drawer.forLabel')}</span>
+              <div className="mdd-assign-row">
+                <span className="mdd-assign-row__label">{t('projA.drawer.forLabel')}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -1185,16 +789,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                       [m._id]: { ...(s[m._id] || { title: '', description: '' }), assignedTo: '' },
                     }))
                   }
+                  className="mdd-assign-btn"
                   style={{
-                    padding: '2px 8px',
-                    borderRadius: 'var(--r-md)',
                     border: `1px solid ${!deliverableInputs[m._id]?.assignedTo ? 'color-mix(in srgb, var(--primary) 35%, transparent)' : 'color-mix(in srgb, var(--text-primary) 7%, transparent)'}`,
                     background: !deliverableInputs[m._id]?.assignedTo
                       ? 'color-mix(in srgb, var(--primary) 8%, transparent)'
                       : 'transparent',
                     color: !deliverableInputs[m._id]?.assignedTo ? 'var(--primary)' : 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
                   }}
                 >
                   {t('projA.drawer.everyone')}
@@ -1212,12 +813,8 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                         },
                       }))
                     }
+                    className="mdd-assign-btn mdd-assign-btn--person"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '2px 8px',
-                      borderRadius: 'var(--r-md)',
                       border: `1px solid ${deliverableInputs[m._id]?.assignedTo === a._id ? 'color-mix(in srgb, var(--primary) 40%, transparent)' : 'color-mix(in srgb, var(--text-primary) 7%, transparent)'}`,
                       background:
                         deliverableInputs[m._id]?.assignedTo === a._id
@@ -1225,33 +822,17 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                           : 'transparent',
                       color:
                         deliverableInputs[m._id]?.assignedTo === a._id ? 'var(--primary)' : 'var(--text-secondary)',
-                      fontSize: 11,
-                      cursor: 'pointer',
                     }}
                   >
-                    <div
-                      style={{
-                        width: 13,
-                        height: 13,
-                        borderRadius: '50%',
-                        background: 'color-mix(in srgb, var(--text-secondary) 10%, transparent)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 8,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {a.name[0]?.toUpperCase()}
-                    </div>
+                    <div className="mdd-assign-btn__avatar">{a.name[0]?.toUpperCase()}</div>
                     {a.name.split(' ')[0]}
                   </button>
                 ))}
               </div>
             )}
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="mdd-composer__row">
               <input
-                className="portal-input"
+                className="portal-input mdd-composer__input"
                 value={deliverableInputs[m._id]?.title || ''}
                 onChange={(e) =>
                   setDeliverableInputs((s) => ({
@@ -1264,27 +845,18 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                 }}
                 placeholder={t('projA.drawer.newDeliverablePlaceholder')}
                 aria-label={t('projA.drawer.newDeliverablePlaceholder')}
-                style={{ fontSize: 13, padding: '6px 10px', flex: 1 }}
               />
               <button
                 aria-label={t('projA.drawer.addDeliverable')}
                 type="button"
                 onClick={() => handleDeliverableAdd(m._id, m.internalProject?._id, m)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--r-sm)',
-                  border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                  background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                  color: 'var(--primary)',
-                  fontSize: 15,
-                  cursor: 'pointer',
-                }}
+                className="mdd-add-btn"
               >
                 <span aria-hidden="true">+</span>
               </button>
             </div>
             <input
-              className="portal-input"
+              className="portal-input mdd-composer__desc"
               value={deliverableInputs[m._id]?.description || ''}
               onChange={(e) =>
                 setDeliverableInputs((s) => ({
@@ -1294,7 +866,6 @@ export default function MissionDetailDrawer({ ctx }: Props) {
               }
               placeholder={t('projA.drawer.deliverableDescPlaceholder')}
               aria-label={t('projA.drawer.deliverableDescPlaceholder')}
-              style={{ fontSize: 12, padding: '5px 10px', width: '100%', marginTop: 5, boxSizing: 'border-box' }}
             />
           </div>
         )}
@@ -1303,31 +874,11 @@ export default function MissionDetailDrawer({ ctx }: Props) {
       {/* ── FICHIERS ── */}
       <Section icon="📎" title={t('projA.common.files')}>
         {(m.files?.length ?? 0) === 0 ? (
-          <p
-            style={{
-              fontSize: 13,
-              color: 'color-mix(in srgb, var(--text-secondary) 30%, transparent)',
-              margin: '0 0 10px',
-            }}
-          >
-            {t('projA.drawer.noFile')}
-          </p>
+          <p className="mdd-empty mdd-empty--spaced">{t('projA.drawer.noFile')}</p>
         ) : (
-          <div style={{ marginBottom: 10 }}>
+          <div className="mdd-files">
             {m.files.map((f) => (
-              <div
-                key={f._id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  marginBottom: 6,
-                  padding: '8px 10px',
-                  borderRadius: 'var(--r-md)',
-                  background: 'color-mix(in srgb, var(--text-primary) 2%, transparent)',
-                  border: '1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
-                }}
-              >
+              <div key={f._id} className="mdd-file">
                 <svg
                   aria-hidden="true"
                   focusable="false"
@@ -1337,24 +888,13 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                   fill="none"
                   stroke="var(--primary)"
                   strokeWidth="2.5"
-                  style={{ flexShrink: 0 }}
+                  className="mdd-file__icon"
                 >
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                   <polyline points="14 2 14 8 20 8" />
                 </svg>
-                <span
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--text-primary)',
-                    flex: 1,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {f.originalName}
-                </span>
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)', flexShrink: 0 }}>
+                <span className="mdd-file__name">{f.originalName}</span>
+                <span className="mdd-file__size">
                   {f.size > 1048576
                     ? t('projA.drawer.sizeMb', { size: (f.size / 1048576).toFixed(1) })
                     : t('projA.drawer.sizeKb', { size: Math.round(f.size / 1024) })}
@@ -1362,16 +902,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                 <button
                   type="button"
                   onClick={() => handleMissionFileOpen(m._id, m.internalProject?._id, f._id)}
-                  style={{
-                    fontSize: 11,
-                    padding: '3px 8px',
-                    borderRadius: 'var(--r-sm)',
-                    border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
-                    background: 'color-mix(in srgb, var(--primary) 8%, transparent)',
-                    color: 'var(--primary)',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
+                  className="mdd-file__open"
                 >
                   {t('projA.drawer.open')}
                 </button>
@@ -1380,16 +911,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
                     aria-label={t('a11y.removeItem', { name: f.originalName })}
                     type="button"
                     onClick={() => handleMissionFileDelete(m._id, m.internalProject?._id, f._id)}
-                    style={{
-                      fontSize: 11,
-                      padding: '3px 7px',
-                      borderRadius: 'var(--r-sm)',
-                      border: '1px solid color-mix(in srgb, var(--critical) 20%, transparent)',
-                      background: 'color-mix(in srgb, var(--critical) 5%, transparent)',
-                      color: 'var(--critical)',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
+                    className="mdd-remove-btn mdd-remove-btn--file"
                   >
                     <span aria-hidden="true">✕</span>
                   </button>
@@ -1398,7 +920,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             ))}
           </div>
         )}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="mdd-upload">
           <input
             type="file"
             tabIndex={-1}
@@ -1406,7 +928,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             ref={(el) => {
               fileInputRefs.current[m._id] = el
             }}
-            style={{ display: 'none' }}
+            className="mdd-upload__input"
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (file) await handleMissionFileUpload(m._id, m.internalProject?._id, file)
@@ -1417,18 +939,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             type="button"
             onClick={() => fileInputRefs.current[m._id]?.click()}
             disabled={uploadingMission === m._id}
-            style={{
-              fontSize: 13,
-              padding: '7px 14px',
-              borderRadius: 'var(--r-md)',
-              border: '1px solid color-mix(in srgb, var(--text-secondary) 18%, transparent)',
-              background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
+            className="mdd-upload__btn"
           >
             <svg
               aria-hidden="true"
@@ -1458,15 +969,7 @@ export default function MissionDetailDrawer({ ctx }: Props) {
             defaultValue={m.dueDate ? m.dueDate.substring(0, 10) : ''}
             key={`date-${m._id}`}
             onBlur={(e) => handleMissionDateUpdate(m._id, m.internalProject?._id, e.target.value)}
-            style={{
-              fontSize: 13,
-              padding: '6px 10px',
-              borderRadius: 'var(--r-md)',
-              border: '1px solid color-mix(in srgb, var(--text-primary) 10%, transparent)',
-              background: 'color-mix(in srgb, var(--text-primary) 4%, transparent)',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-            }}
+            className="mdd-deadline-input"
           />
         </Section>
       )}

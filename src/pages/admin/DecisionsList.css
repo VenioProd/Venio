@@ -1,0 +1,337 @@
+/* Décisions (DecisionsList.tsx) : styles statiques sortis du JSX.
+   Les classes de la page sont préfixées par .decisions-page pour l'emporter
+   sur les règles partagées (AdminPortal.css, portail.css) comme le faisait
+   le style inline. Les modales sont rendues en portail, hors de la page :
+   leurs classes ne sont pas préfixées. */
+
+/* ─── Aperçu de pièce jointe (modale) ─────────────────────────────────── */
+.decisions-list__download {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  padding: var(--sp-1-5) var(--sp-3);
+  background: var(--border-color);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+}
+
+.decisions-list__preview-body {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.decisions-list__preview-img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  display: block;
+}
+
+.decisions-list__preview-frame {
+  width: 100%;
+  height: 80vh;
+  border: none;
+  display: block;
+}
+
+.decisions-list__preview-video {
+  max-width: 100%;
+  max-height: 80vh;
+  display: block;
+}
+
+.decisions-list__preview-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-12);
+  background: var(--bg-card, var(--surface-raised));
+}
+
+.decisions-list__preview-icon {
+  color: var(--text-muted);
+}
+
+.decisions-list__preview-name {
+  color: var(--text-primary);
+  font-weight: var(--fw-medium);
+  margin: 0;
+}
+
+.decisions-list__preview-download {
+  padding: var(--sp-2-5) var(--sp-6);
+  background: var(--primary);
+  color: var(--text-primary);
+  border: none;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+}
+
+/* ─── Page ─────────────────────────────────────────────────────────────── */
+.decisions-page .decisions-list__icon-lead {
+  margin-right: var(--sp-1);
+  vertical-align: middle;
+}
+
+.decisions-page .decisions-list__tabs {
+  display: flex;
+  gap: var(--sp-1-5);
+  margin-top: 18px;
+  margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.decisions-page .portal-button.decisions-list__tab {
+  padding: var(--sp-1-5) var(--sp-3-5);
+  font-size: var(--fs-base);
+}
+
+.decisions-page .decisions-list__muted {
+  color: var(--text-muted);
+}
+
+.decisions-page .decisions-list__error {
+  color: var(--critical);
+}
+
+.decisions-page .admin-stat-card.decisions-list__empty {
+  text-align: center;
+  padding: var(--sp-8);
+}
+
+.decisions-page .decisions-list__empty-text {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.decisions-page .decisions-list__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2-5);
+}
+
+/* ─── Carte de décision ────────────────────────────────────────────────── */
+.decisions-page .decisions-list__priority-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: var(--sp-1-5);
+  flex-shrink: 0;
+}
+
+.decisions-page .decisions-list__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.decisions-page .decisions-list__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.decisions-page .decisions-list__title {
+  font-size: var(--fs-md);
+}
+
+.decisions-page .decisions-list__desc {
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+  margin: var(--sp-1-5) 0;
+}
+
+.decisions-page .decisions-list__meta {
+  display: flex;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.decisions-page .decisions-list__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.decisions-page .decisions-list__toggle {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-0-5);
+  font-size: var(--fs-xs);
+}
+
+.decisions-page .decisions-list__details {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2-5);
+  font-size: var(--fs-base);
+}
+
+.decisions-page .decisions-list__label {
+  font-size: var(--fs-xs);
+  text-transform: none;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-1);
+}
+
+.decisions-page .decisions-list__label--loose {
+  margin-bottom: var(--sp-1-5);
+}
+
+.decisions-page .decisions-list__options {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+}
+
+.decisions-page .decisions-list__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.decisions-page .decisions-list__recipient {
+  font-size: var(--fs-sm);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.decisions-page .decisions-list__attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.decisions-page .decisions-list__attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  font-size: var(--fs-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2);
+  cursor: pointer;
+  color: var(--primary);
+  text-align: left;
+}
+
+.decisions-page .decisions-list__attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.decisions-page .decisions-list__attachment-size {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.decisions-page .decisions-list__attachment-eye {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  margin-left: var(--sp-0-5);
+}
+
+.decisions-page .decisions-list__comment-box {
+  padding: var(--sp-2-5);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.decisions-page .decisions-list__comment-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.decisions-page .decisions-list__hint {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.decisions-page .portal-button.decisions-list__save {
+  padding: 5px var(--sp-2-5);
+  font-size: var(--fs-sm);
+}
+
+.decisions-page .decisions-list__verdict {
+  padding: var(--sp-2-5);
+  border-radius: var(--r-md);
+}
+
+.decisions-page .decisions-list__verdict-text {
+  font-size: var(--fs-sm);
+}
+
+.decisions-page .decisions-list__verdict-comment {
+  margin-top: var(--sp-1-5);
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+}
+
+/* Colonne d'actions : doit battre `.decision-card-layout > div:last-child`
+   (AdminPortal.css, ≤ 600px), que le style inline neutralisait. */
+.decisions-page .decision-card-layout > div.decisions-list__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+  flex-shrink: 0;
+}
+
+.decisions-page .portal-button.decisions-list__action {
+  padding: var(--sp-1-5) var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.decisions-page .decisions-list__icon-action {
+  vertical-align: middle;
+  margin-right: var(--sp-0-5);
+}
+
+/* ─── Modale de création ───────────────────────────────────────────────── */
+.decisions-list__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3-5);
+}
+
+.decisions-list__users-loading {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.decisions-list__file-input {
+  display: none;
+}
