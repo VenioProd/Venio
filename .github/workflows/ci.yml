@@ -38,7 +38,7 @@ jobs:
 
       # Plafond d'avertissements : il ne doit que baisser. Le réduire à chaque nettoyage.
       - name: Lint
-        run: npm run lint -- --max-warnings 769
+        run: npm run lint -- --max-warnings 765
 
       - name: Format
         run: npm run format:check

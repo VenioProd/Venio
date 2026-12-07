@@ -24,7 +24,6 @@ describe('exportCsv', () => {
 
       // Mock document.createElement using the saved prototype method
       vi.spyOn(document, 'createElement').mockImplementation(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ((...args: any[]) => {
           const el = realCreateElement.apply(document, args as [string])
           if (args[0] === 'a') {
