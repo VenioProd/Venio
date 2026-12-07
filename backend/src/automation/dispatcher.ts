@@ -18,7 +18,7 @@ export async function dispatch(payload: DispatchPayload): Promise<string[]> {
       if (target.channel === 'in_app') {
         await createNotification({
           recipient: target.userId,
-          type: 'AUTOMATION' as never,
+          type: 'AUTOMATION',
           title: payload.title,
           message: payload.message,
           link: payload.link,

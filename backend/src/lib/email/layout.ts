@@ -1,4 +1,6 @@
 import { escapeHtml } from './transport.js'
+import { currentEmailLanguage, currentEmailPolicy } from './notificationEmail.js'
+import { notificationTypeLabel } from '../notificationRegistry.js'
 
 const BRAND = '#0ea5e9'
 
@@ -24,9 +26,21 @@ export function emailLayout({
   const appName = process.env.APP_NAME || 'Venio'
   const year = new Date().getFullYear()
   const btnColor = ctaColor || BRAND
+  // Langue du compte destinataire (lib/email/notificationEmail.ts). Le cadre
+  // commun suit cette langue ; le corps des gabarits n'existe qu'en français.
+  const language = currentEmailLanguage()
+  const tagline = language === 'en' ? 'Project management &amp; CRM' : 'Gestion de projets &amp; CRM'
+  const rights = language === 'en' ? 'All rights reserved.' : 'Tous droits r&eacute;serv&eacute;s.'
+  const policy = currentEmailPolicy()
+  const preferenceNote =
+    policy?.kind === 'notification'
+      ? language === 'en'
+        ? `You receive this email because &laquo;&nbsp;${escapeHtml(notificationTypeLabel(policy.type, 'en'))}&nbsp;&raquo; email notifications are on. You can turn them off in your profile, under notification preferences.`
+        : `Vous recevez cet e-mail car les notifications &laquo;&nbsp;${escapeHtml(notificationTypeLabel(policy.type, 'fr'))}&nbsp;&raquo; par e-mail sont activ&eacute;es. Vous pouvez les couper dans votre profil, rubrique pr&eacute;f&eacute;rences de notification.`
+      : ''
 
   return `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${language}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -100,12 +114,17 @@ export function emailLayout({
           <tr>
             <td align="center" style="padding:28px 0 0 0;">
               <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.6;">
-                ${escapeHtml(appName)} &mdash; Gestion de projets &amp; CRM<br>
+                ${escapeHtml(appName)} &mdash; ${tagline}<br>
                 <a href="https://venio.paris" style="color:${BRAND};text-decoration:none;">venio.paris</a>
               </p>
               <p style="margin:6px 0 0 0;color:#cbd5e1;font-size:11px;">
-                &copy; ${year} ${escapeHtml(appName)}. Tous droits r&eacute;serv&eacute;s.
-              </p>
+                &copy; ${year} ${escapeHtml(appName)}. ${rights}
+              </p>${
+                preferenceNote
+                  ? `
+              <p style="margin:10px 0 0 0;color:#94a3b8;font-size:11px;line-height:1.5;">${preferenceNote}</p>`
+                  : ''
+              }
             </td>
           </tr>
 

@@ -1,48 +1,15 @@
 import mongoose from 'mongoose'
 import type { INotification } from '../types/models/index.js'
+import { NOTIFICATION_TYPE_VALUES } from '../types/notificationTypes.js'
 
 const notificationSchema = new mongoose.Schema<INotification>(
   {
     recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     type: {
       type: String,
-      enum: [
-        'CRM_LEAD_CREATED',
-        'CRM_LEAD_ASSIGNED',
-        'CRM_LEAD_READY_TO_CLOSE',
-        'LEAD_FOLLOW_UP_DUE',
-        'QUOTE_PROPOSAL_VIEWED',
-        'QUOTE_PROPOSAL_SIGNED',
-        'TASK_ASSIGNED',
-        'TASK_UPDATED',
-        'PROJECT_UPDATE',
-        'DOCUMENT_ADDED',
-        'TICKET_CREATED',
-        'TICKET_REPLY',
-        'INTERNAL_MESSAGE',
-        'DECISION_SUBMITTED',
-        'DECISION_APPROVED',
-        'DECISION_REJECTED',
-        'DECISION_IMPROVEMENT',
-        'SENSITIVE_ACTION_EXECUTED',
-        'PHASE_VALIDATION_REQUESTED',
-        'PHASE_VALIDATED',
-        'PHASE_REVISION_REQUESTED',
-        'CHANGE_REQUEST_CREATED',
-        'CHANGE_REQUEST_REPLY',
-        'CHANGE_REQUEST_QUALIFIED',
-        'CHANGE_REQUEST_QUOTE_SENT',
-        'CHANGE_REQUEST_DELIVERED',
-        'CHANGE_REQUEST_PLANNED',
-        'CLIENT_FILE_UPLOADED',
-        // ── Webhooks sortants ──
-        'WEBHOOK_ENDPOINT_DISABLED',
-        'WEBHOOK_TEST',
-        // ── Beta tests ──
-        'BETA_BLOCKING_FEEDBACK',
-        'DEV_SUGGESTION_SUBMITTED',
-        'DEV_SUGGESTION_STATUS_CHANGED',
-      ],
+      // Liste unique partagée avec le type NotificationType : un type émis par
+      // le code est toujours accepté en base (types/notificationTypes.ts).
+      enum: [...NOTIFICATION_TYPE_VALUES],
       required: true,
     },
     title: { type: String, required: true, trim: true },

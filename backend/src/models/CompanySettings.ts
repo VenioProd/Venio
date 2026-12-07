@@ -44,6 +44,8 @@ const companySettingsSchema = new mongoose.Schema<ICompanySettings, CompanySetti
     contactEmail: { type: String, default: '' },
     contactPhone: { type: String, default: '' },
     website: { type: String, default: '' },
+    // Sans lecteur ni écran : aucun logo n'est imprimé (le PDF n'en gère pas).
+    // Conservé pour les documents existants ; retiré de la liste modifiable.
     logoPath: { type: String, default: '' },
     fiscalRegime: {
       type: String,
@@ -70,12 +72,14 @@ const companySettingsSchema = new mongoose.Schema<ICompanySettings, CompanySetti
       },
     },
     legalMentions: { type: String, default: '' },
+    // Imprimé en pied de chaque facture et devis (lib/pdfBilling.ts).
     invoiceFooterNote: { type: String, default: '' },
     latePaymentRateNote: {
       type: String,
       default:
         'En cas de retard de paiement, application du taux d’intérêt légal BCE + 10 points et indemnité forfaitaire de 40 € (art. L441-10 du Code de commerce).',
     },
+    // Calculé à chaque sauvegarde (routes/admin/accounting/settings.ts) ; lu par le tableau de bord comptable.
     isConfigured: { type: Boolean, default: false },
   },
   { timestamps: true },

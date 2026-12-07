@@ -125,6 +125,22 @@ describe('AutomationsMonitor', () => {
     expect(await screen.findByText('« Archivage des tâches » exécutée : Réussie.')).toBeInTheDocument()
   })
 
+  it('désactive une tâche après confirmation, réservé aux rôles autorisés', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Archivage des tâches')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Désactiver Sauvegarde automatique MongoDB' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Désactiver Archivage des tâches' }))
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Désactiver' }))
+    await waitFor(() =>
+      expect(mockedApiFetch).toHaveBeenCalledWith(
+        '/api/admin/automations/task.auto_archive/settings',
+        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ enabled: false }) }),
+      ),
+    )
+    expect(await screen.findByText('« Archivage des tâches » est désactivée.')).toBeInTheDocument()
+  })
+
   it('affiche un message d’erreur explicite quand l’API refuse', async () => {
     mockedApiFetch.mockImplementation((path: string) => {
       if (path === '/api/admin/automations/overview') return Promise.reject(new ApiError(403, 'Forbidden'))

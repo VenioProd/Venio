@@ -11,6 +11,15 @@ export interface ICompanyAddress {
   country?: string
 }
 
+export interface ICompanyIban {
+  _id?: string
+  label?: string
+  iban: string
+  bic?: string
+  bankName?: string
+  isDefault?: boolean
+}
+
 export interface ICompanySettings {
   _id?: string
   legalName?: string
@@ -22,6 +31,12 @@ export interface ICompanySettings {
   rcs?: string
   capitalSocial?: number | null
   address?: ICompanyAddress
+  /** Coordonnées de l'agence imprimées sur les factures. */
+  contactEmail?: string
+  contactPhone?: string
+  website?: string
+  /** Comptes bancaires ; celui par défaut est imprimé sur les factures. */
+  ibanList?: ICompanyIban[]
   fiscalRegime?: 'REEL_NORMAL' | 'REEL_SIMPLIFIE' | 'MICRO'
   vatPeriodicity?: 'MENSUEL' | 'TRIMESTRIEL' | 'ANNUEL'
   fiscalYearStartMonth?: number
@@ -30,6 +45,9 @@ export interface ICompanySettings {
   monthlyRevenueTarget?: number | null
   latePaymentRateNote?: string
   legalMentions?: string
+  /** Note libre imprimée en pied de chaque facture et devis. */
+  invoiceFooterNote?: string
+  /** Calculé par le serveur : raison sociale, SIRET et adresse renseignés. */
   isConfigured?: boolean
 }
 

@@ -84,9 +84,10 @@ export default function CrmSettings() {
       })
       setMessage({ type: 'success', text: t('crm.settings.updated') })
       setTimeout(() => setMessage(null), 2000)
-    } catch {
+    } catch (err) {
       setSettings((current) => (current ? { ...current, ...previous } : current))
-      setMessage({ type: 'error', text: t('crm.settings.updateError') })
+      // Le refus du serveur dit quoi corriger (motif trop long, nombre invalide…) : on le montre.
+      setMessage({ type: 'error', text: (err as Error)?.message || t('crm.settings.updateError') })
     } finally {
       setSaving(false)
     }

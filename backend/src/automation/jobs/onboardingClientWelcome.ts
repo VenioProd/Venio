@@ -56,7 +56,7 @@ const definition: AutomationDefinition = {
     // Create in-app notification for client
     await createNotification({
       recipient: (client._id as object).toString(),
-      type: 'ONBOARDING' as never,
+      type: 'ONBOARDING',
       title: `Bienvenue sur Venio, ${clientName} !`,
       message:
         'Votre espace client est prêt. Vous pouvez consulter vos projets, documents et messages depuis votre tableau de bord.',
@@ -86,7 +86,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'ONBOARDING' as never,
+        type: 'ONBOARDING',
         title: `Nouveau client onboardé : ${clientName}`,
         message: `Le client ${clientName} (${clientEmail}) a été onboardé avec succès.`,
         link: APP_PATHS.adminClientAccount(clientId),

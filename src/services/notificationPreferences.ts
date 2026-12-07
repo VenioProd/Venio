@@ -29,9 +29,26 @@ export type NotificationType =
   | 'WEBHOOK_ENDPOINT_DISABLED'
   | 'WEBHOOK_TEST'
 
+/**
+ * Type de notification réglable. La liste vient du serveur, déjà filtrée selon
+ * le rôle du compte (un client ne voit ni le CRM ni les webhooks) ; les types
+ * nommés ci-dessus ont en plus un libellé et une description traduits ici.
+ */
+export type PreferenceType = NotificationType | (string & {})
+
+export interface NotificationTypeCatalogEntry {
+  type: PreferenceType
+  /** Libellé français fourni par le registre du serveur. */
+  label: string
+  labelEn: string
+  /** Canaux réglables pour ce type (l'e-mail n'existe pas pour tous). */
+  channels: NotificationChannel[]
+}
+
 export interface PreferencesResponse {
-  preferences: Record<NotificationType, ChannelPreferences>
-  types: NotificationType[]
+  preferences: Record<PreferenceType, ChannelPreferences>
+  types: PreferenceType[]
+  catalog?: NotificationTypeCatalogEntry[]
 }
 
 export async function fetchNotificationPreferences(): Promise<PreferencesResponse> {
@@ -39,7 +56,7 @@ export async function fetchNotificationPreferences(): Promise<PreferencesRespons
 }
 
 export async function updateNotificationPreferences(
-  preferences: Partial<Record<NotificationType, Partial<ChannelPreferences>>>,
+  preferences: Partial<Record<PreferenceType, Partial<ChannelPreferences>>>,
 ): Promise<PreferencesResponse> {
   return apiFetch<PreferencesResponse>('/api/notification-preferences', {
     method: 'PATCH',

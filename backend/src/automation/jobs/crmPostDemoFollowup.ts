@@ -55,7 +55,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: assigneeId,
-        type: 'CRM_FOLLOWUP' as never,
+        type: 'CRM_FOLLOWUP',
         title: `Suivi post-démo : ${lead.company || lead.contactName}`,
         message: `La démo avec "${lead.company || lead.contactName}" date de ${daysSinceDemo}j. Pensez à relancer !`,
         link: '/admin/crm',

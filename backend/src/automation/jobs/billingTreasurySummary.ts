@@ -106,7 +106,7 @@ const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'BILLING_SUMMARY' as never,
+        type: 'BILLING_SUMMARY',
         title: 'Synthèse trésorerie du mois',
         message,
         link: '/admin/comptabilite/projets',

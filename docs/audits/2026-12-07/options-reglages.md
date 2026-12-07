@@ -281,3 +281,21 @@ Interrupteurs à effet immédiat avec retour « Enregistré » ; formulaires ave
 3. **Réparer les parcours cassés** (C-03, C-04) : retirer les formulaires de mot de passe dupliqués des pages Profil, corriger les liens `/admin/profile`, `/admin/users` et `/espace-client/projects`, centraliser les chemins.
 4. **Donner une interface aux réglages fantômes et auditer les réglages sensibles** (C-07, C-12, C-02) : IBAN et coordonnées de l'agence, interrupteurs du planificateur, motifs de perte ; `recordAudit` sur tous les `PATCH` de réglages ; retirer les champs morts.
 5. **Unifier la configuration d'URL et poser le socle « Paramètres »** (C-13, C-18, puis §4) : une seule `PUBLIC_APP_URL` obligatoire, puis les hubs « Mon compte » et « Paramètres de l'agence » avec contrat d'API, convention de sauvegarde et test de couverture des champs.
+
+---
+
+## 6. Suivi des correctifs
+
+### 6.1 Langue du compte (C-06) — appliqué / reste à faire
+
+Appliqué :
+
+- **Notifications web (cloche et push web).** `createNotification` lit `User.locale` du destinataire ; pour un compte en anglais, le titre et le message sont recomposés en anglais par `pushTextFor` (`backend/src/lib/pushText.ts`) quand une traduction existe pour le type. Les webhooks sortants gardent le texte d'origine, l'app native garde sa propre règle de langue (`lib/apns.ts`).
+- **E-mails.** Le point d'envoi unique (`backend/src/lib/email/notificationEmail.ts`) résout le compte du destinataire et rend le cadre commun (`lib/email/layout.ts`) dans sa langue : attribut `lang`, pied de page, mention « vous recevez cet e-mail car… » des e-mails de notification. Les libellés de type viennent du registre (`lib/notificationRegistry.ts`, `label` / `labelEn`).
+
+Ce qui manque, précisément :
+
+- **Corps des e-mails.** Les 35 gabarits de `backend/src/lib/email/templates/*.ts` sont écrits en français, objet compris ; aucun dictionnaire serveur n'existe. Il faut, par gabarit, extraire objet, titre, paragraphes et libellé du bouton dans un dictionnaire `fr`/`en` et lire `currentEmailLanguage()` (déjà disponible dans le contexte d'envoi). Les gabarits Artosera ont déjà leur propre bilinguisme (`PROSPECT_LABELS`).
+- **Texte des notifications.** Seuls 10 types ont une version anglaise (`ENGLISH` dans `lib/pushText.ts` : leads créés/assignés, relance, devis vu/signé, étapes, demandes de changement, tickets). Les autres restent en français : le texte est composé en français à l'émission, dans chaque route. La cible reste celle du §4.3 : stocker une clé et des paramètres, et rendre à la lecture.
+- **Dates et montants** dans les e-mails : formatés en `fr-FR` dans chaque gabarit.
+- **Envoi à plusieurs destinataires** (rapport de stagiaire, rapports réglés) : un seul message pour tous, donc rendu en français.

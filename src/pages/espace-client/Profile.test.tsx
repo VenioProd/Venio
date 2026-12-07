@@ -10,6 +10,7 @@ vi.mock('../../lib/api', () => ({ apiFetch: vi.fn(), apiUpload: vi.fn() }))
 vi.mock('../../components/NotificationSettings', () => ({ default: () => null }))
 vi.mock('../../components/NotificationPreferencesPanel', () => ({ default: () => null }))
 vi.mock('../../components/LanguageSelect', () => ({ default: () => null }))
+vi.mock('../../components/ColorThemePicker', () => ({ ColorThemePicker: () => null }))
 
 const logout = vi.fn()
 

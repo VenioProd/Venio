@@ -4,6 +4,8 @@ import Notification from '../models/Notification.js'
 import { sendPushToUser } from './webPush.js'
 import { sendApnsToUser } from './apns.js'
 import { shouldNotify } from './notificationPreferences.js'
+import { pushTextFor } from './pushText.js'
+import User from '../models/User.js'
 import { getIo } from '../realtime/ioSingleton.js'
 import logger from './logger.js'
 import { emitWebhookEventInBackground } from './webhookEvents.js'
@@ -29,11 +31,33 @@ interface CreateNotificationParams {
   skipWebhook?: boolean
 }
 
+/**
+ * Texte de la notification dans la langue du compte destinataire. Les textes
+ * sont rédigés en français à l'émission ; pour un compte en anglais, la version
+ * anglaise est recomposée quand une traduction existe pour le type
+ * (lib/pushText.ts), sinon le français reste. Les webhooks gardent l'original.
+ */
+async function localizedText(
+  recipientId: string,
+  type: NotificationType,
+  text: { title: string; message: string },
+  metadata: Record<string, unknown>,
+): Promise<{ title: string; message: string }> {
+  try {
+    const user = await User.findById(recipientId).select('locale').lean()
+    if (user?.locale !== 'en') return text
+    const english = pushTextFor(type, { title: text.title, body: text.message }, metadata, 'en')
+    return { title: english.title, message: english.body }
+  } catch {
+    return text
+  }
+}
+
 export async function createNotification({
   recipient,
   type,
-  title,
-  message,
+  title: sourceTitle,
+  message: sourceMessage,
   link,
   metadata,
   dedupeKey,
@@ -42,6 +66,12 @@ export async function createNotification({
   if (!recipient) return null
 
   const recipientId = String(recipient)
+  const { title, message } = await localizedText(
+    recipientId,
+    type,
+    { title: sourceTitle, message: sourceMessage || '' },
+    metadata || {},
+  )
   const normalizedDedupeKey = dedupeKey?.trim() || undefined
   const notificationMetadata = {
     ...(metadata || {}),
@@ -142,9 +172,15 @@ export async function createNotification({
         }
         return Promise.all([
           sendPushToUser(recipientId, payload),
+          // L'app native choisit sa propre langue (lib/apns.ts) : elle part du texte d'origine.
           sendApnsToUser(
             recipientId,
-            { ...payload, data: { notificationId: notification ? String(notification._id) : null } },
+            {
+              ...payload,
+              title: sourceTitle,
+              body: sourceMessage || '',
+              data: { notificationId: notification ? String(notification._id) : null },
+            },
             metadata,
           ),
         ])
@@ -159,7 +195,7 @@ export async function createNotification({
   // été créée. Règle 3 : sans dedupeKey, on émet même si la préférence
   // in-app a empêché la création — le filtre du pipeline, c'est eventTypes.
   if (!skipWebhook && (!normalizedDedupeKey || created)) {
-    emitWebhookEventInBackground({ type, title, message, link, metadata })
+    emitWebhookEventInBackground({ type, title: sourceTitle, message: sourceMessage, link, metadata })
   }
 
   return notification

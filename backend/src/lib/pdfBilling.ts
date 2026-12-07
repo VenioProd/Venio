@@ -427,6 +427,14 @@ function renderFooter(pdf: PDFKit.PDFDocument, settings: PdfSettings | null): vo
       align: 'center',
     })
   }
+
+  // Note libre de l'agence (Comptabilité › Paramètres), sous les mentions légales.
+  if (settings?.invoiceFooterNote?.trim()) {
+    pdf.text(settings.invoiceFooterNote.trim(), PAGE_MARGIN, pdf.y + 2, {
+      width: TABLE_RIGHT - PAGE_MARGIN,
+      align: 'center',
+    })
+  }
 }
 
 /**

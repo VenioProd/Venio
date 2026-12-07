@@ -56,7 +56,7 @@ export const definition: AutomationDefinition = {
     for (const admin of admins) {
       await createNotification({
         recipient: (admin._id as object).toString(),
-        type: 'SYSTEM_ALERT' as never,
+        type: 'SYSTEM_ALERT',
         title: 'Échec de la sauvegarde automatique',
         message: result.error,
         link: '/admin/systeme/sante',

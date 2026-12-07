@@ -12,6 +12,7 @@ import NotificationPreferencesPanel from '../../components/NotificationPreferenc
 import UserAvatar from '../../components/UserAvatar'
 import AvatarCropModal from '../../components/AvatarCropModal'
 import LanguageSelect from '../../components/LanguageSelect'
+import { ColorThemePicker } from '../../components/ColorThemePicker'
 import BridgeSettings from '../commercial/callCountries/BridgeSettings'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
 import '../espace-client/ClientPortal.css'
@@ -412,6 +413,14 @@ const AdminProfile = () => {
       <div className="portal-card" style={{ marginBottom: '24px' }}>
         <h2 style={{ fontSize: '18px', marginBottom: '20px' }}>{t('common.language')}</h2>
         <LanguageSelect />
+      </div>
+
+      <div className="portal-card" style={{ marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '18px', marginBottom: '8px' }}>{t('shell.theme.displayHeading')}</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 16px' }}>
+          {t('shell.theme.displayHint')}
+        </p>
+        <ColorThemePicker />
       </div>
 
       {/* Lot P : mode pont du poste d'appel, pour les membres de l'équipe qui appellent. */}

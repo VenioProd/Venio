@@ -11,6 +11,8 @@ export interface IAuthSession {
   mfaVerifiedAt: Date | null
   mfaEnrollmentOnly: boolean
   deviceId: Types.ObjectId | null
+  userAgent: string
+  ip: string
   createdAt: Date
   updatedAt: Date
 }
@@ -35,6 +37,10 @@ const authSessionSchema = new mongoose.Schema<IAuthSession>(
     // Renseigné pour les access tokens de l'app native : la session suit alors
     // le cycle de vie de l'appareil (MobileDevice) qui l'a obtenue.
     deviceId: { type: mongoose.Schema.Types.ObjectId, ref: 'MobileDevice', default: null, index: true },
+    // Navigateur et adresse à l'ouverture de la session, pour que le titulaire
+    // reconnaisse ses sessions dans « Sessions et appareils ».
+    userAgent: { type: String, default: '', maxlength: 400 },
+    ip: { type: String, default: '', maxlength: 64 },
   },
   { timestamps: true },
 )

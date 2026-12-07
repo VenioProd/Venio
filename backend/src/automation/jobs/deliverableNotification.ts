@@ -67,7 +67,7 @@ const definition: AutomationDefinition = {
     // In-app notification
     await createNotification({
       recipient: clientId,
-      type: 'DELIVERABLE_ADDED' as never,
+      type: 'DELIVERABLE_ADDED',
       title: `Nouveau livrable : ${item.title}`,
       message: `Un nouveau livrable "${item.title}" a été ajouté à votre projet "${project.name}"`,
       link: `/projets/${projectId}`,

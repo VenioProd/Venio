@@ -12,7 +12,7 @@ import ActivityReport from '../../../models/ActivityReport.js'
 import User from '../../../models/User.js'
 import { createNotification } from '../../../lib/notifications.js'
 import { syncUploadToNextcloud } from '../../../lib/nextcloud.js'
-import { sendInternReportEmail, sendReportValidatedEmail } from '../../../lib/email/templates/report.js'
+import { sendInternReportEmail, sendReportValidatedEmail } from '../../../lib/email.js'
 import { getInternSettings } from '../../../models/InternSettings.js'
 
 const router = express.Router()

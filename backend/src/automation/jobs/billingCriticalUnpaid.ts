@@ -71,7 +71,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: (admin._id as object).toString(),
-          type: 'INVOICE_CRITICAL' as never,
+          type: 'INVOICE_CRITICAL',
           title: `Facture critique : ${clientName} — ${daysOverdue}j de retard`,
           message: `Facture ${invoice.number || ''} de ${amount} EUR pour ${clientName} — ${daysOverdue} jours de retard (seuil critique dépassé)`,
           link: `/admin/projets/${invoice.project}?tab=billing`,

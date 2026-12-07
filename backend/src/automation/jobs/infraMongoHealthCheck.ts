@@ -76,7 +76,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: (admin._id as object).toString(),
-          type: 'SYSTEM_ALERT' as never,
+          type: 'SYSTEM_ALERT',
           title: 'ALERTE : MongoDB non connecté',
           message: `L'état de la connexion MongoDB est : ${stateLabel} (code: ${readyState}). Vérifiez immédiatement la base de données.`,
           link: '/admin/systeme/sante',

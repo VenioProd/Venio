@@ -72,7 +72,7 @@ const definition: AutomationDefinition = {
         const adminId = (admin._id as object).toString()
         await createNotification({
           recipient: adminId,
-          type: 'PROJECT_ALERT' as never,
+          type: 'PROJECT_ALERT',
           title: `${silentProjects.length} projet(s) silencieux depuis 14j+`,
           message: summary,
           link: '/admin/projets',

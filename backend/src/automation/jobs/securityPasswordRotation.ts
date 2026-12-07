@@ -48,7 +48,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: user._id.toString(),
-        type: 'SECURITY_ALERT' as never,
+        type: 'SECURITY_ALERT',
         title: `Mot de passe non changé depuis ${daysSince} jours`,
         message: `Pour la sécurité de votre compte, veuillez changer votre mot de passe. Dernier changement il y a ${daysSince} jour(s).`,
         link: '/admin/profil',

@@ -48,6 +48,8 @@ describe('AccountSecurity', () => {
         return { enabled: false }
       }
       if (path === '/api/auth/change-password') return { message: 'ok' }
+      if (path === '/api/auth/sessions') return { sessions: [] }
+      if (path === '/api/auth/mobile/devices') return { devices: [] }
       throw new Error(`Unexpected path: ${path}`)
     })
   })

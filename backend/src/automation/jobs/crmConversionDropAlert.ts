@@ -87,7 +87,7 @@ const definition: AutomationDefinition = {
         const adminId = (admin._id as object).toString()
         await createNotification({
           recipient: adminId,
-          type: 'CRM_ALERT' as never,
+          type: 'CRM_ALERT',
           title: `Chute conversion CRM : -${dropPercent}% de leads gagnés`,
           message,
           link: '/admin/crm',

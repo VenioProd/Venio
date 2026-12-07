@@ -82,7 +82,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: managerId,
-        type: 'PROJECT_ALERT' as never,
+        type: 'PROJECT_ALERT',
         title: `En attente client : ${project.name}`,
         message,
         link: `/admin/projets/${(project._id as object).toString()}`,

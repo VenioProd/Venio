@@ -9,6 +9,7 @@ import { requireAdmin, requireSuperAdmin } from '../../middleware/role.js'
 import Decision from '../../models/Decision.js'
 import User from '../../models/User.js'
 import { createNotification } from '../../lib/notifications.js'
+import type { NotificationType } from '../../types/enums.js'
 import idempotentRequest from '../../middleware/idempotentRequest.js'
 import { BulkItemError, parseBulkIds, runBulk } from '../../lib/bulk.js'
 
@@ -48,7 +49,7 @@ async function notifyDecision(
   decisionId: string,
   title: string,
   message: string,
-  type: string,
+  type: NotificationType,
   excludeUserId: string,
   extraRecipientIds: string[] = [],
 ) {
@@ -59,7 +60,7 @@ async function notifyDecision(
     Array.from(allIds).map((id) =>
       createNotification({
         recipient: id,
-        type: type as any,
+        type,
         title,
         message,
         link: `/admin/decisions`,

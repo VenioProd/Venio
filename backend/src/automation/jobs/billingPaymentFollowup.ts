@@ -71,7 +71,7 @@ const definition: AutomationDefinition = {
       for (const admin of admins) {
         await createNotification({
           recipient: admin._id.toString(),
-          type: 'INVOICE_OVERDUE' as never,
+          type: 'INVOICE_OVERDUE',
           title: `Facture impayee J+${daysPastDue} : ${client.name}`,
           message: `Facture ${invoice.number || ''} de ${amount} EUR pour ${client.name} — ${daysPastDue} jours de retard`,
           link: `/admin/projets/${invoice.project}?tab=billing`,

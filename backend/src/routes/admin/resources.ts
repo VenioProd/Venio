@@ -9,7 +9,7 @@ import { PERMISSIONS } from '../../lib/permissions.js'
 import CompanyResource, { RESOURCE_CATEGORIES } from '../../models/CompanyResource.js'
 import User from '../../models/User.js'
 import { syncUploadToNextcloud } from '../../lib/nextcloud.js'
-import { sendResourcePublishedEmail } from '../../lib/email/templates/project.js'
+import { sendResourcePublishedEmail } from '../../lib/email.js'
 import { notifyInternalAdmins } from '../../lib/notifyHelpers.js'
 import { appUrl } from '../../lib/appUrls.js'
 

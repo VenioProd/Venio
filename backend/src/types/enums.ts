@@ -1,3 +1,5 @@
+import type { NotificationTypeValue } from './notificationTypes.js'
+
 // ─── User ───
 export type UserRole =
   | 'CLIENT'
@@ -86,92 +88,8 @@ export type ActivityAction =
   | 'FICHIER_CLIENT_DEPOSE'
 
 // ─── Notification ───
-export type NotificationType =
-  | 'TASK_ASSIGNED'
-  | 'TASK_UPDATED'
-  | 'PROJECT_UPDATE'
-  | 'DOCUMENT_ADDED'
-  | 'TICKET_CREATED'
-  | 'TICKET_REPLY'
-  | 'TICKET_STATUS_CHANGED'
-  | 'TICKET_ASSIGNED'
-  | 'INTERNAL_MESSAGE'
-  | 'DECISION_SUBMITTED'
-  | 'DECISION_APPROVED'
-  | 'DECISION_REJECTED'
-  | 'DECISION_IMPROVEMENT'
-  // Stagiaires
-  | 'INTERN_CREATED'
-  | 'INTERN_REPORT_SUBMITTED'
-  | 'INTERN_REPORT_UPDATED'
-  | 'INTERN_CONVENTION_ADDED'
-  | 'INTERN_CREDENTIALS_SENT'
-  // Projets internes
-  | 'INTERNAL_PROJECT_CREATED'
-  | 'INTERNAL_MISSION_ASSIGNED'
-  | 'INTERNAL_MISSION_REVIEW_REQUESTED'
-  | 'INTERNAL_MISSION_VALIDATED'
-  | 'INTERNAL_MISSION_FILE_ADDED'
-  // Billing
-  | 'BILLING_QUOTE_CREATED'
-  | 'BILLING_INVOICE_CREATED'
-  | 'BILLING_DOCUMENT_SENT'
-  | 'BILLING_DOCUMENT_PAID'
-  // CRM
-  | 'LEAD_FOLLOW_UP_DUE'
-  | 'QUOTE_PROPOSAL_VIEWED'
-  | 'QUOTE_PROPOSAL_SIGNED'
-  | 'CRM_LEAD_CREATED'
-  | 'CRM_LEAD_ASSIGNED'
-  | 'CRM_LEAD_READY_TO_CLOSE'
-  | 'CRM_LEAD_STATUS_CHANGED'
-  | 'CRM_LEAD_CONVERTED'
-  // Dev workspace
-  | 'DEV_ISSUE_ASSIGNED'
-  | 'DEV_ISSUE_STATUS_CHANGED'
-  | 'DEV_SUGGESTION_SUBMITTED'
-  | 'DEV_SUGGESTION_STATUS_CHANGED'
-  // Beta tests
-  | 'BETA_BLOCKING_FEEDBACK'
-  // Qualiopi
-  | 'QUALIOPI_INDICATOR_UPDATED'
-  | 'QUALIOPI_QUESTIONNAIRE_RECEIVED'
-  // Clients
-  | 'CLIENT_CREATED'
-  | 'CLIENT_NOTE_ADDED'
-  // Project items
-  | 'PROJECT_ITEM_CREATED'
-  | 'PROJECT_ITEM_VALIDATED'
-  // Resources / Tool access
-  | 'TOOL_ACCESS_GRANTED'
-  | 'RESOURCE_REQUESTED'
-  // Security / Admin
-  | 'ADMIN_CREATED'
-  | 'ADMIN_ROLE_CHANGED'
-  | 'ADMIN_PERMISSIONS_CHANGED'
-  | 'TWO_FACTOR_ENABLED'
-  | 'TWO_FACTOR_DISABLED'
-  | 'AGENT_TOKEN_CREATED'
-  | 'AGENT_TOKEN_REVOKED'
-  | 'SENSITIVE_ACTION_EXECUTED'
-  // Briefs (mission briefs)
-  | 'BRIEF_ASSIGNED'
-  | 'BRIEF_STATUS_CHANGED'
-  // Étapes de production (pipeline projet)
-  | 'PHASE_VALIDATION_REQUESTED'
-  | 'PHASE_VALIDATED'
-  | 'PHASE_REVISION_REQUESTED'
-  // Demandes de changement client
-  | 'CHANGE_REQUEST_CREATED'
-  | 'CHANGE_REQUEST_REPLY'
-  | 'CHANGE_REQUEST_QUALIFIED'
-  | 'CHANGE_REQUEST_QUOTE_SENT'
-  | 'CHANGE_REQUEST_DELIVERED'
-  | 'CHANGE_REQUEST_PLANNED'
-  | 'CLIENT_FILE_UPLOADED'
-  // Webhooks sortants
-  | 'WEBHOOK_ENDPOINT_DISABLED'
-  | 'WEBHOOK_TEST'
+// Liste unique (types/notificationTypes.ts) : partagée avec l'énumération du modèle.
+export type NotificationType = NotificationTypeValue
 
 // ─── Audit ───
 export type AuditAction =
@@ -202,6 +120,13 @@ export type AuditAction =
   // ── App native ──
   | 'MOBILE_DEVICE_REVOKED'
   | 'MOBILE_REFRESH_REUSE'
+  // ── Réglages et sessions ──
+  | 'CRM_SETTINGS_UPDATED'
+  | 'COMPANY_SETTINGS_UPDATED'
+  | 'NOTIFICATION_PREFERENCES_UPDATED'
+  | 'AUTOMATION_SETTINGS_UPDATED'
+  | 'INTERN_SETTINGS_UPDATED'
+  | 'SESSION_REVOKED'
   // ── Comptabilité ──
   | 'BENEFICIARY_CREATE'
   | 'BENEFICIARY_UPDATE'

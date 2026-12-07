@@ -97,7 +97,7 @@ const definition: AutomationDefinition = {
 
       await createNotification({
         recipient: admin._id.toString(),
-        type: 'WEEKLY_REPORT' as never,
+        type: 'WEEKLY_REPORT',
         title: `Rapport hebdomadaire — Semaine ${ctx.weekKey}`,
         message: summaryLines.join('\n'),
         link: '/admin/analytics',
