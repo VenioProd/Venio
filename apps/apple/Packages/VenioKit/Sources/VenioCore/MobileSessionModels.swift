@@ -92,9 +92,18 @@ public struct HTTPFailure: Error, Sendable {
     }
     init(data: Data, response: HTTPURLResponse) {
         status = response.statusCode
-        code = (try? JSONDecoder().decode(ErrorBody.self, from: data).code) ?? "HTTP_\(status)"
+        let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
+        // Certains refus ne portent leur code machine que dans `error` (MFA_STEP_UP_REQUIRED des anciens serveurs).
+        let legacy = body?.error.flatMap { $0.range(of: "^[A-Z][A-Z0-9_]+$", options: .regularExpression) != nil ? $0 : nil }
+        code = body?.code ?? legacy ?? "HTTP_\(status)"
         retryAfter = response.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init)
             ?? response.value(forHTTPHeaderField: "RateLimit-Reset").flatMap(Double.init)
     }
-    private struct ErrorBody: Decodable { var code: String? }
+    private struct ErrorBody: Decodable { var code: String?; var error: String? }
 }
+
+/// Second facteur saisi pour une élévation MFA (action sensible plus de 15 min après la connexion).
+public enum StepUpCredential: Sendable, Equatable { case totp(String), recovery(String) }
+/// Demande un second facteur à l'utilisateur ; `retry` signale qu'un code précédent a été refusé.
+/// `nil` : l'utilisateur renonce, la requête d'origine échoue avec `MFA_STEP_UP_REQUIRED`.
+public typealias StepUpPrompt = @Sendable (_ retry: Bool) async -> StepUpCredential?

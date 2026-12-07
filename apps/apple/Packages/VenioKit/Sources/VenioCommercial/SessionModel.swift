@@ -31,12 +31,17 @@ import VenioTheme
     private var lastPreferences: MobilePreferences?
     private var connectionTask: Task<Void, Never>?
 
+    /// Saisie du second facteur demandée par une action sensible (élévation MFA).
+    public let stepUp = StepUpPromptModel()
+
     public init(api: LiveVenioAPI, themes: ThemeManager) { self.api = api; self.themes = themes }
     isolated deinit { observation?.cancel(); updates?.cancel(); outboxActivity?.cancel(); preferenceWrite?.cancel(); connectionTask?.cancel(); monitor.cancel() }
 
     public func start() async {
         guard !started else { return }
         started = true
+        let prompt = stepUp
+        await api.session.setStepUpPrompt { retry in await prompt.ask(retry: retry) }
         let states = await api.session.states()
         observation = Task { [weak self] in
             for await state in states {
@@ -81,6 +86,7 @@ import VenioTheme
         self.state = state
         switch state {
         case .signedOut:
+            stepUp.cancel()
             try? ShareInboxStore().clearContext()
             refreshID = nil
             refreshing = false
@@ -212,7 +218,9 @@ public func mobileErrorKey(_ error: any Error) -> String {
     if code == "WRITE_IN_PROGRESS" { return "Envoi en cours. Réessayez après son traitement." }
     if code == "LEAD_ASSIGNMENT_FORBIDDEN" { return "Vous ne pouvez pas réassigner le lead d’un collègue" }
     if let error = error as? HTTPFailure {
-        if error.code == "BROWSER_SESSION_REQUIRED" || error.code == "MFA_STEP_UP_REQUIRED" { return "Disponible sur le web" }
+        if error.code == "BROWSER_SESSION_REQUIRED" { return "Disponible sur le web" }
+        // Saisie du code abandonnée : l'action reste faisable depuis l'app en la relançant.
+        if error.code == "MFA_STEP_UP_REQUIRED" { return "Vérification requise" }
         if error.status == 429 { return "Trop de tentatives. Réessayez plus tard." }
     }
     if let error = error as? VenioAPIError {

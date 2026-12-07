@@ -23,7 +23,11 @@ export async function requireRecentMfaStepUp(req: Request, res: Response): Promi
 
   const user = await loadAuthAccount(req)
   if (user?.twoFactorEnabled) {
-    res.status(403).json({ error: 'MFA_STEP_UP_REQUIRED', message: 'Une vérification MFA récente est requise.' })
+    res.status(403).json({
+      error: 'MFA_STEP_UP_REQUIRED',
+      code: 'MFA_STEP_UP_REQUIRED',
+      message: 'Une vérification MFA récente est requise.',
+    })
     return false
   }
   if (!requiresMfa(req.user.role)) return true
