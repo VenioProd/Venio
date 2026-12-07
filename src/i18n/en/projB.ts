@@ -18,6 +18,13 @@ const en: Record<keyof typeof fr, string> = {
   'projB.page.assigneeRequired': 'Assign the mission to at least one person',
   'projB.page.missionCreated': 'Mission created',
   'projB.page.missionDeleted': 'Mission deleted',
+  'projB.page.deleteMissionTitle': 'Delete the mission',
+  'projB.page.deleteMissionMessage':
+    'The mission “{title}” will be deleted with its steps, deliverables and files. This cannot be undone.',
+  'projB.page.deleteMissionAction': 'Delete the mission',
+  'projB.page.deleteFileTitle': 'Delete the file',
+  'projB.page.deleteFileMessage': 'The file “{name}” will be removed from the mission. This cannot be undone.',
+  'projB.page.deleteFileAction': 'Delete the file',
   'projB.page.reviewRequested': 'Review requested from the Super Admin',
   'projB.page.stepValidated': 'Step validated',
   'projB.page.fileAdded': 'File added',

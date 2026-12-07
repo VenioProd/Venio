@@ -5,6 +5,8 @@ import type { InternalMessage, InternalMessageAttachment } from '../../../types/
 import PromptModal from '../../PromptModal'
 import AttachmentLightbox from './AttachmentLightbox'
 import { useI18n } from '../../../context/I18nContext'
+import { useNotify } from '../../../context/ToastContext'
+import { confirmDialog } from '../../ui/dialogs'
 import { translate } from '../../../i18n'
 import { formatDate, formatTime } from '../../../i18n/format'
 
@@ -144,6 +146,7 @@ interface EditState {
 
 export default function MessageList({ messages, typingUsers, onReplaceMessage }: MessageListProps) {
   const { t } = useI18n()
+  const notify = useNotify()
   const { user } = useAuth()
   const endRef = useRef<HTMLDivElement>(null)
   const [openActionsId, setOpenActionsId] = useState<string | null>(null)
@@ -385,8 +388,23 @@ export default function MessageList({ messages, typingUsers, onReplaceMessage }:
                             type="button"
                             className="messaging-message-action-btn danger"
                             onClick={async () => {
-                              onReplaceMessage(await deleteMessage(message._id))
                               setOpenActionsId(null)
+                              // Confirmation et échec signalé (audit UX-02).
+                              const confirmed = await confirmDialog({
+                                title: t('adminAccess.messaging.deleteMessageTitle'),
+                                message: t('adminAccess.messaging.deleteMessageMessage'),
+                                confirmLabel: t('adminAccess.messaging.deleteMessageAction'),
+                                variant: 'danger',
+                              })
+                              if (!confirmed) return
+                              try {
+                                onReplaceMessage(await deleteMessage(message._id))
+                              } catch (err) {
+                                notify(
+                                  (err as Error).message || t('adminAccess.messaging.deleteMessageFailed'),
+                                  'error',
+                                )
+                              }
                             }}
                             aria-label={t('common.delete')}
                           >
