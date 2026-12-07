@@ -69,6 +69,7 @@ import { parisParts, parisWeekKey, parseHHMM } from '../automation/jobs/crmParis
 import { acquireSchedulerLock, releaseSchedulerLock } from '../models/SchedulerLock.js'
 import { isCoveredByActiveRule, SYSTEM_RULE_FOR } from './crmRules.js'
 import { proposalReminderCutoff, proposalReminderDaysOf } from './crmProposalReminder.js'
+import { reportJobFailure } from './observability.js'
 
 const withActiveLeads = (filter: Record<string, unknown>) =>
   activeLeads({
@@ -202,7 +203,7 @@ export async function processColdLeads(): Promise<SchedulerResult> {
 
     return { processed: coldLeads.length, sent }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing cold leads:')
+    reportJobFailure('crm.cold_leads', err)
     return { processed: 0, sent: 0, error: (err as Error).message }
   }
 }
@@ -310,7 +311,7 @@ export async function processOverdueActions(): Promise<SchedulerResult> {
 
     return { processed: overdueLeads.length, sent }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing overdue actions:')
+    reportJobFailure('crm.overdue_actions', err)
     return { processed: 0, sent: 0, error: (err as Error).message }
   }
 }
@@ -465,7 +466,7 @@ export async function processEscalations(now: Date = new Date()): Promise<Escala
 
     return { processed: staleLeads.length, escalated, reassigned, notified }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing escalations:')
+    reportJobFailure('crm.escalations', err)
     return { processed: 0, escalated: 0, error: (err as Error).message }
   }
 }
@@ -510,7 +511,7 @@ export async function processProposalReminders(): Promise<SchedulerResult> {
 
     return { processed: proposalLeads.length, sent }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing proposal reminders:')
+    reportJobFailure('crm.proposal_reminders', err)
     return { processed: 0, sent: 0, error: (err as Error).message }
   }
 }
@@ -574,7 +575,7 @@ export async function processWeeklyReport(): Promise<WeeklyReportResult> {
 
     return { sent: sent > 0, recipients: sent }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing weekly report:')
+    reportJobFailure('crm.weekly_report', err)
     return { sent: false, error: (err as Error).message }
   }
 }
@@ -613,7 +614,7 @@ export async function processOverdueTasks(): Promise<OverdueTasksResult> {
 
     return { processed: overdueTasks.length, notified }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing overdue tasks:')
+    reportJobFailure('crm.overdue_tasks', err)
     return { processed: 0, notified: 0, error: (err as Error).message }
   }
 }
@@ -671,7 +672,7 @@ export async function processInvoiceReminders(): Promise<InvoiceReminderResult> 
 
     return { processed: overdueInvoices.length, sent }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing invoice reminders:')
+    reportJobFailure('crm.invoice_reminders', err)
     return { processed: 0, sent: 0, error: (err as Error).message }
   }
 }
@@ -729,7 +730,7 @@ export async function processTaskDeadlineReminders(): Promise<TaskReminderResult
 
     return { processed: upcomingTasks.length, notified }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing task deadline reminders:')
+    reportJobFailure('crm.task_deadline_reminders', err)
     return { processed: 0, notified: 0, error: (err as Error).message }
   }
 }
@@ -773,7 +774,7 @@ export async function processProjectDeadlineAlerts(): Promise<ProjectDeadlineRes
 
     return { processed: projects.length, notified }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing project deadline alerts:')
+    reportJobFailure('crm.project_deadline_alerts', err)
     return { processed: 0, notified: 0, error: (err as Error).message }
   }
 }
@@ -827,7 +828,7 @@ export async function processBriefDeadlineReminders(): Promise<BriefReminderResu
 
     return { processed: briefs.length, notified }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing brief deadline reminders:')
+    reportJobFailure('crm.brief_deadline_reminders', err)
     return { processed: 0, notified: 0, error: (err as Error).message }
   }
 }
@@ -893,7 +894,7 @@ export async function processClientHealthAutoUpdate(): Promise<ClientHealthResul
 
     return { processed: clients.length, updated }
   } catch (err) {
-    logger.error({ data: err }, 'Error processing client health auto-update:')
+    reportJobFailure('crm.client_health', err)
     return { processed: 0, updated: 0, error: (err as Error).message }
   }
 }
@@ -993,7 +994,7 @@ export async function runScheduledJobs(now: Date = new Date()): Promise<void> {
     }
   } catch (err) {
     lastSchedulerFailureAt = new Date().toISOString()
-    logger.error({ data: err }, '[CRM Scheduler] Error running scheduled jobs:')
+    reportJobFailure('crm.scheduler', err)
   }
   await runCallPipelineJobs(now)
 }
@@ -1039,7 +1040,7 @@ export async function runCallPipelineJobs(now: Date = new Date()): Promise<void>
       await runOnce(task, period, ttlMs, fn, now)
     } catch (err) {
       lastSchedulerFailureAt = new Date().toISOString()
-      logger.error({ task, detail: (err as Error).message?.slice(0, 200) }, '[CRM Scheduler] poste d’appel')
+      reportJobFailure(`crm.call_desk.${task}`, err)
     }
   }
 }
@@ -1064,7 +1065,7 @@ export function runScheduledJobsOnce(now: Date = new Date()): Promise<void> | nu
   currentRun = runScheduledJobs(now)
     .catch((err) => {
       lastSchedulerFailureAt = new Date().toISOString()
-      logger.error({ err }, '[CRM Scheduler] Passage en échec')
+      reportJobFailure('crm.scheduler', err)
     })
     .finally(() => {
       currentRun = null

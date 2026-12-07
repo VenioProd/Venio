@@ -13,6 +13,7 @@ import {
   waitForRunningAutomations,
 } from '../automation/engine.js'
 import type { AutomationDefinition, AutomationResult } from '../automation/types.js'
+import * as observability from '../lib/observability.js'
 
 beforeAll(async () => {
   await setupMongo()
@@ -159,5 +160,22 @@ describe("verrou d'idempotence", () => {
     await run
     expect(getRunningAutomations()).toHaveLength(0)
     expect(await waitForRunningAutomations(20)).toBe(true)
+  })
+})
+
+describe('échec d’une tâche', () => {
+  it('est remonté à Sentry avec le nom de la tâche seulement', async () => {
+    const reported = vi.spyOn(observability, 'reportJobFailure').mockImplementation(() => {})
+    const out = await runAutomation(
+      definition(async () => {
+        throw new Error('SMTP indisponible pour alice@example.test')
+      }),
+      buildContext(),
+    )
+    expect(out.status).toBe('DEAD_LETTER')
+    expect(reported).toHaveBeenCalledTimes(1)
+    expect(reported.mock.calls[0]![0]).toBe('test.lock')
+    expect((reported.mock.calls[0]![1] as Error).message).toContain('SMTP indisponible')
+    reported.mockRestore()
   })
 })
