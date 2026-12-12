@@ -107,7 +107,10 @@ const finance = await ProjectFinance.create({
   ],
 })
 
-const rule = (beneficiary: { _id: unknown }, bp: number) => ({ beneficiary: beneficiary._id, bp })
+const rule = (beneficiary: { _id: import('mongoose').Types.ObjectId }, bp: number) => ({
+  beneficiary: beneficiary._id,
+  bp,
+})
 await ShareRuleVersion.create({
   project: project._id,
   version: 1,

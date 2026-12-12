@@ -419,7 +419,7 @@ router.patch('/:id/submissions/bulk', async (req: Request, res: Response, next: 
       if (!sub) {
         sub = await EducationSubmission.create({
           owner: req.user!.id,
-          assignmentId: req.params.id,
+          assignmentId: String(req.params.id),
           studentId,
           status: 'NON_RENDU',
         })
@@ -484,8 +484,8 @@ router.patch('/:id/submissions/:studentId', async (req: Request, res: Response, 
     if (!sub) {
       sub = await EducationSubmission.create({
         owner: req.user!.id,
-        assignmentId: req.params.id,
-        studentId: req.params.studentId,
+        assignmentId: String(req.params.id),
+        studentId: String(req.params.studentId),
         status: 'NON_RENDU',
       })
     }

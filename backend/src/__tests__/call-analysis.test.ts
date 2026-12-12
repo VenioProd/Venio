@@ -194,7 +194,7 @@ async function analyzed(lead: { _id: unknown }, author = repA, segments = SEGMEN
 }
 
 const leadState = async (id: unknown) => {
-  const { updatedAt: _u, __v: _v, ...rest } = (await Lead.findById(id).lean()) as Record<string, unknown>
+  const { updatedAt: _u, __v: _v, ...rest } = (await Lead.findById(id).lean()) as unknown as Record<string, unknown>
   return rest
 }
 

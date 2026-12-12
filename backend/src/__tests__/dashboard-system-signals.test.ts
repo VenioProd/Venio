@@ -24,7 +24,7 @@ afterEach(async () => {
   await fsp.rm(dir, { recursive: true, force: true })
 })
 
-function log(status: string, startedAt: Date, errorMessage?: string) {
+function log(status: InstanceType<typeof AutomationLog>['status'], startedAt: Date, errorMessage?: string) {
   return AutomationLog.create({
     automationKey: 'infra.auto_backup',
     executionType: 'cron',

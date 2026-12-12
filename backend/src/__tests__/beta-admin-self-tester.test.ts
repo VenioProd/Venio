@@ -123,3 +123,16 @@ describe('un membre de l equipe se declare testeur', () => {
     expect(res.body.testers[0].isTeamMember).toBe(false)
   })
 })
+
+it('identifie la participation de chaque membre séparément', async () => {
+  const detail = () =>
+    request(app)
+      .get('/api/admin/beta/campaigns/' + campaignId)
+      .set('Cookie', viewerCookie)
+  await join(adminCookie).expect(201)
+  expect((await detail()).body.testers[0]).toMatchObject({ isTeamMember: true, isCurrentUser: false })
+  const viewer = await join(viewerCookie).expect(201)
+  const own = (await detail()).body.testers.filter((t: { isCurrentUser: boolean }) => t.isCurrentUser)
+  expect(own).toHaveLength(1)
+  expect(own[0]._id).toBe(viewer.body.tester._id)
+})

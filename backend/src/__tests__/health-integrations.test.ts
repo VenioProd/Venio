@@ -75,7 +75,7 @@ describe('getIntegrationsHealth', () => {
     process.env.NEXTCLOUD_URL = 'https://cloud.test'
     process.env.NEXTCLOUD_USER = 'venio'
     process.env.NEXTCLOUD_APP_PASSWORD = 'app-pass'
-    const run = (status: string, startedAt: Date) =>
+    const run = (status: InstanceType<typeof AutomationLog>['status'], startedAt: Date) =>
       AutomationLog.create({
         automationKey: 'nextcloud.sync_uploads',
         executionType: 'cron',

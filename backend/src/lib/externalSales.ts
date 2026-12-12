@@ -47,7 +47,7 @@ export async function attributeClients(
     .session(session)
     .lean()
   const leads = await Lead.find({
-    _id: { $in: clients.map((client) => client.originLead) },
+    _id: { $in: clients.map((client) => client.originLead).filter((id) => id != null) },
     externalRep: { $ne: null },
   })
     .select('externalRep')

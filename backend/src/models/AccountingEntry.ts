@@ -1,4 +1,4 @@
-import mongoose, { type CallbackError } from 'mongoose'
+import mongoose from 'mongoose'
 import type { IAccountingEntry } from '../types/models/index.js'
 
 const accountingEntrySchema = new mongoose.Schema<IAccountingEntry>(
@@ -61,20 +61,20 @@ accountingEntrySchema.index({ date: 1 })
  *     d'import qui posent directement le statut final ;
  *   - modification ne touchant que archivedAt.
  */
-accountingEntrySchema.pre('save', function blockLocked(next) {
-  if (this.isNew) return next()
+accountingEntrySchema.pre('save', function blockLocked() {
+  if (this.isNew) return
   // status persisté = valeur actuelle du status si non modifié dans ce save.
   const wasLocked = this.status === 'LOCKED' && !this.isModified('status')
-  if (!wasLocked) return next()
+  if (!wasLocked) return
   const modified = this.modifiedPaths()
   // On autorise uniquement archivedAt et updatedAt comme champs modifiés sur un LOCKED.
   const blockedPaths = modified.filter((p) => p !== 'archivedAt' && p !== 'updatedAt')
-  if (blockedPaths.length === 0) return next()
+  if (blockedPaths.length === 0) return
   const err = new Error(
     `Écriture verrouillée : modification interdite (champs : ${blockedPaths.join(', ')})`,
   ) as Error & { status?: number }
   err.status = 423
-  next(err as CallbackError)
+  throw err
 })
 
 export default mongoose.model<IAccountingEntry>('AccountingEntry', accountingEntrySchema)

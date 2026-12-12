@@ -337,7 +337,7 @@ router.post(
         description: description || '',
         assignedTo: assignedToArr,
         participants: assignedToArr.map((id: string) => ({ user: id, progress: 0, status: 'A_FAIRE' })),
-        internalProject: req.params.projectId,
+        internalProject: String(req.params.projectId),
         dueDate: dueDate ? new Date(dueDate) : null,
         createdBy: req.user!.id,
       })

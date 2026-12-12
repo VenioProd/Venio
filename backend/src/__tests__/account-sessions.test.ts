@@ -18,7 +18,7 @@ app.post('/test/open-session/:userId', async (req, res) => {
 })
 
 let seq = 0
-async function makeUser(role = 'CLIENT') {
+async function makeUser(role: import('../types/enums.js').UserRole = 'CLIENT') {
   seq += 1
   return User.create({ email: `sessions${seq}@example.test`, name: 'Sessions', role, passwordHash: 'x' })
 }

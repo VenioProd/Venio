@@ -95,7 +95,7 @@ async function seedFullLead() {
   return lead
 }
 
-async function footprint(leadId: unknown) {
+async function footprint(leadId: import('mongoose').Types.ObjectId | string) {
   return {
     lead: await Lead.countDocuments({ _id: leadId }),
     activities: await LeadActivity.countDocuments({ leadId }),
@@ -128,7 +128,7 @@ describe('suppression groupée = suppression unitaire', () => {
   it('traite les devis rattachés comme la suppression unitaire (conservés)', async () => {
     const unit = await makeLead()
     const bulk = await makeLead()
-    const make = (leadId: unknown) =>
+    const make = (leadId: import('mongoose').Types.ObjectId | string) =>
       QuoteProposal.collection.insertOne({
         leadId,
         status: 'DRAFT',
@@ -221,7 +221,7 @@ describe('lastInteractionAt', () => {
   const day = (d: number) => new Date(Date.UTC(2026, 0, d))
   const last = async (id: unknown) => (await Lead.findById(id).lean())!.lastInteractionAt
 
-  async function log(leadId: unknown, occurredAt: Date) {
+  async function log(leadId: import('mongoose').Types.ObjectId | string, occurredAt: Date) {
     const before = (await Lead.findById(leadId).lean())!.interactionsCount
     const interaction = await logInteraction({
       subjectType: 'LEAD',

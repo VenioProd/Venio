@@ -81,7 +81,7 @@ function requestHash(body: ApplyBody): string {
   return computeRequestHash({ fields: body.fields ?? [], heat: body.heat ?? null, actions: body.actions ?? [] })
 }
 
-const scopedLead = (leadId: unknown, ctx: Context) => ({
+const scopedLead = (leadId: string | Types.ObjectId, ctx: Context) => ({
   _id: leadId,
   ...(ctx.scope === 'rep' ? repLeadFilter(ctx.actor) : {}),
   ...(ctx.leadScope ? { $and: [ctx.leadScope] } : {}),

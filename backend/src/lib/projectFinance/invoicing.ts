@@ -54,8 +54,8 @@ function payerAmounts(finance: FinanceConfig, htCents: number) {
 
 const activeInstallmentFilter = (projectId: string | Types.ObjectId) => ({
   project: projectId,
-  'financeLink.kind': 'INSTALLMENT',
-  financeKey: { $type: 'string' },
+  'financeLink.kind': 'INSTALLMENT' as const,
+  financeKey: { $type: 'string' as const },
 })
 
 export async function generateInstallmentInvoices({
@@ -255,7 +255,7 @@ function subscriptionIndex(subscription: IFinanceSubscription, date: Date) {
 
 const subscriptionFilter = (projectId: string | Types.ObjectId) => ({
   project: projectId,
-  'financeLink.kind': 'SUBSCRIPTION',
+  'financeLink.kind': 'SUBSCRIPTION' as const,
 })
 
 async function subscriptionContext(projectId: string, session: ClientSession) {

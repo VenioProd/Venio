@@ -106,7 +106,7 @@ export async function sendBridgeCode(config: TelephonyConfig, userId: string, ra
         },
       },
     ],
-    { new: true },
+    { returnDocument: 'after', updatePipeline: true },
   )
   if (!claimed) throw telephonyError(429, 'CODE_RATE_LIMITED')
   const response = new twilio.twiml.VoiceResponse()

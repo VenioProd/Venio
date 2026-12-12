@@ -26,7 +26,7 @@ const router = express.Router()
 const DEFAULT_LIMIT = 5
 const MAX_LIMIT = 20
 const MAX_MESSAGE_MEMBERSHIPS = 100
-const OPEN_TASK_STATUSES = ['TERMINE', 'VALIDE']
+const OPEN_TASK_STATUSES = ['TERMINE', 'VALIDE'] as const
 
 type ActivityEntry = { id: string; title: string; meta: string; href: string; dueAt?: string }
 type ActivitySection = {

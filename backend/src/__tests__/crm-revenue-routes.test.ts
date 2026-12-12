@@ -40,7 +40,10 @@ async function seedProject(overrides: Record<string, unknown> = {}) {
   return Project.create({ name: 'Refonte', client: clientId, status: 'EN_COURS', ...overrides })
 }
 
-async function seedDocument(projectId: unknown, overrides: Record<string, unknown> = {}) {
+async function seedDocument(
+  projectId: import('mongoose').Types.ObjectId | string,
+  overrides: Record<string, unknown> = {},
+) {
   const { default: BillingDocument } = await import('../models/BillingDocument.js')
   return BillingDocument.create({
     type: 'QUOTE',

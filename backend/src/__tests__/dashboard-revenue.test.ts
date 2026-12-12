@@ -39,7 +39,7 @@ let client: mongoose.Types.ObjectId
 let seq = 0
 
 async function invoice(fields: {
-  status: string
+  status: import('../types/enums.js').BillingDocumentStatus
   subtotal: number
   total?: number
   issuedAt?: Date | null
@@ -211,7 +211,7 @@ describe('objectif de CA', () => {
 })
 
 describe('GET /api/admin/dashboard : CA visible des rôles view_billing', () => {
-  async function actAs(role: string) {
+  async function actAs(role: import('../types/enums.js').UserRole) {
     const user = await User.create({ role, name: role, email: `${role.toLowerCase()}@rev.test`, passwordHash: 'x' })
     state.user = { id: String(user._id), role, name: role, email: user.email } as Request['user']
   }
@@ -224,7 +224,7 @@ describe('GET /api/admin/dashboard : CA visible des rôles view_billing', () => 
       issuedAt: new Date('2020-01-15T10:00:00Z'),
       dueAt: new Date('2020-02-15T10:00:00Z'),
     })
-    await actAs(role)
+    await actAs(role as import('../types/enums.js').UserRole)
     const res = await request(app).get('/dashboard')
     expect(res.status).toBe(200)
     expect(res.body.totalRevenue).toBe(1000)

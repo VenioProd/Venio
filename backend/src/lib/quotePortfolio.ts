@@ -40,7 +40,9 @@ export async function loadQuotePortfolio(
   const clientIds = [
     ...(items.projects ?? []).map((project) => project.client),
     ...(items.leads ?? []).map((lead) => lead.clientAccountId),
-  ].filter(Boolean)
+  ]
+    .filter(Boolean)
+    .map(String)
   const ownedClients = new Set(
     clientIds.length === 0
       ? []

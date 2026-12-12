@@ -63,7 +63,7 @@ const fromTemplate = (target: Record<string, unknown>) =>
     .set('Authorization', bearer)
     .send({ templateId, ...target })
 
-async function clientOwnedBy(owner: unknown) {
+async function clientOwnedBy(owner: import('mongoose').Types.ObjectId | string) {
   return User.create({
     name: 'Client',
     email: `${randomUUID()}@test.invalid`,

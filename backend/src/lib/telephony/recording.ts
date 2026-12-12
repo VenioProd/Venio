@@ -39,7 +39,7 @@ const BATCH = 50
 const STALE_CALL_MS = 30 * 60_000
 const TERMINAL_TRANSCRIPT = ['DONE', 'FAILED', 'SKIPPED']
 /** États où un audio peut encore exister chez l'opérateur. */
-export const HELD_STATUSES = ['RECORDING', 'STOPPED', 'READY']
+export const HELD_STATUSES: import('../../models/Call.js').RecordingStatus[] = ['RECORDING', 'STOPPED', 'READY']
 
 export function recordingSettings(settings: Pick<ICrmSettings, 'callRecording'>): ICrmSettings['callRecording'] {
   const value = settings.callRecording
@@ -211,7 +211,7 @@ export async function onRecordingEvent(callId: string, body: Record<string, unkn
       'recording.durationSec': Number.isFinite(duration) && duration >= 0 ? Math.round(duration) : null,
       'recording.completedAt': now,
     }
-    const pending = { _id: call._id, 'recording.status': { $in: ['NONE', 'RECORDING', 'STOPPED'] } }
+    const pending = { _id: call._id, 'recording.status': { $in: ['NONE', 'RECORDING', 'STOPPED'] as const } }
     // Opposition, ou répondeur : rien n'est gardé.
     const objected = await Call.findOneAndUpdate(
       { ...pending, $or: [{ 'recording.objection': true }, { answeredBy: 'MACHINE' }] },

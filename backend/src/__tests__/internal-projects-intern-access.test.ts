@@ -24,7 +24,7 @@ vi.mock('../lib/nextcloud.js', () => ({ syncUploadToNextcloud: vi.fn() }))
 
 let app: Express
 
-async function account(email: string, role: string, tags: string[] = []) {
+async function account(email: string, role: import('../types/enums.js').UserRole, tags: string[] = []) {
   return User.create({ role, tags, name: email, email, passwordHash: 'x', twoFactorEnabled: true })
 }
 function actAs(user: InstanceType<typeof User>) {

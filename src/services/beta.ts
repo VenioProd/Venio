@@ -47,6 +47,7 @@ export interface BetaTester {
   campaign: string
   /** Vrai quand le testeur est un membre de l'équipe qui s'est déclaré. */
   isTeamMember?: boolean
+  isCurrentUser?: boolean
   name: string
   email: string
   invitedAt: string

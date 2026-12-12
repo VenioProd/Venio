@@ -118,7 +118,7 @@ router.post(
         apiKeyPrefix,
         webhookSecret,
         timestampToleranceSec: timestampToleranceSec != null ? Number(timestampToleranceSec) : undefined,
-        status: status ? String(status) : 'ACTIVE',
+        status: status ? (String(status) as 'ACTIVE' | 'DISABLED' | 'PAUSED') : 'ACTIVE',
         autoValidateAll: Boolean(autoValidateAll),
         rateLimitPerMin: rateLimitPerMin != null ? Number(rateLimitPerMin) : undefined,
         defaultJournalCode: defaultJournalCode ? String(defaultJournalCode) : undefined,

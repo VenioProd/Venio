@@ -19,7 +19,7 @@ app.use('/api/admin/automations', automationRoutes)
 app.use('/api/admin/interns', internSettingsRoutes)
 
 let seq = 0
-async function login(role = 'SUPER_ADMIN') {
+async function login(role: import('../types/enums.js').UserRole = 'SUPER_ADMIN') {
   seq += 1
   const user = await User.create({ email: `audit${seq}@example.test`, name: 'Audit', role, passwordHash: 'x' })
   const { token } = await createSession(String(user._id))

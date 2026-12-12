@@ -27,7 +27,11 @@ const as = (key: string) => {
   authState.user = { id: ids[key], role: roles[key], email: key + '@test.local', name: key }
 }
 const randomId = () => new mongoose.Types.ObjectId().toString()
-const RULE = { name: 'R', trigger: { type: 'LEAD_CREATED' }, actions: [{ type: 'ADD_TAG', params: { tag: 't' } }] }
+const RULE = {
+  name: 'R',
+  trigger: { type: 'LEAD_CREATED' as const },
+  actions: [{ type: 'ADD_TAG' as const, params: { tag: 't' } }],
+}
 
 beforeAll(async () => {
   await setupMongo()

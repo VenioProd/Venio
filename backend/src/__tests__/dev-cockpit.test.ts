@@ -38,9 +38,9 @@ beforeEach(async () => {
 let counter = 0
 async function createIssue(
   over: Partial<{
-    status: string
-    priority: string
-    type: string
+    status: import('../models/DevIssue.js').DevIssueStatus
+    priority: import('../models/DevIssue.js').DevIssuePriority
+    type: import('../models/DevIssue.js').DevIssueType
     labels: string[]
     completedAt: Date | null
     startedAt: Date | null

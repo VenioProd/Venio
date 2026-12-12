@@ -3,7 +3,7 @@ export const BLOCKER_LABEL_PATTERN = '^(blocked|blocker)$'
 const labelRegex = new RegExp(BLOCKER_LABEL_PATTERN, 'i')
 
 export const BLOCKER_MATCH = {
-  $or: [{ status: 'BLOCKED' }, { labels: { $in: [labelRegex] } }],
+  $or: [{ status: 'BLOCKED' as const }, { labels: { $in: [labelRegex] } }],
 }
 
 export const BLOCKER_EXPRESSION = {

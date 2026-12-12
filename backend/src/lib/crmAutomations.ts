@@ -13,7 +13,7 @@ export const ROUND_ROBIN_CURSOR = 'crm:round-robin'
 
 export interface LeadSignalFields {
   status?: string
-  priority?: string
+  priority?: import('../types/enums.js').ProjectPriority
   score?: number | null
   nextActionAt?: Date | string | null
   lastContactAt?: Date | string | null

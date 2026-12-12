@@ -32,7 +32,7 @@ app.post('/api/admin/sensitive', auth, requireMfa, (_req, res) => res.json({ ok:
 const PASSWORD = 'Gentiane-Orbite-58'
 let seq = 0
 
-async function createUser(opts: { role?: string; twoFactor?: boolean } = {}) {
+async function createUser(opts: { role?: import('../types/enums.js').UserRole; twoFactor?: boolean } = {}) {
   seq += 1
   const secret = generateTotpSecret()
   const user = await User.create({
@@ -217,7 +217,7 @@ describe('changement d’email (S-07)', () => {
 })
 
 describe('abonnements push et fin de session (C-10)', () => {
-  async function subscribe(userId: unknown, endpoint: string) {
+  async function subscribe(userId: import('mongoose').Types.ObjectId | string, endpoint: string) {
     return PushSubscription.create({ user: userId, endpoint, keys: { p256dh: 'p', auth: 'a' } })
   }
 

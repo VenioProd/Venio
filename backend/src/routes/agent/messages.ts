@@ -85,7 +85,7 @@ router.post(
       }
 
       const message = await Message.create({
-        project: req.params.id,
+        project: String(req.params.id),
         sender,
         content: String(req.body.content).trim(),
         readBy: [sender],

@@ -31,7 +31,7 @@ function lead(overrides: Record<string, unknown> = {}) {
     _id: String(overrides._id ?? 'lead-1'),
     company: 'Acme',
     status: 'LEAD',
-    priority: 'NORMALE',
+    priority: 'NORMALE' as const,
     ...overrides,
   }
 }

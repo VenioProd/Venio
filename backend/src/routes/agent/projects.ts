@@ -403,7 +403,7 @@ router.post(
       const createdBy = await getDefaultAdminId(res)
       if (!createdBy) return
       const section = await ProjectSection.create({
-        project: req.params.id,
+        project: String(req.params.id),
         title: String(req.body.title).trim(),
         description: typeof req.body.description === 'string' ? req.body.description : '',
         order: typeof req.body.order === 'number' ? req.body.order : 0,
@@ -555,7 +555,7 @@ router.post(
       const createdBy = await getDefaultAdminId(res)
       if (!createdBy) return
       const item = await ProjectItem.create({
-        project: req.params.id,
+        project: String(req.params.id),
         section: req.body.section || null,
         type: req.body.type,
         title: String(req.body.title).trim(),
@@ -717,7 +717,7 @@ router.post(
       const createdBy = await getDefaultAdminId(res)
       if (!createdBy) return
       const update = await ProjectUpdate.create({
-        project: req.params.id,
+        project: String(req.params.id),
         title: String(req.body.title).trim(),
         description: typeof req.body.description === 'string' ? req.body.description : '',
         createdBy,

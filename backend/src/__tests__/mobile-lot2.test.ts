@@ -34,7 +34,7 @@ const ticket = (project: string) =>
   request(app).post('/api/admin/tickets').set('Authorization', bearer).send({ message: 'Aide', project })
 const interaction = (body: object, key = randomUUID()) =>
   request(app).post('/api/mobile/interactions').set('Authorization', bearer).set('Idempotency-Key', key).send(body)
-async function login(role = 'COMMERCIAL') {
+async function login(role: import('../types/enums.js').UserRole = 'COMMERCIAL') {
   const user = await User.create({ name: role, email: `${randomUUID()}@test.invalid`, passwordHash: 'x', role })
   const device = await MobileDevice.create({
     userId: user._id,

@@ -91,7 +91,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await clearDb()
   users = {}
-  for (const role of ['SUPER_ADMIN', 'RH', 'ADMIN', 'STAGIAIRE', 'CLIENT', 'MANAGER']) {
+  for (const role of ['SUPER_ADMIN', 'RH', 'ADMIN', 'STAGIAIRE', 'CLIENT', 'MANAGER'] as const) {
     users[role] = await User.create({
       role,
       name: role,
@@ -153,7 +153,7 @@ it('réserve les fiches à RH/super-admin et les rapports propres au stagiaire',
 })
 
 it('réserve toutes les lectures des fiches stagiaires aux gestionnaires (KPI et tableau de bord compris)', async () => {
-  for (const role of ['ADMIN', 'MANAGER', 'STAGIAIRE']) {
+  for (const role of ['ADMIN', 'MANAGER', 'STAGIAIRE'] as const) {
     actAs(role)
     for (const url of ['', '/kpis', '/stats', '/dashboard', '/documents']) {
       await request(app).get(`/interns${url}`).expect(403)

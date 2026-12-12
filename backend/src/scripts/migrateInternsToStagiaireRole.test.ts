@@ -16,7 +16,12 @@ beforeEach(async () => {
   log.mockReset()
 })
 
-async function account(email: string, role: string, tags: string[], ficheStatus?: 'ACTIF' | 'TERMINE') {
+async function account(
+  email: string,
+  role: import('../types/enums.js').UserRole,
+  tags: string[],
+  ficheStatus?: 'ACTIF' | 'TERMINE',
+) {
   const user = await User.create({ email, name: email, passwordHash: 'x', role, tags })
   if (ficheStatus) {
     await Intern.create({

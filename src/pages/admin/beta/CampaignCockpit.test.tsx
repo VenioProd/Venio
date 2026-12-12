@@ -111,3 +111,36 @@ describe('CampaignCockpit', () => {
     expect(screen.queryByText(/Chargement/)).not.toBeInTheDocument()
   })
 })
+
+it('autorise un deuxième membre à participer', async () => {
+  vi.mocked(getCampaign).mockResolvedValue({
+    campaign,
+    scenarios: [],
+    testers: [{ ...tester, isCurrentUser: false }],
+    coverage: emptyCoverage,
+  })
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: /Testeurs/ }))
+  expect(screen.getByRole('button', { name: /Je participe/ })).toBeEnabled()
+})
+
+it('demande une nouvelle échéance ou son retrait avant la réouverture', async () => {
+  const { updateCampaign } = await import('../../../services/beta')
+  vi.mocked(getCampaign).mockResolvedValue({
+    campaign: { ...campaign, status: 'CLOSED', endsAt: '2020-01-01' },
+    scenarios: [],
+    testers: [],
+    coverage: emptyCoverage,
+  })
+  vi.mocked(updateCampaign).mockResolvedValue({ campaign })
+  renderCockpit()
+  fireEvent.click(await screen.findByText('Prolonger et ouvrir'))
+  expect(updateCampaign).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Fin de campagne'), { target: { value: '2020-01-01T10:00' } })
+  fireEvent.click(screen.getByText('Ouvrir aux testeurs'))
+  expect(updateCampaign).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Fin de campagne'), { target: { value: '' } })
+  fireEvent.click(screen.getByText('Ouvrir aux testeurs'))
+  await screen.findByText('Clore la campagne')
+  expect(updateCampaign).toHaveBeenCalledWith('c1', { status: 'RUNNING', endsAt: null })
+})

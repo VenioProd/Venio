@@ -539,7 +539,7 @@ export async function anonymizeLead(
     patch.closingHandoff = { ...handoff, repNotes: '' }
   }
 
-  const filter = { subjectType: 'LEAD', subjectId: lead._id }
+  const filter = { subjectType: 'LEAD' as const, subjectId: lead._id }
   const recordings = await Interaction.find({ ...filter, audio: { $ne: null } })
     .select('audio')
     .lean()

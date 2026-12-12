@@ -21,7 +21,7 @@ vi.mock('../middleware/auth.js', () => ({
 
 let app: Express
 const users: Record<string, InstanceType<typeof User>> = {}
-const ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE']
+const ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] as const
 
 function actAs(role: string) {
   const user = users[role]!

@@ -154,11 +154,11 @@ beforeEach(async () => {
   await VatRate.create({ code: 'NORMAL', label: 'TVA 20 %', rate: 20, deductibleAccount: '44566' })
   beneficiaries = (
     await Beneficiary.create(
-      ['COMMERCIAL', 'FREELANCE', 'APPORTEUR', 'ASSOCIE', 'ASSOCIE'].map((kind, index) => ({
+      (['COMMERCIAL', 'FREELANCE', 'APPORTEUR', 'ASSOCIE', 'ASSOCIE'] as const).map((kind, index) => ({
         kind,
         displayName: `Bénéficiaire ${index}`,
         defaultAccountCode: '604000',
-        settlementMode: index === 0 ? 'PAIE' : 'BANQUE',
+        settlementMode: index === 0 ? ('PAIE' as const) : ('BANQUE' as const),
         vatRegistered: index === 1,
       })),
     )

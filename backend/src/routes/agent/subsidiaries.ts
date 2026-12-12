@@ -189,7 +189,7 @@ router.post(
         summary: `Création de la filiale "${created.name}"`,
         after: lean,
       }
-      res.status(201).json(sanitize(lean as Record<string, unknown>))
+      res.status(201).json(sanitize(lean as unknown as Record<string, unknown>))
     } catch (err) {
       next(err)
     }
@@ -220,7 +220,7 @@ router.patch(
         before,
         after: lean,
       }
-      res.json(sanitize(lean as Record<string, unknown>))
+      res.json(sanitize(lean as unknown as Record<string, unknown>))
     } catch (err) {
       next(err)
     }

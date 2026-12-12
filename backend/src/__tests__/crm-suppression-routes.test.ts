@@ -52,7 +52,7 @@ beforeEach(async () => {
 })
 
 const URL = '/api/admin/crm/suppression'
-const auditOf = (action: string) => AuditLog.find({ action }).lean()
+const auditOf = (action: import('../types/enums.js').AuditAction) => AuditLog.find({ action }).lean()
 
 describe('droits', () => {
   it('sans session : 401', async () => {

@@ -31,7 +31,7 @@ export default function TesterPanel({ campaignId, testers, onChanged }: Props) {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const alreadyIn = testers.some((tester) => tester.isTeamMember && !tester.revokedAt)
+  const alreadyIn = testers.some((tester) => tester.isCurrentUser)
 
   async function invite(event: React.FormEvent) {
     event.preventDefault()

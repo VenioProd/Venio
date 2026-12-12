@@ -48,7 +48,7 @@ let cookie: string
 const financeUrl = () => `/accounting/projects/${projectId}/finance`
 const subUrl = () => `/accounting/projects/${projectId}/subscription`
 const payer = () => ({
-  kind: 'CLIENT',
+  kind: 'CLIENT' as const,
   user: clientId,
   shareBp: 10000,
   isPrincipal: true,

@@ -43,3 +43,17 @@ export async function syncTesterExpiries(
 export function endsAtChanged(before: Date | null | undefined, after: Date | null | undefined): boolean {
   return (before?.getTime() ?? null) !== (after?.getTime() ?? null)
 }
+
+/** Une modification sans rapport avec la date reste possible sur une campagne expirée. */
+export function invalidCampaignEnd(
+  campaign: { status: string; endsAt?: Date | null },
+  patch: { status?: unknown; endsAt?: unknown },
+): boolean {
+  if (patch.endsAt != null && !campaign.endsAt) return true
+  return (
+    campaign.status === 'RUNNING' &&
+    (patch.status === 'RUNNING' || patch.endsAt !== undefined) &&
+    campaign.endsAt != null &&
+    campaign.endsAt.getTime() <= Date.now()
+  )
+}

@@ -137,7 +137,12 @@ afterEach(() => {
 
 let attempt = 0
 /** Un appel transcrit et consigné par `author` sur `lead`. */
-async function transcribedCall(author: Who, lead: { _id: unknown }, lines: string[], outcome = 'NO_ANSWER') {
+async function transcribedCall(
+  author: Who,
+  lead: { _id: import('mongoose').Types.ObjectId | string },
+  lines: string[],
+  outcome = 'NO_ANSWER',
+) {
   attempt++
   const interaction = await Interaction.create({
     subjectType: 'LEAD',

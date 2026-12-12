@@ -48,7 +48,11 @@ export async function checkLoginCredentials(
   const { email, password, totpCode, recoveryCode } = req.body
   const ip = requestIp(req)
   const userAgent = req.headers['user-agent'] || ''
-  const audit = (action: 'LOGIN_FAILED' | 'MFA_RECOVERY_CODE_USED', userId: unknown, metadata = {}) => {
+  const audit = (
+    action: 'LOGIN_FAILED' | 'MFA_RECOVERY_CODE_USED',
+    userId: import('mongoose').Types.ObjectId | string | null | undefined,
+    metadata = {},
+  ) => {
     AuditLog.create({ userId, email, action, ip, userAgent, metadata: { ...metadata, ...auditMetadata } }).catch(
       () => {},
     )

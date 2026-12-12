@@ -28,7 +28,11 @@ async function cookieFor(userId: string): Promise<string> {
   return `venio_session=${token}`
 }
 
-async function makeUser(email: string, role: string, extra: Record<string, unknown> = {}) {
+async function makeUser(
+  email: string,
+  role: import('../types/enums.js').UserRole,
+  extra: Record<string, unknown> = {},
+) {
   const passwordHash = await bcrypt.hash('x', 4)
   return User.create({ name: role, email, passwordHash, role, isActive: true, ...extra })
 }

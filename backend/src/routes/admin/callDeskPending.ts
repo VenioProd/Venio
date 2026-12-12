@@ -47,7 +47,7 @@ async function pendingAnalyses(req: Request) {
     .lean()
   if (leads.length === 0) return { items: [], total: 0 }
   const filter = {
-    status: 'READY',
+    status: 'READY' as const,
     $or: leads.map((lead) => ({
       lead: lead._id,
       author: { $in: readableAuthors(req, teamCallScope, lead) },
@@ -83,7 +83,7 @@ async function pendingHolds(req: Request) {
     Lead.countDocuments(filter),
   ])
   // L'auteur de l'appel, comme `GET /leads/:id/call-hold` ; l'appel lui-même ne sort pas.
-  const calls = await Call.find({ _id: { $in: leads.map((lead) => lead.callHold?.call).filter(Boolean) } })
+  const calls = await Call.find({ _id: { $in: leads.map((lead) => lead.callHold?.call).filter((id) => id != null) } })
     .select('author')
     .lean()
   const callAuthor = new Map(calls.map((call) => [String(call._id), String(call.author)]))

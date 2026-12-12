@@ -31,7 +31,7 @@ let com: Who // commercial interne : lit tout, écrit ses fiches
 let stagiaire: Who // VIEW_CRM sans MANAGE_CRM, ne lit que ses fiches
 
 const get = (who: Who, path: string) => request(app).get(`/api/admin/call-desk${path}`).set('Cookie', who.cookie)
-const signals = async (who: Who, leads: { _id: unknown }[]) => {
+const signals = async (who: Who, leads: { _id: import('mongoose').Types.ObjectId | string }[]) => {
   const res = await get(who, `/lead-signals?ids=${leads.map((lead) => String(lead._id)).join(',')}`)
   expect(res.status).toBe(200)
   return res.body as { analysisReady: string[]; voicemail: string[]; callCounts: Record<string, number> }
@@ -56,11 +56,15 @@ const repListLead = (company: string) =>
     assignedTo: rep.id,
     createdBy: rep.id,
   })
-const handOff = (lead: { _id: unknown }) =>
+const handOff = (lead: { _id: import('mongoose').Types.ObjectId | string }) =>
   Lead.updateOne({ _id: lead._id }, { $set: { closingHandoff: { at: new Date(), to: admin.id, by: rep.id } } })
 
 let attemptNo = 0
-async function analysis(author: Who, lead: { _id: unknown }, status: CallAnalysisStatus = 'READY') {
+async function analysis(
+  author: Who,
+  lead: { _id: import('mongoose').Types.ObjectId | string },
+  status: CallAnalysisStatus = 'READY',
+) {
   const call = await Call.create({
     lead: lead._id,
     author: author.id,
@@ -90,7 +94,12 @@ async function analysis(author: Who, lead: { _id: unknown }, status: CallAnalysi
 }
 
 /** Résultat d'appel consigné, comme `POST /leads/:id/quick-call`. */
-const outcome = (author: Who, lead: { _id: unknown }, value: string, occurredAt: string) =>
+const outcome = (
+  author: Who,
+  lead: { _id: import('mongoose').Types.ObjectId | string },
+  value: string,
+  occurredAt: string,
+) =>
   Interaction.create({
     subjectType: 'LEAD',
     subjectId: lead._id,

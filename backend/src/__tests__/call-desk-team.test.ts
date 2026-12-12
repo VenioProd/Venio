@@ -76,7 +76,7 @@ const at = (space: 'team' | 'rep', who: Who) => {
 }
 const team = (who: Who) => at('team', who)
 const commercial = (who: Who) => at('rep', who)
-const launch = (who: Who, leadId: unknown, space: 'team' | 'rep' = 'team') =>
+const launch = (who: Who, leadId: import('mongoose').Types.ObjectId | string, space: 'team' | 'rep' = 'team') =>
   at(space, who).post(`/leads/${leadId}/calls`, { clientRequestId: crypto.randomUUID() })
 const voice = (callId: string, from: string, callSid = `CA${crypto.randomUUID().slice(0, 8)}`) => {
   const params = { CallSid: callSid, From: `client:u_${from}`, To: '', callId }
@@ -93,7 +93,7 @@ const queueIds = async (who: Who, query = '') =>
   ((await team(who).get(`/calls/queue${query}`)).body.leads as Array<{ _id: string }>).map((lead) => String(lead._id))
 
 const future = () => new Date(Date.now() + 3 * 86400_000).toISOString()
-const OUTPUT = () => ({
+const OUTPUT = (): import('../lib/callAnalysis/schema.js').CallAnalysisOutput => ({
   summary: 'Le prospect veut une boutique en ligne.',
   suggestedOutcome: null,
   optOut: { detected: false, quote: null, quoteVerified: false },
@@ -118,7 +118,10 @@ const OUTPUT = () => ({
 })
 
 /** Appel terminé, avec son transcript et son analyse prête à relire, au nom de `author`. */
-async function finishedCall(author: Who, lead: { _id: unknown; contactPhone?: string }) {
+async function finishedCall(
+  author: Who,
+  lead: { _id: import('mongoose').Types.ObjectId | string; contactPhone?: string },
+) {
   const call = await Call.create({
     lead: lead._id,
     author: author.id,
@@ -531,7 +534,12 @@ async function heldRepLead(phone: string) {
   await Lead.updateOne({ _id: listed._id }, { $set: { callHold: hold } })
   return { listed, call }
 }
-const decide = (who: Who, leadId: unknown, action: string, key = crypto.randomUUID()) =>
+const decide = (
+  who: Who,
+  leadId: import('mongoose').Types.ObjectId | string,
+  action: string,
+  key = crypto.randomUUID(),
+) =>
   request(app)
     .post(`/api/admin/call-desk/leads/${leadId}/call-hold`)
     .set('Cookie', who.cookie)

@@ -92,7 +92,7 @@ router.patch('/', requirePermission(PERMISSIONS.EDIT_PROJECTS), async (req: Requ
       entityType: 'ArrowPilotage',
       entityId: pilotage ? String(pilotage._id) : undefined,
       summary: `Pilotage Arrow : section ${section} modifiée`,
-      before: { [section]: (current as Record<string, unknown> | null)?.[section] ?? [] },
+      before: { [section]: (current as unknown as Record<string, unknown> | null)?.[section] ?? [] },
       after: { [section]: values },
     })
 

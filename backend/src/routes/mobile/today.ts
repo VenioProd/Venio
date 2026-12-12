@@ -115,7 +115,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       return { items: [], total: 0 }
     })
     const interactionMeetings = (async () => {
-      const filter = { author: req.user!.id, kind: 'MEETING', occurredAt: { $gte: start, $lt: end } }
+      const filter = { author: req.user!.id, kind: 'MEETING' as const, occurredAt: { $gte: start, $lt: end } }
       const [items, total] = await Promise.all([
         Interaction.find(filter).sort({ occurredAt: 1, _id: 1 }).limit(50).lean(),
         Interaction.countDocuments(filter),
@@ -159,7 +159,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const quoteFilter = {
       ...(ids === null ? {} : { $or: [{ project: null }, { project: { $in: ids } }] }),
       createdBy: req.user!.id,
-      status: 'SENT',
+      status: 'SENT' as const,
       firstViewedAt: { $ne: null },
     }
     const [overdue, today, hotLeadsWithoutAction, newInboundLeads, meetingResult, quoteItems, quoteTotal] =

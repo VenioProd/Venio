@@ -40,7 +40,7 @@ async function seedSuperAdmins(count: number): Promise<string[]> {
       name: `Admin ${index}`,
       email: `admin${index}@example.test`,
       passwordHash: 'x',
-      role: 'SUPER_ADMIN',
+      role: 'SUPER_ADMIN' as const,
       isActive: true,
     })),
   )

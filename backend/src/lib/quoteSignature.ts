@@ -107,7 +107,7 @@ export async function buildBillingDocumentForProposal(proposal: IQuoteProposal) 
   await document.save()
 
   await ProjectItem.create({
-    project: proposal.project,
+    project: projectId,
     type: 'CAHIER_DES_CHARGES',
     title: `Cahier des charges — ${proposal.title}`,
     content: proposal.specification.content,

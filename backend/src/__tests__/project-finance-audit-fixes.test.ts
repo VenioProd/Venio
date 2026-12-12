@@ -70,7 +70,7 @@ const pay = (amountTtcCents: number) =>
     idempotencyKey: crypto.randomUUID(),
     userId,
   })
-const refund = (paymentId: unknown, amountTtcCents: number) =>
+const refund = (paymentId: import('mongoose').Types.ObjectId | string, amountTtcCents: number) =>
   recordRefund({
     paymentId: String(paymentId),
     amountTtcCents,
@@ -378,14 +378,16 @@ it('C8 applique le même cloisonnement aux listes, PDF, coffre et éléments à 
   await writeFile(file, '%PDF-1.4\n')
   try {
     const docs: InstanceType<typeof BillingDocument>[] = []
-    for (const [index, payer] of [
-      null,
-      { kind: 'CLIENT', user: clientId },
-      { kind: 'CLIENT', user: member._id },
-      { kind: 'CLIENT', user: other },
-      { kind: 'SUBSIDIARY', subsidiary: other },
-      { kind: 'THIRD_PARTY' },
-    ].entries()) {
+    for (const [index, payer] of (
+      [
+        null,
+        { kind: 'CLIENT', user: clientId },
+        { kind: 'CLIENT', user: member._id },
+        { kind: 'CLIENT', user: other },
+        { kind: 'SUBSIDIARY', subsidiary: other },
+        { kind: 'THIRD_PARTY' },
+      ] as const
+    ).entries()) {
       docs.push(
         await BillingDocument.create({
           ...invoice.toObject(),

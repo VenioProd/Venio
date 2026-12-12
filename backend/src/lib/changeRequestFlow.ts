@@ -148,7 +148,7 @@ export async function promoteChangeRequestOnSignature(
 ): Promise<IChangeRequest | null> {
   const actor = actorFromRequest(user)
   const promoted = await ChangeRequest.findOneAndUpdate(
-    { quoteProposal: proposal._id, status: 'A_CHIFFRER' },
+    { quoteProposal: String(proposal._id), status: 'A_CHIFFRER' },
     {
       $set: { status: 'PLANIFIEE' },
       $push: {

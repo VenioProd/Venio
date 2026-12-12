@@ -17,7 +17,9 @@ router.get(
       if (!validationResult(req).isEmpty()) {
         return res.status(400).json({ error: 'Mois invalide (AAAA-MM attendu)', code: 'INVALID_MONTH' })
       }
-      const targets = await SalesTarget.find({ month: req.query.month }).sort({ user: 1 }).lean()
+      const targets = await SalesTarget.find({ month: String(req.query.month) })
+        .sort({ user: 1 })
+        .lean()
       return res.json({ targets })
     } catch (err) {
       return next(err)

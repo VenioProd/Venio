@@ -12,7 +12,7 @@ app.use(express.json())
 app.use('/api/notification-preferences', notificationPreferencesRoutes)
 
 let seq = 0
-async function login(role: string) {
+async function login(role: import('../types/enums.js').UserRole) {
   seq += 1
   const user = await User.create({ email: `prefs${seq}@example.test`, name: 'Compte', role, passwordHash: 'x' })
   const { token } = await createSession(String(user._id))

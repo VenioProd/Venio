@@ -153,7 +153,7 @@ async function seedRules(dryRun: boolean) {
 async function enrichLeads(dryRun: boolean) {
   let probabilities = 0
   for (const [status, probability] of Object.entries(STATUS_PROBABILITY)) {
-    const filter = { status, probability: { $exists: false } }
+    const filter = { status: status as import('../types/enums.js').CrmStatus, probability: { $exists: false } }
     probabilities += dryRun
       ? await Lead.countDocuments(filter)
       : (await Lead.updateMany(filter, { $set: { probability } })).modifiedCount

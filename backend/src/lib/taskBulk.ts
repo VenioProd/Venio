@@ -109,7 +109,11 @@ export async function applyTaskBulk(
     }
     return projectNames.get(projectId) ?? ''
   }
-  const log = async (task: { project: unknown; _id: unknown; title: string }, act: string, summary: string) => {
+  const log = async (
+    task: { project: unknown; _id: unknown; title: string },
+    act: import('../types/enums.js').ActivityAction,
+    summary: string,
+  ) => {
     if (!ctx.actor) return
     await logActivity({
       project: String(task.project),

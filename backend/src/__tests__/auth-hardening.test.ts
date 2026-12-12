@@ -47,7 +47,12 @@ app.get('/protected', auth, (req, res) =>
 const STRONG = 'Gentiane-Orbite-58'
 const STRONGER = 'Lichen-Comete-Basalte-31'
 
-async function createUser(email: string, password = STRONG, role = 'CLIENT', name = 'Utilisateur Test') {
+async function createUser(
+  email: string,
+  password = STRONG,
+  role: import('../types/enums.js').UserRole = 'CLIENT',
+  name = 'Utilisateur Test',
+) {
   return User.create({ email, name, role, passwordHash: await bcrypt.hash(password, 10) })
 }
 

@@ -57,7 +57,7 @@ describe('modèle ClientUpload', () => {
     await expect(
       ClientUpload.create({
         client: client._id,
-        category: 'INVALIDE',
+        category: 'INVALIDE' as never,
         originalName: 'x.png',
         storagePath: 'uploads/client-files/x/3-x.png',
         mimeType: 'image/png',

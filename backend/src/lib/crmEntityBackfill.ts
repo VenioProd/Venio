@@ -14,9 +14,9 @@ import { DEFAULT_GROUP_ENTITY } from './groupEntities.js'
  * `dryRun` : compte sans écrire.
  */
 export async function backfillLeadEntities(dryRun = false): Promise<{ arrow: number; venio: number; dryRun: boolean }> {
-  const missing = { entity: { $in: [null, ''] } }
-  const arrowFilter = { ...missing, project: 'ARROW' }
-  const venioFilter = { ...missing, project: { $ne: 'ARROW' } }
+  const missing: Record<string, unknown> = { entity: { $in: [null, ''] } }
+  const arrowFilter = { ...missing, project: 'ARROW' as const }
+  const venioFilter = { ...missing, project: { $ne: 'ARROW' as const } }
   if (dryRun) {
     const [arrow, venio] = await Promise.all([Lead.countDocuments(arrowFilter), Lead.countDocuments(venioFilter)])
     return { arrow, venio, dryRun }

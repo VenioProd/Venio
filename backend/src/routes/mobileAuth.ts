@@ -29,7 +29,13 @@ function rejectInvalid(req: Request, res: Response): boolean {
   return true
 }
 
-function audit(req: Request, action: AuditAction, userId: unknown, email: string, metadata: Record<string, unknown>) {
+function audit(
+  req: Request,
+  action: AuditAction,
+  userId: import('mongoose').Types.ObjectId | string | null | undefined,
+  email: string,
+  metadata: Record<string, unknown>,
+) {
   AuditLog.create({
     userId,
     email,

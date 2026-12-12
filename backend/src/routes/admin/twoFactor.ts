@@ -86,7 +86,7 @@ router.post(
         userId: user._id,
         email: user.email,
         action: 'MFA_ENABLED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
       }).catch(() => {})
 
@@ -130,7 +130,7 @@ router.post('/disable', ...secondFactorLimiter, async (req: Request, res: Respon
       userId: user._id,
       email: user.email,
       action: 'MFA_DISABLED',
-      ip: req.headers['x-forwarded-for'] || req.ip || '',
+      ip: req.get('x-forwarded-for') || req.ip || '',
       userAgent: req.headers['user-agent'] || '',
       metadata: { selfService: true },
     }).catch(() => {})
@@ -169,7 +169,7 @@ router.post('/step-up', ...secondFactorLimiter, async (req: Request, res: Respon
         userId: user._id,
         email: user.email,
         action: 'MFA_RECOVERY_CODE_USED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
       }).catch(() => {})
     }
@@ -182,7 +182,7 @@ router.post('/step-up', ...secondFactorLimiter, async (req: Request, res: Respon
       userId: user._id,
       email: user.email,
       action: 'MFA_STEP_UP',
-      ip: req.headers['x-forwarded-for'] || req.ip || '',
+      ip: req.get('x-forwarded-for') || req.ip || '',
       userAgent: req.headers['user-agent'] || '',
     }).catch(() => {})
     return res.json({ mfaVerifiedAt })

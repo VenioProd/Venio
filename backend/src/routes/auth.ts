@@ -258,7 +258,7 @@ router.post('/logout', auth, async (req: Request, res: Response, next: NextFunct
       userId: req.user!.id,
       email: req.user!.email,
       action: 'LOGOUT',
-      ip: req.headers['x-forwarded-for'] || req.ip || '',
+      ip: req.get('x-forwarded-for') || req.ip || '',
       userAgent: req.headers['user-agent'] || '',
       metadata: req.user!.impersonatorId ? { impersonatorId: req.user!.impersonatorId } : {},
     }).catch(() => {})
@@ -523,7 +523,7 @@ router.post(
         userId: user._id,
         email: user.email,
         action: 'PASSWORD_CHANGED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
       }).catch(() => {})
 
@@ -648,7 +648,7 @@ router.post(
         userId: user._id,
         email: user.email,
         action: 'PASSWORD_RESET',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
       }).catch(() => {})
 

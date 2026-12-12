@@ -22,7 +22,7 @@ import { fireLeadEvent, SEED_RULES } from '../lib/crmRules.js'
 /** Laisse aux tâches lancées en arrière-plan (événements, notifications) le temps de finir. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
-async function statusChanges(leadId: unknown) {
+async function statusChanges(leadId: import('mongoose').Types.ObjectId | string) {
   return LeadActivity.find({ leadId, type: 'STATUS_CHANGE' }).sort({ createdAt: 1, _id: 1 }).lean()
 }
 

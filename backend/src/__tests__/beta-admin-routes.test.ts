@@ -232,4 +232,22 @@ describe('invitation des testeurs', () => {
       .send({ name: 'Lea', email: 'lea@example.test' })
       .expect(403)
   })
+
+  it('refuse la réouverture expirée puis réactive le lien avec une échéance future', async () => {
+    const { resolveBetaTester } = await import('../lib/beta/testerAuth.js')
+    const {
+      body: { campaign },
+    } = await createCampaign(adminCookie, { endsAt: '2020-01-01' })
+    const invited = await invite(campaign._id).expect(201)
+    const open = (endsAt?: string) =>
+      request(app)
+        .patch('/api/admin/beta/campaigns/' + campaign._id)
+        .set('Cookie', adminCookie)
+        .send({ status: 'RUNNING', endsAt })
+    await open().expect(400)
+    await open('incorrect').expect(400)
+    expect(await resolveBetaTester(invited.body.token)).toBeNull()
+    await open(new Date(Date.now() + 86400000).toISOString()).expect(200)
+    expect(await resolveBetaTester(invited.body.token)).toBeTruthy()
+  })
 })

@@ -33,7 +33,7 @@ describe('modèle QuoteProposal', () => {
   // jamais bloquer une requête : une action absente de l'énumération d'AuditLog
   // échouerait donc en silence. Ce test verrouille les trois actions du lot.
   it('accepte les actions de journal des propositions', async () => {
-    for (const action of ['QUOTE_PROPOSAL_VIEWED', 'QUOTE_PROPOSAL_SIGNED', 'QUOTE_PROPOSAL_EXPIRED']) {
+    for (const action of ['QUOTE_PROPOSAL_VIEWED', 'QUOTE_PROPOSAL_SIGNED', 'QUOTE_PROPOSAL_EXPIRED'] as const) {
       await expect(AuditLog.create({ action, metadata: { proposalId: 'x' } })).resolves.toBeDefined()
     }
   })
@@ -45,7 +45,7 @@ describe('modèle QuoteProposal', () => {
         client: new mongoose.Types.ObjectId(),
         createdBy: new mongoose.Types.ObjectId(),
         title: 'Invalide',
-        status: 'PENDING',
+        status: 'PENDING' as never,
       }),
     ).rejects.toThrow()
   })

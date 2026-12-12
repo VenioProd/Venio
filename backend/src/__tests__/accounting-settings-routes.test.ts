@@ -13,7 +13,7 @@ app.use(express.json())
 app.use('/api/admin/accounting/settings', settingsRoutes)
 
 let seq = 0
-async function login(role = 'SUPER_ADMIN') {
+async function login(role: import('../types/enums.js').UserRole = 'SUPER_ADMIN') {
   seq += 1
   const user = await User.create({ email: `compta${seq}@example.test`, name: 'Compta', role, passwordHash: 'x' })
   const { token } = await createSession(String(user._id))

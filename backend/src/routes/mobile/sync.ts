@@ -98,7 +98,9 @@ router.get('/:type', async (req: Request, res: Response, next: NextFunction) => 
     if (type === 'interactions') {
       const leadIds = await Lead.distinct('_id', { $and: [leadScopeFilter(req), teamLeadFilter()] })
       const clientFilter =
-        req.user!.role === 'SUPER_ADMIN' ? { role: 'CLIENT' } : { role: 'CLIENT', ownerAdminId: req.user!.id }
+        req.user!.role === 'SUPER_ADMIN'
+          ? { role: 'CLIENT' as const }
+          : { role: 'CLIENT' as const, ownerAdminId: req.user!.id }
       const clientIds = (await userHasPermission(req, PERMISSIONS.MANAGE_CLIENTS))
         ? await User.distinct('_id', clientFilter)
         : []

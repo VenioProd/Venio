@@ -139,7 +139,9 @@ router.post(
       const color =
         typeof req.body?.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(req.body.color) ? req.body.color : '#7c5cff'
       const lead = isObjectId(req.body?.lead) ? req.body.lead : null
-      const members = Array.isArray(req.body?.members) ? Array.from(new Set(req.body.members.filter(isObjectId))) : []
+      const members = Array.isArray(req.body?.members)
+        ? Array.from(new Set<string>(req.body.members.filter(isObjectId)))
+        : []
 
       const existing = await DevProject.findOne({ key })
       if (existing) return res.status(409).json({ error: `Une clé "${key}" existe déjà` })
@@ -335,7 +337,7 @@ router.patch(
       if (req.body?.lead === null) project.lead = null
       else if (isObjectId(req.body?.lead)) project.lead = new mongoose.Types.ObjectId(req.body.lead)
       if (Array.isArray(req.body?.members)) {
-        project.members = Array.from(new Set(req.body.members.filter(isObjectId))).map(
+        project.members = Array.from(new Set<string>(req.body.members.filter(isObjectId))).map(
           (id) => new mongoose.Types.ObjectId(id as string),
         )
       }

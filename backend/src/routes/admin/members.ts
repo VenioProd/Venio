@@ -40,7 +40,6 @@ export const MEMBER_KINDS = [
 ] as const
 export type MemberKind = (typeof MEMBER_KINDS)[number]
 
-const INTERN_KINDS: MemberKind[] = ['STAGIAIRE', 'ALTERNANT']
 const WEEK_DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
@@ -63,7 +62,7 @@ router.post(
       }
 
       const kind = req.body.kind as MemberKind
-      const isIntern = INTERN_KINDS.includes(kind)
+      const isIntern = kind === 'STAGIAIRE' || kind === 'ALTERNANT'
 
       // Droits : créer un client relève du CRM, tout le reste de la gestion des admins.
       const required = kind === 'CLIENT' ? PERMISSIONS.MANAGE_CLIENTS : PERMISSIONS.MANAGE_ADMINS

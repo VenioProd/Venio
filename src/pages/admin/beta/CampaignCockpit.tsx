@@ -1,3 +1,4 @@
+import Modal from '../../../components/ui/Modal'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -37,6 +38,10 @@ export default function CampaignCockpit() {
   const [tab, setTab] = useState<Tab>('coverage')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [renewing, setRenewing] = useState(false)
+  const [end, setEnd] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [statusError, setStatusError] = useState('')
   const loadedOnce = useRef(false)
 
   const load = useCallback(async () => {
@@ -63,11 +68,36 @@ export default function CampaignCockpit() {
     void load()
   }, [load])
 
-  async function toggleStatus() {
-    if (!detail) return
-    const next = detail.campaign.status === 'RUNNING' ? 'CLOSED' : 'RUNNING'
-    const { campaign } = await updateCampaign(detail.campaign._id, { status: next })
-    setDetail({ ...detail, campaign })
+  const [now, setNow] = useState(Date.now)
+  const deadline = detail?.campaign.endsAt ? Date.parse(detail.campaign.endsAt) : null
+  const expired = deadline !== null && deadline <= now
+  useEffect(() => {
+    if (deadline === null || expired) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(deadline - Date.now(), 2_147_483_647))
+    return () => window.clearTimeout(timer)
+  }, [deadline, expired, now])
+
+  async function changeStatus(status: 'RUNNING' | 'CLOSED', endsAt?: string | null) {
+    if (!detail || saving) return
+    setStatusError('')
+    if (endsAt && !(Date.parse(endsAt) > Date.now())) {
+      setStatusError(t('beta.cockpit.futureEnd'))
+      return
+    }
+    setSaving(true)
+    try {
+      const { campaign } = await updateCampaign(detail.campaign._id, {
+        status,
+        ...(endsAt === undefined ? {} : { endsAt }),
+      })
+      setDetail((current) => (current ? { ...current, campaign } : current))
+      setRenewing(false)
+      setEnd('')
+    } catch {
+      setStatusError(t('beta.cockpit.statusFailed'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   if (loading) return <p className="beta-muted beta-workspace">{t('beta.shared.loading')}</p>
@@ -100,22 +130,91 @@ export default function CampaignCockpit() {
             <a className="beta-btn" href={campaignReportUrl(campaign._id)}>
               <FileDown size={14} aria-hidden /> {t('beta.cockpit.report')}
             </a>
-            <button type="button" className="beta-btn beta-btn-primary" onClick={toggleStatus}>
-              {campaign.status === 'RUNNING' ? (
-                <>
-                  <Square size={14} aria-hidden /> {t('beta.cockpit.close')}
-                </>
-              ) : (
-                <>
-                  <Play size={14} aria-hidden /> {t('beta.cockpit.open')}
-                </>
-              )}
-            </button>
+            {expired && (
+              <button
+                type="button"
+                className="beta-btn beta-btn-primary"
+                disabled={saving}
+                onClick={() => {
+                  setStatusError('')
+                  setRenewing(true)
+                }}
+              >
+                {t('beta.cockpit.renew')}
+              </button>
+            )}
+            {(!expired || campaign.status === 'RUNNING') && (
+              <button
+                type="button"
+                className="beta-btn beta-btn-primary"
+                disabled={saving}
+                onClick={() => void changeStatus(campaign.status === 'RUNNING' ? 'CLOSED' : 'RUNNING')}
+              >
+                {campaign.status === 'RUNNING' ? (
+                  <>
+                    <Square size={14} aria-hidden /> {t('beta.cockpit.close')}
+                  </>
+                ) : (
+                  <>
+                    <Play size={14} aria-hidden /> {t('beta.cockpit.open')}
+                  </>
+                )}
+              </button>
+            )}
           </div>
         }
       />
 
-      {campaign.status !== 'RUNNING' && (
+      {renewing && (
+        <Modal
+          open
+          title={t('beta.cockpit.renew')}
+          bodyClassName="beta-modal-form"
+          onClose={() => {
+            if (!saving) {
+              setRenewing(false)
+              setStatusError('')
+            }
+          }}
+          onSubmit={() => void changeStatus('RUNNING', end ? new Date(end).toISOString() : null)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="beta-btn"
+                disabled={saving}
+                onClick={() => {
+                  setRenewing(false)
+                  setStatusError('')
+                }}
+              >
+                {t('common.cancel')}
+              </button>
+              <button type="submit" className="beta-btn beta-btn-primary" disabled={saving}>
+                {t('beta.cockpit.open')}
+              </button>
+            </>
+          }
+        >
+          <label>
+            {t('beta.admin.endsAt')}
+            <input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
+          </label>
+          <p>{t('beta.cockpit.expiryHint')}</p>
+          {statusError && (
+            <p role="alert" className="beta-error">
+              {statusError}
+            </p>
+          )}
+        </Modal>
+      )}
+      {!renewing && statusError && (
+        <p role="alert" className="beta-error">
+          {statusError}
+        </p>
+      )}
+      {expired && <p className="beta-banner">{t('beta.cockpit.expired')}</p>}
+      {!expired && campaign.status !== 'RUNNING' && (
         <p className="beta-banner">
           {campaign.status === 'DRAFT' ? t('beta.cockpit.draftBanner') : t('beta.cockpit.closedBanner')}
         </p>

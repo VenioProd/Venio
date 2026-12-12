@@ -29,11 +29,10 @@ const betaCommentSchema = new Schema<IBetaComment>(
   { timestamps: true },
 )
 
-betaCommentSchema.pre('validate', function (next) {
+betaCommentSchema.pre('validate', function () {
   if (Boolean(this.authorUser) === Boolean(this.authorTester)) {
-    return next(new Error('Un message doit avoir exactement un auteur'))
+    throw new Error('Un message doit avoir exactement un auteur')
   }
-  return next()
 })
 
 betaCommentSchema.index({ run: 1, createdAt: 1 })

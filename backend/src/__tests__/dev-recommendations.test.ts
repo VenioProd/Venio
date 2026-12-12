@@ -48,7 +48,7 @@ async function makeProject(key = 'REC') {
   return DevProject.create({ key, name: 'Reco Project', createdBy: systemUserId })
 }
 
-async function makeIssue(overrides: Record<string, unknown>) {
+async function makeIssue(overrides: Partial<import('../models/DevIssue.js').IDevIssue>) {
   const { default: DevIssue } = await import('../models/DevIssue.js')
   const project = overrides.project as mongoose.Types.ObjectId
   const number = (overrides.number as number) ?? Math.floor(Math.random() * 100000) + 1

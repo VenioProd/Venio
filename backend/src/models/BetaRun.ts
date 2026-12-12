@@ -106,13 +106,12 @@ const betaRunSchema = new Schema<IBetaRun>(
  * membre de l'équipe qui teste lui-même. Les deux à la fois rendrait la
  * couverture et l'anonymisation ambiguës.
  */
-betaRunSchema.pre('validate', function (next) {
+betaRunSchema.pre('validate', function () {
   const hasTester = Boolean(this.tester)
   const hasUser = Boolean(this.user)
   if (hasTester === hasUser) {
-    return next(new Error('Un verdict doit avoir exactement un auteur : un testeur ou un membre'))
+    throw new Error('Un verdict doit avoir exactement un auteur : un testeur ou un membre')
   }
-  return next()
 })
 
 // Un auteur ne détient qu'un verdict courant par démarche : il le révise, il

@@ -206,16 +206,16 @@ describe('Calculated CRM and Dev data', () => {
     const project = await DevProject.create({ key: 'AR', name: 'Arrow', createdBy: actor })
     const sub = await seed({ devProject: project._id })
     await DevIssue.create(
-      ['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED', 'TODO', 'DONE', 'CANCELLED', 'DUPLICATE'].map(
-        (status, i) => ({
-          project: project._id,
-          number: i + 1,
-          identifier: `AR-${i + 1}`,
-          title: `Issue ${i + 1}`,
-          status,
-          reporter: actor,
-        }),
-      ),
+      (
+        ['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED', 'TODO', 'DONE', 'CANCELLED', 'DUPLICATE'] as const
+      ).map((status, i) => ({
+        project: project._id,
+        number: i + 1,
+        identifier: `AR-${i + 1}`,
+        title: `Issue ${i + 1}`,
+        status,
+        reporter: actor,
+      })),
     )
     await DevIssue.create({
       project: project._id,

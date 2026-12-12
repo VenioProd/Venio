@@ -1,3 +1,5 @@
+import { useAuth } from '../../../context/AuthContext'
+import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -26,8 +28,9 @@ const FILTERS: Array<{ id: 'all' | BetaCampaignStatus; labelKey: MessageKey }> =
 
 export default function BetaWorkspace() {
   const { t } = useI18n()
+  const { user } = useAuth()
+  const canCreate = hasPermission(user, PERMISSIONS.MANAGE_BETA) && hasPermission(user, PERMISSIONS.VIEW_DEV)
   const [campaigns, setCampaigns] = useState<BetaCampaign[]>([])
-  const [projects, setProjects] = useState<DevProject[]>([])
   const [filter, setFilter] = useState<'all' | BetaCampaignStatus>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -37,9 +40,8 @@ export default function BetaWorkspace() {
     setLoading(true)
     setError(null)
     try {
-      const [campaignsResult, projectsResult] = await Promise.all([listCampaigns(), listDevProjects()])
+      const campaignsResult = await listCampaigns()
       setCampaigns(campaignsResult.campaigns)
-      setProjects(projectsResult.projects ?? [])
     } catch (err) {
       setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
     } finally {
@@ -63,9 +65,11 @@ export default function BetaWorkspace() {
           eyebrow={t('shell.navItem.dev')}
           title={t('beta.admin.title')}
           actions={
-            <button type="button" className="beta-btn beta-btn-primary" onClick={() => setCreating(true)}>
-              <Plus size={14} aria-hidden /> {t('beta.admin.newCampaign')}
-            </button>
+            canCreate && (
+              <button type="button" className="beta-btn beta-btn-primary" onClick={() => setCreating(true)}>
+                <Plus size={14} aria-hidden /> {t('beta.admin.newCampaign')}
+              </button>
+            )
           }
         />
       </div>
@@ -133,9 +137,8 @@ export default function BetaWorkspace() {
         })}
       </ul>
 
-      {creating && (
+      {creating && canCreate && (
         <CampaignCreateModal
-          projects={projects}
           onClose={() => setCreating(false)}
           onCreated={(campaign) => {
             setCampaigns((current) => [campaign, ...current])
@@ -148,20 +151,37 @@ export default function BetaWorkspace() {
 }
 
 interface ModalProps {
-  projects: DevProject[]
   onClose: () => void
   onCreated: (campaign: BetaCampaign) => void
 }
 
-function CampaignCreateModal({ projects, onClose, onCreated }: ModalProps) {
+function CampaignCreateModal({ onClose, onCreated }: ModalProps) {
   const { t } = useI18n()
   const [name, setName] = useState('')
-  const [devProject, setDevProject] = useState(projects[0]?._id ?? '')
+  const [projects, setProjects] = useState<DevProject[]>([])
+  const [devProject, setDevProject] = useState('')
   const [targetUrl, setTargetUrl] = useState('')
   const [description, setDescription] = useState('')
   const [endsAt, setEndsAt] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    listDevProjects()
+      .then(({ projects }) => {
+        if (!active) return
+        setProjects(projects)
+        setDevProject(projects[0]?._id ?? '')
+        if (!projects.length) setError(translate('beta.admin.noProjects'))
+      })
+      .catch(() => {
+        if (active) setError(translate('beta.admin.projectsFailed'))
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function submit() {
     setSaving(true)

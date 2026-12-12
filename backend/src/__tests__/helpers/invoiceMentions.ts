@@ -29,7 +29,10 @@ export const billingContact = (name: string, email: string) => ({
 })
 
 /** Pose les réglages d'agence complets et l'adresse de facturation des clients donnés. */
-export async function seedInvoiceMentions(clientIds: unknown[] = [], extra: Record<string, unknown> = {}) {
+export async function seedInvoiceMentions(
+  clientIds: (string | import('mongoose').Types.ObjectId)[] = [],
+  extra: Record<string, unknown> = {},
+) {
   await CompanySettings.updateOne(
     { singletonKey: 'MAIN' },
     { $set: { ...COMPLETE_COMPANY_SETTINGS, ...extra } },

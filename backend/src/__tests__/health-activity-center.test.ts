@@ -98,7 +98,7 @@ describe('activity center', () => {
         message: 'Open',
         authorId: superAdminId,
         authorName: 'Super',
-        status: 'OUVERT',
+        status: 'OUVERT' as const,
       })),
     )
     await actAs(superAdminId, 'SUPER_ADMIN')
@@ -125,7 +125,7 @@ describe('activity center', () => {
       import('../models/User.js'),
     ])
     const client = await User.create({ email: 'client@test.local', name: 'Client', role: 'CLIENT', passwordHash: 'x' })
-    const project = await Project.create({ name: 'Projet facturé', client: client._id, createdBy: superAdminId })
+    const project = await Project.create({ name: 'Projet facturé', client: client._id })
     await BillingDocument.create({
       type: 'INVOICE',
       number: 'FAC-001',
@@ -146,7 +146,7 @@ describe('activity center', () => {
       message: 'Open',
       authorId: superAdminId,
       authorName: 'Super',
-      status: 'OUVERT',
+      status: 'OUVERT' as const,
     })
 
     await actAs(accountantId, 'COMPTABLE')

@@ -35,7 +35,7 @@ export async function listReports(filter: Record<string, unknown>, me: string) {
 
 export async function readReport(filter: Record<string, unknown>, id: unknown, me: string) {
   if (!mongoose.isObjectIdOrHexString(id)) return null
-  const report = await CallScriptReport.findOne({ ...filter, _id: id })
+  const report = await CallScriptReport.findOne({ ...filter, _id: String(id) })
     .populate('author', 'name')
     .lean<Populated>()
   if (!report) return null

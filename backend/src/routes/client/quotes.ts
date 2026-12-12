@@ -20,7 +20,11 @@ const router = express.Router()
 
 router.use(auth)
 
-const CLIENT_VISIBLE_STATUSES = ['SENT', 'SIGNED', 'EXPIRED']
+const CLIENT_VISIBLE_STATUSES: import('../../types/models/quote.js').QuoteProposalStatus[] = [
+  'SENT',
+  'SIGNED',
+  'EXPIRED',
+]
 
 export function validationFailed(req: Request, res: Response): boolean {
   const errors = validationResult(req)
@@ -118,7 +122,7 @@ router.get(
         userId: req.user!.id,
         email: req.user!.email,
         action: 'QUOTE_PROPOSAL_VIEWED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { proposalId: String(loaded.proposal._id) },
       }).catch(() => {})
@@ -309,7 +313,7 @@ router.post(
   },
 )
 
-const CLIENT_VISIBLE_BILLING_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID', 'PAID']
+const CLIENT_VISIBLE_BILLING_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID', 'PAID'] as const
 
 router.get('/:projectId/billing', async (req: Request, res: Response, next: NextFunction) => {
   try {

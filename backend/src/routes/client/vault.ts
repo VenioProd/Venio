@@ -49,7 +49,7 @@ async function accessibleProjectIds(userId: string): Promise<string[]> {
   return Array.from(ids)
 }
 
-const CLIENT_VISIBLE_BILLING_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID', 'PAID']
+const CLIENT_VISIBLE_BILLING_STATUSES = ['ISSUED', 'SENT', 'ACCEPTED', 'PARTIALLY_PAID', 'PAID'] as const
 
 router.get('/documents', async (req: Request, res: Response, next: NextFunction) => {
   try {

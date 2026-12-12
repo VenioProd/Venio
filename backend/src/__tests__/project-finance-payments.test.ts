@@ -61,7 +61,11 @@ const pay = (amountTtcCents: number, idempotencyKey: string = crypto.randomUUID(
     idempotencyKey,
     userId,
   })
-const refund = (paymentId: unknown, amountTtcCents: number, idempotencyKey: string = crypto.randomUUID()) =>
+const refund = (
+  paymentId: import('mongoose').Types.ObjectId | string,
+  amountTtcCents: number,
+  idempotencyKey: string = crypto.randomUUID(),
+) =>
   recordRefund({
     paymentId: String(paymentId),
     amountTtcCents,
@@ -70,7 +74,7 @@ const refund = (paymentId: unknown, amountTtcCents: number, idempotencyKey: stri
     idempotencyKey,
     userId,
   })
-const allocations = async (paymentId: unknown) => {
+const allocations = async (paymentId: import('mongoose').Types.ObjectId | string) => {
   const rows = await ShareAllocation.find({ payment: paymentId })
   return [...beneficiaries, null].map((id) => rows.find((row) => String(row.beneficiary) === String(id))!.amountCents)
 }
@@ -118,11 +122,11 @@ beforeEach(async () => {
   await ChartOfAccount.create({ code: '604000', label: 'Sous-traitance', accountClass: 6, type: 'CHARGE' })
   beneficiaries = (
     await Beneficiary.create(
-      ['COMMERCIAL', 'FREELANCE', 'APPORTEUR', 'ASSOCIE', 'ASSOCIE'].map((kind, index) => ({
+      (['COMMERCIAL', 'FREELANCE', 'APPORTEUR', 'ASSOCIE', 'ASSOCIE'] as const).map((kind, index) => ({
         kind,
         displayName: `Bénéficiaire ${index}`,
         defaultAccountCode: '604000',
-        settlementMode: 'BANQUE',
+        settlementMode: 'BANQUE' as const,
       })),
     )
   ).map((beneficiary) => beneficiary._id as mongoose.Types.ObjectId)

@@ -206,7 +206,7 @@ describe('CRUD des endpoints', () => {
 })
 
 describe('journal des livraisons', () => {
-  async function seedDeliveries(endpointId: unknown) {
+  async function seedDeliveries(endpointId: import('mongoose').Types.ObjectId | string) {
     await WebhookDelivery.create([
       {
         endpoint: endpointId,

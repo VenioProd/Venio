@@ -75,7 +75,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       ...ownerFilter(req),
       assignmentId: { $in: correctionAssignments.map((a) => a._id) },
     }
-    const needsCorrection = { status: { $in: ['RENDU', 'EN_RETARD', 'EN_CORRECTION'] }, grade: null }
+    const needsCorrection = { status: { $in: ['RENDU', 'EN_RETARD', 'EN_CORRECTION'] as const }, grade: null }
     const toCorrectIds = await EducationSubmission.distinct('assignmentId', { ...submissionFilter, ...needsCorrection })
 
     const [

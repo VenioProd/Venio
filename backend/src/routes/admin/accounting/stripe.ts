@@ -46,7 +46,9 @@ router.get('/stripe/events', requirePermission(PERMISSIONS.VIEW_ACCOUNTING), asy
     if (status && !['PROCESSED', 'NEEDS_REVIEW', 'IGNORED'].includes(String(status)))
       throw linkError('Statut Stripe invalide', 400)
     res.json({
-      events: await StripeEvent.find(status ? { status } : {})
+      events: await StripeEvent.find(
+        status ? { status: String(status) as 'PROCESSED' | 'NEEDS_REVIEW' | 'IGNORED' } : {},
+      )
         .sort({ createdAt: -1 })
         .limit(200)
         .populate('invoice', 'number')

@@ -102,7 +102,7 @@ export default function BetaTesterSpace() {
   }
   if (!session || !token) return null
 
-  const tested = session.runs.filter((run) => run.mine).length
+  const tested = session.scenarios.filter((scenario) => runsByScenario.get(scenario._id)?.mine).length
   const total = session.scenarios.length
   const myFindings = session.runs.filter((run) => run.mine && run.verdict !== 'WORKS')
 

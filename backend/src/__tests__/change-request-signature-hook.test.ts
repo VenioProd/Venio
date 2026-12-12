@@ -45,7 +45,10 @@ async function createProposal(overrides: Record<string, unknown> = {}) {
   })
 }
 
-async function createLinkedRequest(proposalId: unknown, overrides: Record<string, unknown> = {}) {
+async function createLinkedRequest(
+  proposalId: import('mongoose').Types.ObjectId | string,
+  overrides: Record<string, unknown> = {},
+) {
   return ChangeRequest.create({
     client: ownerId,
     project: projectId,

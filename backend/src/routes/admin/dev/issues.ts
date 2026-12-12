@@ -39,7 +39,9 @@ function parseLabels(raw: unknown): string[] {
 }
 
 function parseCommentKind(raw: unknown) {
-  return typeof raw === 'string' && (DEV_ISSUE_COMMENT_KINDS as readonly string[]).includes(raw) ? raw : 'NOTE'
+  return typeof raw === 'string' && (DEV_ISSUE_COMMENT_KINDS as readonly string[]).includes(raw)
+    ? (raw as (typeof DEV_ISSUE_COMMENT_KINDS)[number])
+    : 'NOTE'
 }
 
 function parseCommentContext(raw: unknown): string {

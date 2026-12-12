@@ -37,7 +37,7 @@ describe('ProjectPhase', () => {
   })
 
   it('refuse un statut hors enum', async () => {
-    await expect(ProjectPhase.create({ ...baseFields(), status: 'BROUILLON' })).rejects.toThrow()
+    await expect(ProjectPhase.create({ ...baseFields(), status: 'BROUILLON' as never })).rejects.toThrow()
   })
 
   it('exige project, title et createdBy', async () => {

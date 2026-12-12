@@ -29,7 +29,13 @@ async function conversation(name: string, members: Array<{ user: unknown; lastRe
   return created
 }
 
-async function message(conversationId: unknown, sender: unknown, content: string, createdAt: Date, extra = {}) {
+async function message(
+  conversationId: import('mongoose').Types.ObjectId | string,
+  sender: import('mongoose').Types.ObjectId | string,
+  content: string,
+  createdAt: Date,
+  extra = {},
+) {
   return InternalMessage.create({ conversation: conversationId, sender, content, createdAt, ...extra })
 }
 

@@ -66,7 +66,7 @@ export interface IQualiopiQuestionnaire extends Document {
   active: boolean
   token: string
   responses: IQualiopiQuestionnaireResponse[]
-  createdBy: Types.ObjectId
+  createdBy: Types.ObjectId | null
   createdAt: Date
   updatedAt: Date
 }

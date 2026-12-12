@@ -73,8 +73,8 @@ router.post(
       AuditLog.create({
         userId: req.user!.id,
         email: req.user!.email,
-        action: 'TOOL_ACCESS_REVEALED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        action: 'TOOL_ACCESS_VIEWED',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { toolId: tool._id.toString(), toolName: tool.name },
       }).catch(() => {})
@@ -118,7 +118,7 @@ router.post(
         userId: user.id,
         email: user.email,
         action: 'TOOL_ACCESS_CREATED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { toolId: tool._id.toString(), toolName: name },
       }).catch(() => {})
@@ -171,7 +171,7 @@ router.patch(
         userId: user.id,
         email: user.email,
         action: 'TOOL_ACCESS_UPDATED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { toolId: tool._id.toString(), toolName: tool.name, fieldsUpdated: Object.keys(update) },
       }).catch(() => {})
@@ -201,7 +201,7 @@ router.delete(
         userId: user.id,
         email: user.email,
         action: 'TOOL_ACCESS_DELETED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { toolId: tool._id.toString(), toolName: tool.name },
       }).catch(() => {})

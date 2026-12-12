@@ -75,9 +75,9 @@ export async function buildCampaignReportData(campaignId: string): Promise<Campa
 
   const ok = countBy('OK')
   const isOpen = (run: { status: string }) => ['OPEN', 'ACKNOWLEDGED'].includes(run.status)
-  const describe = (run: Record<string, unknown>) => {
-    const scenario = run.scenario as { identifier?: string; title?: string } | null
-    const tester = run.tester as { name?: string } | null
+  const describe = (run: (typeof runs)[number]) => {
+    const scenario = run.scenario as unknown as { identifier?: string; title?: string } | null
+    const tester = run.tester as unknown as { name?: string } | null
     return {
       title: (run.title as string) || 'Retour sans intitulé',
       scenario: scenario?.identifier ? `${scenario.identifier} — ${scenario.title}` : '—',

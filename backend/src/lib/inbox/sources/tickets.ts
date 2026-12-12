@@ -6,7 +6,7 @@ import { APP_PATHS } from '../../appPaths.js'
 const TAG: InboxTag = { label: 'TKT', color: '#22c55e' }
 
 // Closed statuses per InternalTicket schema: 'RESOLU' | 'FERME'
-const CLOSED_STATUSES = ['RESOLU', 'FERME']
+const CLOSED_STATUSES = ['RESOLU', 'FERME'] as const
 
 export async function getTicketItems(userId: string): Promise<InboxItem[]> {
   // InternalTicket has no `assignee` field — tickets are authored by users.

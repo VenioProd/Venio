@@ -543,7 +543,7 @@ router.post(
         userId: target._id,
         email: target.email,
         action: 'IMPERSONATION_STARTED',
-        ip: req.headers['x-forwarded-for'] || req.ip || '',
+        ip: req.get('x-forwarded-for') || req.ip || '',
         userAgent: req.headers['user-agent'] || '',
         metadata: { impersonatorId: req.user!.id, impersonatorEmail: req.user!.email, targetRole: target.role },
       }).catch(() => {})

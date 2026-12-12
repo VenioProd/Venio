@@ -9,7 +9,7 @@ import BetaRun from '../../../models/BetaRun.js'
 import { computeCoverage } from '../../../lib/beta/summary.js'
 import { buildCampaignReportData, renderCampaignReportPdf } from '../../../lib/beta/report.js'
 import { isObjectId, loadCampaign, parseDate, readString } from './shared.js'
-import { endsAtChanged, syncTesterExpiries } from '../../../lib/beta/testerExpiry.js'
+import { invalidCampaignEnd, endsAtChanged, syncTesterExpiries } from '../../../lib/beta/testerExpiry.js'
 
 const router = express.Router()
 
@@ -133,7 +133,11 @@ router.get(
       return res.json({
         campaign,
         scenarios,
-        testers: testers.map((tester) => ({ ...tester, isTeamMember: Boolean(tester.user) })),
+        testers: testers.map((tester) => ({
+          ...tester,
+          isTeamMember: Boolean(tester.user),
+          isCurrentUser: String(tester.user) === req.user!.id,
+        })),
         coverage,
       })
     } catch (err) {
@@ -169,6 +173,9 @@ router.patch(
         campaign.status = body.status
       }
 
+      if (invalidCampaignEnd(campaign, body)) {
+        return res.status(400).json({ error: 'Date de fin invalide ou passée' })
+      }
       await campaign.save()
       // Prolonger ou rouvrir la campagne prolonge aussi les liens testeurs.
       if (endsAtChanged(previousEndsAt, campaign.endsAt)) await syncTesterExpiries(campaign)

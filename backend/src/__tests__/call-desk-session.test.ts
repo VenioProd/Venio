@@ -50,11 +50,16 @@ const repListLead = (company: string, extra: object = {}) =>
     createdBy: rep.id,
     ...extra,
   })
-const handOff = (lead: { _id: unknown }) =>
+const handOff = (lead: { _id: import('mongoose').Types.ObjectId | string }) =>
   Lead.updateOne({ _id: lead._id }, { $set: { closingHandoff: { at: new Date(), to: admin.id, by: rep.id } } })
 
 /** Appel consigné (comme `quick-call`) par `author`. */
-const logged = (author: Who, lead: { _id: unknown }, outcome: string, occurredAt: string) =>
+const logged = (
+  author: Who,
+  lead: { _id: import('mongoose').Types.ObjectId | string },
+  outcome: string,
+  occurredAt: string,
+) =>
   Interaction.create({
     subjectType: 'LEAD',
     subjectId: lead._id,

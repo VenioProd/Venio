@@ -71,7 +71,7 @@ const repListLead = (company: string, extra: object = {}) =>
 let attemptNo = 0
 async function analysedCall(
   author: Who,
-  lead: { _id: unknown },
+  lead: { _id: import('mongoose').Types.ObjectId | string },
   status: CallAnalysisStatus = 'READY',
   callDate = new Date('2026-11-13T09:07:00Z'),
 ) {
@@ -107,7 +107,7 @@ async function analysedCall(
 }
 
 /** Fiche retenue pour opposition, sur un appel de `author`. */
-async function hold(author: Who, lead: { _id: unknown }) {
+async function hold(author: Who, lead: { _id: import('mongoose').Types.ObjectId | string }) {
   const { call, analysis } = await analysedCall(author, lead, 'APPLIED')
   const at = new Date('2026-11-12T16:48:00Z')
   await Lead.updateOne(
@@ -117,7 +117,7 @@ async function hold(author: Who, lead: { _id: unknown }) {
   return { call, at }
 }
 
-const handOff = (lead: { _id: unknown }) =>
+const handOff = (lead: { _id: import('mongoose').Types.ObjectId | string }) =>
   Lead.updateOne({ _id: lead._id }, { $set: { closingHandoff: { at: new Date(), to: admin.id, by: rep.id } } })
 
 beforeAll(async () => {

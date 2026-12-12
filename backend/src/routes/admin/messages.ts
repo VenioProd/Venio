@@ -50,7 +50,7 @@ router.post(
       }
 
       const message = await Message.create({
-        project: projectId,
+        project: String(projectId),
         sender: req.user!.id,
         content: req.body.content,
         readBy: [req.user!.id],

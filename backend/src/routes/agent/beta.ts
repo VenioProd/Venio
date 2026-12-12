@@ -33,6 +33,7 @@ import {
   detectImageMimeType,
 } from '../../lib/beta/uploads.js'
 import {
+  invalidCampaignEnd,
   endsAtChanged,
   syncTesterExpiries,
   testerExpiryFor,
@@ -178,6 +179,9 @@ router.patch(
         campaign.status = req.body.status
       }
 
+      if (invalidCampaignEnd(campaign, req.body)) {
+        return respondError(res, 400, 'VALIDATION_ERROR', 'Date de fin invalide ou passée')
+      }
       await campaign.save()
       // Prolonger ou rouvrir la campagne prolonge aussi les liens testeurs.
       if (endsAtChanged(previousEndsAt, campaign.endsAt)) await syncTesterExpiries(campaign)

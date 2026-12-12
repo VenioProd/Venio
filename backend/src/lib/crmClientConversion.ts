@@ -254,8 +254,8 @@ export async function processWonLead(
 }
 
 // Helper to map lead source to client source enum
-function mapLeadSourceToClientSource(leadSource: string): string {
-  const sourceMap: Record<string, string> = {
+function mapLeadSourceToClientSource(leadSource: string) {
+  const sourceMap: Record<string, import('../types/enums.js').UserSource> = {
     Ads: 'INBOUND',
     Site: 'INBOUND',
     Referral: 'REFERRAL',

@@ -23,7 +23,7 @@ app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: 
   res.status(err.status || 500).json({ error: err.message })
 })
 
-async function cookieFor(role: string, name: string): Promise<string> {
+async function cookieFor(role: import('../types/enums.js').UserRole, name: string): Promise<string> {
   const user = await User.create({ name, email: `${name.toLowerCase()}@example.test`, passwordHash: 'unused', role })
   return `venio_session=${(await createSession(String(user._id))).token}`
 }
@@ -115,7 +115,7 @@ describe("création d'un membre de l'équipe", () => {
 })
 
 describe('rang des comptes : un admin délégué ne touche pas au super admin', () => {
-  async function delegatedAdmin(role = 'ADMIN') {
+  async function delegatedAdmin(role: import('../types/enums.js').UserRole = 'ADMIN') {
     const user = await User.create({
       name: `Délégué ${role}`,
       email: `delegue-${role.toLowerCase()}@example.test`,

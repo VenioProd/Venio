@@ -40,7 +40,12 @@ const dayOf = (body: Awaited<ReturnType<typeof activity>>, day: string) => body.
 
 const lead = (owner: Who, company: string, extra: object = {}) =>
   Lead.create({ company, assignedTo: owner.id, createdBy: owner.id, ...extra })
-const logged = (author: Who, target: { _id: unknown }, outcome: string, occurredAt: string) =>
+const logged = (
+  author: Who,
+  target: { _id: import('mongoose').Types.ObjectId | string },
+  outcome: string,
+  occurredAt: string,
+) =>
   Interaction.create({
     subjectType: 'LEAD',
     subjectId: target._id,
@@ -71,7 +76,7 @@ beforeEach(async () => {
       email: `${name.toLowerCase()}@equipe.test`,
       passwordHash: 'unused',
       role,
-      crmEntities,
+      crmEntities: [...crmEntities],
     })
     who.push({ id: String(user._id), cookie: `venio_session=${(await createSession(String(user._id))).token}` })
   }

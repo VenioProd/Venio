@@ -369,3 +369,15 @@ describe('Agent / beta — rapport', () => {
     expect(res.body.subarray(0, 4).toString()).toBe('%PDF')
   })
 })
+
+it('exige une nouvelle échéance ou son retrait pour rouvrir une campagne expirée', async () => {
+  const { body } = await createCampaign(writeSecret, { endsAt: '2020-01-01' })
+  const open = (endsAt?: string | null) =>
+    request(app)
+      .patch('/api/v1/agent/beta/campaigns/' + body._id)
+      .set(authHeaders(writeSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({ status: 'RUNNING', endsAt })
+  await open().expect(400)
+  await open('bad').expect(400)
+  await open(null).expect(200)
+})

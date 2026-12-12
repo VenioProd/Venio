@@ -61,7 +61,7 @@ beforeEach(async () => {
 })
 
 const activeRule = (
-  actions: Array<{ type: string; params?: Record<string, unknown> }>,
+  actions: Array<{ type: import('../models/CrmRule.js').RuleActionType; params?: Record<string, unknown> }>,
   extra: Record<string, unknown> = {},
 ) =>
   CrmRule.create({
@@ -75,8 +75,9 @@ const activeRule = (
     ...extra,
   })
 
-const fire = (leadId: unknown, key = 'created') => rules.fireLeadEvent(String(leadId), { type: 'LEAD_CREATED', key })
-const emailAction = { type: 'SEND_EMAIL', params: { subject: 'Bonjour {contact}', body: 'Message' } }
+const fire = (leadId: import('mongoose').Types.ObjectId | string, key = 'created') =>
+  rules.fireLeadEvent(String(leadId), { type: 'LEAD_CREATED', key })
+const emailAction = { type: 'SEND_EMAIL' as const, params: { subject: 'Bonjour {contact}', body: 'Message' } }
 
 describe('SEND_EMAIL — opposition et liste de suppression', () => {
   it('envoie avec un lien de désinscription signé quand rien ne s’y oppose', async () => {

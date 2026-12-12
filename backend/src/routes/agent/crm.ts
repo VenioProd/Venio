@@ -657,7 +657,7 @@ router.post(
         await ClientContact.updateMany({ clientId: req.params.id, isMain: true }, { $set: { isMain: false } })
       }
       const contact = await ClientContact.create({
-        clientId: req.params.id,
+        clientId: String(req.params.id),
         firstName: String(firstName).trim(),
         lastName: typeof lastName === 'string' ? lastName.trim() : '',
         email: typeof email === 'string' ? email.toLowerCase().trim() : '',

@@ -40,7 +40,7 @@ function runResponse(run: IDevAgentRun, replayed = false) {
 
 async function traceRun(input: {
   run: IDevAgentRun
-  actor: string | null
+  actor: string
   event: 'agent_started' | 'agent_blocked' | 'agent_done'
   summary: string
   comment: string
@@ -190,7 +190,7 @@ router.post('/projects/:id/agent-runs', requireSuperAdmin, async (req: Request, 
       target: availability.target,
       status: availability.available ? 'QUEUED' : 'BRIDGE_UNAVAILABLE',
       failureCode: availability.available ? null : 'BRIDGE_UNAVAILABLE',
-      context,
+      context: { ...context },
     })
 
     if (!availability.available) {

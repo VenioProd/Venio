@@ -62,7 +62,7 @@ beforeEach(async () => {
   managerId = String(manager._id)
   viewerId = String(viewer._id)
   const [own, foreign] = await Project.create([
-    { name: 'Own', client: client._id, assignedTo: [manager._id] },
+    { name: 'Own', client: client._id, assignedTo: manager._id },
     { name: 'Foreign', client: client._id },
   ])
   ownProjectId = String(own._id)
@@ -209,7 +209,7 @@ describe('POST /api/admin/tickets/bulk', () => {
         message: 'm',
         authorId: viewerId,
         authorName: 'Viewer',
-        status: 'OUVERT',
+        status: 'OUVERT' as const,
       })),
     )
     return docs.map((d) => String(d._id))

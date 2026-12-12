@@ -144,7 +144,6 @@ describe('Agent POST /documents/bulk', () => {
       type: 'FICHIER_PROJET',
       originalName: 'x.txt',
       mimeType: 'text/plain',
-      size: 1,
       storagePath: path.relative(process.cwd(), file),
       uploadedBy: adminId,
     })

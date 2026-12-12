@@ -75,7 +75,7 @@ beforeEach(async () => {
     ['other', 'COMMERCIAL'],
     ['rep', 'COMMERCIAL_EXTERNE'],
     ['rep2', 'COMMERCIAL_EXTERNE'],
-  ]) {
+  ] as const) {
     const user = await User.create({
       email: `${key}@test.local`,
       name: key,

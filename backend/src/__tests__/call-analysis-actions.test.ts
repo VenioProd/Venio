@@ -45,13 +45,13 @@ const post = (path: string, body: object) =>
     .set('Idempotency-Key', crypto.randomUUID())
     .send(body)
 
-const ACTIONS = [
+const ACTIONS: import('../lib/callAnalysis/schema.js').CallAnalysisOutput['actions'] = [
   { id: 'a1', type: 'SEQUENCE', label: 'Inscrire à la séquence Relance devis', dueAt: null, reason: 'Pas prêt' },
   { id: 'a2', type: 'HANDOFF', label: 'Passer la main', dueAt: null, reason: 'Décideur identifié' },
 ]
 
 /** Analyse prête, posée directement : le modèle n'est pas en jeu ici. */
-async function readyAnalysis(lead: { _id: unknown }, author: string) {
+async function readyAnalysis(lead: { _id: import('mongoose').Types.ObjectId | string }, author: string) {
   const call = new mongoose.Types.ObjectId()
   const analysis = await CallAnalysis.create({
     call,

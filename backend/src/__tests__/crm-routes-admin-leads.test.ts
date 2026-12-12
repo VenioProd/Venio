@@ -56,7 +56,7 @@ async function makeLead(fields: Record<string, unknown> = {}) {
   return Lead.create({ company: 'Domaine Test', createdBy: team.superAdmin.id, ...fields })
 }
 
-async function activityTypes(leadId: unknown): Promise<string[]> {
+async function activityTypes(leadId: import('mongoose').Types.ObjectId | string): Promise<string[]> {
   const rows = await LeadActivity.find({ leadId }).sort({ createdAt: 1, _id: 1 }).lean()
   return rows.map((r) => r.type)
 }

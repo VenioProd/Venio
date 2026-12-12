@@ -315,7 +315,7 @@ router.post(
         ? req.body.mentions.filter((m: unknown) => isValidObjectId(m))
         : []
       const comment = await TaskComment.create({
-        task: req.params.id,
+        task: String(req.params.id),
         author,
         content: String(req.body.content).trim(),
         mentions,

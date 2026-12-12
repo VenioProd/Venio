@@ -5,9 +5,9 @@ import { createFolder, isNextcloudEnabled } from './nextcloud.js'
 import { teamOnlyCondition } from './crmScope.js'
 
 export const HOT_TEMPERATURES = ['TRES_CHAUD', 'CHAUD'] as const
-const closedIssues = ['DONE', 'CANCELLED', 'DUPLICATE']
+const closedIssues = ['DONE', 'CANCELLED', 'DUPLICATE'] as const
 
-export async function subsidiaryCrm(leadProject: string, details = true) {
+export async function subsidiaryCrm(leadProject: import('../types/models/index.js').ILead['project'], details = true) {
   const indicators = { signedClients: 0, hotProspects: 0, weightedPipeline: null, estimatedMrr: null }
   if (!leadProject) return { indicators, hotProspects: [], signedClients: [] }
   if (!details) {

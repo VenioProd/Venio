@@ -35,7 +35,12 @@ async function seedLead(overrides: Record<string, unknown> = {}) {
   return Lead.create({ company: 'Acme', status: 'LEAD', assignedTo: commercialId, ...overrides })
 }
 
-async function seedTransition(leadId: unknown, from: string, to: string, when: Date) {
+async function seedTransition(
+  leadId: import('mongoose').Types.ObjectId | string,
+  from: string,
+  to: string,
+  when: Date,
+) {
   const { default: LeadActivity } = await import('../models/LeadActivity.js')
   const activity = await LeadActivity.create({
     leadId,

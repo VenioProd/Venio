@@ -121,7 +121,7 @@ router.post(
         files.map((file) => ({
           client: req.user!.id,
           project: project ? project._id : null,
-          category: resolvedCategory,
+          category: resolvedCategory as import('../../types/enums.js').ClientUploadCategory,
           note: trimmedNote,
           originalName: file.originalname,
           storagePath: path.relative(process.cwd(), file.path),

@@ -113,7 +113,7 @@ export async function logActivity({
   payload?: Record<string, unknown>
 }): Promise<any> {
   return ClientActivity.create({
-    clientId,
+    clientId: String(clientId),
     actorId,
     type,
     label,

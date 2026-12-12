@@ -2,7 +2,7 @@ import mongoose, { Model } from 'mongoose'
 import type { IVatRate } from '../types/models/index.js'
 
 interface VatRateModel extends Model<IVatRate> {
-  findByCode(code: string): Promise<IVatRate | null>
+  findByCode(code: IVatRate['code']): Promise<IVatRate | null>
 }
 
 const vatRateSchema = new mongoose.Schema<IVatRate, VatRateModel>(
@@ -24,7 +24,7 @@ const vatRateSchema = new mongoose.Schema<IVatRate, VatRateModel>(
   { timestamps: true },
 )
 
-vatRateSchema.statics.findByCode = function findByCode(code: string) {
+vatRateSchema.statics.findByCode = function findByCode(code: IVatRate['code']) {
   return this.findOne({ code })
 }
 

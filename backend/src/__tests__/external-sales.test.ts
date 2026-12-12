@@ -65,7 +65,7 @@ let alex: Account
 let repA: Account
 let repB: Account
 
-async function account(role: string, name: string): Promise<Account> {
+async function account(role: import('../types/enums.js').UserRole, name: string): Promise<Account> {
   const user = await User.create({ name, email: `${name.toLowerCase()}@example.test`, passwordHash: 'unused', role })
   const id = String(user._id)
   return { id, cookie: `venio_session=${(await createSession(id)).token}` }

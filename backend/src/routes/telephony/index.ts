@@ -140,7 +140,7 @@ async function connectCall(config: TelephonyConfig, call: ICall, callSid: string
         },
       },
     ],
-    { new: true },
+    { returnDocument: 'after', updatePipeline: true },
   )
   if (!attached) {
     const current = await Call.findById(call._id).lean()
@@ -188,7 +188,7 @@ router.post('/twilio/bridge/status', async (req: Request, res: Response, next: N
       return res.sendStatus(204)
     const now = new Date()
     await Call.updateOne(
-      { _id: callId, via: 'BRIDGE', status: 'CREATED', providerCallSid: null, bridgeCallSid: req.body.CallSid },
+      { _id: String(callId), via: 'BRIDGE', status: 'CREATED', providerCallSid: null, bridgeCallSid: req.body.CallSid },
       {
         $set: { status: 'CANCELED', endedAt: now },
         $push: { events: { status: `BRIDGE:${String(req.body.CallStatus).slice(0, 20)}`, at: now } },

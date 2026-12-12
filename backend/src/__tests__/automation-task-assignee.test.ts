@@ -35,7 +35,7 @@ beforeEach(async () => {
 })
 
 let seq = 0
-async function user(role: string, name: string) {
+async function user(role: import('../types/enums.js').UserRole, name: string) {
   seq += 1
   return User.create({ email: `u${seq}@venio.test`, passwordHash: 'x', role, name })
 }

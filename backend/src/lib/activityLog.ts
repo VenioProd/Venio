@@ -4,7 +4,7 @@ import logger from './logger.js'
 
 interface LogActivityParams {
   project: Types.ObjectId | string
-  action: string
+  action: import('../types/enums.js').ActivityAction
   actor: Types.ObjectId | string
   summary?: string
   metadata?: Record<string, unknown>

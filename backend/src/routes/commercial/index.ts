@@ -325,7 +325,7 @@ router.post(
       if (!lead || rejectHandedOff(lead, res)) return
       // Échange relié à un appel passé depuis le navigateur : heure et durée viennent de l'appel,
       // comme pour quick-call. L'appel est réservé d'abord, pour n'être consigné qu'une fois.
-      let call: { _id: unknown; occurredAt: Date; durationSec: number | null } | null = null
+      let call: { _id: import('mongoose').Types.ObjectId; occurredAt: Date; durationSec: number | null } | null = null
       if (req.body.callId) {
         if (req.body.kind !== 'CALL')
           return res.status(400).json({ error: 'Seul un échange « Appel » se relie à un appel' })

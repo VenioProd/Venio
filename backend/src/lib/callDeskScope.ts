@@ -106,7 +106,7 @@ export async function readableLead(
   scope: CallDeskScope,
   row: { author: unknown; lead: unknown },
 ): Promise<{ lead: ILead; own: boolean } | null> {
-  const lead = await Lead.findOne({ _id: row.lead, ...scope.leadFilter(req) })
+  const lead = await Lead.findOne({ _id: String(row.lead), ...scope.leadFilter(req) })
   if (!lead) return null
   const own = String(row.author) === String(req.user!.id)
   if (own || readableAuthors(req, scope, lead).includes(String(row.author))) return { lead, own }
@@ -124,7 +124,7 @@ export async function findReadableCall(
   id: unknown,
 ): Promise<{ call: ICall; lead: ILead; own: boolean } | null> {
   if (!mongoose.isObjectIdOrHexString(id)) return null
-  const call = await Call.findOne({ _id: id, ...authorQuery(req, scope) })
+  const call = await Call.findOne({ _id: String(id), ...authorQuery(req, scope) })
   const found = call ? await readableLead(req, scope, call) : null
   return found ? { call: call!, ...found } : null
 }

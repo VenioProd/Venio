@@ -59,7 +59,7 @@ function as(member: TeamMember | null, crmEntities?: string[]): void {
   authState.user = member ? { ...asReqUser(member), ...(crmEntities ? { crmEntities } : {}) } : null
 }
 
-const fakeReq = (id: string, role: string, crmEntities?: string[]) =>
+const fakeReq = (id: string, role: import('../types/enums.js').UserRole, crmEntities?: string[]) =>
   ({ user: { id, role, crmEntities } }) as unknown as Pick<Request, 'user'>
 
 const ME = '64b000000000000000000001'
@@ -286,7 +286,7 @@ describe('création de lead / entité par défaut', () => {
 
 describe('routes admin / périmètre par entité', () => {
   async function seedLeads() {
-    const mk = (company: string, entity: string, owner: TeamMember) =>
+    const mk = (company: string, entity: import('../types/models/index.js').ILead['entity'], owner: TeamMember) =>
       Lead.create({ company, entity, createdBy: owner.id, assignedTo: owner.id, budget: 1000 })
     const arrowA = await mk('Arrow A', 'ARROW', team.commercialA)
     const venioA = await mk('Venio A', 'VENIO', team.commercialA)

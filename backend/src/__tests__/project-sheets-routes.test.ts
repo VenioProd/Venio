@@ -29,7 +29,7 @@ const base = '/api/admin/project-sheets'
 const ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] as const
 const users: Record<string, { id: string; email: string; name: string }> = {}
 
-async function as(role: string) {
+async function as(role: import('../types/enums.js').UserRole) {
   if (!users[role]) {
     const u = await User.create({
       email: `${role.toLowerCase()}@test.local`,
@@ -64,7 +64,7 @@ describe('Fiches projets — droits', () => {
       expect(list.body.sheets).toHaveLength(1)
       await request(app).get(`${base}/arrow`).expect(200)
     }
-    for (const role of ['CLIENT', 'COMMERCIAL_EXTERNE', 'AGENT']) {
+    for (const role of ['CLIENT', 'COMMERCIAL_EXTERNE', 'AGENT'] as const) {
       state.user = {
         id: new mongoose.Types.ObjectId().toString(),
         role,
@@ -80,7 +80,7 @@ describe('Fiches projets — droits', () => {
 
   it('réserve l’écriture à SUPER_ADMIN et ADMIN', async () => {
     const sheet = await seedSheet()
-    for (const role of ['MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE']) {
+    for (const role of ['MANAGER', 'RH', 'COMMERCIAL', 'COMPTABLE', 'VIEWER', 'STAGIAIRE'] as const) {
       await as(role)
       await request(app).post(base).send({ name: 'Nouveau' }).expect(403)
       await request(app).patch(`${base}/${sheet._id}`).send({ whatWeDo: 'x' }).expect(403)
@@ -89,7 +89,7 @@ describe('Fiches projets — droits', () => {
       expect(detail.body.sheet.canEdit).toBe(false)
       expect(detail.body.sheet.canReveal).toBe(true)
     }
-    for (const role of ['SUPER_ADMIN', 'ADMIN']) {
+    for (const role of ['SUPER_ADMIN', 'ADMIN'] as const) {
       await as(role)
       await request(app)
         .patch(`${base}/${sheet._id}`)
@@ -339,7 +339,7 @@ describe('Fiches projets — accès démo', () => {
       expect(res.body.password).toBe('Demo-Pass-123')
       expect(res.headers['cache-control']).toBe('no-store')
     }
-    for (const role of ['CLIENT', 'COMMERCIAL_EXTERNE', 'AGENT']) {
+    for (const role of ['CLIENT', 'COMMERCIAL_EXTERNE', 'AGENT'] as const) {
       state.user = {
         id: new mongoose.Types.ObjectId().toString(),
         role,

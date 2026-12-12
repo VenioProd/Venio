@@ -37,7 +37,7 @@ app.use('/api/admin/crm', crmRoutes)
 beforeAll(setupMongo)
 afterAll(teardownMongo)
 beforeEach(clearDb)
-async function user(role = 'COMMERCIAL') {
+async function user(role: import('../types/enums.js').UserRole = 'COMMERCIAL') {
   return User.create({ email: `${new Types.ObjectId()}@test.invalid`, passwordHash: 'test', name: 'Test', role })
 }
 // Une session d'appareil ne circule qu'en Bearer, une session navigateur qu'en cookie.

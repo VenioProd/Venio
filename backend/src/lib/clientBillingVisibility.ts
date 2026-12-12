@@ -5,7 +5,7 @@ export function clientBillingVisibility(userId: string, projects: Pick<IProject,
     $or: [
       { payer: null },
       {
-        'payer.kind': 'CLIENT',
+        'payer.kind': 'CLIENT' as const,
         $or: [
           { 'payer.user': userId },
           ...projects.map((project) => ({ project: project._id, 'payer.user': project.client })),

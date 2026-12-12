@@ -229,7 +229,9 @@ async function runAction(action: IRuleAction, rule: ICrmRule, lead: LeadDoc, ctx
         title,
         leadId: lead._id,
         ruleId: rule._id,
-        priority: ['BASSE', 'NORMALE', 'HAUTE', 'URGENTE'].includes(String(p.priority)) ? p.priority : 'NORMALE',
+        priority: ['BASSE', 'NORMALE', 'HAUTE', 'URGENTE'].includes(String(p.priority))
+          ? (String(p.priority) as import('../types/enums.js').ProjectPriority)
+          : 'NORMALE',
         dueDate: new Date(Date.now() + days * DAY_MS),
       })
       return ok(`Tâche « ${title} » créée`)

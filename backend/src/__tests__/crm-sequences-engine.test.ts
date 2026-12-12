@@ -108,7 +108,7 @@ const newLead = (extra: Record<string, unknown> = {}) =>
   })
 
 const emailStep = (extra: Record<string, unknown> = {}) => ({
-  type: 'EMAIL',
+  type: 'EMAIL' as const,
   delayDays: 0,
   sendHourParis: 9,
   subject: 'Bonjour {contact}',

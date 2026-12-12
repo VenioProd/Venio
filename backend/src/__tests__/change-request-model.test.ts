@@ -46,9 +46,9 @@ describe('modèle ChangeRequest', () => {
 
   it('refuse un statut, une priorité ou une qualification hors énumération', async () => {
     const base = { client: someId(), title: 'x', description: 'y', createdBy: someId(), createdByName: 'A' }
-    await expect(ChangeRequest.create({ ...base, status: 'EN_ATTENTE' })).rejects.toThrow()
-    await expect(ChangeRequest.create({ ...base, priority: 'URGENTE' })).rejects.toThrow()
-    await expect(ChangeRequest.create({ ...base, qualification: 'PLANIFIEE' })).rejects.toThrow()
+    await expect(ChangeRequest.create({ ...base, status: 'EN_ATTENTE' as never })).rejects.toThrow()
+    await expect(ChangeRequest.create({ ...base, priority: 'URGENTE' as never })).rejects.toThrow()
+    await expect(ChangeRequest.create({ ...base, qualification: 'PLANIFIEE' as never })).rejects.toThrow()
   })
 
   it('embarque pièces jointes, réponses horodatées et historique de statut', async () => {

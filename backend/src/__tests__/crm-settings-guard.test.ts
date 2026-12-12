@@ -15,7 +15,7 @@ app.use('/api/admin/crm/settings', crmSettingsAuditRoutes)
 app.use('/api/admin/crm', crmRoutes)
 
 let seq = 0
-async function login(role = 'SUPER_ADMIN') {
+async function login(role: import('../types/enums.js').UserRole = 'SUPER_ADMIN') {
   seq += 1
   const user = await User.create({ email: `crmset${seq}@example.test`, name: 'CRM', role, passwordHash: 'x' })
   const { token } = await createSession(String(user._id))
@@ -23,7 +23,7 @@ async function login(role = 'SUPER_ADMIN') {
 }
 
 /** Le journal est écrit à la fin de la réponse : on l'attend un court instant. */
-async function auditEntry(action: string) {
+async function auditEntry(action: import('../types/enums.js').AuditAction) {
   for (let i = 0; i < 40; i++) {
     const log = await AuditLog.findOne({ action }).lean()
     if (log) return log
