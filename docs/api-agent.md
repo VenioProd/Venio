@@ -331,6 +331,18 @@ Les scopes Arrow restent réservés au pilotage.
 Côté admin, `PATCH /api/admin/dev/projects/:id` (permission `manage_dev`) accepte le même `status`,
 et `GET /api/admin/dev/projects|stats|overview` acceptent aussi `includeArchived=true`.
 
+### Roadmap des chantiers
+
+Les chantiers sont indépendants des issues et de la boîte à idées. Leur création ne consomme aucun numéro d’issue.
+
+| Méthode + chemin | Scope | Rôle |
+| --- | --- | --- |
+| `GET /dev/initiatives` | `read:dev` | Renvoie `items`, le catalogue `models` avec les niveaux de chaque modèle et la liste `efforts`. Filtres facultatifs `project` et `includeArchived=true`. |
+| `POST /dev/initiatives` | `write:dev` | Requiert `project` (ID) et `title`. Accepte `description`, `horizon` (`NEXT`, `LATER` par défaut, `EXPLORE`), `recommendedModel` et `reasoningEffort`. |
+| `PATCH /dev/initiatives/:id` | `write:dev` | Modifie les champs fournis. Utiliser `archived` pour archiver ou restaurer, et `null` pour retirer une recommandation. |
+
+Les identifiants du catalogue servent aussi aux champs `executionProfile.recommendedModel` et `executionProfile.reasoningEffort` des issues. Par exemple, `GPT_6_3_ASTRA` accepte `PERSISTENT` et `CLAUDE_OPUS_5_5` accepte `XHIGH`. Sur une issue, envoyer le profil entier pour préserver les autres champs.
+
 ### Boîte à idées (suggestions de features)
 
 Scopes inchangés : `read:dev` pour lire, `write:dev` pour écrire. Les tokens

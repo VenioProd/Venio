@@ -228,6 +228,7 @@ export const ADMIN_HUBS = {
     subtitleKey: 'shell.hub.dev.subtitle',
     tabs: [
       { id: 'workspace', labelKey: 'shell.hub.dev.workspace', to: '/admin/dev/workspace', modules: ['dev'] },
+      { id: 'roadmap', labelKey: 'shell.hub.dev.roadmap', to: '/admin/dev/roadmap', modules: ['dev'] },
       { id: 'idees', labelKey: 'shell.hub.dev.idees', to: '/admin/dev/idees', modules: ['dev-ideas'] },
       { id: 'recette', labelKey: 'shell.hub.dev.recette', to: '/admin/dev/recette', modules: ['beta'] },
     ],

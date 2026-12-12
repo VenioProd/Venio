@@ -315,6 +315,7 @@ const en: Record<keyof typeof fr, string> = {
   'shell.hub.dev.eyebrow': 'Production',
   'shell.hub.dev.subtitle': 'Development workspace, idea box and acceptance testing.',
   'shell.hub.dev.workspace': 'Workspace',
+  'shell.hub.dev.roadmap': 'Roadmap',
   'shell.hub.dev.idees': 'Ideas',
   'shell.hub.dev.recette': 'Acceptance',
   'shell.hub.equipe.title': 'Team',

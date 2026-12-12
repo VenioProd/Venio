@@ -1,3 +1,4 @@
+import ModelFields, { type Recommendation } from './ModelFields'
 import { STATUS_COLOR, PRIORITY_COLOR, TYPE_COLOR } from './colors'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
@@ -201,6 +202,10 @@ const DevWorkspace = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [showQuickCreate, setShowQuickCreate] = useState(false)
+  const [recommendation, setRecommendation] = useState<Recommendation>({
+    recommendedModel: null,
+    reasoningEffort: null,
+  })
   const [quickCreate, setQuickCreate] = useState<{
     title: string
     project: string
@@ -454,7 +459,12 @@ const DevWorkspace = () => {
         type: quickCreate.type,
         priority: quickCreate.priority,
         status: quickCreate.status,
+        executionProfile:
+          recommendation.recommendedModel || recommendation.reasoningEffort
+            ? { ...recommendation, context: '', executionPlan: '', verificationPlan: '', handoff: '' }
+            : undefined,
       })
+      setRecommendation({ recommendedModel: null, reasoningEffort: null })
       setQuickCreate((q) => ({ ...q, title: '' }))
       await Promise.all([loadIssues(), loadStats(), loadOverview(), loadDailyPriorities(), loadAnalyticsIssues()])
     } catch (err) {
@@ -1397,6 +1407,7 @@ const DevWorkspace = () => {
                   </option>
                 ))}
               </select>
+              <ModelFields compact value={recommendation} onChange={setRecommendation} disabled={creating} />
               <button type="submit" className="dev-btn primary" disabled={creating || !quickCreate.title.trim()}>
                 {creating ? '…' : t('devA.quickCreate.submit')}
               </button>

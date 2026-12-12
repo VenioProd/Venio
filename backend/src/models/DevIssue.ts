@@ -1,3 +1,4 @@
+import { DEV_AI_MODELS, DEV_REASONING_EFFORTS, type DevAiModel, type DevReasoningEffort } from '../lib/dev/aiCatalog.js'
 import mongoose, { Schema, Document } from 'mongoose'
 
 export const DEV_ISSUE_STATUSES = [
@@ -31,19 +32,7 @@ export type DevIssueType = (typeof DEV_ISSUE_TYPES)[number]
 export const DEV_CI_STATUSES = ['PENDING', 'RUNNING', 'SUCCESS', 'FAILURE', 'UNKNOWN'] as const
 export type DevCiStatus = (typeof DEV_CI_STATUSES)[number]
 
-export const DEV_AI_MODELS = [
-  'CLAUDE_SONNET',
-  'CLAUDE_OPUS',
-  'CLAUDE_FABLE',
-  'GPT_5_6_LUNA',
-  'GPT_5_6_TERRA',
-  'GPT_5_6_SOL',
-  'GPT_6_ASTRA',
-] as const
-export type DevAiModel = (typeof DEV_AI_MODELS)[number]
-
-export const DEV_REASONING_EFFORTS = ['LOW', 'MEDIUM', 'HIGH', 'MAX'] as const
-export type DevReasoningEffort = (typeof DEV_REASONING_EFFORTS)[number]
+export { DEV_AI_MODELS, DEV_REASONING_EFFORTS, type DevAiModel, type DevReasoningEffort } from '../lib/dev/aiCatalog.js'
 
 export interface DevIssueGithubLink {
   repo: string | null

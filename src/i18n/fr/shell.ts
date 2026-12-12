@@ -316,6 +316,7 @@ const fr = {
   'shell.hub.dev.eyebrow': 'Production',
   'shell.hub.dev.subtitle': 'Workspace de développement, boîte à idées et recette.',
   'shell.hub.dev.workspace': 'Workspace',
+  'shell.hub.dev.roadmap': 'Roadmap',
   'shell.hub.dev.idees': 'Idées',
   'shell.hub.dev.recette': 'Recette',
   'shell.hub.equipe.title': 'Équipe',

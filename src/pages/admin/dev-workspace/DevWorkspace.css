@@ -1781,6 +1781,7 @@
 /* ── Quick create banner ── */
 .dev-quick-create {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
@@ -1790,6 +1791,7 @@
 
 .dev-quick-create input,
 .dev-quick-create select {
+  max-width: 100%;
   background: var(--bg-secondary);
   border: 1px solid color-mix(in srgb, var(--text-secondary) 22%, transparent);
   border-radius: var(--r-md);

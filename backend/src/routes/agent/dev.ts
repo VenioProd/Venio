@@ -1,3 +1,4 @@
+import { listInitiatives, saveInitiative } from '../initiatives.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import mongoose from 'mongoose'
 import { body, param, validationResult } from 'express-validator'
@@ -43,6 +44,10 @@ import {
  */
 
 const router = express.Router()
+
+router.get('/dev/initiatives', requireScope('read:dev'), listInitiatives)
+router.post('/dev/initiatives', requireScope('write:dev'), saveInitiative)
+router.patch('/dev/initiatives/:id', requireScope('write:dev'), saveInitiative)
 
 const isObjectId = (v: unknown): v is string => typeof v === 'string' && mongoose.isValidObjectId(v)
 const ACTIVE_ISSUE_FILTER = { archivedAt: null }

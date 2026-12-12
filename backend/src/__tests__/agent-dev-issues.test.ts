@@ -138,6 +138,31 @@ describe('PATCH /api/v1/agent/dev/issues/:id — labels + dueDate', () => {
     expect(res.body.dueDate).toBeNull()
   })
 
+  it('persists new Anthropic and OpenAI recommendations on the same issue', async () => {
+    const issue = await DevIssue.create({
+      project: projectId,
+      identifier: 'VEN-1',
+      number: 1,
+      title: 'A',
+      reporter: systemUserId,
+    })
+    const { plainSecret } = await createAgentTokenInDb(['write:dev'])
+    for (const [recommendedModel, reasoningEffort] of [
+      ['CLAUDE_OPUS_5_5', 'XHIGH'],
+      ['GPT_6_3_ASTRA', 'PERSISTENT'],
+    ]) {
+      await request(app)
+        .patch('/api/v1/agent/dev/issues/' + issue._id)
+        .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+        .send({ executionProfile: { recommendedModel, reasoningEffort } })
+        .expect(200)
+      expect((await DevIssue.findById(issue._id))?.executionProfile).toMatchObject({
+        recommendedModel,
+        reasoningEffort,
+      })
+    }
+  })
+
   it('accepts issue v2 metadata and records timeline events', async () => {
     const issue = await DevIssue.create({
       project: projectId,

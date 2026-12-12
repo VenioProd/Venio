@@ -1,3 +1,4 @@
+import type { DevAiModel, DevReasoningEffort } from '../../backend/src/lib/dev/aiCatalog'
 import { apiFetch } from '../lib/api'
 import { localizedLabels } from '../lib/localizedLabels'
 import { translate } from '../i18n'
@@ -41,26 +42,22 @@ export interface DevProject {
 }
 
 export type DevCiStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILURE' | 'UNKNOWN'
-export type DevAiModel =
-  'CLAUDE_SONNET' | 'CLAUDE_OPUS' | 'CLAUDE_FABLE' | 'GPT_5_6_LUNA' | 'GPT_5_6_TERRA' | 'GPT_5_6_SOL' | 'GPT_6_ASTRA'
-export type DevReasoningEffort = 'LOW' | 'MEDIUM' | 'HIGH' | 'MAX'
+export {
+  DEV_AI_MODEL_LABEL,
+  effortsFor,
+  type DevAiModel,
+  type DevReasoningEffort,
+} from '../../backend/src/lib/dev/aiCatalog'
 export type DevIssueCommentKind = 'NOTE' | 'CONTEXT' | 'PROGRESS' | 'DECISION' | 'EVIDENCE' | 'BLOCKER' | 'HANDOFF'
-
-export const DEV_AI_MODEL_LABEL: Record<DevAiModel, string> = {
-  CLAUDE_SONNET: 'Claude Sonnet',
-  CLAUDE_OPUS: 'Claude Opus',
-  CLAUDE_FABLE: 'Claude Fable',
-  GPT_5_6_LUNA: 'ChatGPT 5.6 Luna',
-  GPT_5_6_TERRA: 'ChatGPT 5.6 Terra',
-  GPT_5_6_SOL: 'ChatGPT 5.6 Sol',
-  GPT_6_ASTRA: 'ChatGPT 6 Astra',
-}
 
 export const DEV_REASONING_EFFORT_LABEL: Record<DevReasoningEffort, string> = localizedLabels({
   LOW: 'shared.dev.effortLow',
   MEDIUM: 'shared.dev.effortMedium',
   HIGH: 'shared.dev.effortHigh',
+  XHIGH: 'devA.plan.xhigh',
   MAX: 'shared.dev.effortMax',
+  ULTRA: 'devA.plan.ultra',
+  PERSISTENT: 'devA.plan.persistent',
 })
 
 export const DEV_ISSUE_COMMENT_KIND_LABEL: Record<DevIssueCommentKind, string> = localizedLabels({
@@ -1133,4 +1130,31 @@ export function bulkDevIssues(
   params: { status?: DevIssueStatus; assignee?: string | null } = {},
 ): Promise<DevBulkReport> {
   return apiFetch('/api/admin/dev/issues/bulk', { method: 'POST', body: JSON.stringify({ ids, action, ...params }) })
+}
+
+export const horizons = ['NEXT', 'LATER', 'EXPLORE'] as const
+export interface InitiativeInput {
+  project: string
+  title: string
+  description: string
+  horizon: (typeof horizons)[number]
+  recommendedModel: DevAiModel | null
+  reasoningEffort: DevReasoningEffort | null
+}
+export interface Initiative extends InitiativeInput {
+  _id: string
+  archived: boolean
+}
+const initiativePath = '/api/admin/dev/initiatives'
+export function listInitiatives(): Promise<{ items: Initiative[] }> {
+  return apiFetch(initiativePath + '?includeArchived=true')
+}
+export function createInitiative(data: InitiativeInput): Promise<Initiative> {
+  return apiFetch(initiativePath, { method: 'POST', body: JSON.stringify(data) })
+}
+export function patchInitiative(
+  id: string,
+  data: Partial<InitiativeInput> & { archived?: boolean },
+): Promise<Initiative> {
+  return apiFetch(initiativePath + '/' + id, { method: 'PATCH', body: JSON.stringify(data) })
 }

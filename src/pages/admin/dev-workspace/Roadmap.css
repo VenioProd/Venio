@@ -1,0 +1,87 @@
+.initiative-board {
+  --line: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+}
+.initiative-actions,
+.initiative-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.initiative-actions select {
+  max-width: 280px;
+  margin-right: auto;
+}
+.initiative-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.initiative-columns section {
+  min-width: 0;
+  background: color-mix(in srgb, var(--text-secondary) 5%, transparent);
+  border-radius: 16px;
+  padding: 12px;
+}
+.initiative-columns h3,
+.initiative-columns h4 {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.initiative-columns h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 4px 14px;
+}
+.initiative-columns h3::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--i-mint);
+}
+.initiative-columns section:nth-child(2) h3::before {
+  background: var(--i-sky);
+}
+.initiative-columns section:nth-child(3) h3::before {
+  background: var(--i-amber);
+}
+.initiative-columns h3 small {
+  margin-left: auto;
+}
+.initiative-columns article {
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-card);
+  padding: 14px;
+  margin-top: 10px;
+}
+.initiative-columns p,
+.initiative-columns small {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.initiative-columns article p {
+  margin: 8px 0;
+  max-height: 14em;
+  overflow: auto;
+}
+.initiative-tags span {
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  border-radius: 20px;
+}
+.initiative-columns .initiative-actions {
+  margin-top: 14px;
+}
+@media (max-width: 850px) {
+  .initiative-columns {
+    grid-template-columns: 1fr;
+  }
+}

@@ -149,3 +149,43 @@ describe('admin dev suggestions', () => {
     expect((await post('/issues/bulk', adminCookie, { ids: [], action: 'archive' })).status).toBe(400)
   })
 })
+
+describe('independent roadmap', () => {
+  it('plans, edits, archives and restores a project initiative without creating issues or suggestions', async () => {
+    const path = '/api/admin/dev/initiatives'
+    const input = {
+      project: projectId,
+      title: 'Migration',
+      recommendedModel: 'GPT_6_3_ASTRA',
+      reasoningEffort: 'PERSISTENT',
+    }
+    await post('/initiatives', salesCookie, input).expect(403)
+    await post('/initiatives', adminCookie, { ...input, project: 'bad' }).expect(400)
+    await post('/initiatives', adminCookie, { ...input, title: ' ' }).expect(400)
+    await post('/initiatives', adminCookie, { ...input, recommendedModel: 'unknown' }).expect(400)
+    const { body } = await post('/initiatives', adminCookie, input).expect(201)
+    expect(body).toMatchObject({ ...input, horizon: 'LATER' })
+    const patch = (data: object) =>
+      request(app)
+        .patch(path + '/' + body._id)
+        .set('Cookie', adminCookie)
+        .send(data)
+    await patch({ recommendedModel: 'GPT_6_2_SOL' }).expect(400)
+    await patch({ horizon: 'NOW' }).expect(400)
+    await patch({ horizon: 'NEXT', reasoningEffort: null, archived: true }).expect(200)
+    const list = (query = '') =>
+      request(app)
+        .get(path + query)
+        .set('Cookie', adminCookie)
+    expect((await list()).body.items).toHaveLength(0)
+    expect((await list('?includeArchived=true')).body.items[0]).toMatchObject({
+      horizon: 'NEXT',
+      reasoningEffort: null,
+      archived: true,
+    })
+    await patch({ archived: false }).expect(200)
+    expect((await list('?project=' + projectId)).body.items).toHaveLength(1)
+    expect(await DevIssue.countDocuments()).toBe(0)
+    expect(await DevSuggestion.countDocuments()).toBe(0)
+  })
+})

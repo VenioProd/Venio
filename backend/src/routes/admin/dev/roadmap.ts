@@ -1,3 +1,4 @@
+import { listInitiatives, saveInitiative } from '../../initiatives.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import mongoose from 'mongoose'
 import { requirePermission } from '../../../middleware/role.js'
@@ -8,6 +9,10 @@ import { CLOSED_ISSUE_STATUSES } from '../../../lib/dev/issueMutations.js'
 import { computeProgress } from '../../../lib/dev/stats.js'
 
 const router = express.Router()
+
+router.get('/initiatives', requirePermission(PERMISSIONS.VIEW_DEV), listInitiatives)
+router.post('/initiatives', requirePermission(PERMISSIONS.MANAGE_DEV), saveInitiative)
+router.patch('/initiatives/:id', requirePermission(PERMISSIONS.MANAGE_DEV), saveInitiative)
 
 // GET /api/admin/dev/roadmap
 //

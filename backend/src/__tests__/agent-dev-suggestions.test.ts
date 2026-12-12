@@ -187,3 +187,24 @@ describe('agent dev suggestions', () => {
     expect(String((await DevIssue.findById(i1._id))!.assignee)).toBe(String(requesterId))
   })
 })
+
+it('exposes the roadmap catalog and enforces agent scopes', async () => {
+  const path = '/api/v1/agent/dev/initiatives'
+  const rw = await createAgentTokenInDb(['read:dev', 'write:dev'])
+  const ro = await createAgentTokenInDb(['read:dev'])
+  const createItem = (secret: string) =>
+    request(app)
+      .post(path)
+      .set(authHeaders(secret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .send({ project: String(projectId), title: 'Reporting' })
+  await createItem(ro.plainSecret).expect(403)
+  const { body } = await createItem(rw.plainSecret).expect(201)
+  await request(app)
+    .patch(path + '/' + body._id)
+    .set(authHeaders(rw.plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+    .send({ horizon: 'EXPLORE' })
+    .expect(200)
+  const res = await request(app).get(path).set(authHeaders(ro.plainSecret)).expect(200)
+  expect(res.body.items[0].horizon).toBe('EXPLORE')
+  expect(res.body.models).toContainEqual(expect.objectContaining({ id: 'GPT_6_3_ASTRA' }))
+})

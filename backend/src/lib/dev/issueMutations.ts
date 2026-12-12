@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
+import { effortsFor } from './aiCatalog.js'
 import DevIssue, {
   DEV_AI_MODELS,
-  DEV_REASONING_EFFORTS,
   type IDevIssue,
   type DevIssueExecutionProfile,
   type DevIssueExternalRef,
@@ -73,8 +73,7 @@ function cleanExecutionProfile(raw: unknown): DevIssueExecutionProfile | null {
       ? profile.recommendedModel
       : null
   const reasoningEffort =
-    typeof profile.reasoningEffort === 'string' &&
-    (DEV_REASONING_EFFORTS as readonly string[]).includes(profile.reasoningEffort)
+    typeof profile.reasoningEffort === 'string' && effortsFor(model).includes(profile.reasoningEffort)
       ? profile.reasoningEffort
       : null
   return {

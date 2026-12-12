@@ -1,9 +1,8 @@
+import ModelFields from './ModelFields'
 import { useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import {
-  DEV_AI_MODEL_LABEL,
   DEV_ISSUE_COMMENT_KIND_LABEL,
-  DEV_REASONING_EFFORT_LABEL,
   STATUS_LABEL,
   STATUS_ORDER,
   PRIORITY_LABEL,
@@ -12,11 +11,9 @@ import {
   type DevIssue,
   type DevIssueComment,
   type DevIssueGithubLink,
-  type DevAiModel,
   type DevIssueCommentKind,
   type DevIssueExecutionProfile,
   type DevIssuePriority,
-  type DevReasoningEffort,
   type DevIssueStatus,
   type DevIssueType,
 } from '../../../services/dev'
@@ -226,45 +223,13 @@ export default function IssueDetailPanel({
             {issue.createdByModel || t('devA.workspace.creatorModelUnset')}
           </span>
 
-          <span className="dev-detail-meta-label">{t('devA.detail.recommendedModel')}</span>
-          <span className="dev-detail-meta-value">
-            <select
-              aria-label={t('devA.detail.recommendedModel')}
-              disabled={!canManage}
-              value={executionProfile.recommendedModel ?? ''}
-              onChange={(e) =>
-                updateExecutionProfile({ recommendedModel: (e.target.value || null) as DevAiModel | null })
-              }
-              onBlur={() => canManage && onPatch(issue._id, { executionProfile: issue.executionProfile })}
-            >
-              <option value="">{t('devA.detail.autoUnset')}</option>
-              {Object.entries(DEV_AI_MODEL_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </span>
-
-          <span className="dev-detail-meta-label">{t('devA.detail.reasoning')}</span>
-          <span className="dev-detail-meta-value">
-            <select
-              aria-label={t('devA.detail.reasoning')}
-              disabled={!canManage}
-              value={executionProfile.reasoningEffort ?? ''}
-              onChange={(e) =>
-                updateExecutionProfile({ reasoningEffort: (e.target.value || null) as DevReasoningEffort | null })
-              }
-              onBlur={() => canManage && onPatch(issue._id, { executionProfile: issue.executionProfile })}
-            >
-              <option value="">{t('devA.detail.autoUnset')}</option>
-              {Object.entries(DEV_REASONING_EFFORT_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </span>
+          <ModelFields
+            detail
+            value={executionProfile}
+            disabled={!canManage}
+            onChange={updateExecutionProfile}
+            onBlur={() => canManage && onPatch(issue._id, { executionProfile: issue.executionProfile })}
+          />
 
           <span className="dev-detail-meta-label">{t('devA.detail.blocker')}</span>
           <span className="dev-detail-meta-value">
