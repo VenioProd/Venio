@@ -1,3 +1,4 @@
+import accountsRouter from './accounts.js'
 import express from 'express'
 import auth from '../../../middleware/auth.js'
 import { requireAdmin } from '../../../middleware/role.js'
@@ -12,6 +13,7 @@ router.use(auth)
 router.use(requireAdmin)
 
 router.use(campaignsRouter)
+router.use(accountsRouter)
 router.use(scenariosRouter)
 router.use(testersRouter)
 router.use(runsRouter)

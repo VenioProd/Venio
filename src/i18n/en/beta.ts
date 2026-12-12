@@ -126,6 +126,20 @@ const en: Record<keyof typeof fr, string> = {
   'beta.admin.create': 'Create',
 
   // Admin — campaign cockpit
+  'beta.accounts.title': 'Test accounts',
+  'beta.accounts.add': 'Add profile',
+  'beta.accounts.edit': 'Edit profile',
+  'beta.accounts.profile': 'Profile',
+  'beta.accounts.url': 'Live site URL (HTTPS)',
+  'beta.accounts.login': 'Username',
+  'beta.accounts.password': 'Password',
+  'beta.accounts.copy': 'Copy · {label}',
+  'beta.accounts.copyFailed': 'Copy failed. Select the text to copy it.',
+  'beta.accounts.remove': 'Remove “{profile}” from this campaign? The site account will stay active.',
+  'beta.accounts.hint':
+    'Use test accounts for the live site. Your team and this campaign’s guests will see usernames and passwords in plain text.',
+  'beta.accounts.empty': 'No profiles added for this campaign.',
+  'beta.accounts.error': 'Could not complete the request. Check the fields and use a live HTTPS URL.',
   'beta.cockpit.tabCoverage': 'Coverage',
   'beta.cockpit.tabFindings': 'Feedback',
   'beta.cockpit.tabScenarios': 'Scenarios',

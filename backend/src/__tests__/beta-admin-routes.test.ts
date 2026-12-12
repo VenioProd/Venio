@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { vi, afterEach, afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import bcrypt from 'bcryptjs'
@@ -249,5 +249,76 @@ describe('invitation des testeurs', () => {
     expect(await resolveBetaTester(invited.body.token)).toBeNull()
     await open(new Date(Date.now() + 86400000).toISOString()).expect(200)
     expect(await resolveBetaTester(invited.body.token)).toBeTruthy()
+  })
+})
+
+describe('comptes de test en ligne', () => {
+  const data = {
+    profile: 'Médecin',
+    url: 'https://demo.example.org/login',
+    login: 'testeur',
+    password: ' exemple fictif ',
+  }
+  beforeEach(() => {
+    vi.stubEnv('ENCRYPTION_KEY', 'a'.repeat(64))
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+  async function path() {
+    const { body } = await createCampaign().expect(201)
+    return '/api/admin/beta/campaigns/' + body.campaign._id + '/accounts'
+  }
+  it('isole les profils par campagne et réserve les changements aux gestionnaires', async () => {
+    const base = await path()
+    const other = await path()
+    await request(app).post(base).set('Cookie', viewerCookie).send(data).expect(403)
+    const { body } = await request(app).post(base).set('Cookie', adminCookie).send(data).expect(201)
+    const id = body._id
+    expect(body).toEqual({ _id: expect.any(String) })
+    await request(app)
+      .get(base)
+      .set('Cookie', viewerCookie)
+      .expect(200, { accounts: [{ ...data, _id: id }] })
+    await request(app).get(other).set('Cookie', adminCookie).expect(200, { accounts: [] })
+    await request(app)
+      .put(other + '/' + id)
+      .set('Cookie', adminCookie)
+      .send(data)
+      .expect(404)
+    await request(app)
+      .delete(other + '/' + id)
+      .set('Cookie', adminCookie)
+      .expect(404)
+    const changed = { ...data, password: 'autre exemple' }
+    await request(app)
+      .put(base + '/' + id)
+      .set('Cookie', adminCookie)
+      .send(changed)
+      .expect(200)
+    await request(app)
+      .get(base)
+      .set('Cookie', adminCookie)
+      .expect(200, { accounts: [{ ...changed, _id: id }] })
+    await request(app)
+      .delete(base + '/' + id)
+      .set('Cookie', adminCookie)
+      .expect(200)
+    await request(app).get(base).set('Cookie', adminCookie).expect(200, { accounts: [] })
+  })
+  it('refuse les adresses locales et les profils incomplets', async () => {
+    const base = await path()
+    for (const change of [
+      { url: 'https://localhost:3000' },
+      { url: 'https://127.0.0.1' },
+      { url: 'http://app.local' },
+      { password: '' },
+      { profile: ' ' },
+    ])
+      await request(app)
+        .post(base)
+        .set('Cookie', adminCookie)
+        .send({ ...data, ...change })
+        .expect(400)
   })
 })

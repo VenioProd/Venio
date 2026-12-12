@@ -1,6 +1,6 @@
 import { apiFetch } from '../lib/api'
 import { translate } from '../i18n'
-import type { BetaReproducibility, BetaRunStatus, BetaSeverity, BetaStep, BetaVerdict } from './beta'
+import type { TestAccount, BetaReproducibility, BetaRunStatus, BetaSeverity, BetaStep, BetaVerdict } from './beta'
 
 export interface TesterScenario {
   _id: string
@@ -44,6 +44,7 @@ export interface TesterComment {
 }
 
 export interface TesterSession {
+  accounts?: TestAccount[]
   tester: { name: string }
   campaign: { name: string; description: string; targetUrl: string | null; endsAt: string | null }
   scenarios: TesterScenario[]

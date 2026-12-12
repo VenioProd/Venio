@@ -276,3 +276,23 @@ export function applyTemplate(campaignId: string, templateId: string) {
     body: JSON.stringify({ template: templateId }),
   })
 }
+
+export interface TestAccount {
+  profile: string
+  url: string
+  login: string
+  password: string
+}
+export type ManagedAccount = TestAccount & { _id: string }
+export function getAccounts(campaignId: string) {
+  return apiFetch<{ accounts: ManagedAccount[] }>(`${BASE}/campaigns/${campaignId}/accounts`, { cache: 'no-store' })
+}
+export function saveAccount(campaignId: string, account: TestAccount, id?: string) {
+  return apiFetch<{ _id: string }>(`${BASE}/campaigns/${campaignId}/accounts${id ? '/' + id : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(account),
+  })
+}
+export function removeAccount(campaignId: string, id: string) {
+  return apiFetch<{ ok: true }>(`${BASE}/campaigns/${campaignId}/accounts/${id}`, { method: 'DELETE' })
+}

@@ -1,3 +1,4 @@
+import AccountsPanel from './AccountsPanel'
 import Modal from '../../../components/ui/Modal'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -21,12 +22,13 @@ import NewTabHint from '../../../components/ui/NewTabHint'
 import './Beta.css'
 import '../Production.css'
 
-type Tab = 'coverage' | 'findings' | 'scenarios' | 'testers'
+type Tab = 'coverage' | 'findings' | 'scenarios' | 'testers' | 'accounts'
 
 const TABS: Array<{ id: Tab; labelKey: MessageKey }> = [
   { id: 'coverage', labelKey: 'beta.cockpit.tabCoverage' },
   { id: 'findings', labelKey: 'beta.cockpit.tabFindings' },
   { id: 'scenarios', labelKey: 'beta.cockpit.tabScenarios' },
+  { id: 'accounts', labelKey: 'beta.accounts.title' },
   { id: 'testers', labelKey: 'beta.cockpit.tabTesters' },
 ]
 
@@ -239,6 +241,7 @@ export default function CampaignCockpit() {
         {tab === 'coverage' && <CoverageGrid scenarios={scenarios} testers={testers} coverage={coverage} />}
         {tab === 'findings' && <FindingsQueue runs={runs} onChanged={load} />}
         {tab === 'scenarios' && <ScenarioPanel campaignId={campaign._id} scenarios={scenarios} onChanged={load} />}
+        {tab === 'accounts' && <AccountsPanel key={campaign._id} campaign={campaign} />}
         {tab === 'testers' && <TesterPanel campaignId={campaign._id} testers={testers} onChanged={load} />}
       </div>
     </div>

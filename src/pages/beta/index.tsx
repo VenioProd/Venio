@@ -1,3 +1,4 @@
+import AccountCard from './AccountCard'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ExternalLink, MessageSquare } from 'lucide-react'
@@ -20,8 +21,12 @@ import './BetaTester.css'
 import NewTabHint from '../../components/ui/NewTabHint'
 
 export default function BetaTesterSpace() {
-  const { t } = useI18n()
   const { token } = useParams<{ token: string }>()
+  return <CampaignSession key={token} token={token} />
+}
+
+function CampaignSession({ token }: { token?: string }) {
+  const { t } = useI18n()
   const [session, setSession] = useState<TesterSession | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -141,6 +146,14 @@ export default function BetaTesterSpace() {
         )}
       </header>
 
+      {!!session.accounts?.length && (
+        <section>
+          <h2>{t('beta.accounts.title')}</h2>
+          {session.accounts.map((account, index) => (
+            <AccountCard key={index} account={account} />
+          ))}
+        </section>
+      )}
       {session.scenarios.length === 0 && <p className="bt-desc">{t('beta.tester.nothingToTest')}</p>}
 
       <ScenarioTable

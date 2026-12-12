@@ -124,6 +124,20 @@ const fr = {
   'beta.admin.create': 'Créer',
 
   // Admin — cockpit d’une campagne
+  'beta.accounts.title': 'Comptes de test',
+  'beta.accounts.add': 'Ajouter un profil',
+  'beta.accounts.edit': 'Modifier le profil',
+  'beta.accounts.profile': 'Profil',
+  'beta.accounts.url': 'Adresse du site en ligne (HTTPS)',
+  'beta.accounts.login': 'Identifiant',
+  'beta.accounts.password': 'Mot de passe',
+  'beta.accounts.copy': 'Copier · {label}',
+  'beta.accounts.copyFailed': 'Copie impossible. Sélectionnez le texte pour le copier.',
+  'beta.accounts.remove': 'Retirer le profil « {profile} » de cette campagne ? Le compte sur le site reste actif.',
+  'beta.accounts.hint':
+    'Utilisez des comptes de test du site en ligne. L’équipe et les invités de cette campagne verront les identifiants et mots de passe en clair.',
+  'beta.accounts.empty': 'Aucun profil renseigné pour cette campagne.',
+  'beta.accounts.error': 'Opération impossible. Vérifiez les champs et utilisez une adresse HTTPS en ligne.',
   'beta.cockpit.tabCoverage': 'Couverture',
   'beta.cockpit.tabFindings': 'Retours',
   'beta.cockpit.tabScenarios': 'Démarches',

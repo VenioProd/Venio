@@ -1,3 +1,4 @@
+import { listTestAccounts } from '../../lib/beta/accounts.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import fs from 'fs'
 import mongoose from 'mongoose'
@@ -76,7 +77,10 @@ router.get('/:token', async (req: Request, res: Response, next: NextFunction) =>
       .select('identifier title description steps summaryStatus')
       .lean()
 
+    const accounts = await listTestAccounts(campaign._id)
+    res.set('Cache-Control', 'private, no-store')
     return res.json({
+      accounts: accounts.map(({ profile, url, login, password }) => ({ profile, url, login, password })),
       tester: { name: tester.name },
       campaign: {
         name: campaign.name,

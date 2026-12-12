@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import BetaTestAccount from '../models/BetaTestAccount.js'
+import { accountFields } from '../lib/beta/accounts.js'
+import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import mongoose from 'mongoose'
@@ -236,4 +238,27 @@ describe('ce qu un testeur voit des autres', () => {
       .expect(201)
     expect(res.body.comment.author).toBe('me')
   })
+})
+
+it('montre uniquement les profils de la campagne ouverte aux invités actifs', async () => {
+  vi.stubEnv('ENCRYPTION_KEY', 'a'.repeat(64))
+  try {
+    const data = { profile: 'Accueil', login: 'test', password: 'exemple', url: 'https://demo.example.org/' }
+    const fields = accountFields(data)!
+    await BetaTestAccount.create(
+      { campaign: campaignId, ...fields },
+      { campaign: new mongoose.Types.ObjectId(), ...fields, profile: 'Autre' },
+    )
+    const res = await request(app)
+      .get('/api/beta/' + leaToken)
+      .expect(200)
+    expect(res.headers['cache-control']).toContain('no-store')
+    expect(res.body.accounts).toEqual([data])
+    await BetaTester.updateOne({ _id: leaId }, { revokedAt: new Date() })
+    const denied = await request(app).get('/api/beta/' + leaToken)
+    expect(denied.status).toBeGreaterThanOrEqual(400)
+    expect(denied.body.accounts).toBeUndefined()
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

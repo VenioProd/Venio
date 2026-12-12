@@ -1,0 +1,67 @@
+.bt-account {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg, 12px);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.bt-account header,
+.bt-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.bt-account header a {
+  font-size: 14px;
+  color: var(--primary);
+}
+.bt-account-value {
+  display: grid;
+  align-items: center;
+  gap: 4px 12px;
+  grid-template-columns: 110px minmax(0, 1fr) 36px;
+}
+.bt-account-value span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.bt-account-value code {
+  white-space: pre-wrap;
+  user-select: all;
+  font-size: 14px;
+}
+.bt-account-value button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--border-color);
+}
+.bt-account-value button:hover {
+  background: var(--accent-soft);
+}
+.bt-account-actions p {
+  flex: 1 1 270px;
+  margin: 0;
+}
+.bt-account footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+@media (max-width: 560px) {
+  .bt-account-value {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+  .bt-account-value span {
+    grid-column: 1/-1;
+  }
+}
