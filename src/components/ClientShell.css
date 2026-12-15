@@ -229,7 +229,7 @@ html.theme-portail .client-shell select,
 html.theme-portail .client-shell textarea {
   min-height: 44px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   font-size: 0.9375rem;
   line-height: 1.4;
   transition:
@@ -279,7 +279,7 @@ html.theme-portail .client-shell select {
 html.theme-portail .client-shell input[type='file'] {
   padding: 8px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   border: 1px dashed var(--line-strong);
   background: var(--bg-card);
   color: var(--text-secondary);
@@ -299,7 +299,7 @@ html.theme-portail .client-shell input[type='file']::file-selector-button {
   margin-right: 12px;
   padding: 8px 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font: inherit;
