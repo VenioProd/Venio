@@ -65,7 +65,7 @@ const ClientChangeRequests = () => {
           </span>
           <h1 style={{ margin: '6px 0 0' }}>{t('client.crList.heading')}</h1>
         </div>
-        <Link to="/espace-client/demandes/nouvelle" className="portal-badge" style={{ padding: '10px 18px' }}>
+        <Link to="/espace-client/demandes/nouvelle" className="portal-button">
           {t('client.crList.newRequest')}
         </Link>
       </div>

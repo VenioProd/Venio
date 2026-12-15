@@ -7,6 +7,9 @@ export interface ProjectFormState {
   description: string
   status: string
   projectNumber: string
+  previewUrl: string
+  progressMode: 'AUTO' | 'MANUAL'
+  progressManualPercent: number | ''
   startDate: string
   endDate: string
   deliveredAt: string

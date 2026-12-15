@@ -44,6 +44,9 @@ const AdminProjectDetail = () => {
     description: '',
     status: '',
     projectNumber: '',
+    previewUrl: '',
+    progressMode: 'AUTO',
+    progressManualPercent: 0,
     startDate: '',
     endDate: '',
     deliveredAt: '',
@@ -171,6 +174,9 @@ const AdminProjectDetail = () => {
           description: p.description || '',
           status: p.status,
           projectNumber: p.projectNumber || '',
+          previewUrl: p.previewUrl || '',
+          progressMode: p.progressMode === 'MANUAL' ? 'MANUAL' : 'AUTO',
+          progressManualPercent: p.progressManualPercent ?? 0,
           startDate: p.startDate
             ? typeof p.startDate === 'string'
               ? p.startDate.slice(0, 10)
@@ -251,6 +257,9 @@ const AdminProjectDetail = () => {
         description: form.description,
         status: form.status,
         projectNumber: form.projectNumber || '',
+        previewUrl: form.previewUrl || '',
+        progressMode: form.progressMode,
+        progressManualPercent: Number(form.progressManualPercent) || 0,
         startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
         endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
         deliveredAt: form.deliveredAt ? new Date(form.deliveredAt).toISOString() : null,

@@ -309,7 +309,7 @@ const ClientDashboard = () => {
                 <Link to="/espace-client/demandes" className="portal-link">
                   {t('client.dashboard.allRequests')}
                 </Link>
-                <Link to="/espace-client/demandes/nouvelle" className="portal-badge" style={{ padding: '8px 14px' }}>
+                <Link to="/espace-client/demandes/nouvelle" className="portal-button">
                   {t('client.crList.newRequest')}
                 </Link>
               </div>

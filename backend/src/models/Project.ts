@@ -30,6 +30,11 @@ const projectSchema = new mongoose.Schema<IProject>(
     endDate: { type: Date, default: null },
     deliveredAt: { type: Date, default: null },
     projectNumber: { type: String, default: '' },
+    // Lien https vers la préproduction ou le site en ligne, montré au client pour visualiser le projet.
+    previewUrl: { type: String, default: '' },
+    // Avancement montré au client : calculé (AUTO) ou figé à la main (MANUAL) pour ne pas laisser croire que ça va trop vite.
+    progressMode: { type: String, enum: ['AUTO', 'MANUAL'], default: 'AUTO' },
+    progressManualPercent: { type: Number, min: 0, max: 100, default: 0 },
     priority: {
       type: String,
       enum: ['BASSE', 'NORMALE', 'HAUTE', 'URGENTE'],

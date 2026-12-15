@@ -119,6 +119,48 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           />
         </div>
 
+        <div>
+          <label htmlFor="project-details-tab-preview-url" className="project-details-tab__label">
+            {t('projects.detailTab.previewUrl')}
+          </label>
+          <input
+            id="project-details-tab-preview-url"
+            className="portal-input"
+            type="url"
+            placeholder="https://"
+            value={form.previewUrl ?? ''}
+            onChange={(e) => setForm({ ...form, previewUrl: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="project-details-tab-progress-mode" className="project-details-tab__label">
+            {t('projects.detailTab.progressMode')}
+          </label>
+          <select
+            id="project-details-tab-progress-mode"
+            className="portal-input"
+            value={form.progressMode}
+            onChange={(e) => setForm({ ...form, progressMode: e.target.value === 'MANUAL' ? 'MANUAL' : 'AUTO' })}
+          >
+            <option value="AUTO">{t('projects.detailTab.progressAuto')}</option>
+            <option value="MANUAL">{t('projects.detailTab.progressManual')}</option>
+          </select>
+          {form.progressMode === 'MANUAL' && (
+            <input
+              aria-label={t('projects.detailTab.progressManualValue')}
+              className="portal-input"
+              type="number"
+              min={0}
+              max={100}
+              value={form.progressManualPercent}
+              onChange={(e) =>
+                setForm({ ...form, progressManualPercent: e.target.value === '' ? '' : Number(e.target.value) })
+              }
+            />
+          )}
+        </div>
+
         <div className="project-details-tab__dates">
           <div className="project-details-tab__date-field">
             <label htmlFor="project-details-tab-dates-start" className="project-details-tab__label">

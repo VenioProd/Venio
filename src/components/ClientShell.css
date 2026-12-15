@@ -166,3 +166,197 @@
   flex-shrink: 0;
   margin-left: auto;
 }
+
+/* ───────────────────────────────────────────────────────────────────
+   FINITIONS ESPACE CLIENT — boutons, champs, sélecteurs, fichiers
+   Limitées à .client-shell : l'admin garde ses règles actuelles.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* Boutons : taille tactile, retour au survol et à l'appui, états désactivé et focus. */
+html.theme-portail .client-shell .portal-button,
+html.theme-portail .client-shell button.portal-badge[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+html.theme-portail .client-shell .portal-button:hover:not(:disabled):not([aria-disabled='true']) {
+  transform: translateY(-1px);
+}
+
+html.theme-portail .client-shell .portal-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow: none;
+}
+
+html.theme-portail .client-shell .portal-button:disabled,
+html.theme-portail .client-shell button.portal-badge[type='submit']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+html.theme-portail .client-shell .portal-button.secondary:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  color: var(--primary-light);
+}
+
+html.theme-portail .client-shell .portal-button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 3px;
+}
+
+/* Champs : hauteur homogène, survol lisible, focus sans décalage. */
+html.theme-portail .client-shell .portal-input,
+html.theme-portail
+  .client-shell
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+html.theme-portail .client-shell select,
+html.theme-portail .client-shell textarea {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background-color 0.16s ease;
+}
+
+html.theme-portail .client-shell .portal-input:hover:not(:focus):not(:disabled),
+html.theme-portail .client-shell select:hover:not(:focus):not(:disabled),
+html.theme-portail .client-shell textarea:hover:not(:focus):not(:disabled) {
+  border-color: var(--line-strong);
+  background-color: var(--bg-card-hover);
+}
+
+html.theme-portail .client-shell .portal-input::placeholder,
+html.theme-portail .client-shell textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+html.theme-portail .client-shell .portal-input:disabled,
+html.theme-portail .client-shell select:disabled,
+html.theme-portail .client-shell textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html.theme-portail .client-shell textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* Sélecteurs : chevron maison, aligné, au lieu de la flèche native. */
+html.theme-portail .client-shell select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+
+/* Sélecteur de fichiers : le bouton natif devient une pastille cohérente avec le reste. */
+html.theme-portail .client-shell input[type='file'] {
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+html.theme-portail .client-shell input[type='file']:hover {
+  border-color: var(--accent-border);
+  background: var(--bg-card-hover);
+}
+
+html.theme-portail .client-shell input[type='file']::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+html.theme-portail .client-shell input[type='file']::file-selector-button:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-border);
+}
+
+/* Libellés des formulaires : un cran de hiérarchie au-dessus du champ. */
+html.theme-portail .client-shell label > span:first-child {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Lien de retour et cartes : retours de survol plus nets. */
+html.theme-portail .client-shell .client-project-tab {
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+html.theme-portail .client-shell .client-overview-card {
+  background: var(--bg-card);
+  transition: border-color 0.16s ease;
+}
+
+html.theme-portail .client-shell .client-overview-card:hover {
+  border-color: var(--line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-portail .client-shell .portal-button {
+    transform: none !important;
+  }
+}
+
+/* Onglets du projet : défilement horizontal plutôt qu'un onglet coupé. */
+html.theme-portail .client-shell .client-project-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.theme-portail .client-shell .client-project-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+html.theme-portail .client-shell .client-project-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

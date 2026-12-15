@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { apiFetch } from '../../lib/api'
@@ -18,11 +18,12 @@ interface ProjectOption {
 const ChangeRequestNew = () => {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [projects, setProjects] = useState<ProjectOption[]>([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [pageUrl, setPageUrl] = useState('')
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(searchParams.get('projectId') ?? '')
   const [priority, setPriority] = useState<ChangeRequestPriority>('NORMALE')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
@@ -150,7 +151,7 @@ const ChangeRequestNew = () => {
           )}
         </label>
 
-        <button type="submit" className="portal-badge" disabled={submitting} style={{ padding: '12px 20px' }}>
+        <button type="submit" className="portal-button" disabled={submitting}>
           {submitting ? t('client.crNew.sending') : t('client.crNew.submit')}
         </button>
       </form>

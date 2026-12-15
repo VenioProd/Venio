@@ -16,6 +16,7 @@ import type {
 } from '../../types/project.types'
 import ItemCard from '../../components/ItemCard'
 import ClientProjectPhases from './ClientProjectPhases'
+import ClientProjectOverview from './ClientProjectOverview'
 import ClientProjectChat from '../../components/ClientProjectChat'
 import ProjectCollaborators from '../../components/ProjectCollaborators'
 import ProjectInvitations from '../../components/ProjectInvitations'
@@ -322,6 +323,14 @@ const ClientProjectDetail = () => {
               {project.description && <p className="client-project-hero-description">{project.description}</p>}
             </div>
           </div>
+
+          <ClientProjectOverview
+            project={project}
+            phases={phases}
+            taskProgress={taskProgress}
+            canWrite={accessRole !== 'VIEWER'}
+            onOpenTab={setActiveTab}
+          />
 
           {/* Onglets modernes */}
           <div className="client-project-tabs">

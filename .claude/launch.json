@@ -30,6 +30,15 @@
         "backend/src/scripts/devPreviewCommerciauxExternes.ts"
       ],
       "port": 3000
+    },
+    {
+      "name": "backend-espace-client-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "tsx",
+        "backend/src/scripts/devPreviewEspaceClient.ts"
+      ],
+      "port": 3000
     }
   ]
 }

@@ -41,6 +41,9 @@ export interface IProject extends Document {
   endDate: Date | null
   deliveredAt: Date | null
   projectNumber: string
+  previewUrl: string
+  progressMode: 'AUTO' | 'MANUAL'
+  progressManualPercent: number
   priority: ProjectPriority
   responsible: string
   assignedTo: Types.ObjectId | null

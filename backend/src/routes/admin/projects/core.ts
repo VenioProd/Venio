@@ -168,6 +168,19 @@ router.get(
   },
 )
 
+// Seul un lien https est montré au client : on refuse javascript:, data: et http en clair.
+export function normalizePreviewUrl(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const raw = value.trim()
+  if (!raw) return ''
+  try {
+    const url = new URL(raw)
+    return url.protocol === 'https:' ? url.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 function normalizeOptions(body: Record<string, any>): Record<string, any> {
   const opts: Record<string, any> = {}
   if (Array.isArray(body.serviceTypes)) {
@@ -195,6 +208,12 @@ function normalizeOptions(body: Record<string, any>): Record<string, any> {
   if (body.startDate != null) opts.startDate = body.startDate ? new Date(body.startDate) : null
   if (body.endDate != null) opts.endDate = body.endDate ? new Date(body.endDate) : null
   if (body.deliveredAt != null) opts.deliveredAt = body.deliveredAt ? new Date(body.deliveredAt) : null
+  if (body.progressMode !== undefined) opts.progressMode = body.progressMode === 'MANUAL' ? 'MANUAL' : 'AUTO'
+  if (body.progressManualPercent !== undefined) {
+    const n = Number(body.progressManualPercent)
+    opts.progressManualPercent = Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0
+  }
+  if (body.previewUrl !== undefined) opts.previewUrl = normalizePreviewUrl(body.previewUrl)
   if (body.projectNumber !== undefined)
     opts.projectNumber = typeof body.projectNumber === 'string' ? body.projectNumber : ''
   if (body.priority !== undefined && ['BASSE', 'NORMALE', 'HAUTE', 'URGENTE'].includes(body.priority))
@@ -347,6 +366,9 @@ router.patch(
       if (body.deliveredAt !== undefined)
         update.deliveredAt =
           options.deliveredAt !== undefined ? options.deliveredAt : body.deliveredAt ? new Date(body.deliveredAt) : null
+      if (body.previewUrl !== undefined) update.previewUrl = options.previewUrl
+      if (body.progressMode !== undefined) update.progressMode = options.progressMode
+      if (body.progressManualPercent !== undefined) update.progressManualPercent = options.progressManualPercent
       if (body.projectNumber !== undefined)
         update.projectNumber = options.projectNumber !== undefined ? options.projectNumber : body.projectNumber
       if (body.priority !== undefined)

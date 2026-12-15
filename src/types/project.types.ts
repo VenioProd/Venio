@@ -47,6 +47,9 @@ export interface Project {
   status: string
   progressPercent?: number
   projectNumber?: string
+  previewUrl?: string
+  progressMode?: 'AUTO' | 'MANUAL'
+  progressManualPercent?: number
   startDate?: string
   endDate?: string
   deliveredAt?: string
