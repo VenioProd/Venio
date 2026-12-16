@@ -18,6 +18,14 @@ export type ProjectAccessRole = 'OWNER' | 'EDITOR' | 'VIEWER'
 export type PhaseStatus = 'A_VENIR' | 'EN_COURS' | 'EN_ATTENTE_VALIDATION' | 'TERMINEE'
 export type ProjectCollaboratorRole = 'EDITOR' | 'VIEWER'
 
+export interface ClientProjectCapabilities {
+  canApprovePhase: boolean
+  canRequestRevision: boolean
+  canSendMessage: boolean
+  canViewBilling: boolean
+  canManageMembers: boolean
+}
+
 export interface ProjectCollaborator {
   _id: string
   user: {
@@ -69,6 +77,11 @@ export interface Project {
   client?: { name: string; _id?: string }
   createdAt?: string
   updatedAt?: string
+}
+
+export interface ClientProject extends Project {
+  clientProgress: number | null
+  capabilities: ClientProjectCapabilities
 }
 
 export interface Deadline {

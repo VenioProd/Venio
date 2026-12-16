@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ClientDashboard from './Dashboard'
 import { apiFetch } from '../../lib/api'
@@ -34,7 +34,7 @@ beforeEach(() => {
   } as never)
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path === '/api/projects') return Promise.resolve({ projects: [] })
-    if (path === '/api/projects/task-progress-all') return Promise.resolve({ progress: {} })
+    if (path === '/api/client/change-requests') return Promise.resolve({ changeRequests: [] })
     return Promise.resolve({})
   })
 })
@@ -47,7 +47,7 @@ describe('Dashboard — bloc À faire', () => {
     expect(screen.queryByText(/À faire/)).not.toBeInTheDocument()
   })
 
-  it('rend les deux types émis dans ce lot', async () => {
+  it('affiche une proposition à signer et une facture à régler', async () => {
     vi.mocked(clientVaultService.listClientActionItems).mockResolvedValue({
       items: [
         {
@@ -78,15 +78,35 @@ describe('Dashboard — bloc À faire', () => {
     expect(screen.getByText(/À faire/)).toBeInTheDocument()
   })
 
-  it('rend un type inconnu (ETAPE_A_VALIDER simulé) avec le style neutre sans erreur', async () => {
+  it('affiche les liens directs de validation et conserve le style neutre pour un type inconnu', async () => {
     vi.mocked(clientVaultService.listClientActionItems).mockResolvedValue({
       items: [
         {
-          type: 'ETAPE_A_VALIDER' as never,
+          type: 'ETAPE_A_VALIDER',
           title: 'Étape « Maquettes » à valider',
           detail: '',
           project: { id: 'p1', name: 'Refonte' },
-          link: '/espace-client/projets/p1',
+          link: '/espace-client/projets/p1?tab=progress#phase-a',
+          dueAt: null,
+          amount: null,
+          createdAt: '2026-08-03T00:00:00.000Z',
+        },
+        {
+          type: 'DEMANDE_A_CONFIRMER',
+          title: 'Livraison à confirmer',
+          detail: '',
+          project: null,
+          link: '/espace-client/demandes/d1',
+          dueAt: null,
+          amount: null,
+          createdAt: '2026-08-03T00:00:00.000Z',
+        },
+        {
+          type: 'AUTRE_ACTION' as never,
+          title: 'Autre action',
+          detail: '',
+          project: null,
+          link: '/espace-client',
           dueAt: null,
           amount: null,
           createdAt: '2026-08-03T00:00:00.000Z',
@@ -94,6 +114,31 @@ describe('Dashboard — bloc À faire', () => {
       ],
     })
     renderDashboard()
-    await waitFor(() => expect(screen.getByText('Étape « Maquettes » à valider')).toBeInTheDocument())
+    const phase = (await screen.findByText('Étape « Maquettes » à valider')).closest('.portal-card')!
+    expect(phase).toHaveClass('client-action-item-primary')
+    expect(within(phase as HTMLElement).getByRole('link')).toHaveAttribute(
+      'href',
+      '/espace-client/projets/p1?tab=progress#phase-a',
+    )
+    const delivery = screen.getByText('Livraison à confirmer').closest('.portal-card')!
+    expect(within(delivery as HTMLElement).getByRole('link')).toHaveAttribute('href', '/espace-client/demandes/d1')
+    expect(screen.getByText('Autre action').closest('.portal-card')).toHaveClass('client-action-item-neutral')
+  })
+
+  it('isole une panne des actions et ne relance que ce bloc', async () => {
+    vi.mocked(apiFetch).mockClear()
+    vi.mocked(clientVaultService.listClientActionItems).mockClear()
+    vi.mocked(clientVaultService.listClientActionItems)
+      .mockRejectedValueOnce(new Error('Panne'))
+      .mockResolvedValueOnce({ items: [] })
+    renderDashboard()
+
+    const failure = await screen.findByRole('alert')
+    expect(await screen.findByText('Mes projets')).toBeInTheDocument()
+    fireEvent.click(within(failure).getByRole('button'))
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(clientVaultService.listClientActionItems).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(apiFetch).mock.calls.filter(([path]) => path === '/api/projects')).toHaveLength(1)
   })
 })

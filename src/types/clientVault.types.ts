@@ -19,7 +19,7 @@ export interface ClientActionItem {
   type: ClientActionItemType
   title: string
   detail: string
-  project: { id: string; name: string }
+  project: { id: string; name: string } | null
   link: string
   dueAt: string | null
   amount: number | null

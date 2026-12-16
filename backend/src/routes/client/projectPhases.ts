@@ -7,6 +7,7 @@ import { notifyUsers } from '../../lib/notifyHelpers.js'
 import { phaseAdminRecipients } from '../../lib/projectPhases.js'
 import logger from '../../lib/logger.js'
 import type { IProjectPhase } from '../../types/models/index.js'
+import { projectCapabilities } from './projectCapabilities.js'
 
 const router = express.Router()
 
@@ -94,7 +95,7 @@ router.post('/:projectId/phases/:phaseId/validate', async (req: Request, res: Re
     const access = await loadAccess(req, res)
     if (!access) return
     // Valider engage le client : réservé au propriétaire (pattern quotes.ts).
-    if (access.role !== 'OWNER') {
+    if (!projectCapabilities(access.role).canApprovePhase) {
       return res
         .status(403)
         .json({ error: 'Seul le propriétaire du projet peut valider une étape', code: 'OWNER_REQUIRED' })
@@ -177,7 +178,7 @@ router.post('/:projectId/phases/:phaseId/revisions', async (req: Request, res: R
     const phaseId = String(req.params.phaseId)
     const access = await loadAccess(req, res)
     if (!access) return
-    if (access.role === 'VIEWER') {
+    if (!projectCapabilities(access.role).canRequestRevision) {
       return res.status(403).json({ error: 'Accès en lecture seule' })
     }
 

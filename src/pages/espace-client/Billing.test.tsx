@@ -31,6 +31,7 @@ describe('vitrine facturation', () => {
           currency: 'EUR',
           issuedAt: '2026-07-01T00:00:00.000Z',
           dueAt: null,
+          remainingTtcCents: 0,
         },
       ],
     })
@@ -43,6 +44,30 @@ describe('vitrine facturation', () => {
       'href',
       '/api/projects/p1/billing/d1/pdf',
     )
+  })
+
+  it('affiche l’échéance et le solde d’une facture partielle dans sa devise', async () => {
+    vi.mocked(quotes.listBillingDocuments).mockResolvedValue({
+      documents: [
+        {
+          _id: 'fraction',
+          type: 'INVOICE',
+          number: 'FAC-PARTIELLE',
+          status: 'PARTIALLY_PAID',
+          total: 140,
+          currency: 'USD',
+          issuedAt: null,
+          dueAt: '2025-08-10T12:00:00.000Z',
+          remainingTtcCents: 4250,
+        },
+      ],
+    })
+    renderPage()
+
+    expect((await screen.findByText('FAC-PARTIELLE')).closest('li')).toHaveTextContent(
+      /140,00.*\$US.*10\/08\/2025.*Partiellement réglée.*En retard/,
+    )
+    expect(screen.getByText('Total restant à régler').parentElement).toHaveTextContent(/42,50.*\$US/)
   })
 
   it('affiche un message quand il n’y a aucun document', async () => {

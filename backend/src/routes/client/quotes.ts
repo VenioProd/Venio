@@ -15,6 +15,8 @@ import { promoteChangeRequestOnSignature } from '../../lib/changeRequestFlow.js'
 import { createNotification } from '../../lib/notifications.js'
 import logger from '../../lib/logger.js'
 import type { IQuoteProposal } from '../../types/models/index.js'
+import { clientInvoiceRemainingCents } from './billingBalance.js'
+import { projectCapabilities } from './projectCapabilities.js'
 
 const router = express.Router()
 
@@ -319,7 +321,8 @@ router.get('/:projectId/billing', async (req: Request, res: Response, next: Next
   try {
     if (req.user!.role !== 'CLIENT') return res.status(403).json({ error: 'Forbidden' })
     const access = await getProjectAccess(req.params.projectId as string, req.user!.id)
-    if (!access) return res.status(404).json({ error: 'Projet non trouvé' })
+    if (!access || !projectCapabilities(access.role).canViewBilling)
+      return res.status(404).json({ error: 'Projet non trouvé' })
 
     const documents = await BillingDocument.find({
       project: access.project._id,
@@ -328,9 +331,15 @@ router.get('/:projectId/billing', async (req: Request, res: Response, next: Next
     })
       .sort({ issuedAt: -1, createdAt: -1 })
       .select('-pdfStoragePath -createdBy')
-      .lean()
 
-    return res.json({ documents })
+    return res.json({
+      documents: await Promise.all(
+        documents.map(async (document) => ({
+          ...document.toObject(),
+          remainingTtcCents: await clientInvoiceRemainingCents(document),
+        })),
+      ),
+    })
   } catch (err) {
     return next(err)
   }
@@ -345,7 +354,8 @@ router.get(
       if (validationFailed(req, res)) return
       if (req.user!.role !== 'CLIENT') return res.status(403).json({ error: 'Forbidden' })
       const access = await getProjectAccess(req.params.projectId as string, req.user!.id)
-      if (!access) return res.status(404).json({ error: 'Projet non trouvé' })
+      if (!access || !projectCapabilities(access.role).canViewBilling)
+        return res.status(404).json({ error: 'Projet non trouvé' })
 
       const document = await BillingDocument.findOne({
         _id: req.params.documentId,

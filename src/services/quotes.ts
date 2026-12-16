@@ -41,7 +41,7 @@ export function signProposal(
   projectId: string,
   proposalId: string,
   signerName: string,
-): Promise<{ billingDocument: ClientBillingDocument }> {
+): Promise<{ billingDocument: Omit<ClientBillingDocument, 'remainingTtcCents'> }> {
   return apiFetch(`/api/projects/${projectId}/proposals/${proposalId}/sign`, {
     method: 'POST',
     body: JSON.stringify({ signerName, consent: true }),
