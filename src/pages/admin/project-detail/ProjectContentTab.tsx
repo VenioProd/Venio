@@ -264,14 +264,9 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
                   <div className="admin-list-item-content">
                     <h4 className="admin-list-item-title">
                       {item.title}
-                      {!item.isVisible &&
-                        (canEditContent ? (
-                          <span style={{ marginLeft: '8px', opacity: 0.5 }}>{t('projects.content.hiddenPlain')}</span>
-                        ) : (
-                          <span className="admin-badge" style={{ marginLeft: '8px' }}>
-                            {t('projects.content.internal')}
-                          </span>
-                        ))}
+                      <span className="admin-badge" style={{ marginLeft: '8px' }}>
+                        {t(item.isVisible === true ? 'projects.content.visibleToClient' : 'projects.content.internal')}
+                      </span>
                     </h4>
                     <p className="admin-list-item-subtitle">
                       <span className="admin-badge">{getItemTypeLabel(item.type)}</span>
@@ -385,14 +380,11 @@ const ProjectContentTab: React.FC<ProjectContentTabProps> = ({
                     <div className="admin-list-item-content">
                       <h4 className="admin-list-item-title">
                         {item.title}
-                        {!item.isVisible &&
-                          (canEditContent ? (
-                            <span style={{ marginLeft: '8px', opacity: 0.5 }}>{t('projects.content.hiddenEmoji')}</span>
-                          ) : (
-                            <span className="admin-badge" style={{ marginLeft: '8px' }}>
-                              {t('projects.content.internal')}
-                            </span>
-                          ))}
+                        <span className="admin-badge" style={{ marginLeft: '8px' }}>
+                          {t(
+                            item.isVisible === true ? 'projects.content.visibleToClient' : 'projects.content.internal',
+                          )}
+                        </span>
                       </h4>
                       <p className="admin-list-item-subtitle">
                         <span className="admin-badge">{getItemTypeLabel(item.type)}</span>

@@ -43,6 +43,8 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
   setTagInput,
   setError,
   onSave,
+  isDirty,
+  saving,
   onAddServiceType,
   onRemoveServiceType,
   onAddDeliverableType,
@@ -62,7 +64,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
   return (
     <div className="admin-form-section project-details-tab">
       <h2>{t('projects.detailTab.heading')}</h2>
-      <form className="portal-list" onSubmit={onSave}>
+      <form className="portal-list" onSubmit={onSave} aria-busy={saving}>
         <div>
           <label htmlFor="project-details-tab-info-name" className="project-details-tab__label">
             {t('projects.form.info.name')}
@@ -637,9 +639,14 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
           </div>
         </div>
 
-        <button className="portal-button project-details-tab__submit" type="submit" disabled={!canEditProjects}>
-          {t('projects.detailTab.saveChanges')}
-        </button>
+        {canEditProjects && (isDirty || saving) && (
+          <div className="project-details-tab__save-bar">
+            <span role="status">{t(saving ? 'projects.detail.saving' : 'shell.unsaved.title')}</span>
+            <button className="portal-button" type="submit" disabled={saving}>
+              {t('projects.detailTab.saveChanges')}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   )

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, Plus, Search, Users } from 'lucide-react'
 import { listAdminClients } from '../../services/adminClients'
+import { apiDownload } from '../../lib/api'
 import { exportToCsv } from '../../lib/exportCsv'
 import { SkeletonRow } from '../../components/Skeleton'
 import type { Client } from '../../types/client.types'
@@ -89,14 +90,12 @@ const HEALTH_DISPLAY_KEYS: Record<string, MessageKey> = {
   CRITIQUE: 'adminAccess.clients.healthCritical',
 }
 
-interface ClientListFilters {
-  q: string
-  status: string
-  health: string
-  sort: string
-  page: number
-  limit: number
+interface ClientListResult {
+  clients: Client[]
+  meta: { page: number; totalPages: number; total: number }
 }
+
+const EMPTY_RESULT: ClientListResult = { clients: [], meta: { page: 1, totalPages: 1, total: 0 } }
 
 const ClientAccountList = () => {
   const { t } = useI18n()
@@ -110,52 +109,98 @@ const ClientAccountList = () => {
   const statusOptions = useMemo(() => STATUS_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })), [t])
   const healthOptions = useMemo(() => HEALTH_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })), [t])
   const sortOptions = useMemo(() => SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })), [t])
-  const [clients, setClients] = useState<Client[]>([])
-  const [meta, setMeta] = useState<{ page: number; totalPages: number; total: number }>({
-    page: 1,
-    totalPages: 1,
-    total: 0,
-  })
-  const [filters, setFilters] = useState<ClientListFilters>({
-    q: '',
-    status: '',
-    health: '',
-    sort: 'updatedAt_desc',
-    page: 1,
-    limit: 12,
-  })
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string>('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const q = searchParams.get('q') ?? ''
+  const status = searchParams.get('status') ?? ''
+  const health = searchParams.get('health') ?? ''
+  const sort = searchParams.get('sort') || 'updatedAt_desc'
+  const requestedPage = Number(searchParams.get('page'))
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const filterKey = JSON.stringify([q, status, health, sort])
+  const requestKey = JSON.stringify([filterKey, page])
+  const lastRequestedQuery = useRef(q)
+  const [result, setResult] = useState<{ key: string; data?: ClientListResult; error?: string }>()
+  const [selection, setSelection] = useState({ key: filterKey, clients: new Map<string, Client>() })
+  if (selection.key !== filterKey) setSelection({ key: filterKey, clients: new Map() })
+  const selected = selection.clients
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   const [viewMode, setViewMode] = useState<'cards' | 'liste'>('liste')
+  const current = result?.key === requestKey ? result : undefined
+  const { clients, meta } = current?.data ?? EMPTY_RESULT
 
   useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
     const load = async () => {
-      setLoading(true)
-      setError('')
+      lastRequestedQuery.current = q
       try {
-        const data = await listAdminClients(filters as unknown as Record<string, unknown>)
-        setClients(((data as Record<string, unknown>).clients as Client[]) || [])
-        setMeta(
-          ((data as Record<string, unknown>).meta as { page: number; totalPages: number; total: number }) || {
-            page: 1,
-            totalPages: 1,
-            total: 0,
-          },
-        )
-      } catch (err: unknown) {
-        setError((err as Error).message || t('adminAccess.clients.loadFailed'))
-      } finally {
-        setLoading(false)
+        const data = await listAdminClients({ q, status, health, sort, page, limit: 12 }, signal)
+        if (!signal.aborted) {
+          const loaded = data as Partial<ClientListResult>
+          setResult({
+            key: requestKey,
+            data: { clients: loaded.clients ?? [], meta: loaded.meta ?? EMPTY_RESULT.meta },
+          })
+        }
+      } catch (err) {
+        if (!signal.aborted)
+          setResult({ key: requestKey, error: (err as Error).message || t('adminAccess.clients.loadFailed') })
       }
     }
-    load()
-  }, [filters, t])
+    const timer = q === lastRequestedQuery.current ? undefined : window.setTimeout(load, 300)
+    if (timer === undefined) void load()
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [q, status, health, sort, page, requestKey, t])
 
-  const updateFilter = (key: string, value: string | number) => {
-    setFilters((current) => ({ ...current, [key]: value, page: key === 'page' ? (value as number) : 1 }))
+  const updateFilter = (key: 'q' | 'status' | 'health' | 'sort' | 'page', value: string | number) => {
+    const next = new URLSearchParams(searchParams)
+    if (key !== 'page') next.delete('page')
+    if (!value || (key === 'page' && value === 1)) next.delete(key)
+    else next.set(key, String(value))
+    setSearchParams(next, { replace: key === 'q' })
   }
 
-  const exportClients = () => {
+  const toggleSelected = (client: Client) => {
+    const next = new Map(selected)
+    if (next.has(client._id)) next.delete(client._id)
+    else next.set(client._id, client)
+    setSelection({ key: filterKey, clients: next })
+  }
+
+  const selectionBox = (client: Client) => (
+    <input
+      type="checkbox"
+      aria-label={t('adminAccess.clients.selectAccount', { name: client.companyName || client.name })}
+      checked={selected.has(client._id)}
+      onChange={() => toggleSelected(client)}
+      onClick={(event) => event.stopPropagation()}
+    />
+  )
+
+  const exportFilteredClients = async () => {
+    setExporting(true)
+    setExportError('')
+    try {
+      const query = new URLSearchParams({ q, status, health, sort })
+      const { blob, filename } = await apiDownload('/api/admin/clients/export.csv?' + query)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename ?? 'clients.csv'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setExportError((err as Error).message || t('adminAccess.clients.exportFailed'))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const exportClients = (accounts: Client[]) => {
     const headers = [
       t('adminAccess.clients.csvName'),
       t('adminAccess.clients.csvCompany'),
@@ -165,7 +210,7 @@ const ClientAccountList = () => {
       t('adminAccess.clients.csvHealth'),
       t('adminAccess.clients.csvOwner'),
     ]
-    const rows = clients.map((c) => [
+    const rows = accounts.map((c) => [
       c.name || '',
       c.companyName || '',
       c.email || '',
@@ -198,13 +243,29 @@ const ClientAccountList = () => {
         actions={
           <>
             <button
-              type="button"
               className="crm-ui-btn"
-              title={t('adminAccess.clients.exportCsv')}
-              onClick={exportClients}
+              type="button"
+              disabled={!selected.size}
+              onClick={() => exportClients([...selected.values()])}
             >
               <Download aria-hidden="true" />
-              {t('adminAccess.clients.exportCsv')}
+              {t('adminAccess.clients.exportSelection', { count: selected.size })}
+            </button>
+            <button
+              className="crm-ui-btn"
+              type="button"
+              disabled={!clients.length}
+              onClick={() => exportClients(clients)}
+            >
+              {t('adminAccess.clients.exportPage')}
+            </button>
+            <button
+              className="crm-ui-btn"
+              type="button"
+              disabled={exporting || !meta.total}
+              onClick={exportFilteredClients}
+            >
+              {t('adminAccess.clients.exportFiltered', { count: meta.total })}
             </button>
             <Link
               className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
@@ -225,13 +286,28 @@ const ClientAccountList = () => {
           <input
             type="search"
             placeholder={t('adminAccess.clients.searchPlaceholder')}
-            value={filters.q}
+            value={q}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateFilter('q', e.target.value)}
           />
         </label>
-        <CustomSelect value={filters.status} onChange={(v) => updateFilter('status', v)} options={statusOptions} />
-        <CustomSelect value={filters.health} onChange={(v) => updateFilter('health', v)} options={healthOptions} />
-        <CustomSelect value={filters.sort} onChange={(v) => updateFilter('sort', v)} options={sortOptions} />
+        <CustomSelect
+          aria-label={t('adminAccess.clients.colStatus')}
+          value={status}
+          onChange={(v) => updateFilter('status', v)}
+          options={statusOptions}
+        />
+        <CustomSelect
+          aria-label={t('adminAccess.clients.colHealth')}
+          value={health}
+          onChange={(v) => updateFilter('health', v)}
+          options={healthOptions}
+        />
+        <CustomSelect
+          aria-label={t('adminAccess.clients.sortAria')}
+          value={sort}
+          onChange={(v) => updateFilter('sort', v)}
+          options={sortOptions}
+        />
         <span className="rich-grow" />
         <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.accounts.viewAria')}>
           {(['liste', 'cards'] as const).map((v) => (
@@ -242,10 +318,14 @@ const ClientAccountList = () => {
         </div>
       </div>
 
-      {error && <div className="admin-error">{error}</div>}
+      {(current?.error || exportError) && (
+        <div className="admin-error" role="alert">
+          {current?.error || exportError}
+        </div>
+      )}
 
       <section className="crm-ui-card crm-ui-card--flush">
-        {loading ? (
+        {!current ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 16 }}>
             {Array.from({ length: 6 }).map((_, i) => (
               <SkeletonRow key={i} />
@@ -258,26 +338,28 @@ const ClientAccountList = () => {
             {viewMode === 'cards' ? (
               <div className="crm-suivre-accounts">
                 {clients.map((client) => (
-                  <Link
-                    key={client._id}
-                    to={`/admin/comptes-clients/${client._id}`}
-                    className="crm-suivre-account"
-                    style={{ '--crm-ui-tone': TONE_COLORS[STATUS_TONES[client.status] ?? 'grey'] } as CSSProperties}
-                  >
-                    <h3>{client.companyName || client.name}</h3>
-                    {client.companyName && client.companyName !== client.name && <p>{client.name}</p>}
-                    <p>{client.email}</p>
-                    <div className="crm-suivre-account__tags">
-                      {statusChip(client)}
-                      {client.healthStatus && (
-                        <CrmChip tone={HEALTH_TONES[client.healthStatus] ?? 'grey'} dot>
-                          {healthDisplay(client.healthStatus) || client.healthStatus}
-                        </CrmChip>
-                      )}
-                      {client.serviceType && <CrmChip>{client.serviceType}</CrmChip>}
-                    </div>
-                    <p>{ownerCell(client)}</p>
-                  </Link>
+                  <div key={client._id}>
+                    {selectionBox(client)}
+                    <Link
+                      to={`/admin/comptes-clients/${client._id}`}
+                      className="crm-suivre-account"
+                      style={{ '--crm-ui-tone': TONE_COLORS[STATUS_TONES[client.status] ?? 'grey'] } as CSSProperties}
+                    >
+                      <h3>{client.companyName || client.name}</h3>
+                      {client.companyName && client.companyName !== client.name && <p>{client.name}</p>}
+                      <p>{client.email}</p>
+                      <div className="crm-suivre-account__tags">
+                        {statusChip(client)}
+                        {client.healthStatus && (
+                          <CrmChip tone={HEALTH_TONES[client.healthStatus] ?? 'grey'} dot>
+                            {healthDisplay(client.healthStatus) || client.healthStatus}
+                          </CrmChip>
+                        )}
+                        {client.serviceType && <CrmChip>{client.serviceType}</CrmChip>}
+                      </div>
+                      <p>{ownerCell(client)}</p>
+                    </Link>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -286,6 +368,9 @@ const ClientAccountList = () => {
                   <caption className="sr-only">{t('adminAccess.clients.tableCaption')}</caption>
                   <thead>
                     <tr>
+                      <th scope="col">
+                        <span className="sr-only">{t('adminAccess.clients.selection')}</span>
+                      </th>
                       {TABLE_COLUMN_KEYS.map((h) => (
                         <th scope="col" key={h}>
                           {t(h)}
@@ -300,6 +385,7 @@ const ClientAccountList = () => {
                         style={{ cursor: 'pointer' }}
                         onClick={() => navigate(`/admin/comptes-clients/${client._id}`)}
                       >
+                        <td>{selectionBox(client)}</td>
                         <td>
                           <Link
                             className="crm-suivre-name"

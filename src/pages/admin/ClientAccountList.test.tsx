@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ClientAccountList from './ClientAccountList'
+import { exportToCsv } from '../../lib/exportCsv'
 
 const listAdminClients = vi.hoisted(() => vi.fn())
 vi.mock('../../services/adminClients', () => ({ listAdminClients }))
@@ -21,10 +22,13 @@ const clients = [
   { _id: 'c2', name: 'Léa Marchand', email: 'lea@petale.test', status: 'PROSPECT' },
 ]
 
-const setup = () =>
+const LocationSearch = () => <output data-testid="search-params">{useLocation().search}</output>
+
+const setup = (entry = '/') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <ClientAccountList />
+      <LocationSearch />
     </MemoryRouter>,
   )
 
@@ -50,19 +54,53 @@ describe('<ClientAccountList />', () => {
     )
   })
 
-  it('relance la recherche à chaque saisie et bascule en cartes', async () => {
-    setup()
+  it('temporise la saisie et conserve les filtres dans l’URL', async () => {
+    setup('/?status=ACTIF&page=2')
     await screen.findByText('Boulangerie Fournil')
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fournil' } })
-    await waitFor(() =>
-      expect(listAdminClients).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'fournil', page: 1 })),
+    const firstSignal: AbortSignal = listAdminClients.mock.calls[0]![1]
+    expect(listAdminClients).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'ACTIF', page: 2 }),
+      firstSignal,
     )
+    vi.useFakeTimers()
+    try {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fou' } })
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fournil' } })
+      await act(() => vi.advanceTimersByTimeAsync(299))
+      expect(listAdminClients).toHaveBeenCalledTimes(1)
+      expect(firstSignal.aborted).toBe(true)
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      expect(listAdminClients).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'fournil', status: 'ACTIF', page: 1 }),
+        expect.any(AbortSignal),
+      )
+      const params = new URLSearchParams(screen.getByTestId('search-params').textContent!)
+      expect(Object.fromEntries(params)).toEqual({ q: 'fournil', status: 'ACTIF' })
+    } finally {
+      vi.useRealTimers()
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Cartes' }))
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByRole('link', { name: /Boulangerie Fournil/ })).toHaveAttribute(
       'href',
       '/admin/comptes-clients/c1',
     )
+  })
+
+  it('exporte les comptes cochés sur plusieurs pages ou la page courante', async () => {
+    listAdminClients.mockImplementation(async ({ page }) => ({
+      clients: [clients[page - 1]],
+      meta: { page, totalPages: 2, total: 2 },
+    }))
+    setup()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Boulangerie Fournil/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Léa Marchand/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Exporter la sélection/ }))
+    expect(vi.mocked(exportToCsv).mock.lastCall?.[2].map((row) => row[0])).toEqual(['Paul Fournier', 'Léa Marchand'])
+    fireEvent.click(screen.getByRole('button', { name: 'Exporter la page' }))
+    expect(vi.mocked(exportToCsv).mock.lastCall?.[2].map((row) => row[0])).toEqual(['Léa Marchand'])
   })
 
   it('affiche l’état vide', async () => {

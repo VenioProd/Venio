@@ -10,6 +10,7 @@ import type { MessageKey } from '../../../i18n'
 import { formatMoney } from '../../../i18n/format'
 import {
   applyFilters,
+  BLOCKER_CODES,
   BUILTIN_VIEWS,
   dueLabel,
   EMPTY_FILTERS,
@@ -148,10 +149,13 @@ export default function ProjectsPortfolio() {
     }
   }
 
-  const postpone = async (id: string, date: string) => {
+  const postpone = async (item: PortfolioItem, date: string) => {
     if (!date) return
     try {
-      await apiFetch(`/api/admin/projects/${id}`, { method: 'PATCH', body: JSON.stringify({ endDate: date }) })
+      await apiFetch('/api/admin/projects/' + item._id, {
+        method: 'PATCH',
+        body: JSON.stringify({ endDate: date, updatedAt: item.updatedAt }),
+      })
       showToast(t('portfolio.toast.postponed'), 'success')
       setInline(null)
       load()
@@ -309,7 +313,7 @@ export default function ProjectsPortfolio() {
                     </div>
                     <div className="pf-q-a">
                       {inline?.id === item._id && inline.kind === 'POSTPONE' ? (
-                        <PostponeForm onSubmit={(d) => postpone(item._id, d)} onCancel={() => setInline(null)} />
+                        <PostponeForm onSubmit={(d) => postpone(item, d)} onCancel={() => setInline(null)} />
                       ) : inline?.id === item._id && inline.kind === 'REASSIGN' ? (
                         <select
                           className="pf-sel"
@@ -508,6 +512,7 @@ export default function ProjectsPortfolio() {
               {rows.map((i) => {
                 const on = selected.has(i._id)
                 const tone = STATUS_TONE[i.status]
+                const blockers = i.risks.filter((risk) => BLOCKER_CODES.has(risk.code))
                 const dueTone =
                   i.overdueDays > 0
                     ? 'late'
@@ -534,6 +539,18 @@ export default function ProjectsPortfolio() {
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
+                      {blockers.length > 0 && (
+                        <div className="pf-why">
+                          {blockers.map((risk) => {
+                            const label = riskLabel(risk, i)
+                            return (
+                              <span key={risk.code} className={'pf-chip ' + label.tone}>
+                                {label.text}
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
                     <div className="pf-cell-st">
                       <span className={`pf-chip dot ${i.overdueDays > 0 ? 'rose' : tone}`}>
@@ -541,10 +558,22 @@ export default function ProjectsPortfolio() {
                       </span>
                     </div>
                     <div className="pf-cell-pr">
-                      <span className="pf-mono">{i.progress} %</span>
-                      <div className="pf-meter">
-                        <i style={{ width: `${i.progress}%` }} />
-                      </div>
+                      {(
+                        [
+                          ['portfolio.table.clientProgress', i.clientProgress],
+                          ['portfolio.table.productionProgress', i.progress],
+                        ] as const
+                      ).map(([label, percent]) => (
+                        <div key={label}>
+                          <small>{t(label)}</small>
+                          <div className="pf-mono">{percent == null ? '—' : percent + ' %'}</div>
+                          {percent != null && (
+                            <div className="pf-meter">
+                              <i style={{ width: percent + '%' }} />
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                     <div className={`pf-cell-d ${dueTone}`}>{dueLabel(i)}</div>
                     <div className={`pf-cell-b ${budTone}`}>

@@ -75,6 +75,10 @@ const en: Record<keyof typeof fr, string> = {
   'projects.detail.readOnly': 'Read-only access.',
   'projects.detail.loadError': 'Failed to load project',
   'projects.detail.updateError': 'Failed to update project',
+  'projects.detail.saving': 'Saving…',
+  'projects.detail.saved': 'Project saved.',
+  'projects.detail.conflict':
+    'This project changed since you opened it. Your edits are still here. Reload the page to see the latest version.',
   'projects.detail.createQuoteError': 'Failed to create quote',
   'projects.detail.createInvoiceError': 'Failed to create invoice',
   'projects.detail.pdfError': 'Failed to generate PDF',

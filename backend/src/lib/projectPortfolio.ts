@@ -3,6 +3,13 @@ import Project from '../models/Project.js'
 import Task from '../models/Task.js'
 import ProjectUpdate from '../models/ProjectUpdate.js'
 import User from '../models/User.js'
+import ActivityLog from '../models/ActivityLog.js'
+import BillingDocument from '../models/BillingDocument.js'
+import ChangeRequest from '../models/ChangeRequest.js'
+import ProjectPayment from '../models/ProjectPayment.js'
+import ProjectPhase from '../models/ProjectPhase.js'
+import { ADMIN_ROLES } from './permissions.js'
+import { toCents } from './projectFinance/money.js'
 
 /**
  * Vue d'ensemble du portefeuille projets : signaux de risque par projet,
@@ -11,6 +18,7 @@ import User from '../models/User.js'
  */
 
 const DAY = 86_400_000
+const PARIS_DATE = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 const STALE_DAYS = 14
 const QUEUE_MIN_URGENCY = 30
 const PROJECTED_GAP_POINTS = 25
@@ -18,7 +26,19 @@ const DEFAULT_TASK_HOURS = 4
 const LOAD_WINDOW_DAYS = 14
 const OPEN_TASK_STATUSES = ['A_FAIRE', 'EN_COURS', 'EN_REVIEW', 'A_MODIFIER', 'NON_VALIDE'] as const
 
-export type RiskCode = 'LATE' | 'BUDGET_OVER' | 'PROJECTED_LATE' | 'DUE_SOON' | 'STALE' | 'TO_BILL' | 'WAITING_CLIENT'
+export type RiskCode =
+  | 'LATE'
+  | 'BUDGET_OVER'
+  | 'PROJECTED_LATE'
+  | 'DUE_SOON'
+  | 'STALE'
+  | 'TO_BILL'
+  | 'WAITING_CLIENT'
+  | 'CLIENT_VALIDATION_OVERDUE'
+  | 'NO_CLIENT_UPDATE'
+  | 'DELIVERY_THIS_WEEK'
+  | 'OUTSTANDING_BALANCE'
+  | 'UNANSWERED_CHANGE_REQUEST'
 export type ProjectAction = 'POSTPONE' | 'REMIND_CLIENT' | 'REASSIGN' | 'RESUME' | 'INVOICE' | 'ARCHIVE'
 
 export interface ProjectSignalsInput {
@@ -32,6 +52,11 @@ export interface ProjectSignalsInput {
   tasksTotal: number
   tasksDone: number
   lastActivityAt?: Date | null
+  waitingSince?: Date
+  lastClientUpdateAt?: Date
+  deliveredAt?: Date | null
+  outstandingCents?: number
+  unansweredChangeRequest?: boolean
 }
 
 export interface Risk {
@@ -51,6 +76,17 @@ export interface ProjectSignals {
   risks: Risk[]
   urgency: number
   actions: ProjectAction[]
+}
+
+function parisCalendarDay(date: Date): Date {
+  return new Date(PARIS_DATE.format(date) + 'T00:00:00Z')
+}
+
+function isThisWeek(date: Date, now: Date): boolean {
+  const today = parisCalendarDay(now)
+  const monday = today.getTime() - ((today.getUTCDay() + 6) % 7) * DAY
+  const due = parisCalendarDay(date).getTime()
+  return due >= monday && due < monday + 7 * DAY
 }
 
 export function computeSignals(input: ProjectSignalsInput, now: Date = new Date()): ProjectSignals {
@@ -100,6 +136,18 @@ export function computeSignals(input: ProjectSignalsInput, now: Date = new Date(
   if (input.status === 'EN_ATTENTE') risks.push({ code: 'WAITING_CLIENT', value: null })
   if (input.status === 'TERMINE' && input.billingStatus !== 'FACTURE') risks.push({ code: 'TO_BILL', value: null })
 
+  if (active && input.waitingSince && now.getTime() - input.waitingSince.getTime() > 3 * DAY) {
+    risks.push({ code: 'CLIENT_VALIDATION_OVERDUE', value: null })
+  }
+  if (active && input.lastClientUpdateAt && now.getTime() - input.lastClientUpdateAt.getTime() >= 7 * DAY) {
+    risks.push({ code: 'NO_CLIENT_UPDATE', value: null })
+  }
+  if (active && due && !input.deliveredAt && isThisWeek(due, now)) {
+    risks.push({ code: 'DELIVERY_THIS_WEEK', value: null })
+  }
+  if (!active && (input.outstandingCents ?? 0) > 0) risks.push({ code: 'OUTSTANDING_BALANCE', value: null })
+  if (input.unansweredChangeRequest) risks.push({ code: 'UNANSWERED_CHANGE_REQUEST', value: null })
+
   const weight: Record<RiskCode, number> = {
     LATE: 100,
     BUDGET_OVER: 70,
@@ -108,6 +156,11 @@ export function computeSignals(input: ProjectSignalsInput, now: Date = new Date(
     STALE: 40,
     TO_BILL: 30,
     WAITING_CLIENT: 10,
+    CLIENT_VALIDATION_OVERDUE: 55,
+    NO_CLIENT_UPDATE: 35,
+    DELIVERY_THIS_WEEK: 45,
+    OUTSTANDING_BALANCE: 35,
+    UNANSWERED_CHANGE_REQUEST: 55,
   }
   const urgency = risks.reduce(
     (max, r) => Math.max(max, weight[r.code] + (r.code === 'LATE' ? Math.min(r.value ?? 0, 60) : 0)),
@@ -117,7 +170,8 @@ export function computeSignals(input: ProjectSignalsInput, now: Date = new Date(
   const actions: ProjectAction[] = []
   const has = (c: RiskCode) => risks.some((r) => r.code === c)
   if (has('LATE') || has('DUE_SOON') || has('PROJECTED_LATE')) actions.push('POSTPONE')
-  if (has('LATE') || has('WAITING_CLIENT') || has('STALE')) actions.push('REMIND_CLIENT')
+  if (has('LATE') || has('WAITING_CLIENT') || has('STALE') || has('CLIENT_VALIDATION_OVERDUE'))
+    actions.push('REMIND_CLIENT')
   if (has('LATE') || has('PROJECTED_LATE') || has('BUDGET_OVER')) actions.push('REASSIGN')
   if (has('STALE') || has('WAITING_CLIENT')) actions.push('RESUME')
   if (has('TO_BILL')) actions.push('INVOICE', 'ARCHIVE')
@@ -147,7 +201,70 @@ export function loadPercent({ capacityHours, openHours }: WorkloadInput): number
   return capacity > 0 ? Math.round((openHours / capacity) * 100) : 0
 }
 
-export async function buildPortfolioOverview(projectIds: string[] | null, now: Date = new Date()) {
+async function outstandingByProject(projects: mongoose.Types.ObjectId[]) {
+  const balances = new Map<string, number>()
+  if (!projects.length) return balances
+
+  const issued = { $nin: ['DRAFT', 'CANCELLED'] } as const
+  const invoices = await BillingDocument.find({
+    project: { $in: projects },
+    type: 'INVOICE',
+    creditedInvoice: null,
+    status: issued,
+  })
+    .select('project total status')
+    .lean()
+  if (!invoices.length) return balances
+
+  const invoiceIds = invoices.map((invoice) => invoice._id)
+  const [credits, payments] = await Promise.all([
+    BillingDocument.find({ creditedInvoice: { $in: invoiceIds }, status: issued })
+      .select('creditedInvoice total')
+      .lean(),
+    ProjectPayment.aggregate<{ _id: mongoose.Types.ObjectId; receivedCents: number }>([
+      { $match: { invoice: { $in: invoiceIds } } },
+      { $group: { _id: '$invoice', receivedCents: { $sum: '$amountTtcCents' } } },
+    ]),
+  ])
+  const creditsByInvoice = new Map<string, number>()
+  for (const credit of credits) {
+    const id = String(credit.creditedInvoice)
+    creditsByInvoice.set(id, (creditsByInvoice.get(id) ?? 0) + toCents(credit.total))
+  }
+  const received = new Map(payments.map((payment) => [String(payment._id), payment.receivedCents]))
+  for (const invoice of invoices) {
+    const id = String(invoice._id)
+    const receivedCents = received.get(id)
+    if (invoice.status === 'PAID' && receivedCents === undefined) continue
+    const balance = toCents(invoice.total) + (creditsByInvoice.get(id) ?? 0) - (receivedCents ?? 0)
+    const project = String(invoice.project)
+    balances.set(project, (balances.get(project) ?? 0) + balance)
+  }
+  return balances
+}
+
+function answerlessChangeRequests(ids: mongoose.Types.ObjectId[]) {
+  return ChangeRequest.aggregate<{ _id: mongoose.Types.ObjectId }>([
+    { $match: { project: { $in: ids }, status: 'SOUMISE' } },
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: 'replies.authorId',
+        foreignField: '_id',
+        pipeline: [{ $match: { role: { $in: ADMIN_ROLES } } }, { $limit: 1 }],
+        as: 'staffReplies',
+      },
+    },
+    { $match: { 'staffReplies.0': { $exists: false } } },
+    { $group: { _id: '$project' } },
+  ])
+}
+
+export async function buildPortfolioOverview(
+  projectIds: string[] | null,
+  now: Date = new Date(),
+  include = { billing: false, changeRequests: false },
+) {
   const filter: Record<string, unknown> = { $or: [{ isArchived: false }, { isArchived: { $exists: false } }] }
   if (projectIds !== null) filter._id = { $in: projectIds }
 
@@ -158,15 +275,21 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
     .lean()
   const ids = projects.map((p) => p._id)
 
-  const [taskStats, updates, openTasks] = await Promise.all([
+  const [taskStats, updates, openTasks, phases, validationRequests, changeRequests, balances] = await Promise.all([
     Task.aggregate([
-      { $match: { project: { $in: ids }, isArchived: { $ne: true } } },
+      { $match: { project: { $in: ids } } },
       {
         $group: {
           _id: '$project',
-          total: { $sum: 1 },
-          done: { $sum: { $cond: [{ $in: ['$status', ['TERMINE', 'VALIDE']] }, 1, 0] } },
-          lastTask: { $max: '$updatedAt' },
+          total: { $sum: { $cond: [{ $eq: ['$isArchived', true] }, 0, 1] } },
+          done: {
+            $sum: {
+              $cond: [{ $and: [{ $ne: ['$isArchived', true] }, { $in: ['$status', ['TERMINE', 'VALIDE']] }] }, 1, 0],
+            },
+          },
+          lastTask: { $max: { $cond: [{ $eq: ['$isArchived', true] }, null, '$updatedAt'] } },
+          clientTotal: { $sum: 1 },
+          clientDone: { $sum: { $cond: [{ $eq: ['$status', 'TERMINE'] }, 1, 0] } },
         },
       },
     ]),
@@ -183,13 +306,55 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
     })
       .select('assignee estimatedDuration project')
       .lean(),
+    ProjectPhase.find({ project: { $in: ids } })
+      .select('project status requiresClientValidation updatedAt createdAt revisionRequests.resolvedAt')
+      .lean(),
+    ActivityLog.aggregate<{ _id: string; requestedAt: Date }>([
+      {
+        $match: { project: { $in: ids }, action: 'PHASE_VALIDATION_REQUESTED', 'metadata.phaseId': { $exists: true } },
+      },
+      { $group: { _id: '$metadata.phaseId', requestedAt: { $max: '$createdAt' } } },
+    ]),
+    include.changeRequests ? answerlessChangeRequests(ids) : [],
+    include.billing
+      ? outstandingByProject(projects.filter((project) => project.status === 'TERMINE').map((project) => project._id))
+      : new Map<string, number>(),
   ])
   const statByProject = new Map(taskStats.map((s) => [String(s._id), s]))
   const updateByProject = new Map(updates.map((u) => [String(u._id), u.last as Date]))
 
+  const validationByPhase = new Map(validationRequests.map((row) => [String(row._id), row.requestedAt]))
+  const unansweredProjects = new Set(changeRequests.map((row) => String(row._id)))
+  const phasesByProject = new Map<string, { total: number; done: number; waitingSince?: Date }>()
+  for (const phase of phases) {
+    const id = String(phase.project)
+    const summary = phasesByProject.get(id) ?? { total: 0, done: 0 }
+    summary.total++
+    if (phase.status === 'TERMINEE') summary.done++
+    if (phase.status === 'EN_ATTENTE_VALIDATION' && phase.requiresClientValidation) {
+      const requestedAt = validationByPhase.get(String(phase._id)) ?? phase.updatedAt ?? phase.createdAt
+      if (requestedAt && (!summary.waitingSince || requestedAt < summary.waitingSince)) {
+        summary.waitingSince = requestedAt
+      }
+    }
+    if (phase.revisionRequests?.some((revision) => !revision.resolvedAt)) unansweredProjects.add(id)
+    phasesByProject.set(id, summary)
+  }
+
   const items = projects.map((p) => {
     const id = String(p._id)
     const stat = statByProject.get(id)
+    const phases = phasesByProject.get(id)
+    const clientProgress =
+      p.status === 'TERMINE'
+        ? 100
+        : p.progressMode === 'MANUAL'
+          ? (p.progressManualPercent ?? 0)
+          : phases?.total
+            ? Math.round((phases.done / phases.total) * 100)
+            : stat?.clientTotal
+              ? Math.round((stat.clientDone / stat.clientTotal) * 100)
+              : null
     const candidates = [p.updatedAt, stat?.lastTask, updateByProject.get(id)].filter(Boolean) as Date[]
     const lastActivityAt = candidates.length
       ? new Date(Math.max(...candidates.map((d) => new Date(d).getTime())))
@@ -206,6 +371,11 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
         tasksTotal: stat?.total ?? 0,
         tasksDone: stat?.done ?? 0,
         lastActivityAt,
+        waitingSince: phases?.waitingSince,
+        lastClientUpdateAt: updateByProject.get(id) ?? p.createdAt,
+        deliveredAt: p.deliveredAt,
+        outstandingCents: balances.get(id),
+        unansweredChangeRequest: unansweredProjects.has(id),
       },
       now,
     )
@@ -220,6 +390,8 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
       client: client ? { _id: String(client._id), name: client.companyName || client.name || '' } : null,
       assignedTo: assignee ? { _id: String(assignee._id), name: assignee.name || '' } : null,
       endDate: p.endDate ?? null,
+      updatedAt: p.updatedAt ?? null,
+      clientProgress,
       budget: {
         amount: p.budget?.amount ?? null,
         invoiced: p.billing?.amountInvoiced ?? null,

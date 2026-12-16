@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ProjectsPortfolio from './ProjectsPortfolio'
 import { apiFetch } from '../../../lib/api'
@@ -20,6 +20,8 @@ const item = (o: Partial<PortfolioItem>): PortfolioItem => ({
   endDate: '2026-10-20',
   budget: { amount: 18000, invoiced: 20160, currency: 'EUR' },
   tasks: { total: 10, done: 6 },
+  updatedAt: null,
+  clientProgress: 25,
   progress: 60,
   expectedProgress: null,
   daysToDue: -12,
@@ -37,7 +39,7 @@ const boreal = item({
   name: 'Extranet Boréal',
   overdueDays: 0,
   daysToDue: 30,
-  risks: [],
+  risks: [{ code: 'UNANSWERED_CHANGE_REQUEST', value: null }],
   urgency: 0,
   actions: [],
   budgetPct: 66,
@@ -86,6 +88,15 @@ describe('ProjectsPortfolio', () => {
     expect(await screen.findByText('1 en retard')).toBeInTheDocument()
     expect(screen.getByText('12 j de retard')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Décaler l’échéance' })).toBeInTheDocument()
+  })
+
+  it('affiche le blocage et les deux avancements dans la ligne du projet', async () => {
+    renderIt()
+    const link = await screen.findByRole('link', { name: 'Extranet Boréal' })
+    const row = within(link.closest('[role="row"]') as HTMLElement)
+    expect(row.getByText('25 %')).toBeInTheDocument()
+    expect(row.getByText('60 %')).toBeInTheDocument()
+    expect(row.getByText('Demande de modification sans réponse')).toBeInTheDocument()
   })
 
   it('filtre par vue « En retard »', async () => {

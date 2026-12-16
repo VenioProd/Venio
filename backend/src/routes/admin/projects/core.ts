@@ -387,12 +387,38 @@ router.patch(
           options.reminderAt !== undefined ? options.reminderAt : body.reminderAt ? new Date(body.reminderAt) : null
       if (body.billing !== undefined) update.billing = options.billing !== undefined ? options.billing : body.billing
 
+      const expectedUpdatedAt = body.updatedAt
+      if (
+        expectedUpdatedAt !== undefined &&
+        expectedUpdatedAt !== null &&
+        (typeof expectedUpdatedAt !== 'string' || Number.isNaN(Date.parse(expectedUpdatedAt)))
+      ) {
+        return res.status(400).json({ error: 'Date de dernière modification invalide.' })
+      }
+
       const oldProject = await Project.findById(req.params.id)
-      const project = await Project.findByIdAndUpdate(req.params.id, update, {
-        new: true,
-      })
-      if (!project) {
+      if (!oldProject) {
         return res.status(404).json({ error: 'Project not found' })
+      }
+
+      const filter = {
+        _id: oldProject._id,
+        updatedAt:
+          expectedUpdatedAt === undefined
+            ? (oldProject.updatedAt ?? null)
+            : expectedUpdatedAt && new Date(expectedUpdatedAt),
+      }
+      const updatedAt = new Date(Math.max(Date.now(), (oldProject.updatedAt?.getTime() ?? 0) + 1))
+      const project = await Project.findOneAndUpdate(
+        filter,
+        { ...update, updatedAt },
+        { returnDocument: 'after', timestamps: false },
+      )
+      if (!project) {
+        return res.status(409).json({
+          error: 'Le projet a été modifié entre-temps. Rechargez la page pour voir la dernière version.',
+          code: 'PROJECT_CONFLICT',
+        })
       }
 
       // Log activity for meaningful changes

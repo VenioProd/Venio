@@ -25,14 +25,14 @@ function extractMeta(response: unknown): PaginationMeta | null {
   return null
 }
 
-export async function listAdminClients(params: Record<string, unknown> = {}) {
+export async function listAdminClients(params: Record<string, unknown> = {}, signal?: AbortSignal) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === '') continue
     query.set(key, String(value))
   }
   const suffix = query.toString() ? `?${query.toString()}` : ''
-  const response = await apiFetch(`/api/admin/clients${suffix}`)
+  const response = await apiFetch(`/api/admin/clients${suffix}`, { signal })
   return {
     ...(extractData(response) || {}),
     meta: extractMeta(response),

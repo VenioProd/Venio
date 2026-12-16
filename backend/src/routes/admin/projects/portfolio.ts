@@ -1,7 +1,7 @@
 import express, { Request, Response, NextFunction } from 'express'
 import mongoose from 'mongoose'
 import auth from '../../../middleware/auth.js'
-import { requireAdmin, requirePermission } from '../../../middleware/role.js'
+import { requireAdmin, requirePermission, userHasPermission } from '../../../middleware/role.js'
 import { PERMISSIONS } from '../../../lib/permissions.js'
 import { accessibleProjectIds, readableProjectIds } from '../../../lib/adminProjectAccess.js'
 import { buildPortfolioOverview } from '../../../lib/projectPortfolio.js'
@@ -25,10 +25,12 @@ const requireDeleteConfirmation = (req: Request, res: Response, next: NextFuncti
 
 router.get('/overview', requirePermission(PERMISSIONS.VIEW_PROJECTS), async (req, res, next) => {
   try {
-    const ids = await (req.user!.role === 'COMMERCIAL'
-      ? readableProjectIds(req.user!)
-      : accessibleProjectIds(req.user!))
-    res.json(await buildPortfolioOverview(ids))
+    const [ids, billing, changeRequests] = await Promise.all([
+      req.user!.role === 'COMMERCIAL' ? readableProjectIds(req.user!) : accessibleProjectIds(req.user!),
+      userHasPermission(req, PERMISSIONS.VIEW_BILLING),
+      userHasPermission(req, PERMISSIONS.VIEW_CHANGE_REQUESTS),
+    ])
+    res.json(await buildPortfolioOverview(ids, new Date(), { billing, changeRequests }))
   } catch (err) {
     next(err)
   }
