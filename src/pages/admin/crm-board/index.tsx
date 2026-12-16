@@ -9,14 +9,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { translate } from '../../../i18n'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import ConfirmModal from '../../../components/ConfirmModal'
-import type {
-  Lead,
-  LeadFormData,
-  PipelineColumn,
-  AdminUser,
-  WorklistGroupKey,
-  WorklistResponse,
-} from '../../../types/crm.types'
+import type { Lead, LeadFormData, AdminUser, WorklistGroupKey, WorklistResponse } from '../../../types/crm.types'
 import { CRM_PATHS, CRM_QUEUE_ORIGINS, crmQueueOrigin, resolveCrmTab } from '../../../lib/crmNavigation'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
@@ -25,6 +18,7 @@ import './crm.css'
 import PipelineColumnComponent from './PipelineColumn'
 import PipelineHead from './PipelineHead'
 import RichLeadTable from './rich/RichLeadTable'
+import { clearLeadPageSizes, KANBAN_PREVIEW, leadPageQuery, useLeadPages } from './leadPages'
 import LeadFormPanel from './LeadFormPanel'
 import LeadDetailPage from './LeadDetailPage'
 import ReservedLeadView from './ReservedLeadView'
@@ -39,7 +33,7 @@ import {
   DEFAULT_WORKLIST_THRESHOLDS,
   CRM_PROJECTS,
   CRM_ENTITIES,
-  leadEntity,
+  CRM_STATUSES,
   parseEntityParam,
   EMPTY_FORM,
 } from './constants'
@@ -64,10 +58,8 @@ const CrmBoard = ({
   const { user } = useAuth()
   const { t } = useI18n()
   const canManageCrm = hasPermission(user, PERMISSIONS.MANAGE_CRM)
-  const [columns, setColumns] = useState<PipelineColumn[]>([])
   const [admins, setAdmins] = useState<AdminUser[]>([])
   const [error, setError] = useState<string>('')
-  const [loading, setLoading] = useState<boolean>(true)
   const [searchParams, setSearchParams] = useSearchParams()
   // `/suivre/pipeline/kanban` est l'adresse propre du Kanban ; `?mode=` reste lu et l'emporte.
   const { leadId: linkedLeadId, '*': subPath } = useParams()
@@ -118,8 +110,8 @@ const CrmBoard = ({
   // File de travail : groupes, seuils d'alerte effectifs et délais de relance,
   // tous servis par /crm/worklist. Les seuils alimentent aussi les badges des
   // vues Tableau et Kanban via CrmThresholdsContext.
-  const [worklist, setWorklist] = useState<WorklistResponse | null>(null)
-  const [worklistLoading, setWorklistLoading] = useState<boolean>(false)
+  const [worklistResult, setWorklistResult] = useState<{ url: string; data: WorklistResponse } | null>(null)
+  const [worklistLoading, setWorklistLoading] = useState(true)
   const [busyLeadId, setBusyLeadId] = useState<string | null>(null)
   // Patch mis en attente le temps que l'utilisateur donne un motif de perte.
   const [lostTarget, setLostTarget] = useState<{
@@ -136,6 +128,7 @@ const CrmBoard = ({
       storeCrmProject(project)
       setSearchParams(
         (params) => {
+          clearLeadPageSizes(params)
           if (project) params.set('project', project)
           else params.delete('project')
           return params
@@ -151,6 +144,7 @@ const CrmBoard = ({
     (entity: string) => {
       setSearchParams(
         (params) => {
+          clearLeadPageSizes(params)
           if (entity) params.set('entity', entity)
           else params.delete('entity')
           return params
@@ -160,7 +154,6 @@ const CrmBoard = ({
     },
     [setSearchParams],
   )
-  const matchesEntity = useCallback((lead: Lead) => !filterEntity || leadEntity(lead) === filterEntity, [filterEntity])
   const [form, setForm] = useState<LeadFormData>({ ...EMPTY_FORM })
 
   const [expandedLead, setExpandedLead] = useState<Lead | null>(null)
@@ -176,44 +169,77 @@ const CrmBoard = ({
     return map
   }, [admins])
 
+  const countsCallback = useRef(onWorklistCounts)
+  useEffect(() => {
+    countsCallback.current = onWorklistCounts
+  }, [onWorklistCounts])
+  const worklistRequest = useRef<AbortController | null>(null)
+  const worklistQuery = new URLSearchParams()
+  if (filterProject) worklistQuery.set('project', filterProject)
+  if (filterEntity) worklistQuery.set('entity', filterEntity)
+  if (viewMode !== 'file' || linkedLeadId) worklistQuery.set('countsOnly', 'true')
+  const worklistUrl = `/api/admin/crm/worklist${worklistQuery.size ? `?${worklistQuery}` : ''}`
+  const worklist = worklistResult?.url === worklistUrl ? worklistResult.data : null
   const loadWorklist = useCallback(async () => {
+    worklistRequest.current?.abort()
+    const request = new AbortController()
+    worklistRequest.current = request
     setWorklistLoading(true)
     try {
-      const data = await apiFetch<WorklistResponse>(worklistUrl(filterProject))
-      setWorklist(data)
-      if (data.counts) onWorklistCounts?.(data.counts)
+      const data = await apiFetch<WorklistResponse>(worklistUrl, { signal: request.signal })
+      if (request.signal.aborted) return
+      setWorklistResult({ url: worklistUrl, data })
+      if (data.counts) countsCallback.current?.(data.counts)
     } catch (err: unknown) {
-      setError((err as Error).message || translate('crm.error.loadWorklist'))
+      if (!request.signal.aborted) setError((err as Error).message || translate('crm.error.loadWorklist'))
     } finally {
-      setWorklistLoading(false)
+      if (!request.signal.aborted) setWorklistLoading(false)
     }
-  }, [onWorklistCounts, filterProject])
-
-  const load = async () => {
-    if (!columns.length) setLoading(true)
-    setError('')
-    try {
-      const [pipelineRes, adminRes, worklistRes] = await Promise.all([
-        apiFetch<{ columns?: PipelineColumn[]; truncated?: boolean; max?: number }>('/api/admin/crm/pipeline'),
-        apiFetch<{ users?: AdminUser[] }>('/api/admin/admins'),
-        apiFetch<WorklistResponse>(worklistUrl(filterProject)),
-      ])
-      setColumns(pipelineRes.columns || [])
-      // Liste plafonnée côté serveur : on le dit plutôt que de laisser croire que tout est là.
-      if (pipelineRes.truncated) setError(t('crm.error.truncated', { max: pipelineRes.max ?? 0 }))
-      setAdmins(adminRes.users || [])
-      setWorklist(worklistRes)
-      if (worklistRes.counts) onWorklistCounts?.(worklistRes.counts)
-    } catch (err: unknown) {
-      setError((err as Error).message || t('crm.error.load'))
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [worklistUrl])
 
   useEffect(() => {
-    load()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return loadWorklist()
+    })
+    return () => {
+      active = false
+      worklistRequest.current?.abort()
+    }
+  }, [loadWorklist])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiFetch<{ users?: AdminUser[] }>('/api/admin/admins', { signal: controller.signal })
+      .then(({ users }) => {
+        if (!controller.signal.aborted) setAdmins(users ?? [])
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError((err as Error).message || translate('crm.error.load'))
+      })
+    return () => controller.abort()
   }, [])
+
+  const [revision, setRevision] = useState(0)
+  const refreshPages = () => setRevision((value) => value + 1)
+  const {
+    table,
+    pages,
+    summary,
+    loadMore,
+    exportRows,
+    updateLead: updatePageLead,
+  } = useLeadPages(
+    leadPageQuery(searchParams, filterProject, filterEntity, signed),
+    linkedLeadId ? 'detail' : signed ? 'liste' : viewMode,
+    searchParams,
+    revision,
+  )
+  const loading = viewMode === 'kanban' ? Object.values(pages).some((page) => page.loading) : table.loading
+  const load = async () => {
+    refreshPages()
+    await loadWorklist()
+  }
 
   const changeViewMode = (mode: string) => {
     if (subPath === 'kanban') {
@@ -286,23 +312,7 @@ const CrmBoard = ({
   const handleAddNote = (leadId: string, text: string) =>
     runLeadAction(leadId, () => logInteraction('LEAD', leadId, { kind: 'NOTE', body: text }))
 
-  // Flatten all leads from columns
-  const allLeads = useMemo(() => {
-    const leads: Lead[] = []
-    columns.forEach((col) => {
-      ;(col.leads || []).forEach((lead) => leads.push(lead))
-    })
-    return leads
-  }, [columns])
-  const leadScope = useCallback((lead: Lead) => queue || (lead.status === 'WON') === signed, [queue, signed])
-  const entityLeads = useMemo(
-    () => allLeads.filter((lead) => matchesEntity(lead) && leadScope(lead)),
-    [allLeads, matchesEntity, leadScope],
-  )
-  const wonLeads = useMemo(
-    () => (queue || signed ? undefined : allLeads.filter((lead) => matchesEntity(lead) && lead.status === 'WON')),
-    [allLeads, matchesEntity, queue, signed],
-  )
+  const allLeads = viewMode === 'kanban' ? CRM_STATUSES.flatMap(({ key }) => pages[key]?.leads ?? []) : table.leads
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -320,6 +330,10 @@ const CrmBoard = ({
     // Ouvert depuis l'adresse `/kanban` : le retour, qui revient au pipeline, garde le Kanban.
     if (viewMode === 'kanban') params.set('mode', 'kanban')
     params.set('scroll', String(Math.round(window.scrollY)))
+    params.set('rows', String(table.leads.length))
+    for (const { key } of CRM_STATUSES) {
+      if (pages[key]) params.set(`columnRows_${key}`, String(pages[key].leads.length))
+    }
     params.set('tableScroll', String(Math.round(boardRef.current?.querySelector('.rich-table-wrap')?.scrollTop || 0)))
     params.set('boardX', String(Math.round(boardRef.current?.querySelector('.crm-board')?.scrollLeft || 0)))
     params.set('tableX', String(Math.round(boardRef.current?.querySelector('.rich-table-wrap')?.scrollLeft || 0)))
@@ -399,7 +413,7 @@ const CrmBoard = ({
       setForm({ ...EMPTY_FORM })
       setShowForm(false)
       putLead(result.lead)
-      void loadWorklist()
+      void load()
     } catch (err: unknown) {
       setError((err as Error).message || t('crm.error.create'))
     }
@@ -414,20 +428,14 @@ const CrmBoard = ({
     patch.status === 'LOST' && !patch.lostReason && lostReasons.length > 0
 
   const findLead = (leadId: string) =>
-    allLeads.find((item) => item._id === leadId) ?? (expandedLead?._id === leadId ? expandedLead : null)
+    allLeads.find((item) => item._id === leadId) ??
+    (expandedLead?._id === leadId ? expandedLead : null) ??
+    Object.values(worklist?.groups ?? {})
+      .flat()
+      .find((item) => item._id === leadId)
 
   const putLead = (lead: Lead) => {
-    setColumns((current) => {
-      const next = current.map((column) => ({
-        ...column,
-        leads: (column.leads || []).filter((item) => item._id !== lead._id),
-      }))
-      if (lead.archivedAt) return next
-      const column = next.find((item) => item.status === lead.status)
-      if (column) column.leads = [...column.leads, lead]
-      else next.push({ status: lead.status, leads: [lead] })
-      return next
-    })
+    updatePageLead(lead._id, lead)
     setExpandedLead((current) => (current?._id === lead._id ? lead : current))
   }
 
@@ -464,7 +472,7 @@ const CrmBoard = ({
     setError('')
     try {
       await patchLead(leadId, patch)
-      void loadWorklist()
+      void load()
     } catch (err: unknown) {
       setError((err as Error).message || t('crm.error.update'))
     }
@@ -473,14 +481,12 @@ const CrmBoard = ({
   const handleDeleteLead = async (leadId: string) => {
     setError('')
     const previous = findLead(leadId)
-    setColumns((current) =>
-      current.map((column) => ({ ...column, leads: column.leads.filter((lead) => lead._id !== leadId) })),
-    )
+    updatePageLead(leadId, null)
     try {
       await apiFetch(`/api/admin/crm/leads/${leadId}`, { method: 'DELETE' })
       if (linkedLeadId === leadId) closeDetail()
       setExpandedLead((lead) => (lead?._id === leadId ? null : lead))
-      void loadWorklist()
+      void load()
     } catch (err: unknown) {
       if (previous) putLead(previous)
       setError((err as Error).message || t('crm.error.delete'))
@@ -512,7 +518,7 @@ const CrmBoard = ({
       if (res.client) {
         setError('')
         putLead(res.lead ?? { ...lead, clientAccountId: res.client._id })
-        void loadWorklist()
+        void load()
       }
     } catch (err: unknown) {
       setError((err as Error).message || t('crm.error.convert'))
@@ -533,14 +539,13 @@ const CrmBoard = ({
     event.dataTransfer.setData('text/plain', leadId)
   }
 
-  const keepLead = (lead: Lead) => (!filterProject || lead.project === filterProject) && matchesEntity(lead)
   const shownGroup = (key: WorklistGroupKey) => !worklistGroups || worklistGroups.includes(key)
   const projectGroups = worklist
     ? {
-        overdue: shownGroup('overdue') ? worklist.groups.overdue.filter(keepLead) : [],
-        today: shownGroup('today') ? worklist.groups.today.filter(keepLead) : [],
-        upcoming: shownGroup('upcoming') ? worklist.groups.upcoming.filter(keepLead) : [],
-        drifting: shownGroup('drifting') ? worklist.groups.drifting.filter(keepLead) : [],
+        overdue: shownGroup('overdue') ? worklist.groups.overdue : [],
+        today: shownGroup('today') ? worklist.groups.today : [],
+        upcoming: shownGroup('upcoming') ? worklist.groups.upcoming : [],
+        drifting: shownGroup('drifting') ? worklist.groups.drifting : [],
       }
     : null
 
@@ -686,17 +691,18 @@ const CrmBoard = ({
                   onOpenDetail={openDetail}
                   onCall={canManageCrm ? (lead) => openDetail(lead, { call: true }) : undefined}
                 />
-              ) : loading && allLeads.length === 0 ? (
-                <>
-                  <PipelineHead actions={headActions} />
-                  <div className="admin-loading" style={{ padding: 32 }}>
-                    {t('crm.page.loadingPipeline')}
-                  </div>
-                </>
               ) : (
                 <RichLeadTable
-                  leads={entityLeads}
-                  updatedLead={expandedLead}
+                  leads={allLeads}
+                  page={{
+                    ...table,
+                    summary: summary?.summary,
+                    sources: summary?.sources,
+                    tags: summary?.tags,
+                    loading,
+                    loadMore: () => loadMore(),
+                    exportRows,
+                  }}
                   admins={admins}
                   adminsById={adminsById}
                   canManageCrm={canManageCrm}
@@ -711,35 +717,49 @@ const CrmBoard = ({
                   headActions={headActions}
                   headTitle={signed ? t('shell.crm.tab.signes') : undefined}
                   callColors={callColors}
-                  leadScope={leadScope}
-                  wonLeads={wonLeads}
                   renderBoard={
                     viewMode === 'kanban' && !signed
-                      ? (leads) => (
+                      ? () => (
                           <>
+                            {summary?.error && (
+                              <button type="button" className="crm-ui-btn" onClick={() => loadMore('summary')}>
+                                {t('crmRich.panel.retry')}
+                              </button>
+                            )}
                             {canManageCrm && <p className="crm-suivre-hint">{t('crmSuivre.kanban.hint')}</p>}
                             <div className="crm-board" role="group" aria-label={t('crmSuivre.kanban.columnsAria')}>
                               {/* Les fiches signées ont leur onglet : pas de colonne « Gagné » dans le pipeline. */}
-                              {columns
-                                .filter((column) => column.status !== 'WON')
-                                .map((column) => (
-                                  <PipelineColumnComponent
-                                    key={column.status}
-                                    column={{ ...column, leads: leads.filter((lead) => lead.status === column.status) }}
-                                    admins={admins}
-                                    adminsById={adminsById}
-                                    canManageCrm={canManageCrm}
-                                    callColors={callColors}
-                                    converting={converting}
-                                    onUpdateLead={handleUpdateLead}
-                                    onConvertToClient={handleConvertToClient}
-                                    onDrop={handleDrop}
-                                    onDragStart={handleDragStart}
-                                    onOpenDetail={openDetail}
-                                    expanded={openColumns.includes(column.status)}
-                                    onToggleExpanded={() => toggleColumn(column.status)}
-                                  />
-                                ))}
+                              {CRM_STATUSES.filter(({ key }) => key !== 'WON').map(({ key }) => (
+                                <PipelineColumnComponent
+                                  key={key}
+                                  column={{ status: key, leads: pages[key]?.leads ?? [] }}
+                                  totals={summary?.summary?.find((row) => row._id === key)}
+                                  loading={pages[key]?.loading}
+                                  error={pages[key]?.error}
+                                  hasMore={Boolean(pages[key]?.nextCursor)}
+                                  onLoadMore={() => loadMore(key)}
+                                  admins={admins}
+                                  adminsById={adminsById}
+                                  canManageCrm={canManageCrm}
+                                  callColors={callColors}
+                                  converting={converting}
+                                  onUpdateLead={handleUpdateLead}
+                                  onConvertToClient={handleConvertToClient}
+                                  onDrop={handleDrop}
+                                  onDragStart={handleDragStart}
+                                  onOpenDetail={openDetail}
+                                  expanded={openColumns.includes(key)}
+                                  onToggleExpanded={() => {
+                                    if (
+                                      !openColumns.includes(key) &&
+                                      pages[key]?.nextCursor &&
+                                      pages[key].leads.length <= KANBAN_PREVIEW
+                                    )
+                                      loadMore(key)
+                                    toggleColumn(key)
+                                  }}
+                                />
+                              ))}
                             </div>
                           </>
                         )
@@ -767,7 +787,6 @@ const CrmBoard = ({
               onConvertToClient={handleConvertToClient}
               onDeleteLead={handleDeleteLead}
               focusCall={callRequested}
-              mergeCandidates={allLeads}
               onMerged={async () => {
                 closeDetail()
                 await load()
@@ -828,7 +847,7 @@ const CrmBoard = ({
 // Composant distinct plutôt qu'un retour anticipé : passer d'« Aujourd'hui » au pipeline remonte l'écran
 // au lieu de réutiliser ses hooks. Le mode `?mode=file` du pipeline reste celui de CrmBoard.
 import CrmToday from '../crm-today'
-import { storeCrmProject, worklistUrl } from '../../../lib/crmProject'
+import { storeCrmProject } from '../../../lib/crmProject'
 
 const CrmBoardEntry = (props: React.ComponentProps<typeof CrmBoard>) =>
   props.queue ? (

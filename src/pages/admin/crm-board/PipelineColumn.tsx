@@ -4,10 +4,18 @@ import { useI18n } from '../../../context/I18nContext'
 import { formatMoney } from '../../../i18n/format'
 import { STATUS_MAP } from './constants'
 import { STATUS_PROBABILITY, weightedOf } from './rich/columns'
+import { KANBAN_PREVIEW, type LeadPageSummary } from './leadPages'
+
+export { KANBAN_PREVIEW } from './leadPages'
 import type { Lead, PipelineColumn as PipelineColumnType, AdminUser } from '../../../types/crm.types'
 
 interface PipelineColumnProps {
   column: PipelineColumnType
+  totals?: LeadPageSummary
+  loading?: boolean
+  error?: boolean
+  hasMore?: boolean
+  onLoadMore?: () => void
   admins: AdminUser[]
   adminsById: Record<string, AdminUser>
   canManageCrm: boolean
@@ -23,11 +31,13 @@ interface PipelineColumnProps {
   onToggleExpanded?: () => void
 }
 
-/** Cartes montrées avant le bouton « + n autres ». */
-export const KANBAN_PREVIEW = 8
-
 const PipelineColumn: React.FC<PipelineColumnProps> = ({
   column,
+  totals,
+  loading,
+  error,
+  hasMore,
+  onLoadMore,
   admins,
   adminsById,
   canManageCrm,
@@ -47,17 +57,17 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
   const [collapsed, setCollapsed] = useState(false)
   const collapsible = ['WON', 'LOST'].includes(column.status)
   const status = STATUS_MAP[column.status]
-  const total = (column.leads || []).reduce((sum, lead) => sum + (lead.budget ?? 0), 0)
+  const total = totals?.budget ?? column.leads.reduce((sum, lead) => sum + (lead.budget ?? 0), 0)
   const amount = formatMoney(total, 'EUR', { maximumFractionDigits: 0 })
   const open = !collapsible
   const leads = column.leads || []
   const hidden = expanded || !onToggleExpanded ? [] : leads.slice(KANBAN_PREVIEW)
-  const shown = hidden.length ? leads.slice(0, KANBAN_PREVIEW) : leads
-  const weighted = formatMoney(
-    (column.leads || []).reduce((sum, lead) => sum + weightedOf(lead), 0),
-    'EUR',
-    { maximumFractionDigits: 0 },
-  )
+  const shown = expanded || !onToggleExpanded ? leads : leads.slice(0, KANBAN_PREVIEW)
+  const count = totals?.count ?? leads.length
+  const remaining = Math.max(0, count - shown.length)
+  const weighted = formatMoney(totals?.weighted ?? leads.reduce((sum, lead) => sum + weightedOf(lead), 0), 'EUR', {
+    maximumFractionDigits: 0,
+  })
 
   return (
     <div
@@ -66,7 +76,7 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
       role="group"
       aria-label={t('crmSuivre.kanban.columnAria', {
         status: status ? t(status.labelKey) : column.status,
-        count: column.leads?.length || 0,
+        count,
       })}
       onDragOver={(event) => {
         if (!canManageCrm) return
@@ -106,7 +116,7 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
         ) : (
           <span className="crm-column-title">{status ? t(status.labelKey) : column.status}</span>
         )}
-        <span className="crm-column-count">{column.leads?.length || 0}</span>
+        <span className="crm-column-count">{count}</span>
         <span className="crm-column-total" title={t('adminOps.pilotage.pipeline.total', { amount })}>
           {amount}
         </span>
@@ -117,7 +127,12 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
           <span>{t('crmSuivre.kanban.weighted', { amount: weighted })}</span>
         </p>
       )}
-      {!collapsed && !column.leads?.length && (
+      {!collapsed && loading && (
+        <p className="crm-column-empty" role="status">
+          {t('common.loading')}
+        </p>
+      )}
+      {!collapsed && !loading && !error && !leads.length && (
         <p className="crm-column-empty">{t('adminOps.pilotage.pipeline.empty')}</p>
       )}
       {!collapsed &&
@@ -139,18 +154,25 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({
           </React.Fragment>
         ))}
       {over && (collapsed || dropIndex >= shown.length) && <div className="crm-drop-marker" aria-hidden="true" />}
-      {!collapsed && onToggleExpanded && (hidden.length > 0 || (expanded && leads.length > KANBAN_PREVIEW)) && (
-        <button type="button" className="crm-column-more" aria-expanded={expanded} onClick={onToggleExpanded}>
-          {expanded
-            ? t('crmSuivre.kanban.less')
-            : t('crmSuivre.kanban.more', {
-                count: hidden.length,
-                amount: formatMoney(
-                  hidden.reduce((sum, lead) => sum + (lead.budget ?? 0), 0),
-                  'EUR',
-                  { maximumFractionDigits: 0 },
-                ),
-              })}
+      {!collapsed &&
+        onToggleExpanded &&
+        (expanded ? leads.length > KANBAN_PREVIEW || hasMore : remaining > 0 || hasMore) && (
+          <button type="button" className="crm-column-more" aria-expanded={expanded} onClick={onToggleExpanded}>
+            {expanded
+              ? t('crmSuivre.kanban.less')
+              : remaining === 0 && hasMore
+                ? t('crmRich.table.showMore')
+                : t('crmSuivre.kanban.more', {
+                    count: remaining || hidden.length,
+                    amount: formatMoney(total - shown.reduce((sum, lead) => sum + (lead.budget ?? 0), 0), 'EUR', {
+                      maximumFractionDigits: 0,
+                    }),
+                  })}
+          </button>
+        )}
+      {!collapsed && !loading && (error || (expanded && hasMore)) && (
+        <button type="button" className="crm-column-more" onClick={onLoadMore}>
+          {t(error ? 'crmRich.panel.retry' : 'crmRich.table.showMore')}
         </button>
       )}
     </div>

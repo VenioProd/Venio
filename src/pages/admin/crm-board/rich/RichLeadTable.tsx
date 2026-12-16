@@ -61,10 +61,12 @@ import {
 import './rich.css'
 import { useCallOutcomes } from '../useCallOutcomes'
 import { callColorOf } from '../callColor'
+import { clearLeadPageSizes, type LeadPageState } from '../leadPages'
 import type { CallOutcome } from '../../../../services/externalSales'
 
 interface Props {
   leads: Lead[]
+  page?: LeadPageState & { loadMore: () => void; exportRows: () => Promise<Lead[]> }
   admins: AdminUser[]
   adminsById: Record<string, AdminUser>
   canManageCrm: boolean
@@ -160,6 +162,7 @@ function matches(lead: Lead, f: RichFilters, now: Date): boolean {
 
 export default function RichLeadTable({
   leads,
+  page,
   admins,
   adminsById,
   canManageCrm,
@@ -181,7 +184,8 @@ export default function RichLeadTable({
   wonLeads,
 }: Props) {
   const { t } = useI18n()
-  const now = useMemo(() => new Date(), [leads])
+  const paginated = Boolean(page)
+  const [now] = useState(() => new Date())
   const builtinViews = useMemo(() => builtinViewsFor(currentUserId), [currentUserId])
   const [signals, setSignals] = useState<LeadSignals | undefined>()
   const outcomes = useCallOutcomes(canManageCrm)
@@ -214,6 +218,7 @@ export default function RichLeadTable({
   const setFilters = (next: RichFilters, nextSort?: Sort | null, archive?: boolean) =>
     setSearchParams(
       (params) => {
+        clearLeadPageSizes(params)
         for (const key of [
           'q',
           'status',
@@ -254,7 +259,7 @@ export default function RichLeadTable({
   const [archiveLoading, setArchiveLoading] = useState(archived)
   const [archiveVersion, setArchiveVersion] = useState(0)
   useEffect(() => {
-    if (!archived) return
+    if (!archived || paginated) return
     let active = true
     setArchiveLoading(true)
     apiFetch<{ leads: Lead[]; truncated?: boolean }>('/api/admin/crm/leads?archived=true')
@@ -272,10 +277,10 @@ export default function RichLeadTable({
     return () => {
       active = false
     }
-  }, [archived, archiveVersion])
+  }, [archived, archiveVersion, paginated, onError, t])
   const [query, setQuery] = useState(filters.q)
   useEffect(() => {
-    const timer = setTimeout(() => setQuery(filters.q), 250)
+    const timer = setTimeout(() => setQuery(filters.q), 300)
     return () => clearTimeout(timer)
   }, [filters.q])
   const rowLimit = Math.max(100, parseInt(searchParams.get('rows') || '', 10) || 100)
@@ -297,6 +302,7 @@ export default function RichLeadTable({
   const setSort = (next: Sort) =>
     setSearchParams(
       (params) => {
+        clearLeadPageSizes(params)
         params.set('sort', next.key)
         params.set('dir', next.dir === 1 ? 'asc' : 'desc')
         return params
@@ -389,30 +395,22 @@ export default function RichLeadTable({
   }, [colsOpen])
 
   const effective = useMemo(
-    () => ({ ...filters, q: query, project }),
-    [
-      query,
-      project,
-      filters.status,
-      filters.priority,
-      filters.owner,
-      filters.source,
-      filters.temperature,
-      filters.tag,
-      filters.late,
-      filters.big,
-    ],
+    () => ({ ...filters, q: paginated ? filters.q : query, project }),
+    [filters, paginated, project, query],
   )
   const entity = parseEntityParam(searchParams.get('entity'))
   const visible = useMemo(
     () =>
       // Les archives viennent du serveur sans tri par onglet : le même partage pipeline / signés s'y applique.
-      (archived ? archivedLeads.filter((l) => !leadScope || leadScope(l)) : leads).filter(
-        (l) => (!entity || leadEntity(l) === entity) && matches(l, effective, now),
-      ),
-    [leads, archived, archivedLeads, leadScope, entity, effective, now],
+      paginated
+        ? leads
+        : (archived ? archivedLeads.filter((l) => !leadScope || leadScope(l)) : leads).filter(
+            (l) => (!entity || leadEntity(l) === entity) && matches(l, effective, now),
+          ),
+    [leads, archived, archivedLeads, leadScope, entity, effective, now, paginated],
   )
   const rows = useMemo(() => {
+    if (paginated) return visible
     const col = COLUMN_MAP[sort.key] ?? COLUMN_MAP.lastInteractionAt
     // Fiches à ne pas contacter toujours en bas, quel que soit le tri.
     const muted = (l: Lead) => (l.doNotContact || l.doNotCall ? 1 : 0)
@@ -426,10 +424,14 @@ export default function RichLeadTable({
       const y = col.sortValue(b, ctx)
       return (x > y ? 1 : x < y ? -1 : 0) * sort.dir
     })
-  }, [visible, sort, ctx])
+  }, [visible, sort, ctx, paginated])
 
   useEffect(() => {
-    if (restoredScroll.current || archiveLoading) return
+    if (
+      restoredScroll.current ||
+      (paginated ? page?.loading || (!rows.length && !page?.summary && !page?.error) : archiveLoading)
+    )
+      return
     const frame = requestAnimationFrame(() => {
       const table = wrapRef.current?.querySelector('.rich-table-wrap')
       if (table) {
@@ -444,12 +446,16 @@ export default function RichLeadTable({
       restoredScroll.current = true
     })
     return () => cancelAnimationFrame(frame)
-  }, [archiveLoading, rows.length])
+  }, [archiveLoading, paginated, page?.loading, page?.summary, page?.error, rows.length, searchParams])
 
   // Défilement infini : les fiches sont déjà toutes chargées, le bouton « Afficher plus » se déclenche seul en
   // approchant du bas. Seuls les signaux d'appel des nouvelles lignes partent au serveur (par lots de 100).
   const moreRef = useRef<HTMLButtonElement>(null)
-  const showMore = () =>
+  const showMore = () => {
+    if (page) {
+      page.loadMore()
+      return
+    }
     setSearchParams(
       (params) => {
         params.set('rows', String(rowLimit + 100))
@@ -457,14 +463,15 @@ export default function RichLeadTable({
       },
       { replace: true },
     )
+  }
   const showMoreRef = useRef(showMore)
   useEffect(() => {
     showMoreRef.current = showMore
   })
-  const hasMore = rows.length > 200 && rowLimit < rows.length
+  const hasMore = page ? Boolean(page.nextCursor) : rows.length > 200 && rowLimit < rows.length
   useEffect(() => {
     const button = moreRef.current
-    if (!hasMore || !button || typeof IntersectionObserver === 'undefined') return
+    if (!hasMore || page?.loading || page?.error || !button || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) showMoreRef.current()
@@ -473,17 +480,21 @@ export default function RichLeadTable({
     )
     observer.observe(button)
     return () => observer.disconnect()
-  }, [hasMore, rowLimit])
+  }, [hasMore, rowLimit, page?.loading, page?.error, rows.length])
   // Signaux d'appel des seules lignes affichées du tableau, relus quand elles changent.
   // Trier sur le nombre d'appels exige les compteurs de toutes les lignes, pas seulement des premières.
-  const pageRows = renderBoard ? [] : rows.length > 200 && sort.key !== 'callCount' ? rows.slice(0, rowLimit) : rows
+  const pageRows = renderBoard
+    ? []
+    : !page && rows.length > 200 && sort.key !== 'callCount'
+      ? rows.slice(0, rowLimit)
+      : rows
   const pageIds = pageRows.map((lead) => lead._id).join(',')
   // Les signaux déjà lus sont gardés : le défilement ne demande que les lignes nouvelles. Ils sont relus quand
   // les fiches changent (rechargement), pas à chaque palier de 100.
   const signalsRef = useRef<{ leads: Lead[]; ids: Set<string>; value?: LeadSignals }>({ leads, ids: new Set() })
   useEffect(() => {
     if (!pageIds) return
-    if (signalsRef.current.leads !== leads) signalsRef.current = { leads, ids: new Set() }
+    if (!paginated && signalsRef.current.leads !== leads) signalsRef.current = { leads, ids: new Set() }
     const cache = signalsRef.current
     const missing = pageIds.split(',').filter((id) => !cache.ids.has(id))
     if (!missing.length) return
@@ -502,7 +513,7 @@ export default function RichLeadTable({
         setSignals(cache.value)
       })
       .catch(() => missing.forEach((id) => cache.ids.delete(id)))
-  }, [pageIds, leads])
+  }, [pageIds, leads, paginated])
 
   const shown = useMemo(() => columns.map((k) => COLUMN_MAP[k]).filter(Boolean), [columns])
   const mobileShown = useMemo(
@@ -539,30 +550,43 @@ export default function RichLeadTable({
   )
   const restoreLead = useCallback((id: string) => latest.current.restoreOne(id), [])
   const open = visible.filter(isOpen)
-  const totals = {
-    open: open.reduce((s, l) => s + (l.budget ?? 0), 0),
-    weighted: open.reduce((s, l) => s + weightedOf(l), 0),
-    idle: open.filter((l) => (daysSince(lastActivityOf(l), now) ?? 0) >= 7).length,
-    late: open.filter((l) => isLate(l, now)).length,
-  }
-  // Le pipeline n'affiche plus les fiches gagnées : ses signatures du mois se comptent sur l'onglet Clients signés.
+  const openSummary = page?.summary?.filter((row) => row._id !== 'WON' && row._id !== 'LOST') ?? []
+  const openCount = page ? (archived ? 0 : openSummary.reduce((n, row) => n + row.count, 0)) : open.length
+  const totals = page
+    ? {
+        open: archived ? 0 : openSummary.reduce((n, row) => n + row.budget, 0),
+        weighted: openSummary.reduce((n, row) => n + row.weighted, 0),
+        idle: openSummary.reduce((n, row) => n + row.idle, 0),
+        late: openSummary.reduce((n, row) => n + row.late, 0),
+      }
+    : {
+        open: open.reduce((s, l) => s + (l.budget ?? 0), 0),
+        weighted: open.reduce((s, l) => s + weightedOf(l), 0),
+        idle: open.filter((l) => (daysSince(lastActivityOf(l), now) ?? 0) >= 7).length,
+        late: open.filter((l) => isLate(l, now)).length,
+      }
   const wonPool =
     archived || !wonLeads
       ? visible
       : wonLeads.filter((l) => (!entity || leadEntity(l) === entity) && matches(l, effective, now))
   const wonThisMonth = wonPool.filter((l) => closedThisMonth(l, 'WON', now))
-  const lostThisMonth = visible.filter((l) => closedThisMonth(l, 'LOST', now)).length
-  // Nombre de fiches d'une vue : le même filtre sur la même liste (le pipeline charge tout son périmètre).
+  const wonSummary = page?.summary?.find((row) => row._id === 'WON')
+  const lostThisMonth = page
+    ? (page.summary?.find((row) => row._id === 'LOST')?.closedThisMonth ?? 0)
+    : visible.filter((l) => closedThisMonth(l, 'LOST', now)).length
   const countOf = (viewFilters: RichFilters) =>
-    leads.filter(
-      (l) =>
-        (!entity || leadEntity(l) === entity) &&
-        // Le projet actif du CRM vaut pour chaque vue, sauf si la vue en fixe un.
-        (viewFilters.project || !project || l.project === project) &&
-        matches(l, viewFilters, now),
-    ).length
+    page
+      ? null
+      : leads.filter(
+          (l) =>
+            (!entity || leadEntity(l) === entity) &&
+            (viewFilters.project || !project || l.project === project) &&
+            matches(l, viewFilters, now),
+        ).length
 
-  const sources = useMemo(() => [...new Set(leads.map((l) => l.source).filter(Boolean) as string[])].sort(), [leads])
+  const sources = [...new Set([...(page ? (page.sources ?? []) : leads.map((l) => l.source)), filters.source])]
+    .filter((source): source is string => Boolean(source))
+    .sort()
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id))
   const filterCount = Object.entries(effective).filter(([, v]) => v).length
   // Filtres du volet seulement : la recherche et le projet actif du CRM ont leur propre place.
@@ -650,7 +674,7 @@ export default function RichLeadTable({
             : t('crmRich.bulk.result', { ok: res.ok }),
         )
         setSelected(new Set())
-        if (archived) {
+        if (archived && !page) {
           const succeeded = new Set(res.results?.filter((result) => result.ok).map((result) => result.id) ?? [])
           setArchivedLeads((items) => items.filter((lead) => !succeeded.has(lead._id)))
           setArchiveVersion((value) => value + 1)
@@ -663,7 +687,7 @@ export default function RichLeadTable({
         setPending(null)
       }
     },
-    [selected, rows, onReload, onError, t, archived],
+    [selected, rows, onReload, onError, t, archived, page],
   )
 
   // Le CSV couvre des lignes dont les compteurs d'appels n'ont pas encore été lus : il les demande d'abord.
@@ -690,13 +714,18 @@ export default function RichLeadTable({
   }
 
   const exportAll = useCallback(async () => {
-    const exportCtx = await exportContext(rows)
-    exportToCsv(
-      'crm-leads.csv',
-      shown.map((column) => t(column.labelKey)),
-      rows.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
-    )
-  }, [rows, shown, exportContext, t])
+    try {
+      const list = page ? await page.exportRows() : rows
+      const exportCtx = await exportContext(list)
+      exportToCsv(
+        'crm-leads.csv',
+        shown.map((column) => t(column.labelKey)),
+        list.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
+      )
+    } catch (error) {
+      onError((error as Error).message)
+    }
+  }, [page, rows, shown, exportContext, t, onError])
   useEffect(() => {
     if (!exportRef) return
     exportRef.current = () => void exportAll()
@@ -723,11 +752,20 @@ export default function RichLeadTable({
     latest.current = { onOpenLead, onUpdateLead, restoreOne: (id: string) => void restoreOne(id) }
   })
 
-  const tags = useMemo(() => [...new Set(leads.flatMap((l) => l.tags ?? []))].sort(), [leads])
+  const tags = [...new Set([...(page ? (page.tags ?? []) : leads.flatMap((l) => l.tags ?? [])), filters.tag])]
+    .filter((tag): tag is string => Boolean(tag))
+    .sort()
+  const listLoading = page ? page.loading : archiveLoading
+  const totalRows = page?.summary
+    ? (headTitle && !renderBoard ? page.summary : page.summary.filter((row) => row._id !== 'WON')).reduce(
+        (n, row) => n + row.count,
+        0,
+      )
+    : rows.length
 
   // Chiffres de l'écran ; les montants ne s'affichent que s'il y en a (un projet sans budget n'a que des 0 €).
   const stats: Array<[string, string]> = [
-    [String(open.length), t('crmSuivre.stat.count')],
+    [String(openCount), t('crmSuivre.stat.count')],
     ...(totals.open || totals.weighted
       ? ([
           [formatEuro(totals.open), t('crmSuivre.stat.open')],
@@ -735,9 +773,11 @@ export default function RichLeadTable({
         ] as Array<[string, string]>)
       : []),
     [
-      t('crmSuivre.stat.wonMonth', { count: wonThisMonth.length }),
+      t('crmSuivre.stat.wonMonth', { count: page ? (wonSummary?.closedThisMonth ?? 0) : wonThisMonth.length }),
       t('crmSuivre.stat.wonMonthHint', {
-        amount: formatEuro(wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0)),
+        amount: formatEuro(
+          page ? (wonSummary?.closedBudget ?? 0) : wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0),
+        ),
         lost: lostThisMonth,
       }),
     ],
@@ -789,7 +829,7 @@ export default function RichLeadTable({
               ...builtinViews.map((view) => ({
                 id: view.id,
                 label: t(view.nameKey),
-                count: countOf(view.filters) as number | null,
+                count: countOf(view.filters),
                 apply: () => applyBuiltin(view.id),
               })),
               // Les fiches archivées ne sont lues qu'à l'ouverture de leur vue : pas de compte ici.
@@ -1104,7 +1144,7 @@ export default function RichLeadTable({
               </tr>
             </thead>
             <tbody>
-              {(rows.length > 200 ? rows.slice(0, rowLimit) : rows).map((lead) => (
+              {(page || rows.length <= 200 ? rows : rows.slice(0, rowLimit)).map((lead) => (
                 <LeadRow
                   key={lead._id}
                   lead={lead}
@@ -1130,13 +1170,20 @@ export default function RichLeadTable({
               ))}
             </tbody>
           </table>
-          {archiveLoading && <p role="status">{t('common.loading')}</p>}
-          {rows.length > 200 && rowLimit < rows.length && (
-            <button type="button" ref={moreRef} className="crm-ui-btn crm-ui-btn--sm" onClick={showMore}>
-              {t('crmRich.table.showMore')}
+          {listLoading && <p role="status">{t('common.loading')}</p>}
+          {page?.error && <p role="alert">{t('crm.error.load')}</p>}
+          {(hasMore || page?.error) && (
+            <button
+              type="button"
+              ref={moreRef}
+              className="crm-ui-btn crm-ui-btn--sm"
+              onClick={showMore}
+              disabled={listLoading}
+            >
+              {t(page?.error ? 'crmRich.panel.retry' : 'crmRich.table.showMore')}
             </button>
           )}
-          {rows.length === 0 && !archiveLoading && (
+          {rows.length === 0 && !listLoading && !page?.error && (
             <CrmEmpty
               icon={<SearchX size={28} />}
               title={t('crmRich.table.empty')}
@@ -1152,7 +1199,7 @@ export default function RichLeadTable({
             </CrmEmpty>
           )}
           <div className="rich-foot">
-            <span>{t('crmRich.table.footCount', { leads: rows.length, columns: shown.length })}</span>
+            <span>{t('crmRich.table.footCount', { leads: totalRows, columns: shown.length })}</span>
             <span>
               {t('crmRich.table.footTotals', { open: formatEuro(totals.open), weighted: formatEuro(totals.weighted) })}
             </span>

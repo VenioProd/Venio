@@ -20,7 +20,7 @@ const lead: Lead = { _id: 'lead-1', company: 'Atelier Lumière', status: 'LEAD',
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset()
   vi.mocked(apiFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/admin/crm/pipeline') return { columns: [{ status: 'LEAD', leads: [lead] }] }
+    if (path.startsWith('/api/admin/crm/leads?paged=true')) return { leads: [lead], nextCursor: null }
     if (path === '/api/admin/admins') return { users: [] }
     if (path.startsWith('/api/admin/crm/worklist'))
       return {

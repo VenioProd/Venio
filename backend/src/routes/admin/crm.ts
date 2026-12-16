@@ -1,11 +1,16 @@
 import { readableProjectIds, canReadProject } from '../../lib/adminProjectAccess.js'
 import express, { Request, Response, NextFunction } from 'express'
-import mongoose from 'mongoose'
+import mongoose, { type PipelineStage } from 'mongoose'
 import bcrypt from 'bcryptjs'
 import { body, validationResult } from 'express-validator'
 import auth from '../../middleware/auth.js'
 import { requireAdmin, requirePermission, userHasPermission } from '../../middleware/role.js'
-import Lead, { LEAD_PROJECTS } from '../../models/Lead.js'
+import Lead, { LEAD_PROJECTS, STATUS_PROBABILITY } from '../../models/Lead.js'
+import Interaction from '../../models/Interaction.js'
+import { castLeadFilter } from '../../lib/callDeskScope.js'
+import { EXTERNAL_SALES_ROLE } from '../../lib/externalSales.js'
+import { parisParts, parisWallTimeToDate } from '../../automation/jobs/crmParisTime.js'
+import type { ILead } from '../../types/models/index.js'
 import LeadActivity from '../../models/LeadActivity.js'
 import User from '../../models/User.js'
 import { validateCallSettings } from '../../lib/callSettings.js'
@@ -102,12 +107,7 @@ router.param('id', (_req: Request, res: Response, next: NextFunction, id: string
 const CRM_STATUSES = ['LEAD', 'QUALIFIED', 'CONTACTED', 'DEMO', 'PROPOSAL', 'WON', 'LOST']
 const DEFAULT_FOLLOW_UP_DAYS = 3
 
-/**
- * Plafond des listes complètes du CRM (pipeline, file de travail, liste des
- * leads, archives) — le même que l'export CSV. Le tableau filtre et trie côté
- * navigateur sur ces listes : au-delà, la réponse porte `truncated: true` et
- * l'écran le signale, plutôt que de transférer une base sans limite.
- */
+// Les sélecteurs et les clients de la liste non paginée conservent une réponse bornée.
 export const CRM_LIST_MAX_LEADS = 5000
 /** Recherche (sélecteurs, autocomplétion) : quelques résultats suffisent. */
 const SEARCH_DEFAULT_LIMIT = 50
@@ -122,14 +122,7 @@ function capped<T>(rows: T[], max = CRM_LIST_MAX_LEADS): { rows: T[]; truncated:
   return rows.length > max ? { rows: rows.slice(0, max), truncated: true } : { rows, truncated: false }
 }
 
-/**
- * Filtre de recherche texte des leads. L'entrée est échappée (aucune syntaxe
- * de regex n'est interprétée) et bornée en longueur. Les champs restent ceux
- * d'avant : une recherche « contient » sans accent ni casse ne peut pas
- * s'appuyer sur un index ; c'est la limite de résultats, appliquée en
- * parcourant l'index { archivedAt, updatedAt }, qui borne le travail.
- */
-export function leadSearchFilter(search: unknown): Record<string, unknown> | null {
+export function leadSearchFilter(search: unknown, includeBoardFields = false): Record<string, unknown> | null {
   const q = String(search ?? '')
     .trim()
     .slice(0, SEARCH_MAX_LENGTH)
@@ -140,12 +133,353 @@ export function leadSearchFilter(search: unknown): Record<string, unknown> | nul
       { company: pattern },
       { contactName: pattern },
       { contactEmail: pattern },
+      { contactPhone: pattern },
       { 'contacts.name': pattern },
       { 'contacts.email': pattern },
       { city: pattern },
       { schoolGroup: pattern },
+      ...(includeBoardFields ? [{ source: pattern }, { tags: pattern }] : []),
     ],
   }
+}
+
+const crmListScope = (req: Request) => ({
+  ...leadScopeFilter(req),
+  $and: [teamLeadFilter()],
+  archivedAt: req.query.archived === 'true' ? { $ne: null } : null,
+})
+
+const crmPriorities = ['BASSE', 'NORMALE', 'HAUTE', 'URGENTE']
+const crmTemperatures = ['FROID', 'TIEDE', 'CHAUD', 'TRES_CHAUD']
+const crmProbabilities = CRM_STATUSES.map((status) => STATUS_PROBABILITY[status])
+const crmOpen = { $and: [{ $not: [{ $in: ['$status', ['WON', 'LOST']] }] }, { $not: ['$archivedAt'] }] }
+const crmProbability = {
+  $ifNull: [
+    '$probability',
+    { $arrayElemAt: [[0, ...crmProbabilities], { $add: [{ $indexOfArray: [CRM_STATUSES, '$status'] }, 1] }] },
+  ],
+}
+const crmWeighted = {
+  $cond: [crmOpen, { $divide: [{ $multiply: [{ $ifNull: ['$budget', 0] }, crmProbability] }, 100] }, 0],
+}
+const crmLastActivity = { $max: ['$lastInteractionAt', '$lastContactAt', '$statusChangedAt', '$createdAt'] }
+const sortText = (field: string) => ({ $ifNull: [field, ''] })
+const sortDate = (field: string | Record<string, unknown>) => ({ $ifNull: [{ $toLong: field }, 0] })
+const lower = (field: string) => ({ $toLower: sortText(field) })
+const sortList = (field: string) => ({
+  $reduce: {
+    input: { $ifNull: [field, []] },
+    initialValue: '',
+    in: { $concat: ['$$value', { $cond: [{ $eq: ['$$value', ''] }, '', ','] }, '$$this'] },
+  },
+})
+
+function leadSortValue(key: string, now: Date) {
+  switch (key) {
+    case 'status':
+      return { $indexOfArray: [CRM_STATUSES, '$status'] }
+    case 'priority':
+      return { $indexOfArray: [crmPriorities, '$priority'] }
+    case 'leadTemperature':
+      return { $indexOfArray: [crmTemperatures, { $ifNull: ['$leadTemperature', 'TIEDE'] }] }
+    case 'probability':
+      return crmProbability
+    case 'weighted':
+      return crmWeighted
+    case 'daysInStage':
+      return {
+        $multiply: [-1, { $min: [now.getTime(), { $ifNull: [{ $toLong: '$statusChangedAt' }, now.getTime()] }] }],
+      }
+    case 'assignedTo':
+      return { $ifNull: [{ $first: '$__crmRelated.name' }, 'zzz'] }
+    case 'externalRep':
+      return { $ifNull: [{ $first: '$__crmRelated.name' }, ''] }
+    case 'callCount':
+      return { $ifNull: [{ $first: '$__crmRelated.count' }, 0] }
+    case 'comment':
+      return sortDate({ $first: '$__crmRelated.occurredAt' })
+    case 'lastCall':
+      return {
+        $cond: [
+          { $and: ['$externalRep', { $not: ['$closingHandoff'] }, '$lastCallAt'] },
+          sortDate({ $first: '$__crmRelated.occurredAt' }),
+          sortDate('$lastCallAt'),
+        ],
+      }
+    case 'budget':
+    case 'score':
+    case 'studentCount':
+      return { $ifNull: [`$${key}`, -1] }
+    case 'lastInteractionAt':
+    case 'expectedCloseAt':
+    case 'createdAt':
+      return sortDate(`$${key}`)
+    case 'nextAction':
+      return { $ifNull: [{ $toLong: '$nextActionAt' }, Number.MAX_SAFE_INTEGER] }
+    case 'trialEndsAt':
+      return { $ifNull: [{ $toLong: '$trialEndsAt' }, Number.MAX_SAFE_INTEGER] }
+    case 'tags':
+      return sortList('$tags')
+    case 'currentSoftware':
+      return { $toLower: sortList('$currentSoftware') }
+    case 'contact1':
+    case 'contact2':
+    case 'contact3':
+      return {
+        $let: {
+          vars: {
+            chain: {
+              $concatArrays: [
+                {
+                  $sortArray: {
+                    input: { $filter: { input: { $ifNull: ['$contacts', []] }, cond: '$$this.replacedAt' } },
+                    sortBy: { replacedAt: 1 },
+                  },
+                },
+                [{ name: '$contactName' }],
+              ],
+            },
+          },
+          in: { $toLower: { $ifNull: [{ $arrayElemAt: ['$$chain.name', Number(key.slice(-1)) - 1] }, ''] } },
+        },
+      }
+    case 'phone':
+      return sortText('$contactPhone')
+    case 'email':
+      return lower('$contactEmail')
+    case 'company':
+    case 'notes':
+    case 'city':
+    case 'schoolGroup':
+    case 'callList':
+      return lower(`$${key}`)
+    case 'project':
+    case 'source':
+    case 'sourceDetail':
+    case 'sector':
+    case 'website':
+    case 'companySize':
+    case 'serviceType':
+    case 'lostReason':
+      return sortText(`$${key}`)
+    default:
+      return sortDate('$lastInteractionAt')
+  }
+}
+
+async function leadSortLookup(key: string): Promise<PipelineStage[]> {
+  if (key === 'assignedTo' || key === 'externalRep') {
+    return [
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: key,
+          foreignField: '_id',
+          pipeline: [{ $match: { role: { $in: ADMIN_ROLES } } }, { $project: { name: 1 } }],
+          as: '__crmRelated',
+        },
+      },
+    ]
+  }
+  if (!['comment', 'lastCall', 'callCount'].includes(key)) return []
+  const externals = key === 'callCount' ? await User.distinct('_id', { role: EXTERNAL_SALES_ROLE }) : []
+  const match: Record<string, unknown> = {
+    subjectType: 'LEAD',
+    kind: key === 'comment' ? 'NOTE' : 'CALL',
+  }
+  if (key === 'lastCall')
+    match.$expr = { $and: ['$$externalRep', { $not: ['$$handoff'] }, { $ne: ['$author', '$$externalRep'] }] }
+  if (key === 'callCount') {
+    match.$or = [
+      { author: { $nin: externals } },
+      { $expr: { $and: ['$$handoff', { $eq: ['$author', '$$externalRep'] }] } },
+    ]
+  }
+  return [
+    {
+      $lookup: {
+        from: Interaction.collection.name,
+        localField: '_id',
+        foreignField: 'subjectId',
+        let: { externalRep: '$externalRep', handoff: '$closingHandoff' },
+        pipeline: [
+          { $match: match },
+          ...(key === 'callCount'
+            ? [{ $count: 'count' }]
+            : [
+                { $sort: { occurredAt: -1 as const, _id: -1 as const } },
+                { $limit: 1 },
+                { $project: { occurredAt: 1 } },
+              ]),
+        ],
+        as: '__crmRelated',
+      },
+    },
+  ]
+}
+
+const crmCursorFields = ['__crmMuted', '__crmMissing', '__crmSort', '_id'] as const
+type CrmCursor = [number, number, string | number, mongoose.Types.ObjectId]
+
+function readCrmCursor(raw: unknown): CrmCursor | null {
+  if (typeof raw !== 'string' || raw.length > 200_000) return null
+  try {
+    const [muted, missing, sort, id] = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
+    if (![0, 1].includes(muted) || ![0, 1].includes(missing)) return null
+    if ((typeof sort !== 'string' && !Number.isFinite(sort)) || !mongoose.isObjectIdOrHexString(id)) return null
+    return [muted, missing, sort, new mongoose.Types.ObjectId(id)]
+  } catch {
+    return null
+  }
+}
+
+interface LeadPageSummary {
+  _id: string
+  count: number
+  budget: number
+  weighted: number
+  idle: number
+  late: number
+  closedThisMonth: number
+  closedBudget: number
+}
+
+async function sendLeadPage(req: Request, res: Response) {
+  const cursor = readCrmCursor(req.query.cursor)
+  if (req.query.cursor !== undefined && !cursor) return res.status(400).json({ error: 'Curseur invalide' })
+
+  const now = new Date()
+  const scope = crmListScope(req)
+  applyEntityQuery(req, scope, req.query.entity)
+  const filter = { ...scope, $and: [...scope.$and] } as Record<string, unknown> & { $and: Record<string, unknown>[] }
+  applyProjectQuery(filter, req.query.project)
+  applySchoolFilters(filter, req.query)
+  const search = leadSearchFilter(req.query.search, true)
+  if (search) filter.$and.push(search)
+  const requestedStatus =
+    typeof req.query.status === 'string' && CRM_STATUSES.includes(req.query.status) ? req.query.status : null
+  if (requestedStatus) filter.status = requestedStatus
+  const bucket = req.query.bucket
+  const bucketCondition =
+    bucket === 'signed' ? { status: 'WON' } : bucket === 'pipeline' ? { status: { $ne: 'WON' } } : {}
+  const owner = req.query.assignedTo
+  if (owner === 'none') filter.assignedTo = null
+  else if (typeof owner === 'string' && mongoose.isObjectIdOrHexString(owner)) filter.assignedTo = owner
+  else if (owner) filter.assignedTo = { $in: [] }
+  for (const key of ['priority', 'source', 'tag'] as const) {
+    const value = req.query[key]
+    if (typeof value === 'string' && value) filter[key === 'tag' ? 'tags' : key] = value
+  }
+  const temperature = req.query.temperature
+  if (typeof temperature === 'string' && temperature) {
+    filter.leadTemperature = temperature === 'HOT' ? { $in: ['CHAUD', 'TRES_CHAUD'] } : temperature
+  }
+  if (req.query.late === '1')
+    filter.$and.push({ archivedAt: null, status: { $nin: ['WON', 'LOST'] }, nextActionAt: { $lt: now } })
+  if (req.query.big === '1') filter.budget = { $gt: 30_000 }
+
+  const sortKey = typeof req.query.sort === 'string' ? req.query.sort : 'lastInteractionAt'
+  const dir = req.query.dir === 'asc' ? 1 : -1
+  const sort = { __crmMuted: 1, __crmMissing: 1, __crmSort: dir, _id: 1 } as const
+  const limit = Math.min(SEARCH_MAX_LIMIT, Math.max(1, Number.parseInt(String(req.query.limit), 10) || 100))
+  const base = castLeadFilter(filter)
+  const pageFilter = { $and: [base, bucketCondition] }
+  const lookup = await leadSortLookup(sortKey)
+  const missingLast = ['lastInteractionAt', 'lastCall'].includes(sortKey)
+  const page: PipelineStage[] = [
+    { $match: pageFilter },
+    ...lookup,
+    {
+      $set: {
+        __crmMuted: { $cond: [{ $or: ['$doNotContact', '$doNotCall'] }, 1, 0] },
+        __crmSort: leadSortValue(sortKey, now),
+      },
+    },
+    { $set: { __crmMissing: missingLast ? { $cond: [{ $eq: ['$__crmSort', 0] }, 1, 0] } : 0 } },
+  ]
+  if (cursor) {
+    page.push({
+      $match: {
+        $or: crmCursorFields.map((key, index) => ({
+          ...Object.fromEntries(crmCursorFields.slice(0, index).map((field, i) => [field, cursor[i]])),
+          [key]: { [sort[key] === 1 ? '$gt' : '$lt']: cursor[index] },
+        })),
+      },
+    })
+  }
+  page.push(
+    { $sort: sort },
+    { $limit: limit + 1 },
+    { $unset: ['extraInfo', 'utm', 'closingHandoff.repNotes', '__crmRelated'] },
+  )
+  const { year, month } = parisParts(now)
+  const from = parisWallTimeToDate(year, month, 1, 0)
+  const nextStart = parisWallTimeToDate(year, month + 1, 1, 0)
+  const closed = { $and: [{ $gte: ['$statusChangedAt', from] }, { $lt: ['$statusChangedAt', nextStart] }] }
+  const [results, summary, sources, tags] = await Promise.all([
+    Lead.aggregate<
+      ILead & { _id: mongoose.Types.ObjectId } & {
+        __crmMuted: number
+        __crmMissing: number
+        __crmSort: string | number
+      }
+    >(page).allowDiskUse(true),
+    !cursor && req.query.summary === 'true'
+      ? Lead.aggregate<LeadPageSummary>([
+          { $match: bucket === 'pipeline' && req.query.archived !== 'true' ? base : pageFilter },
+          {
+            $group: {
+              _id: '$status',
+              count: { $sum: 1 },
+              budget: { $sum: '$budget' },
+              weighted: { $sum: crmWeighted },
+              idle: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        crmOpen,
+                        { $ne: [crmLastActivity, null] },
+                        { $lte: [crmLastActivity, new Date(now.getTime() - 7 * 86400_000)] },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              late: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        crmOpen,
+                        { $ne: [{ $ifNull: ['$nextActionAt', null] }, null] },
+                        { $lt: ['$nextActionAt', now] },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              closedThisMonth: { $sum: { $cond: [closed, 1, 0] } },
+              closedBudget: { $sum: { $cond: [closed, { $ifNull: ['$budget', 0] }, 0] } },
+            },
+          },
+        ])
+      : undefined,
+    !cursor && req.query.options === 'true' ? Lead.distinct('source', scope) : undefined,
+    !cursor && req.query.options === 'true' ? Lead.distinct('tags', scope) : undefined,
+  ])
+  const last = results[limit - 1]
+  const nextCursor =
+    results.length > limit
+      ? Buffer.from(JSON.stringify(crmCursorFields.map((key) => last[key]))).toString('base64url')
+      : null
+  const leads = results.slice(0, limit).map(({ __crmMuted, __crmMissing, __crmSort, ...lead }) => lead)
+  await Promise.all([maskExternalLastCall(leads), attachLastComments(leads)])
+  return res.json({ leads, nextCursor, summary, sources, tags })
 }
 
 // List leads with filters
@@ -154,12 +488,8 @@ router.get(
   requirePermission(PERMISSIONS.VIEW_CRM),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const scope = leadScopeFilter(req)
-      const filter: Record<string, unknown> = {
-        ...scope,
-        $and: [teamLeadFilter()],
-        archivedAt: req.query.archived === 'true' ? { $ne: null } : null,
-      }
+      if (req.query.paged === 'true') return await sendLeadPage(req, res)
+      const filter: Record<string, unknown> = crmListScope(req)
       if (typeof req.query.tag === 'string' && req.query.tag) filter.tags = req.query.tag
       applySchoolFilters(filter, req.query)
       if (req.query.status && CRM_STATUSES.includes(req.query.status as string)) filter.status = req.query.status
@@ -1005,13 +1335,6 @@ router.get(
       }
       applyEntityQuery(req, filter, req.query.entity)
       applyProjectQuery(filter, req.query.project)
-      const found = await Lead.find(filter)
-        .select(LIST_PROJECTION)
-        .sort({ updatedAt: -1 })
-        .limit(CRM_LIST_MAX_LEADS + 1)
-        .lean()
-      const { rows: leads, truncated } = capped(found)
-
       const thresholds = {
         coldEnabled: settings.coldLeadAlertEnabled,
         coldDays: settings.coldLeadThresholdDays,
@@ -1020,13 +1343,55 @@ router.get(
         staleDays: settings.staleLeadThresholdDays,
       }
 
-      const groups = buildWorklist(leads, {
+      const now = new Date()
+      const countsOnly = req.query.countsOnly === 'true'
+      const before = (days: number) => {
+        const date = new Date(now)
+        date.setDate(date.getDate() - days)
+        return date
+      }
+      const alerts: Record<string, unknown>[] = [
+        { nextActionAt: { $ne: null } },
+        ...(thresholds.coldEnabled ? [{ lastContactAt: { $lt: before(thresholds.coldDays) } }] : []),
+        ...(thresholds.staleEnabled ? [{ statusChangedAt: { $lt: before(thresholds.staleDays) } }] : []),
+      ]
+      filter.$and = [teamLeadFilter(), { $or: alerts }]
+      const worklistSettings = {
         coldLeadAlertEnabled: thresholds.coldEnabled,
         coldLeadThresholdDays: thresholds.coldDays,
         overdueAlertEnabled: thresholds.overdueEnabled,
         staleLeadAlertEnabled: thresholds.staleEnabled,
         staleLeadThresholdDays: thresholds.staleDays,
-      })
+      }
+      const query = Lead.find(filter).lean()
+      const groups = buildWorklist(
+        countsOnly ? [] : await query.select(LIST_PROJECTION).sort({ updatedAt: -1 }),
+        worklistSettings,
+        now,
+      )
+      const counts = {
+        overdue: groups.overdue.length,
+        today: groups.today.length,
+        upcoming: groups.upcoming.length,
+        drifting: groups.drifting.length,
+      }
+      if (countsOnly) {
+        const cursor = query.select('nextActionAt lastContactAt statusChangedAt status priority score').cursor()
+        await cursor.eachAsync(
+          (leads) => {
+            const batch = buildWorklist(leads, worklistSettings, now)
+            counts.overdue += batch.overdue.length
+            counts.today += batch.today.length
+            counts.upcoming += batch.upcoming.length
+            counts.drifting += batch.drifting.length
+          },
+          { batchSize: 500 },
+        )
+      } else {
+        const leads = Object.values(groups).flat()
+        for (let start = 0; start < leads.length; start += SEARCH_MAX_LIMIT)
+          await maskExternalLastCall(leads.slice(start, start + SEARCH_MAX_LIMIT))
+      }
 
       return res.json({
         groups,
@@ -1044,13 +1409,7 @@ router.get(
           proposalDays: settings.proposalFollowUpDays,
           defaultDays: DEFAULT_FOLLOW_UP_DAYS,
         },
-        counts: {
-          overdue: groups.overdue.length,
-          today: groups.today.length,
-          upcoming: groups.upcoming.length,
-          drifting: groups.drifting.length,
-        },
-        ...(truncated && { truncated, max: CRM_LIST_MAX_LEADS }),
+        counts,
       })
     } catch (err) {
       return next(err)

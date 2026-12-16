@@ -40,12 +40,23 @@ function renderBoard(query: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(apiFetch).mockImplementation(async (path) => {
-    if (path === '/api/admin/crm/pipeline') return { columns: [{ status: 'LEAD', leads }] }
     if (path === '/api/admin/admins') return { users: [] }
-    if (path.startsWith('/api/admin/crm/worklist'))
+    const { pathname, searchParams } = new URL(path, 'http://localhost')
+    const project = searchParams.get('project')
+    const projectLeads = leads.filter((lead) => !project || lead.project === project)
+    if (pathname === '/api/admin/crm/leads' && searchParams.get('paged') === 'true') {
+      const status = searchParams.get('status')
+      return { leads: projectLeads.filter((lead) => !status || lead.status === status), nextCursor: null }
+    }
+    if (pathname === '/api/admin/crm/worklist')
       return {
-        groups: { overdue: leads, today: [], upcoming: [], drifting: [] },
-        counts: { overdue: 3, today: 0, upcoming: 0, drifting: 0 },
+        groups: {
+          overdue: searchParams.get('countsOnly') === 'true' ? [] : projectLeads,
+          today: [],
+          upcoming: [],
+          drifting: [],
+        },
+        counts: { overdue: projectLeads.length, today: 0, upcoming: 0, drifting: 0 },
         thresholds: DEFAULT_WORKLIST_THRESHOLDS,
         followUp: DEFAULT_FOLLOW_UP,
         lostReasons: [],
@@ -64,12 +75,12 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
     expect(vi.mocked(apiFetch).mock.calls.every(([path]) => !path.includes('arrow-prospection'))).toBe(true)
 
     fireEvent.click(screen.getByTitle('Vue Kanban'))
-    expect(screen.getByText('École migrée')).toBeInTheDocument()
+    expect(await screen.findByText('École migrée')).toBeInTheDocument()
     expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
     // Filtres repliés par défaut : le projet actif a sa place dans l'en-tête du CRM.
     fireEvent.click(screen.getByRole('button', { name: 'Filtres' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: '' } })
-    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
+    expect(await screen.findByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.getByText('Lead historique')).toBeInTheDocument()
     // Le filtre Projet a quitté l'URL ; la vue active y reste.
     expect(screen.getByTestId('location')).toHaveTextContent('?mode=kanban')
@@ -80,8 +91,8 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
     expect(await screen.findByText('École migrée')).toBeInTheDocument()
     expect(screen.queryByText('Galerie Artosera')).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('combobox', { name: 'Projet' }), { target: { value: 'ARTOSERA' } })
-    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.queryByText('École migrée')).not.toBeInTheDocument()
+    expect(await screen.findByText('Galerie Artosera')).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('project=ARTOSERA&mode=file')
     fireEvent.click(screen.getByTitle('Tableau enrichi'))
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('?project=ARTOSERA'))
@@ -92,7 +103,7 @@ describe('CRM principal — filtre Projet et anciennes écoles Arrow', () => {
     expect(await screen.findByText('École migrée')).toBeInTheDocument()
     expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Ouvrir Artosera'))
-    await waitFor(() => expect(screen.queryByText('École migrée')).not.toBeInTheDocument())
-    expect(screen.getByText('Galerie Artosera')).toBeInTheDocument()
+    expect(await screen.findByText('Galerie Artosera')).toBeInTheDocument()
+    expect(screen.queryByText('École migrée')).not.toBeInTheDocument()
   })
 })

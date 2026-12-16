@@ -80,7 +80,7 @@ export interface DashboardFigures {
   totalRevenue: number | null
   activeProjectCount: number
 }
-const loadDashboard = () => apiFetch<DashboardFigures>('/api/admin/dashboard')
+const loadDashboard = () => apiFetch<DashboardFigures>('/api/admin/dashboard/pulse')
 export function useDashboard(): Loadable<DashboardFigures> {
   return useLoad(loadDashboard)
 }
@@ -101,7 +101,7 @@ export function useTicketStats(enabled: boolean): Loadable<TicketStats> {
  * deux dernières sources sont réservées au super-admin, comme leurs routes ;
  * un flux ICS non configuré (503) est simplement ignoré.
  */
-export function useCalendarEvents(anchor: Date, withEducation: boolean) {
+export function useCalendarEvents(anchor: Date, withEducation: boolean, enabled: boolean) {
   const monthKey = `${anchor.getFullYear()}-${anchor.getMonth()}`
   const [state, setState] = useState<{ key: string; events: CalEvent[]; loading: boolean; error: boolean }>({
     key: '',
@@ -111,6 +111,7 @@ export function useCalendarEvents(anchor: Date, withEducation: boolean) {
   })
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     const { start, end } = fetchWindow(anchor)
     const from = isoDay(start)
@@ -145,7 +146,7 @@ export function useCalendarEvents(anchor: Date, withEducation: boolean) {
     }
     // Recharge au changement de mois seulement : la fenêtre couvre toute semaine du mois.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthKey, withEducation])
+  }, [monthKey, withEducation, enabled])
 
   return state
 }
