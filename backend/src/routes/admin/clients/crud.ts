@@ -19,59 +19,105 @@ import logger from '../../../lib/logger.js'
 import { APP_PATHS } from '../../../lib/appPaths.js'
 import { normalizeAccountEmail } from '../../../lib/accountEmail.js'
 import { buildActorFromReq, recordAudit } from '../../../lib/audit/auditHelpers.js'
+import { buildCsv } from '../../../lib/accounting/csvExport.js'
 import { buildClientDataExport, ClientErasureError, eraseClientPersonalData } from '../../../lib/clientPrivacy.js'
 
 const router = express.Router()
+
+const clientSorts: Record<string, Record<string, 1 | -1>> = {
+  updatedAt_desc: { updatedAt: -1 },
+  updatedAt_asc: { updatedAt: 1 },
+  createdAt_desc: { createdAt: -1 },
+  createdAt_asc: { createdAt: 1 },
+  name_asc: { name: 1 },
+  status_asc: { status: 1, updatedAt: -1 },
+  health_asc: { healthStatus: 1, updatedAt: -1 },
+}
+
+function clientListQuery(req: Request) {
+  const { q, status, owner, health, sort = 'updatedAt_desc' } = req.query
+  const filter: Record<string, unknown> = { role: 'CLIENT' }
+
+  if (typeof q === 'string' && q.trim()) {
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+    filter.$or = [{ name: regex }, { companyName: regex }, { email: regex }]
+  }
+  if (typeof status === 'string' && status) filter.status = status
+  if (typeof health === 'string' && health) filter.healthStatus = health
+
+  if (req.user!.role !== 'SUPER_ADMIN') filter.ownerAdminId = req.user!.id
+  if (owner === 'unassigned' || (typeof owner === 'string' && mongoose.isValidObjectId(owner))) {
+    filter.$and = [{ ownerAdminId: owner === 'unassigned' ? null : owner }]
+  }
+
+  return {
+    filter,
+    sort: {
+      ...(typeof sort === 'string' && Object.hasOwn(clientSorts, sort)
+        ? clientSorts[sort]
+        : clientSorts.updatedAt_desc),
+      _id: 1 as const,
+    },
+  }
+}
+
+const csvStatuses: Record<string, string> = {
+  PROSPECT: 'Prospect',
+  ACTIF: 'Actif',
+  EN_PAUSE: 'En pause',
+  CLOS: 'Clos',
+  ARCHIVE: 'Archivé',
+}
+
+const csvHealth: Record<string, string> = { BON: 'Bon', ATTENTION: 'Attention', CRITIQUE: 'Critique' }
+
+router.get(
+  '/export.csv',
+  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { filter, sort } = clientListQuery(req)
+      const clients = await User.find(filter)
+        .select('name companyName email serviceType status healthStatus ownerAdminId')
+        .populate<{ ownerAdminId: { name: string } | null }>('ownerAdminId', 'name')
+        .sort(sort)
+        .lean()
+
+      const rows = clients.map((client) =>
+        [
+          client.name,
+          client.companyName,
+          client.email,
+          client.serviceType,
+          csvStatuses[client.status ?? ''] ?? client.status,
+          csvHealth[client.healthStatus ?? ''] ?? client.healthStatus,
+          client.ownerAdminId?.name ?? 'Non assigné',
+        ].map((value) => (value && /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value)),
+      )
+      res.set('Cache-Control', 'no-store')
+      return res
+        .attachment('clients.csv')
+        .type('text/csv')
+        .send(buildCsv(['Nom', 'Entreprise', 'Email', 'Service', 'Statut', 'Santé', 'Responsable'], rows))
+    } catch (err) {
+      return next(err)
+    }
+  },
+)
 
 router.get(
   '/',
   requirePermission(PERMISSIONS.MANAGE_CLIENTS),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { q, status, owner, health, sort = 'updatedAt_desc' } = req.query as Record<string, string | undefined>
+      const { filter, sort } = clientListQuery(req)
       const { page, limit, skip } = parsePagination(req.query as Record<string, unknown>)
-
-      const filter: Record<string, unknown> = { role: 'CLIENT' }
-
-      // Scope to own clients for non-SUPER_ADMIN
-      if (req.user!.role !== 'SUPER_ADMIN') {
-        filter.ownerAdminId = req.user!.id
-      }
-
-      if (q) {
-        const regex = new RegExp(
-          String(q)
-            .trim()
-            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-          'i',
-        )
-        filter.$or = [{ name: regex }, { companyName: regex }, { email: regex }]
-      }
-
-      if (status) filter.status = status
-      if (health) filter.healthStatus = health
-
-      if (owner === 'unassigned') {
-        filter.ownerAdminId = null
-      } else if (owner && mongoose.isValidObjectId(owner)) {
-        filter.ownerAdminId = owner
-      }
-
-      const sortMap: Record<string, Record<string, 1 | -1>> = {
-        updatedAt_desc: { updatedAt: -1 },
-        updatedAt_asc: { updatedAt: 1 },
-        createdAt_desc: { createdAt: -1 },
-        createdAt_asc: { createdAt: 1 },
-        name_asc: { name: 1 },
-        status_asc: { status: 1, updatedAt: -1 },
-        health_asc: { healthStatus: 1, updatedAt: -1 },
-      }
 
       const [clients, total] = await Promise.all([
         User.find(filter)
           .select('-passwordHash')
           .populate('ownerAdminId', 'name email role')
-          .sort(sortMap[sort as string] || sortMap.updatedAt_desc)
+          .sort(sort)
           .skip(skip)
           .limit(limit)
           .lean(),

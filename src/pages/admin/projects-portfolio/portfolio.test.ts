@@ -12,6 +12,8 @@ const mk = (o: Partial<PortfolioItem>): PortfolioItem => ({
   endDate: null,
   budget: { amount: null, invoiced: null, currency: 'EUR' },
   tasks: { total: 0, done: 0 },
+  updatedAt: null,
+  clientProgress: null,
   progress: 0,
   expectedProgress: null,
   daysToDue: null,

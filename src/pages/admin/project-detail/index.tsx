@@ -1,11 +1,13 @@
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
+import { translate } from '../../../i18n'
 import { useToast } from '../../../context/ToastContext'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { useParams } from 'react-router-dom'
+import { confirmDiscardChanges, useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
 import { useTabState } from '../../../hooks/useTabState'
-import { apiDownload, apiFetch, apiUpload } from '../../../lib/api'
+import { ApiError, apiDownload, apiFetch, apiUpload } from '../../../lib/api'
 import '../../espace-client/ClientPortal.css'
 import '../AdminPortal.css'
 import '../Production.css'
@@ -29,9 +31,13 @@ import { useProjectPhases } from './hooks/useProjectPhases'
 const ProjectAccountingTab = React.lazy(() => import('../accounting/projects/ProjectAccountingTab'))
 
 const AdminProjectDetail = () => {
+  const { id } = useParams<{ id: string }>()
+  return <ProjectDetail key={id} id={id} />
+}
+
+const ProjectDetail = ({ id }: { id?: string }) => {
   const { t } = useI18n()
   const { showToast } = useToast()
-  const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const { confirm, ConfirmDialog } = useConfirm()
   const [project, setProject] = useState<Project | null>(null)
@@ -39,31 +45,9 @@ const AdminProjectDetail = () => {
   const [updates, setUpdates] = useState<ProjectUpdate[]>([])
   const [sections, setSections] = useState<ProjectSection[]>([])
   const [items, setItems] = useState<ProjectItem[]>([])
-  const [form, setForm] = useState<ProjectFormState>({
-    name: '',
-    description: '',
-    status: '',
-    projectNumber: '',
-    previewUrl: '',
-    progressMode: 'AUTO',
-    progressManualPercent: 0,
-    startDate: '',
-    endDate: '',
-    deliveredAt: '',
-    priority: 'NORMALE',
-    responsible: '',
-    assignedTo: '',
-    summary: '',
-    internalNotes: '',
-    serviceTypes: [],
-    deliverableTypes: [],
-    deadlines: [],
-    budget: { amount: '', currency: 'EUR', note: '' },
-    tags: [],
-    billing: { amountInvoiced: '', billingStatus: 'NON_FACTURE', quoteReference: '' },
-    reminderAt: '',
-    isArchived: false,
-  })
+  const [form, setForm] = useState<ProjectFormState | null>(null)
+  const [savedForm, setSavedForm] = useState<ProjectFormState | null>(null)
+  const [saving, setSaving] = useState(false)
   const [serviceTypeInput, setServiceTypeInput] = useState<string>('')
   const [deliverableTypeInput, setDeliverableTypeInput] = useState<string>('')
   const [tagInput, setTagInput] = useState<string>('')
@@ -116,105 +100,76 @@ const AdminProjectDetail = () => {
     }
   }
 
-  const load = async () => {
-    try {
-      const [projectRes, documentsRes, updatesRes, sectionsRes, itemsRes, billingRes] = await Promise.all([
-        apiFetch<{ project?: Project }>(`/api/admin/projects/${id}`),
-        apiFetch<{ documents?: ProjectDocument[] }>(`/api/admin/projects/${id}/documents`),
-        apiFetch<{ updates?: ProjectUpdate[] }>(`/api/admin/projects/${id}/updates`),
-        canViewContent
-          ? apiFetch<{ sections?: ProjectSection[] }>(`/api/admin/projects/${id}/sections`)
-          : Promise.resolve({ sections: [] as ProjectSection[] }),
-        canViewContent
-          ? apiFetch<{ items?: ProjectItem[] }>(`/api/admin/projects/${id}/items`)
-          : Promise.resolve({ items: [] as ProjectItem[] }),
-        canViewBilling
-          ? apiFetch<{ documents?: BillingDocument[] }>(`/api/admin/billing/projects/${id}/billing-documents`).catch(
-              () => ({ documents: [] as BillingDocument[] }),
-            )
-          : Promise.resolve({ documents: [] as BillingDocument[] }),
-      ])
-      setProject(projectRes.project || null)
-      setDocuments(documentsRes.documents || [])
-      setUpdates(updatesRes.updates || [])
-      setSections(sectionsRes.sections || [])
-      setItems(itemsRes.items || [])
-      setBillingDocuments(billingRes.documents || [])
-      // Load admins for assignedTo dropdown
-      try {
-        const adminsData = await apiFetch<{ users?: AdminUser[] }>('/api/admin/admins')
-        setAdmins(adminsData.users || [])
-      } catch {
-        setAdmins([])
-      }
-      if (projectRes.project) {
-        const p = projectRes.project
-        const deadlines = (p.deadlines || []).map((d) => ({
-          label: d.label || '',
-          dueAt: d.dueAt ? (typeof d.dueAt === 'string' ? d.dueAt : new Date(d.dueAt).toISOString()) : '',
-        }))
-        const budget: { amount: number | ''; currency: string; note: string } =
-          p.budget && typeof p.budget === 'object'
-            ? {
-                amount: p.budget.amount != null && p.budget.amount !== '' ? Number(p.budget.amount) : '',
-                currency: p.budget.currency || 'EUR',
-                note: p.budget.note || '',
-              }
-            : { amount: '', currency: 'EUR', note: '' }
-        const billing: { amountInvoiced: number | ''; billingStatus: string; quoteReference: string } =
-          p.billing && typeof p.billing === 'object'
-            ? {
-                amountInvoiced: p.billing.amountInvoiced != null ? Number(p.billing.amountInvoiced) : '',
-                billingStatus: p.billing.billingStatus || 'NON_FACTURE',
-                quoteReference: p.billing.quoteReference || '',
-              }
-            : { amountInvoiced: '', billingStatus: 'NON_FACTURE', quoteReference: '' }
-        setForm({
-          name: p.name,
-          description: p.description || '',
-          status: p.status,
-          projectNumber: p.projectNumber || '',
-          previewUrl: p.previewUrl || '',
-          progressMode: p.progressMode === 'MANUAL' ? 'MANUAL' : 'AUTO',
-          progressManualPercent: p.progressManualPercent ?? 0,
-          startDate: p.startDate
-            ? typeof p.startDate === 'string'
-              ? p.startDate.slice(0, 10)
-              : new Date(p.startDate).toISOString().slice(0, 10)
-            : '',
-          endDate: p.endDate
-            ? typeof p.endDate === 'string'
-              ? p.endDate.slice(0, 10)
-              : new Date(p.endDate).toISOString().slice(0, 10)
-            : '',
-          deliveredAt: p.deliveredAt
-            ? typeof p.deliveredAt === 'string'
-              ? p.deliveredAt.slice(0, 10)
-              : new Date(p.deliveredAt).toISOString().slice(0, 10)
-            : '',
-          priority: p.priority || 'NORMALE',
-          responsible: p.responsible || '',
-          assignedTo: (p as any).assignedTo?._id || (p as any).assignedTo || '',
-          summary: p.summary || '',
-          internalNotes: p.internalNotes || '',
-          serviceTypes: Array.isArray(p.serviceTypes) ? p.serviceTypes : [],
-          deliverableTypes: Array.isArray(p.deliverableTypes) ? p.deliverableTypes : [],
-          deadlines,
-          budget,
-          tags: Array.isArray(p.tags) ? p.tags : [],
-          billing,
-          reminderAt: p.reminderAt
-            ? typeof p.reminderAt === 'string'
-              ? p.reminderAt
-              : new Date(p.reminderAt).toISOString()
-            : '',
-          isArchived: Boolean(p.isArchived),
-        })
-      }
-    } catch (err: unknown) {
-      setError((err as Error).message || t('projects.detail.loadError'))
-    }
+  const isDirty =
+    canEditProjects &&
+    (JSON.stringify(form) !== JSON.stringify(savedForm) ||
+      Boolean(serviceTypeInput.trim() || deliverableTypeInput.trim() || tagInput.trim()))
+  useUnsavedChanges(isDirty)
+
+  const clearPendingValues = () => {
+    setServiceTypeInput('')
+    setDeliverableTypeInput('')
+    setTagInput('')
   }
+
+  const changeTab = async (tab: string) => {
+    if (tab === activeTab || saving) return
+    if (isDirty) {
+      if (!(await confirmDiscardChanges())) return
+      setForm(savedForm)
+      clearPendingValues()
+      setError('')
+    }
+    setActiveTab(tab)
+  }
+
+  const loadContent = useCallback(
+    (signal?: AbortSignal) =>
+      canViewContent
+        ? Promise.all([
+            apiFetch<{ sections?: ProjectSection[] }>(`/api/admin/projects/${id}/sections`, { signal }),
+            apiFetch<{ items?: ProjectItem[] }>(`/api/admin/projects/${id}/items`, { signal }),
+          ]).then(([sectionsRes, itemsRes]) => {
+            if (signal?.aborted) return
+            setSections(sectionsRes.sections || [])
+            setItems(itemsRes.items || [])
+          })
+        : Promise.resolve(),
+    [id, canViewContent],
+  )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.all([
+      apiFetch<{ project: Project }>(`/api/admin/projects/${id}`, { signal }),
+      apiFetch<{ documents?: ProjectDocument[] }>(`/api/admin/projects/${id}/documents`, { signal }),
+      apiFetch<{ updates?: ProjectUpdate[] }>(`/api/admin/projects/${id}/updates`, { signal }),
+      apiFetch<{ users?: AdminUser[] }>('/api/admin/admins', { signal }).catch(() => ({ users: [] })),
+    ])
+      .then(([projectRes, documentsRes, updatesRes, adminsRes]) => {
+        if (signal.aborted) return
+        const initialForm = projectToForm(projectRes.project)
+        setProject(projectRes.project)
+        setForm(initialForm)
+        setSavedForm(initialForm)
+        setDocuments(documentsRes.documents || [])
+        setUpdates(updatesRes.updates || [])
+        setAdmins(adminsRes.users || [])
+      })
+      .catch((err: Error) => {
+        if (!signal.aborted) setError(err.message || translate('projects.detail.loadError'))
+      })
+    return () => controller.abort()
+  }, [id])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    loadContent(controller.signal).catch((err: Error) => {
+      if (!controller.signal.aborted) setError(err.message || t('projects.detail.loadError'))
+    })
+    return () => controller.abort()
+  }, [loadContent, t])
 
   const projectContent = useProjectContent({
     projectId: id,
@@ -225,7 +180,7 @@ const AdminProjectDetail = () => {
     canViewContent,
     confirm,
     ensurePermission,
-    load,
+    load: loadContent,
     setError,
   })
 
@@ -238,10 +193,6 @@ const AdminProjectDetail = () => {
     setError,
   })
 
-  useEffect(() => {
-    load()
-  }, [id, canViewContent, canViewBilling])
-
   const { loadPhases } = projectPhases
   useEffect(() => {
     loadPhases()
@@ -250,9 +201,13 @@ const AdminProjectDetail = () => {
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
-    if (!ensurePermission(canEditProjects, t('projects.detail.readOnly'))) return
+    if (!project || !form || !isDirty || saving) return
+    setSaving(true)
+    const addPending = (values: string[], pending: string) =>
+      pending.trim() ? [...new Set([...values, pending.trim()])] : values
     try {
       const payload = {
+        updatedAt: project.updatedAt ?? null,
         name: form.name,
         description: form.description,
         status: form.status,
@@ -268,8 +223,8 @@ const AdminProjectDetail = () => {
         assignedTo: form.assignedTo || null,
         summary: form.summary || '',
         internalNotes: form.internalNotes || '',
-        serviceTypes: form.serviceTypes || [],
-        deliverableTypes: form.deliverableTypes || [],
+        serviceTypes: addPending(form.serviceTypes, serviceTypeInput),
+        deliverableTypes: addPending(form.deliverableTypes, deliverableTypeInput),
         deadlines: (form.deadlines || [])
           .filter((d) => d.label?.trim() || d.dueAt)
           .map((d) => ({
@@ -281,7 +236,7 @@ const AdminProjectDetail = () => {
           currency: form.budget?.currency || 'EUR',
           note: form.budget?.note || '',
         },
-        tags: form.tags || [],
+        tags: addPending(form.tags, tagInput),
         billing: {
           amountInvoiced: (form.billing?.amountInvoiced ?? '') === '' ? null : Number(form.billing.amountInvoiced),
           billingStatus: form.billing?.billingStatus || 'NON_FACTURE',
@@ -292,17 +247,31 @@ const AdminProjectDetail = () => {
       }
       if (Number.isNaN(payload.budget.amount)) payload.budget.amount = null
       if (Number.isNaN(payload.billing.amountInvoiced)) payload.billing.amountInvoiced = null
-      const data = await apiFetch<{ project?: Project }>(`/api/admin/projects/${id}`, {
+      const data = await apiFetch<{ project: Project }>(`/api/admin/projects/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(payload),
       })
-      setProject(data.project || null)
+      const nextForm = projectToForm(data.project)
+      setProject(data.project)
+      setForm((current) => (current === form ? nextForm : current))
+      setSavedForm(nextForm)
+      setServiceTypeInput((current) => (current === serviceTypeInput ? '' : current))
+      setDeliverableTypeInput((current) => (current === deliverableTypeInput ? '' : current))
+      setTagInput((current) => (current === tagInput ? '' : current))
+      showToast(t('projects.detail.saved'), 'success')
     } catch (err: unknown) {
-      setError((err as Error).message || t('projects.detail.updateError'))
+      setError(
+        err instanceof ApiError && err.status === 409
+          ? t('projects.detail.conflict')
+          : (err as Error).message || t('projects.detail.updateError'),
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
   const addServiceType = () => {
+    if (!form) return
     const v = serviceTypeInput.trim()
     if (v && !form.serviceTypes.includes(v)) {
       setForm({ ...form, serviceTypes: [...form.serviceTypes, v] })
@@ -311,10 +280,12 @@ const AdminProjectDetail = () => {
   }
 
   const removeServiceType = (index: number) => {
+    if (!form) return
     setForm({ ...form, serviceTypes: form.serviceTypes.filter((_, i) => i !== index) })
   }
 
   const addDeliverableType = () => {
+    if (!form) return
     const v = deliverableTypeInput.trim()
     if (v && !form.deliverableTypes.includes(v)) {
       setForm({ ...form, deliverableTypes: [...form.deliverableTypes, v] })
@@ -323,10 +294,12 @@ const AdminProjectDetail = () => {
   }
 
   const removeDeliverableType = (index: number) => {
+    if (!form) return
     setForm({ ...form, deliverableTypes: form.deliverableTypes.filter((_, i) => i !== index) })
   }
 
   const addDeadline = () => {
+    if (!form) return
     setForm({
       ...form,
       deadlines: [...(form.deadlines || []), { label: '', dueAt: '' }],
@@ -334,16 +307,19 @@ const AdminProjectDetail = () => {
   }
 
   const updateDeadline = (index: number, field: string, value: string) => {
+    if (!form) return
     const next = [...(form.deadlines || [])]
     next[index] = { ...next[index], [field]: value }
     setForm({ ...form, deadlines: next })
   }
 
   const removeDeadline = (index: number) => {
+    if (!form) return
     setForm({ ...form, deadlines: (form.deadlines || []).filter((_, i) => i !== index) })
   }
 
   const addTag = () => {
+    if (!form) return
     const v = tagInput.trim()
     if (v && !(form.tags || []).includes(v)) {
       setForm({ ...form, tags: [...(form.tags || []), v] })
@@ -352,19 +328,31 @@ const AdminProjectDetail = () => {
   }
 
   const removeTag = (index: number) => {
+    if (!form) return
     setForm({ ...form, tags: (form.tags || []).filter((_, i) => i !== index) })
   }
 
-  const refreshBillingDocuments = async () => {
-    try {
-      const data = await apiFetch<{ documents?: BillingDocument[] }>(
-        `/api/admin/billing/projects/${id}/billing-documents`,
-      )
-      setBillingDocuments(data.documents || [])
-    } catch (_: unknown) {
-      setBillingDocuments([])
-    }
-  }
+  const refreshBillingDocuments = useCallback(
+    (signal?: AbortSignal) =>
+      apiFetch<{ documents?: BillingDocument[] }>(`/api/admin/billing/projects/${id}/billing-documents`, {
+        signal,
+      }).then(
+        (data) => {
+          if (!signal?.aborted) setBillingDocuments(data.documents || [])
+        },
+        () => {
+          if (!signal?.aborted) setBillingDocuments([])
+        },
+      ),
+    [id],
+  )
+
+  useEffect(() => {
+    if (!canViewBilling) return
+    const controller = new AbortController()
+    void refreshBillingDocuments(controller.signal)
+    return () => controller.abort()
+  }, [canViewBilling, refreshBillingDocuments])
 
   const handleCreateQuote = async () => {
     setError('')
@@ -429,12 +417,12 @@ const AdminProjectDetail = () => {
     setError('')
     if (!ensurePermission(canEditProjects, t('projects.detail.readOnly'))) return
     try {
-      await apiFetch(`/api/admin/projects/${id}/updates`, {
+      const { update } = await apiFetch<{ update: ProjectUpdate }>(`/api/admin/projects/${id}/updates`, {
         method: 'POST',
         body: JSON.stringify(updateForm),
       })
-      setUpdateForm({ title: '', description: '' })
-      await load()
+      setUpdateForm((current) => (current === updateForm ? { title: '', description: '' } : current))
+      setUpdates((current) => [update, ...current])
     } catch (err: unknown) {
       setError((err as Error).message || t('projects.detail.addUpdateError'))
     }
@@ -444,11 +432,14 @@ const AdminProjectDetail = () => {
     event.preventDefault()
     setError('')
     if (!ensurePermission(canEditProjects, t('projects.detail.readOnly'))) return
-    const formEl = event.target as HTMLFormElement
+    const formEl = event.currentTarget
     try {
       const formData = new FormData(formEl)
-      await apiUpload(`/api/admin/projects/${id}/documents`, formData)
-      await load()
+      const { document } = await apiUpload<{ document: ProjectDocument }>(
+        `/api/admin/projects/${id}/documents`,
+        formData,
+      )
+      setDocuments((current) => [document, ...current])
       formEl.reset()
     } catch (err: unknown) {
       setError((err as Error).message || t('projects.detail.uploadError'))
@@ -519,55 +510,43 @@ const AdminProjectDetail = () => {
         {canViewAccounting && (
           <button
             className={`admin-tab ${activeTab === 'accounting' ? 'active' : ''}`}
-            onClick={() => setActiveTab('accounting')}
+            onClick={() => changeTab('accounting')}
           >
             {t('projects.detail.tab.accounting')}
           </button>
         )}
-        <button
-          className={`admin-tab ${activeTab === 'details' ? 'active' : ''}`}
-          onClick={() => setActiveTab('details')}
-        >
+        <button className={`admin-tab ${activeTab === 'details' ? 'active' : ''}`} onClick={() => changeTab('details')}>
           {t('projects.detail.tab.details')}
         </button>
-        <button
-          className={`admin-tab ${activeTab === 'content' ? 'active' : ''}`}
-          onClick={() => setActiveTab('content')}
-        >
+        <button className={`admin-tab ${activeTab === 'content' ? 'active' : ''}`} onClick={() => changeTab('content')}>
           {t('projects.detail.tab.content')}
         </button>
         {canViewPhases && (
-          <button
-            className={`admin-tab ${activeTab === 'phases' ? 'active' : ''}`}
-            onClick={() => setActiveTab('phases')}
-          >
+          <button className={`admin-tab ${activeTab === 'phases' ? 'active' : ''}`} onClick={() => changeTab('phases')}>
             {t('projects.detail.tab.phases')}
           </button>
         )}
-        <button className={`admin-tab ${activeTab === 'tasks' ? 'active' : ''}`} onClick={() => setActiveTab('tasks')}>
+        <button className={`admin-tab ${activeTab === 'tasks' ? 'active' : ''}`} onClick={() => changeTab('tasks')}>
           {t('projects.detail.tab.tasks')}
         </button>
         <button
           className={`admin-tab ${activeTab === 'activity' ? 'active' : ''}`}
-          onClick={() => setActiveTab('activity')}
+          onClick={() => changeTab('activity')}
         >
           {t('projects.detail.tab.activity')}
         </button>
-        <button
-          className={`admin-tab ${activeTab === 'updates' ? 'active' : ''}`}
-          onClick={() => setActiveTab('updates')}
-        >
+        <button className={`admin-tab ${activeTab === 'updates' ? 'active' : ''}`} onClick={() => changeTab('updates')}>
           {t('projects.detail.tab.updates')}
         </button>
         <button
           className={`admin-tab ${activeTab === 'documents' ? 'active' : ''}`}
-          onClick={() => setActiveTab('documents')}
+          onClick={() => changeTab('documents')}
         >
           {t('projects.detail.tab.documents')}
         </button>
         <button
           className={`admin-tab ${activeTab === 'messages' ? 'active' : ''}`}
-          onClick={() => setActiveTab('messages')}
+          onClick={() => changeTab('messages')}
         >
           {t('projects.detail.tab.messages')}
         </button>
@@ -579,7 +558,7 @@ const AdminProjectDetail = () => {
           <ProjectAccountingTab key={id} projectId={id} clientId={project?.client?._id} />
         </React.Suspense>
       )}
-      {activeTab === 'details' && (
+      {activeTab === 'details' && form && (
         <ProjectDetailsTab
           project={project}
           form={form}
@@ -597,6 +576,8 @@ const AdminProjectDetail = () => {
           setTagInput={setTagInput}
           setError={setError}
           onSave={handleSave}
+          isDirty={isDirty}
+          saving={saving}
           onAddServiceType={addServiceType}
           onRemoveServiceType={removeServiceType}
           onAddDeliverableType={addDeliverableType}
@@ -673,7 +654,7 @@ const AdminProjectDetail = () => {
         </div>
       )}
 
-      {activeTab === 'updates' && (
+      {activeTab === 'updates' && project && (
         <ProjectUpdatesTab
           updates={updates}
           updateForm={updateForm}
@@ -683,7 +664,7 @@ const AdminProjectDetail = () => {
         />
       )}
 
-      {activeTab === 'documents' && (
+      {activeTab === 'documents' && project && (
         <ProjectDocumentsTab
           documents={documents}
           canEditProjects={canEditProjects}
@@ -700,6 +681,70 @@ const AdminProjectDetail = () => {
       )}
     </div>
   )
+}
+
+function projectToForm(p: Project): ProjectFormState {
+  const deadlines = (p.deadlines || []).map((d) => ({
+    label: d.label || '',
+    dueAt: d.dueAt ? (typeof d.dueAt === 'string' ? d.dueAt : new Date(d.dueAt).toISOString()) : '',
+  }))
+  const budget: { amount: number | ''; currency: string; note: string } =
+    p.budget && typeof p.budget === 'object'
+      ? {
+          amount: p.budget.amount != null && p.budget.amount !== '' ? Number(p.budget.amount) : '',
+          currency: p.budget.currency || 'EUR',
+          note: p.budget.note || '',
+        }
+      : { amount: '', currency: 'EUR', note: '' }
+  const billing: { amountInvoiced: number | ''; billingStatus: string; quoteReference: string } =
+    p.billing && typeof p.billing === 'object'
+      ? {
+          amountInvoiced: p.billing.amountInvoiced != null ? Number(p.billing.amountInvoiced) : '',
+          billingStatus: p.billing.billingStatus || 'NON_FACTURE',
+          quoteReference: p.billing.quoteReference || '',
+        }
+      : { amountInvoiced: '', billingStatus: 'NON_FACTURE', quoteReference: '' }
+  return {
+    name: p.name,
+    description: p.description || '',
+    status: p.status,
+    projectNumber: p.projectNumber || '',
+    previewUrl: p.previewUrl || '',
+    progressMode: p.progressMode === 'MANUAL' ? 'MANUAL' : 'AUTO',
+    progressManualPercent: p.progressManualPercent ?? 0,
+    startDate: p.startDate
+      ? typeof p.startDate === 'string'
+        ? p.startDate.slice(0, 10)
+        : new Date(p.startDate).toISOString().slice(0, 10)
+      : '',
+    endDate: p.endDate
+      ? typeof p.endDate === 'string'
+        ? p.endDate.slice(0, 10)
+        : new Date(p.endDate).toISOString().slice(0, 10)
+      : '',
+    deliveredAt: p.deliveredAt
+      ? typeof p.deliveredAt === 'string'
+        ? p.deliveredAt.slice(0, 10)
+        : new Date(p.deliveredAt).toISOString().slice(0, 10)
+      : '',
+    priority: p.priority || 'NORMALE',
+    responsible: p.responsible || '',
+    assignedTo: typeof p.assignedTo === 'string' ? p.assignedTo : (p.assignedTo?._id ?? ''),
+    summary: p.summary || '',
+    internalNotes: p.internalNotes || '',
+    serviceTypes: Array.isArray(p.serviceTypes) ? p.serviceTypes : [],
+    deliverableTypes: Array.isArray(p.deliverableTypes) ? p.deliverableTypes : [],
+    deadlines,
+    budget,
+    tags: Array.isArray(p.tags) ? p.tags : [],
+    billing,
+    reminderAt: p.reminderAt
+      ? typeof p.reminderAt === 'string'
+        ? p.reminderAt
+        : new Date(p.reminderAt).toISOString()
+      : '',
+    isArchived: Boolean(p.isArchived),
+  }
 }
 
 export default AdminProjectDetail

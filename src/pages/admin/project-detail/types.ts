@@ -31,7 +31,9 @@ export interface ProjectFormState {
 export interface ProjectDetailsTabProps {
   project: Project | null
   form: ProjectFormState
-  setForm: React.Dispatch<React.SetStateAction<ProjectFormState>>
+  setForm: (form: ProjectFormState) => void
+  isDirty: boolean
+  saving: boolean
   admins: AdminUser[]
   billingDocuments: BillingDocument[]
   canEditProjects: boolean

@@ -2,7 +2,26 @@
 import { intlLocale, translate, type MessageKey } from '../../../i18n'
 import { formatDate } from '../../../i18n/format'
 
-export type RiskCode = 'LATE' | 'BUDGET_OVER' | 'PROJECTED_LATE' | 'DUE_SOON' | 'STALE' | 'TO_BILL' | 'WAITING_CLIENT'
+export type RiskCode =
+  | 'LATE'
+  | 'BUDGET_OVER'
+  | 'PROJECTED_LATE'
+  | 'DUE_SOON'
+  | 'STALE'
+  | 'TO_BILL'
+  | 'WAITING_CLIENT'
+  | 'CLIENT_VALIDATION_OVERDUE'
+  | 'NO_CLIENT_UPDATE'
+  | 'DELIVERY_THIS_WEEK'
+  | 'OUTSTANDING_BALANCE'
+  | 'UNANSWERED_CHANGE_REQUEST'
+export const BLOCKER_CODES = new Set<RiskCode>([
+  'CLIENT_VALIDATION_OVERDUE',
+  'NO_CLIENT_UPDATE',
+  'DELIVERY_THIS_WEEK',
+  'OUTSTANDING_BALANCE',
+  'UNANSWERED_CHANGE_REQUEST',
+])
 export type ProjectAction = 'POSTPONE' | 'REMIND_CLIENT' | 'REASSIGN' | 'RESUME' | 'INVOICE' | 'ARCHIVE'
 export type SortKey = 'urgency' | 'dueDate' | 'budget' | 'name'
 
@@ -15,6 +34,8 @@ export interface PortfolioItem {
   client: { _id: string; name: string } | null
   assignedTo: { _id: string; name: string } | null
   endDate: string | null
+  updatedAt: string | null
+  clientProgress: number | null
   budget: { amount: number | null; invoiced: number | null; currency: string }
   tasks: { total: number; done: number }
   progress: number
@@ -154,6 +175,16 @@ export function riskLabel(
       return { text: translate('portfolio.risk.waitingClient'), tone: 'sky' }
     case 'TO_BILL':
       return { text: translate('portfolio.risk.toBill'), tone: 'sky' }
+    case 'CLIENT_VALIDATION_OVERDUE':
+      return { text: translate('portfolio.risk.clientValidationOverdue'), tone: 'amber' }
+    case 'NO_CLIENT_UPDATE':
+      return { text: translate('portfolio.risk.noClientUpdate'), tone: 'amber' }
+    case 'DELIVERY_THIS_WEEK':
+      return { text: translate('portfolio.risk.deliveryThisWeek'), tone: 'sky' }
+    case 'OUTSTANDING_BALANCE':
+      return { text: translate('portfolio.risk.outstandingBalance'), tone: 'amber' }
+    case 'UNANSWERED_CHANGE_REQUEST':
+      return { text: translate('portfolio.risk.unansweredChangeRequest'), tone: 'amber' }
   }
 }
 
