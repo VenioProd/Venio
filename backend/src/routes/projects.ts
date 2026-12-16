@@ -6,7 +6,9 @@ import ProjectUpdate from '../models/ProjectUpdate.js'
 import Task from '../models/Task.js'
 import ActivityLog from '../models/ActivityLog.js'
 import ProjectMember from '../models/ProjectMember.js'
-import { getProjectAccess } from '../lib/projectAccess.js'
+import { getProjectAccess, type ProjectAccessRole } from '../lib/projectAccess.js'
+import { computeClientProgress, loadProjectPhaseCounts, loadProjectTaskCounts } from '../lib/projectPortfolio.js'
+import { projectCapabilities } from './client/projectCapabilities.js'
 
 const router = express.Router()
 
@@ -56,14 +58,28 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       return res.status(403).json({ error: 'Forbidden' })
     }
 
-    const membershipProjectIds = await ProjectMember.distinct('project', { user: req.user!.id })
+    const userId = req.user!.id
+    const memberships = await ProjectMember.find({ user: userId }).select('project role').lean()
+    const rolesByProject = new Map(memberships.map((member) => [String(member.project), member.role]))
     const projects = await Project.find({
-      $or: [{ client: req.user!.id }, { _id: { $in: membershipProjectIds } }],
+      $or: [{ client: userId }, { _id: { $in: memberships.map((member) => member.project) } }],
     })
       .select(CLIENT_PROJECT_FIELDS.join(' '))
       .sort({ updatedAt: -1 })
       .lean()
-    return res.json({ projects })
+    const ids = projects.map((project) => project._id)
+    const [phaseCounts, taskCounts] = await Promise.all([loadProjectPhaseCounts(ids), loadProjectTaskCounts(ids)])
+    return res.json({
+      projects: projects.map((project) => {
+        const id = String(project._id)
+        const role: ProjectAccessRole = String(project.client) === userId ? 'OWNER' : rolesByProject.get(id)!
+        return {
+          ...project,
+          clientProgress: computeClientProgress(project, phaseCounts.get(id), taskCounts.get(id)),
+          capabilities: projectCapabilities(role),
+        }
+      }),
+    })
   } catch (err) {
     return next(err)
   }
@@ -123,12 +139,26 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       return res.status(404).json({ error: 'Project not found' })
     }
 
-    const [documents, updates] = await Promise.all([
-      Document.find({ project: access.project._id }).sort({ uploadedAt: -1 }),
-      ProjectUpdate.find({ project: access.project._id }).sort({ createdAt: -1 }),
+    const projectId = access.project._id
+    const summaryOnly = req.query.summary === '1'
+    const [phaseCounts, taskCounts, documents, updates] = await Promise.all([
+      loadProjectPhaseCounts([projectId]),
+      loadProjectTaskCounts([projectId]),
+      summaryOnly ? undefined : Document.find({ project: projectId }).sort({ uploadedAt: -1 }),
+      summaryOnly ? undefined : ProjectUpdate.find({ project: projectId }).sort({ createdAt: -1 }),
     ])
 
-    return res.json({ project: toClientProject(access.project), documents, updates, accessRole: access.role })
+    const id = String(projectId)
+    return res.json({
+      project: {
+        ...toClientProject(access.project),
+        clientProgress: computeClientProgress(access.project, phaseCounts.get(id), taskCounts.get(id)),
+        capabilities: projectCapabilities(access.role),
+      },
+      documents,
+      updates,
+      accessRole: access.role,
+    })
   } catch (err) {
     return next(err)
   }
@@ -152,6 +182,18 @@ router.get('/:id/documents', async (req: Request, res: Response, next: NextFunct
   }
 })
 
+router.get('/:id/updates', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (req.user!.role !== 'CLIENT') return res.status(403).json({ error: 'Forbidden' })
+    const access = await getProjectAccess(req.params.id, req.user!.id)
+    if (!access) return res.status(404).json({ error: 'Project not found' })
+    const updates = await ProjectUpdate.find({ project: access.project._id }).sort({ createdAt: -1 })
+    return res.json({ updates })
+  } catch (err) {
+    return next(err)
+  }
+})
+
 // GET /api/projects/:id/task-progress — résumé avancement tâches pour le client
 router.get('/:id/task-progress', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -164,11 +206,12 @@ router.get('/:id/task-progress', async (req: Request, res: Response, next: NextF
       return res.status(404).json({ error: 'Project not found' })
     }
 
-    const tasks = await Task.find({ project: access.project._id }).select('status')
+    const tasks = await Task.find({ project: access.project._id, isArchived: { $ne: true } }).select('status')
     const total = tasks.length
     const byStatus: Record<string, number> = { A_FAIRE: 0, EN_COURS: 0, EN_REVIEW: 0, TERMINE: 0 }
     for (const t of tasks) {
-      if (byStatus[t.status] !== undefined) byStatus[t.status]++
+      const status = t.status === 'VALIDE' ? 'TERMINE' : t.status
+      if (byStatus[status] !== undefined) byStatus[status]++
     }
     const percent = total > 0 ? Math.round((byStatus.TERMINE / total) * 100) : 0
 

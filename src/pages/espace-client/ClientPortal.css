@@ -656,10 +656,12 @@
   border: 1px solid var(--border-color);
   border-radius: var(--r-md);
   overflow-x: auto;
+  scroll-padding-inline: 6px;
 }
 
 .client-project-tab {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
@@ -689,6 +691,24 @@
 .client-project-tab.active {
   background: var(--primary);
   color: var(--primary-fg);
+}
+
+.client-project-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.client-overview-deadlines {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.client-phase-feedback-error {
+  color: var(--critical);
+}
+
+.client-phase-feedback-success {
+  color: var(--good);
 }
 
 .client-project-content {

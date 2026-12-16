@@ -1,8 +1,10 @@
 import mongoose from 'mongoose'
 import Project from '../models/Project.js'
+import ProjectPhase from '../models/ProjectPhase.js'
 import Task from '../models/Task.js'
 import ProjectUpdate from '../models/ProjectUpdate.js'
 import User from '../models/User.js'
+import type { IProject } from '../types/models/index.js'
 
 /**
  * Vue d'ensemble du portefeuille projets : signaux de risque par projet,
@@ -17,6 +19,51 @@ const PROJECTED_GAP_POINTS = 25
 const DEFAULT_TASK_HOURS = 4
 const LOAD_WINDOW_DAYS = 14
 const OPEN_TASK_STATUSES = ['A_FAIRE', 'EN_COURS', 'EN_REVIEW', 'A_MODIFIER', 'NON_VALIDE'] as const
+
+interface ProgressCounts {
+  total: number
+  done: number
+}
+
+export function computeClientProgress(
+  project: Pick<IProject, 'status' | 'progressMode' | 'progressManualPercent'>,
+  phases?: ProgressCounts,
+  tasks?: ProgressCounts,
+): number | null {
+  if (project.status === 'TERMINE') return 100
+  if (project.progressMode === 'MANUAL') return project.progressManualPercent ?? 0
+  const counts = phases?.total ? phases : tasks
+  return counts?.total ? Math.round((counts.done / counts.total) * 100) : null
+}
+
+export async function loadProjectPhaseCounts(ids: mongoose.Types.ObjectId[]) {
+  const stats = await ProjectPhase.aggregate<ProgressCounts & { _id: mongoose.Types.ObjectId }>([
+    { $match: { project: { $in: ids } } },
+    {
+      $group: {
+        _id: '$project',
+        total: { $sum: 1 },
+        done: { $sum: { $cond: [{ $eq: ['$status', 'TERMINEE'] }, 1, 0] } },
+      },
+    },
+  ])
+  return new Map(stats.map((stat) => [String(stat._id), stat]))
+}
+
+export async function loadProjectTaskCounts(ids: mongoose.Types.ObjectId[]) {
+  const stats = await Task.aggregate<ProgressCounts & { _id: mongoose.Types.ObjectId; lastTask: Date }>([
+    { $match: { project: { $in: ids }, isArchived: { $ne: true } } },
+    {
+      $group: {
+        _id: '$project',
+        total: { $sum: 1 },
+        done: { $sum: { $cond: [{ $in: ['$status', ['TERMINE', 'VALIDE']] }, 1, 0] } },
+        lastTask: { $max: '$updatedAt' },
+      },
+    },
+  ])
+  return new Map(stats.map((stat) => [String(stat._id), stat]))
+}
 
 export type RiskCode = 'LATE' | 'BUDGET_OVER' | 'PROJECTED_LATE' | 'DUE_SOON' | 'STALE' | 'TO_BILL' | 'WAITING_CLIENT'
 export type ProjectAction = 'POSTPONE' | 'REMIND_CLIENT' | 'REASSIGN' | 'RESUME' | 'INVOICE' | 'ARCHIVE'
@@ -158,18 +205,9 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
     .lean()
   const ids = projects.map((p) => p._id)
 
-  const [taskStats, updates, openTasks] = await Promise.all([
-    Task.aggregate([
-      { $match: { project: { $in: ids }, isArchived: { $ne: true } } },
-      {
-        $group: {
-          _id: '$project',
-          total: { $sum: 1 },
-          done: { $sum: { $cond: [{ $in: ['$status', ['TERMINE', 'VALIDE']] }, 1, 0] } },
-          lastTask: { $max: '$updatedAt' },
-        },
-      },
-    ]),
+  const [statByProject, phaseCounts, updates, openTasks] = await Promise.all([
+    loadProjectTaskCounts(ids),
+    loadProjectPhaseCounts(ids),
     ProjectUpdate.aggregate([
       { $match: { project: { $in: ids } } },
       { $group: { _id: '$project', last: { $max: '$createdAt' } } },
@@ -184,7 +222,6 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
       .select('assignee estimatedDuration project')
       .lean(),
   ])
-  const statByProject = new Map(taskStats.map((s) => [String(s._id), s]))
   const updateByProject = new Map(updates.map((u) => [String(u._id), u.last as Date]))
 
   const items = projects.map((p) => {
@@ -226,6 +263,7 @@ export async function buildPortfolioOverview(projectIds: string[] | null, now: D
         currency: p.budget?.currency ?? 'EUR',
       },
       tasks: { total: stat?.total ?? 0, done: stat?.done ?? 0 },
+      clientProgress: computeClientProgress(p, phaseCounts.get(id), stat),
       ...signals,
     }
   })

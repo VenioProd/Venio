@@ -1,18 +1,17 @@
-import React, { useEffect, useState, useCallback } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState, useCallback, useRef, type KeyboardEvent } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
 import { useTabState } from '../../hooks/useTabState'
 import { apiDownload, apiFetch } from '../../lib/api'
 import type {
-  Project,
+  ClientProject,
   ProjectSection,
   ProjectItem,
   ProjectPhase,
   ProjectUpdate,
   ProjectDocument,
-  ProjectAccessRole,
 } from '../../types/project.types'
 import ItemCard from '../../components/ItemCard'
 import ClientProjectPhases from './ClientProjectPhases'
@@ -20,12 +19,14 @@ import ClientProjectOverview from './ClientProjectOverview'
 import ClientProjectChat from '../../components/ClientProjectChat'
 import ProjectCollaborators from '../../components/ProjectCollaborators'
 import ProjectInvitations from '../../components/ProjectInvitations'
+import LoadError from '../../components/ui/LoadError'
+import { useClientResource } from './useClientResource'
+import ClientBlockState from './ClientBlockState'
 import './ClientPortal.css'
 
 interface TaskProgress {
   total: number
   byStatus: { A_FAIRE: number; EN_COURS: number; EN_REVIEW: number; TERMINE: number }
-  percent: number
 }
 
 interface ActivityEntry {
@@ -43,76 +44,176 @@ const statusClass: Record<string, string> = {
   ANNULE: 'client-status-cancelled',
 }
 
+const PROJECT_TABS = [
+  {
+    id: 'content',
+    label: 'client.project.tabContent',
+    icon: (
+      <>
+        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+        <polyline points="13 2 13 9 20 9" />
+      </>
+    ),
+  },
+  {
+    id: 'updates',
+    label: 'client.project.tabUpdates',
+    icon: (
+      <>
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </>
+    ),
+  },
+  {
+    id: 'progress',
+    label: 'client.project.tabProgress',
+    icon: (
+      <>
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </>
+    ),
+  },
+  {
+    id: 'documents',
+    label: 'client.project.tabDocuments',
+    icon: (
+      <>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+        <polyline points="10 9 9 9 8 9" />
+      </>
+    ),
+  },
+  {
+    id: 'messages',
+    label: 'client.project.tabMessages',
+    icon: (
+      <>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </>
+    ),
+  },
+  {
+    id: 'collaborators',
+    label: 'client.project.tabCollaborators',
+    icon: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+      </>
+    ),
+  },
+] as const
+
 const ClientProjectDetail = () => {
-  const { t } = useI18n()
   const { id } = useParams()
-  const [project, setProject] = useState<Project | null>(null)
-  const [accessRole, setAccessRole] = useState<ProjectAccessRole>('OWNER')
-  const [documents, setDocuments] = useState<ProjectDocument[]>([])
-  const [updates, setUpdates] = useState<ProjectUpdate[]>([])
-  const [sections, setSections] = useState<ProjectSection[]>([])
-  const [items, setItems] = useState<ProjectItem[]>([])
-  const [phases, setPhases] = useState<ProjectPhase[]>([])
-  const [taskProgress, setTaskProgress] = useState<TaskProgress | null>(null)
-  const [activities, setActivities] = useState<ActivityEntry[]>([])
+  return id ? <ProjectDetail key={id} id={id} /> : null
+}
+
+const ProjectDetail = ({ id }: { id: string }) => {
+  const { t } = useI18n()
+  const { hash } = useLocation()
+  const url = `/api/projects/${id}`
+  const projectResource = useClientResource(
+    useCallback(() => apiFetch<{ project: ClientProject }>(`${url}?summary=1`), [url]),
+  )
+  const documentsResource = useClientResource(
+    useCallback(() => apiFetch<{ documents: ProjectDocument[] }>(`${url}/documents`), [url]),
+  )
+  const updatesResource = useClientResource(
+    useCallback(() => apiFetch<{ updates: ProjectUpdate[] }>(`${url}/updates`), [url]),
+  )
+  const sectionsResource = useClientResource(
+    useCallback(() => apiFetch<{ sections: ProjectSection[] }>(`${url}/sections`), [url]),
+  )
+  const itemsResource = useClientResource(useCallback(() => apiFetch<{ items: ProjectItem[] }>(`${url}/items`), [url]))
+  const phasesResource = useClientResource(
+    useCallback(() => apiFetch<{ phases: ProjectPhase[] }>(`${url}/phases`), [url]),
+  )
+  const tasksResource = useClientResource(useCallback(() => apiFetch<TaskProgress>(`${url}/task-progress`), [url]))
+  const activityResource = useClientResource(
+    useCallback(() => apiFetch<{ activities: ActivityEntry[] }>(`${url}/activity?limit=15`), [url]),
+  )
+  const project = projectResource.data?.project
+  const documents = documentsResource.data?.documents ?? []
+  const updates = updatesResource.data?.updates ?? []
+  const sections = sectionsResource.data?.sections ?? []
+  const items = itemsResource.data?.items ?? []
+  const phases = phasesResource.data?.phases
+  const taskProgress = tasksResource.data
+  const activities = activityResource.data?.activities
   const [loadingMore, setLoadingMore] = useState(false)
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string>('')
-  const [activeTab, setActiveTab] = useTabState('content')
+  const [loadMoreError, setLoadMoreError] = useState(false)
+  const [lastPage, setLastPage] = useState(false)
+  const [error, setError] = useState('')
+  const [requestedTab, setActiveTab] = useTabState('content')
+  const tabList = useRef<HTMLDivElement>(null)
+  const tabs = PROJECT_TABS.filter(({ id: tab }) => tab !== 'collaborators' || project?.capabilities.canManageMembers)
+  const activeTab = tabs.some(({ id: tab }) => tab === requestedTab) ? requestedTab : 'content'
+  const projectLoaded = Boolean(project)
+  const phasesLoaded = Boolean(phases)
+
+  const tabPanel = (tab: string) => ({
+    id: `client-panel-${tab}`,
+    role: 'tabpanel',
+    'aria-labelledby': `client-tab-${tab}`,
+    tabIndex: 0,
+  })
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const [projectData, sectionsData, itemsData, progressData, activityData, phasesData] = await Promise.all([
-          apiFetch<{
-            project: Project
-            documents?: ProjectDocument[]
-            updates?: ProjectUpdate[]
-            accessRole?: ProjectAccessRole
-          }>(`/api/projects/${id}`),
-          apiFetch<{ sections: ProjectSection[] }>(`/api/projects/${id}/sections`),
-          apiFetch<{ items: ProjectItem[] }>(`/api/projects/${id}/items`),
-          apiFetch<TaskProgress>(`/api/projects/${id}/task-progress`).catch(() => null),
-          apiFetch<{ activities: ActivityEntry[] }>(`/api/projects/${id}/activity?limit=15`).catch(() => ({
-            activities: [],
-          })),
-          apiFetch<{ phases: ProjectPhase[] }>(`/api/projects/${id}/phases`).catch(() => ({ phases: [] })),
-        ])
-        setProject(projectData.project)
-        setAccessRole(projectData.accessRole || 'OWNER')
-        setDocuments(projectData.documents || [])
-        setUpdates(projectData.updates || [])
-        setSections(sectionsData.sections || [])
-        setItems(itemsData.items || [])
-        if (progressData) setTaskProgress(progressData)
-        setActivities(activityData.activities || [])
-        setPhases(phasesData.phases || [])
-      } catch (err: unknown) {
-        setError((err as Error).message || t('client.project.loadError'))
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [id, t])
+    const list = tabList.current
+    const selected = document.getElementById(`client-tab-${activeTab}`)
+    if (!list || !selected) return
+    const bounds = list.getBoundingClientRect()
+    const tabBounds = selected.getBoundingClientRect()
+    if (tabBounds.right > bounds.right) list.scrollLeft += tabBounds.right - bounds.right
+    else if (tabBounds.left < bounds.left) list.scrollLeft += tabBounds.left - bounds.left
+  }, [activeTab, projectLoaded])
 
-  const loadMoreActivities = useCallback(async () => {
-    if (activities.length === 0 || loadingMore) return
+  useEffect(() => {
+    if (projectLoaded && phasesLoaded && activeTab === 'progress' && hash.startsWith('#phase-')) {
+      document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [activeTab, hash, phasesLoaded, projectLoaded])
+
+  const handleTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex(({ id: tab }) => event.target === document.getElementById(`client-tab-${tab}`))
+    if (index < 0) return
+    const length = tabs.length
+    const indexByKey: Record<string, number> = {
+      ArrowLeft: (index - 1 + length) % length,
+      ArrowRight: (index + 1) % length,
+      Home: 0,
+      End: length - 1,
+    }
+    const next = Object.prototype.hasOwnProperty.call(indexByKey, event.key) ? indexByKey[event.key] : undefined
+    if (next === undefined) return
+    event.preventDefault()
+    const tab = tabs[next].id
+    document.getElementById(`client-tab-${tab}`)?.focus({ preventScroll: true })
+    setActiveTab(tab)
+  }
+
+  const loadMoreActivities = async () => {
+    const last = activities?.[activities.length - 1]
+    if (!last || loadingMore) return
     setLoadingMore(true)
+    setLoadMoreError(false)
     try {
-      const last = activities[activities.length - 1]
-      const data = await apiFetch<{ activities: ActivityEntry[] }>(
-        `/api/projects/${id}/activity?limit=15&before=${last.createdAt}`,
-      )
-      if (data.activities?.length) {
-        setActivities((prev) => [...prev, ...data.activities])
-      }
+      const data = await apiFetch<{ activities: ActivityEntry[] }>(`${url}/activity?limit=15&before=${last.createdAt}`)
+      activityResource.setData((current) => ({ activities: [...(current?.activities ?? []), ...data.activities] }))
+      setLastPage(data.activities.length < 15)
     } catch {
-      // ignore
+      setLoadMoreError(true)
     } finally {
       setLoadingMore(false)
     }
-  }, [id, activities, loadingMore])
+  }
 
   const downloadDocument = async (doc: ProjectDocument) => {
     try {
@@ -146,35 +247,18 @@ const ClientProjectDetail = () => {
     }
   }
 
-  const reloadPhases = useCallback(async () => {
-    const data = await apiFetch<{ phases: ProjectPhase[] }>(`/api/projects/${id}/phases`)
-    setPhases(data.phases || [])
-  }, [id])
-
-  const validatePhase = async (phaseId: string, comment: string) => {
-    setError('')
-    try {
-      await apiFetch(`/api/projects/${id}/phases/${phaseId}/validate`, {
-        method: 'POST',
-        body: JSON.stringify({ comment }),
-      })
-      await reloadPhases()
-    } catch (err: unknown) {
-      setError((err as Error).message || t('client.project.validateError'))
-    }
-  }
-
-  const requestPhaseRevision = async (phaseId: string, comment: string) => {
-    setError('')
-    try {
-      await apiFetch(`/api/projects/${id}/phases/${phaseId}/revisions`, {
-        method: 'POST',
-        body: JSON.stringify({ comment }),
-      })
-      await reloadPhases()
-    } catch (err: unknown) {
-      setError((err as Error).message || t('client.project.revisionError'))
-    }
+  const updatePhase = async (phaseId: string, comment: string, action: 'validate' | 'revisions') => {
+    const { phase } = await apiFetch<{ phase: ProjectPhase }>(`${url}/phases/${phaseId}/${action}`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    })
+    phasesResource.setData((current) => ({
+      phases: current?.phases.map((previous) => (previous._id === phase._id ? phase : previous)) ?? [],
+    }))
+    void projectResource.reload()
+    void activityResource.reload()
+    setLastPage(false)
+    setLoadMoreError(false)
   }
 
   const getStatusLabel = (status: string) => {
@@ -294,11 +378,8 @@ const ClientProjectDetail = () => {
         </span>
       </div>
 
-      {loading && (
-        <div className="client-dashboard-loading">
-          <div className="client-dashboard-spinner" />
-          <p>{t('client.project.loading')}</p>
-        </div>
+      {(!project || projectResource.status === 'error') && (
+        <ClientBlockState resource={projectResource} error="client.project.loadError" />
       )}
 
       {error && (
@@ -328,103 +409,31 @@ const ClientProjectDetail = () => {
             project={project}
             phases={phases}
             taskProgress={taskProgress}
-            canWrite={accessRole !== 'VIEWER'}
             onOpenTab={setActiveTab}
           />
 
-          {/* Onglets modernes */}
-          <div className="client-project-tabs">
-            <button
-              className={`client-project-tab ${activeTab === 'content' ? 'active' : ''}`}
-              onClick={() => setActiveTab('content')}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                <polyline points="13 2 13 9 20 9" />
-              </svg>
-              <span>{t('client.project.tabContent')}</span>
-            </button>
-            <button
-              className={`client-project-tab ${activeTab === 'updates' ? 'active' : ''}`}
-              onClick={() => setActiveTab('updates')}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                stroke="currentColor"
-              >
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
-              <span>{t('client.project.tabUpdates')}</span>
-            </button>
-            <button
-              className={`client-project-tab ${activeTab === 'progress' ? 'active' : ''}`}
-              onClick={() => setActiveTab('progress')}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                stroke="currentColor"
-              >
-                <line x1="18" y1="20" x2="18" y2="10" />
-                <line x1="12" y1="20" x2="12" y2="4" />
-                <line x1="6" y1="20" x2="6" y2="14" />
-              </svg>
-              <span>{t('client.project.tabProgress')}</span>
-            </button>
-            <button
-              className={`client-project-tab ${activeTab === 'documents' ? 'active' : ''}`}
-              onClick={() => setActiveTab('documents')}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
-              </svg>
-              <span>{t('client.project.tabDocuments')}</span>
-            </button>
-            <button
-              className={`client-project-tab ${activeTab === 'messages' ? 'active' : ''}`}
-              onClick={() => setActiveTab('messages')}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-              <span>{t('client.project.tabMessages')}</span>
-            </button>
-            {accessRole === 'OWNER' && (
+          {activeTab !== 'progress' && (
+            <ClientBlockState resource={phasesResource} error="client.project.phasesError" />
+          )}
+
+          <div
+            className="client-project-tabs"
+            role="tablist"
+            aria-label={t('client.project.tabsLabel')}
+            ref={tabList}
+            onKeyDown={handleTabKey}
+          >
+            {tabs.map(({ id: tab, label, icon }) => (
               <button
-                className={`client-project-tab ${activeTab === 'collaborators' ? 'active' : ''}`}
-                onClick={() => setActiveTab('collaborators')}
+                key={tab}
+                type="button"
+                id={`client-tab-${tab}`}
+                role="tab"
+                aria-selected={activeTab === tab}
+                aria-controls={`client-panel-${tab}`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`client-project-tab ${activeTab === tab ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab)}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -433,22 +442,26 @@ const ClientProjectDetail = () => {
                   strokeLinejoin="round"
                   fill="none"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                  {icon}
                 </svg>
-                <span>{t('client.project.tabCollaborators')}</span>
+                <span>{t(label)}</span>
               </button>
-            )}
+            ))}
           </div>
+          {tabs
+            .filter(({ id: tab }) => tab !== activeTab)
+            .map(({ id: tab }) => (
+              <div key={tab} {...tabPanel(tab)} hidden />
+            ))}
         </>
       )}
 
-      {/* Contenu des onglets */}
-      {activeTab === 'content' && (
-        <div className="client-project-content">
-          {/* Items sans section */}
+      {project && activeTab === 'content' && (
+        <div className="client-project-content" {...tabPanel('content')}>
+          <ClientBlockState resource={sectionsResource} error="client.project.sectionsError" />
+          <ClientBlockState resource={itemsResource} error="client.project.itemsError" />
           {getItemsWithoutSection().length > 0 && (
             <div className="client-project-section">
               <div className="client-project-items">
@@ -466,7 +479,7 @@ const ClientProjectDetail = () => {
                 <h2 className="client-project-section-title">{section.title}</h2>
                 {section.description && <p className="client-project-section-description">{section.description}</p>}
               </div>
-              {getItemsBySection(section._id).length === 0 ? (
+              {itemsResource.status !== 'ready' ? null : getItemsBySection(section._id).length === 0 ? (
                 <div className="client-project-empty">
                   <span className="client-project-empty-icon">📭</span>
                   <p>{t('client.project.sectionEmpty')}</p>
@@ -481,19 +494,24 @@ const ClientProjectDetail = () => {
             </div>
           ))}
 
-          {sections.length === 0 && getItemsWithoutSection().length === 0 && (
-            <div className="client-project-empty-state">
-              <div className="client-project-empty-state-icon">📁</div>
-              <h3>{t('client.project.contentEmptyTitle')}</h3>
-              <p>{t('client.project.contentEmptyBody')}</p>
-            </div>
-          )}
+          {sectionsResource.status === 'ready' &&
+            itemsResource.status === 'ready' &&
+            sections.length === 0 &&
+            items.length === 0 && (
+              <div className="client-project-empty-state">
+                <div className="client-project-empty-state-icon">📁</div>
+                <h3>{t('client.project.contentEmptyTitle')}</h3>
+                <p>{t('client.project.contentEmptyBody')}</p>
+              </div>
+            )}
         </div>
       )}
 
-      {activeTab === 'updates' && (
-        <div className="client-project-content">
-          {updates.length === 0 ? (
+      {project && activeTab === 'updates' && (
+        <div className="client-project-content" {...tabPanel('updates')}>
+          {updatesResource.status !== 'ready' ? (
+            <ClientBlockState resource={updatesResource} error="client.project.updatesError" />
+          ) : updates.length === 0 ? (
             <div className="client-project-empty-state">
               <div className="client-project-empty-state-icon">📢</div>
               <h3>{t('client.project.updatesEmptyTitle')}</h3>
@@ -521,15 +539,19 @@ const ClientProjectDetail = () => {
         </div>
       )}
 
-      {activeTab === 'progress' && (
-        <div className="client-project-content">
-          <ClientProjectPhases
-            phases={phases}
-            accessRole={accessRole}
-            onDownloadItem={downloadItem}
-            onValidate={validatePhase}
-            onRequestRevision={requestPhaseRevision}
-          />
+      {project && activeTab === 'progress' && (
+        <div className="client-project-content" {...tabPanel('progress')}>
+          {phasesResource.status === 'ready' && phases ? (
+            <ClientProjectPhases
+              phases={phases}
+              capabilities={project.capabilities}
+              onDownloadItem={downloadItem}
+              onValidate={(phaseId, comment) => updatePhase(phaseId, comment, 'validate')}
+              onRequestRevision={(phaseId, comment) => updatePhase(phaseId, comment, 'revisions')}
+            />
+          ) : (
+            <ClientBlockState resource={phasesResource} error="client.project.phasesError" />
+          )}
 
           {/* Project Info */}
           {project && (
@@ -581,43 +603,14 @@ const ClientProjectDetail = () => {
                   </div>
                 )}
               </div>
-              {project.deadlines && project.deadlines.length > 0 && (
-                <div className="client-progress-deadlines">
-                  <h3 className="client-progress-deadlines-title">{t('client.project.deadlines')}</h3>
-                  {project.deadlines.map((d, i) => (
-                    <div key={i} className="client-progress-deadline">
-                      <span className="client-progress-deadline-label">{d.label}</span>
-                      <span className="client-progress-deadline-date">
-                        {formatDate(d.dueAt, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
-          {/* Task Progress */}
-          {taskProgress && taskProgress.total > 0 ? (
+          {tasksResource.status !== 'ready' ? (
+            <ClientBlockState resource={tasksResource} error="client.project.tasksError" />
+          ) : taskProgress && taskProgress.total > 0 ? (
             <div className="client-progress-tasks">
               <h2 className="client-progress-section-title">{t('client.project.tasksTitle')}</h2>
-              <div className="client-progress-bar-container">
-                <div className="client-progress-bar-header">
-                  <span className="client-progress-bar-label">
-                    {t('client.project.percentDone', { percent: taskProgress.percent })}
-                  </span>
-                  <span className="client-progress-bar-count">
-                    {t('client.project.tasksCount', { done: taskProgress.byStatus.TERMINE, total: taskProgress.total })}
-                  </span>
-                </div>
-                <div className="client-progress-bar">
-                  <div className="client-progress-bar-fill" style={{ width: `${taskProgress.percent}%` }} />
-                </div>
-              </div>
               <div className="client-progress-status-grid">
                 {(['A_FAIRE', 'EN_COURS', 'EN_REVIEW', 'TERMINE'] as const).map((status) => (
                   <div key={status} className="client-progress-status-item">
@@ -636,38 +629,55 @@ const ClientProjectDetail = () => {
             </div>
           )}
 
-          {/* Activity Feed */}
-          {activities.length > 0 && (
-            <div className="client-progress-activity">
-              <h2 className="client-progress-section-title">{t('client.project.activityTitle')}</h2>
-              <div className="client-activity-list">
-                {activities.map((a) => (
-                  <div key={a._id} className="client-activity-item">
-                    <span className="client-activity-icon">{getActivityIcon(a.action)}</span>
-                    <div className="client-activity-content">
-                      <span className="client-activity-label">{getActivityLabel(a.action)}</span>
-                      {a.summary && <span className="client-activity-summary">{a.summary}</span>}
+          <div className="client-progress-activity">
+            <h2 className="client-progress-section-title">{t('client.project.activityTitle')}</h2>
+            <ClientBlockState resource={activityResource} error="client.project.activityError" />
+            {activityResource.status === 'ready' && activities?.length === 0 && (
+              <p>{t('client.project.activityEmpty')}</p>
+            )}
+            {activityResource.status === 'ready' && activities && activities.length > 0 && (
+              <>
+                <div className="client-activity-list">
+                  {activities.map((a) => (
+                    <div key={a._id} className="client-activity-item">
+                      <span className="client-activity-icon">{getActivityIcon(a.action)}</span>
+                      <div className="client-activity-content">
+                        <span className="client-activity-label">{getActivityLabel(a.action)}</span>
+                        {a.summary && <span className="client-activity-summary">{a.summary}</span>}
+                      </div>
+                      <div className="client-activity-meta">
+                        {a.actor?.name && <span className="client-activity-actor">{a.actor.name}</span>}
+                        <span className="client-activity-time">{formatRelativeTime(a.createdAt)}</span>
+                      </div>
                     </div>
-                    <div className="client-activity-meta">
-                      {a.actor?.name && <span className="client-activity-actor">{a.actor.name}</span>}
-                      <span className="client-activity-time">{formatRelativeTime(a.createdAt)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {activities.length >= 15 && (
-                <button className="client-activity-load-more" onClick={loadMoreActivities} disabled={loadingMore}>
-                  {loadingMore ? t('client.project.loadingMore') : t('client.project.loadMore')}
-                </button>
-              )}
-            </div>
-          )}
+                  ))}
+                </div>
+                {loadMoreError ? (
+                  <LoadError message={t('client.project.activityError')} onRetry={loadMoreActivities} />
+                ) : (
+                  activities.length >= 15 &&
+                  !lastPage && (
+                    <button
+                      type="button"
+                      className="client-activity-load-more"
+                      onClick={loadMoreActivities}
+                      disabled={loadingMore}
+                    >
+                      {loadingMore ? t('client.project.loadingMore') : t('client.project.loadMore')}
+                    </button>
+                  )
+                )}
+              </>
+            )}
+          </div>
         </div>
       )}
 
-      {activeTab === 'documents' && (
-        <div className="client-project-content">
-          {documents.length === 0 ? (
+      {project && activeTab === 'documents' && (
+        <div className="client-project-content" {...tabPanel('documents')}>
+          {documentsResource.status !== 'ready' ? (
+            <ClientBlockState resource={documentsResource} error="client.project.documentsError" />
+          ) : documents.length === 0 ? (
             <div className="client-project-empty-state">
               <div className="client-project-empty-state-icon">📄</div>
               <h3>{t('client.project.docsEmptyTitle')}</h3>
@@ -723,16 +733,16 @@ const ClientProjectDetail = () => {
         </div>
       )}
 
-      {activeTab === 'messages' && id && (
-        <div className="client-project-content">
-          <ClientProjectChat projectId={id} canComment={accessRole !== 'VIEWER'} />
+      {project && activeTab === 'messages' && (
+        <div className="client-project-content" {...tabPanel('messages')}>
+          <ClientProjectChat projectId={id} canComment={project.capabilities.canSendMessage} />
         </div>
       )}
 
-      {activeTab === 'collaborators' && id && accessRole === 'OWNER' && (
-        <div className="client-project-content">
-          <ProjectCollaborators projectId={id} canManage={accessRole === 'OWNER'} />
-          <ProjectInvitations projectId={id} canManage={accessRole === 'OWNER'} />
+      {project && activeTab === 'collaborators' && project.capabilities.canManageMembers && (
+        <div className="client-project-content" {...tabPanel('collaborators')}>
+          <ProjectCollaborators projectId={id} canManage={project.capabilities.canManageMembers} />
+          <ProjectInvitations projectId={id} canManage={project.capabilities.canManageMembers} />
         </div>
       )}
     </div>

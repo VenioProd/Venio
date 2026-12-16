@@ -2,91 +2,81 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
-import type { Project, ProjectPhase } from '../../types/project.types'
+import type { ClientProject, Project, ProjectPhase } from '../../types/project.types'
 
 interface TaskProgress {
   total: number
-  percent: number
   byStatus: { TERMINE: number }
 }
 
 interface Props {
-  project: Project
-  phases: ProjectPhase[]
-  taskProgress: TaskProgress | null
-  canWrite: boolean
+  project: ClientProject
+  phases?: ProjectPhase[]
+  taskProgress?: TaskProgress
   onOpenTab: (tab: 'progress' | 'messages') => void
 }
 
-/** Date d'échéance la plus proche, étapes et échéances du projet confondues, hors passé lointain. */
-export function nextDeadline(project: Project, phases: ProjectPhase[], now = new Date()): Date | null {
-  const dates: Date[] = []
-  for (const phase of phases) {
-    if (phase.dueAt && phase.status !== 'TERMINEE') dates.push(new Date(phase.dueAt))
+export function projectDeadlines(project: Project, phases: ProjectPhase[], now = new Date()) {
+  const cutoff = new Date(now).setHours(0, 0, 0, 0)
+  const deadlines = [
+    ...(project.deadlines ?? []).map(({ label, dueAt }) => ({ label, dueAt })),
+    ...phases
+      .filter((phase) => phase.status !== 'TERMINEE')
+      .map((phase) => ({ label: phase.title, dueAt: phase.dueAt })),
+  ]
+    .flatMap(({ label, dueAt }) => (dueAt ? [{ label, date: new Date(dueAt) }] : []))
+    .filter(({ date }) => Number.isFinite(date.getTime()))
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+
+  return {
+    upcoming: deadlines.filter(({ date }) => date.getTime() >= cutoff),
+    overdue: deadlines.filter(({ date }) => date.getTime() < cutoff),
   }
-  for (const deadline of project.deadlines ?? []) {
-    if (deadline.dueAt) dates.push(new Date(deadline.dueAt))
-  }
-  const upcoming = dates.filter((d) => !Number.isNaN(d.getTime()) && d.getTime() >= now.getTime())
-  upcoming.sort((a, b) => a.getTime() - b.getTime())
-  return upcoming[0] ?? null
 }
+
+const awaitsApproval = (phase: ProjectPhase) =>
+  phase.status === 'EN_ATTENTE_VALIDATION' && phase.requiresClientValidation
 
 export type StepState = 'done' | 'current' | 'waiting' | 'todo'
 
-/**
- * État affiché de chaque étape. En mode manuel, le pourcentage choisi pilote les points
- * (n étapes × % arrondi à l'inférieur) pour que le parcours ne devance pas le chiffre annoncé.
- */
 export function stepStates(phases: ProjectPhase[], manualPercent: number | null): StepState[] {
-  if (manualPercent !== null) {
-    const done = Math.min(phases.length, Math.floor((phases.length * manualPercent) / 100))
-    return phases.map((_, i) => (i < done ? 'done' : i === done ? 'current' : 'todo'))
-  }
-  return phases.map((p) =>
-    p.status === 'TERMINEE'
-      ? 'done'
-      : p.status === 'EN_ATTENTE_VALIDATION' && p.requiresClientValidation
-        ? 'waiting'
-        : p.status === 'EN_COURS' || p.status === 'EN_ATTENTE_VALIDATION'
-          ? 'current'
-          : 'todo',
-  )
+  const manualDone = manualPercent === null ? null : Math.floor((phases.length * manualPercent) / 100)
+  return phases.map((phase, index) => {
+    if (awaitsApproval(phase)) return 'waiting'
+    if (manualDone !== null) return index < manualDone ? 'done' : index === manualDone ? 'current' : 'todo'
+    if (phase.status === 'TERMINEE') return 'done'
+    return phase.status === 'EN_COURS' || phase.status === 'EN_ATTENTE_VALIDATION' ? 'current' : 'todo'
+  })
 }
 
-const ClientProjectOverview = ({ project, phases, taskProgress, canWrite, onOpenTab }: Props) => {
+const ClientProjectOverview = ({ project, phases, taskProgress, onOpenTab }: Props) => {
   const { t } = useI18n()
-
-  const doneSteps = phases.filter((p) => p.status === 'TERMINEE').length
-  const hasTasks = !!taskProgress && taskProgress.total > 0
-  const percent =
-    project.status === 'TERMINE'
-      ? 100
-      : project.progressMode === 'MANUAL'
-        ? (project.progressManualPercent ?? 0)
-        : phases.length > 0
-          ? Math.round((doneSteps / phases.length) * 100)
-          : hasTasks
-            ? taskProgress.percent
-            : null
-  // En mode manuel, le détail réel des étapes ne doit pas contredire le pourcentage choisi.
+  const { clientProgress: percent, capabilities } = project
+  const steps = phases ?? []
+  const manual = project.progressMode === 'MANUAL'
+  const doneSteps = steps.filter((phase) => phase.status === 'TERMINEE').length
   const caption =
-    project.progressMode === 'MANUAL'
+    manual || !phases || project.status === 'TERMINE'
       ? ''
-      : phases.length > 0
-        ? t('client.overview.stepsDone', { done: doneSteps, total: phases.length })
-        : hasTasks
+      : steps.length > 0
+        ? t('client.overview.stepsDone', { done: doneSteps, total: steps.length })
+        : taskProgress?.total
           ? t('client.overview.tasksDone', { done: taskProgress.byStatus.TERMINE, total: taskProgress.total })
           : ''
 
-  const manualPercent =
-    project.progressMode === 'MANUAL' && project.status !== 'TERMINE' ? (project.progressManualPercent ?? 0) : null
   const states: StepState[] =
-    project.status === 'TERMINE' ? phases.map(() => 'done') : stepStates(phases, manualPercent)
-
-  const waiting = phases.find((p) => p.status === 'EN_ATTENTE_VALIDATION' && p.requiresClientValidation)
-  const current = waiting ?? phases.find((p) => p.status === 'EN_COURS')
-  const deadline = nextDeadline(project, phases)
+    project.status === 'TERMINE' ? steps.map(() => 'done') : stepStates(steps, manual ? percent : null)
+  const waiting = steps.find(awaitsApproval)
+  const current = waiting ?? steps.find((phase) => phase.status === 'EN_COURS')
+  const { upcoming, overdue } = projectDeadlines(project, steps)
+  const deadlineGroups = [
+    {
+      label: t(upcoming.length === 1 ? 'client.overview.nextDeadline' : 'client.overview.upcomingDeadlines'),
+      dates: upcoming,
+    },
+    { label: t('client.overview.overdueDeadlines'), dates: overdue },
+  ]
+  const dateOptions = { day: 'numeric', month: 'long', year: 'numeric' } as const
   const previewUrl = project.previewUrl && /^https:\/\//i.test(project.previewUrl) ? project.previewUrl : ''
 
   return (
@@ -95,7 +85,7 @@ const ClientProjectOverview = ({ project, phases, taskProgress, canWrite, onOpen
         {t('client.overview.title')}
       </h2>
 
-      {waiting && canWrite && (
+      {waiting && capabilities.canApprovePhase && (
         <div className="client-overview-action" role="status">
           <div>
             <strong>{t('client.overview.actionTitle')}</strong>
@@ -107,9 +97,9 @@ const ClientProjectOverview = ({ project, phases, taskProgress, canWrite, onOpen
         </div>
       )}
 
-      {phases.length > 0 && (
+      {steps.length > 0 && (
         <ol className="client-stepper" aria-label={t('client.overview.stepsAria')}>
-          {phases.map((phase, i) => (
+          {steps.map((phase, i) => (
             <li
               key={phase._id}
               className={`client-step client-step--${states[i]}`}
@@ -143,18 +133,26 @@ const ClientProjectOverview = ({ project, phases, taskProgress, canWrite, onOpen
             {caption && <span className="client-overview-caption">{caption}</span>}
           </div>
         )}
-        <div className="client-overview-card">
-          <span className="client-progress-info-label">{t('client.overview.currentStep')}</span>
-          <span className="client-progress-info-value">{current ? current.title : t('client.overview.noStep')}</span>
-        </div>
-        {deadline && (
+        {phases && (
           <div className="client-overview-card">
-            <span className="client-progress-info-label">{t('client.overview.nextDeadline')}</span>
-            <span className="client-progress-info-value">
-              {formatDate(deadline.toISOString(), { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
+            <span className="client-progress-info-label">{t('client.overview.currentStep')}</span>
+            <span className="client-progress-info-value">{current ? current.title : t('client.overview.noStep')}</span>
           </div>
         )}
+        {deadlineGroups
+          .filter(({ dates }) => dates.length > 0)
+          .map(({ label, dates }) => (
+            <div className="client-overview-card" key={label}>
+              <span className="client-progress-info-label">{label}</span>
+              <ul className="client-overview-deadlines">
+                {dates.map(({ label: deadline, date }, index) => (
+                  <li key={index}>
+                    {deadline} — {formatDate(date, dateOptions)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
       </div>
 
       <div className="client-overview-actions">
@@ -163,12 +161,12 @@ const ClientProjectOverview = ({ project, phases, taskProgress, canWrite, onOpen
             {t('client.overview.viewSite')}
           </a>
         )}
-        {canWrite && (
+        {capabilities.canRequestRevision && (
           <Link className="portal-button secondary" to={`/espace-client/demandes/nouvelle?projectId=${project._id}`}>
             {t('client.overview.requestChange')}
           </Link>
         )}
-        {canWrite && (
+        {capabilities.canSendMessage && (
           <button type="button" className="portal-button secondary" onClick={() => onOpenTab('messages')}>
             {t('client.overview.contactTeam')}
           </button>

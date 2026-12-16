@@ -58,4 +58,5 @@ export interface ClientBillingDocument {
   currency: string
   issuedAt: string | null
   dueAt: string | null
+  remainingTtcCents: number | null
 }

@@ -12,6 +12,13 @@ import BillingDocument from '../models/BillingDocument.js'
 import ProjectItem from '../models/ProjectItem.js'
 import Document from '../models/Document.js'
 import QuoteProposal from '../models/QuoteProposal.js'
+import ProjectPhase from '../models/ProjectPhase.js'
+import ProjectPayment from '../models/ProjectPayment.js'
+import ChangeRequest from '../models/ChangeRequest.js'
+import Task from '../models/Task.js'
+import clientQuoteRoutes from '../routes/client/quotes.js'
+import projectRoutes from '../routes/projects.js'
+import { buildPortfolioOverview } from '../lib/projectPortfolio.js'
 
 let app: Express
 
@@ -20,6 +27,8 @@ beforeAll(async () => {
   app = express()
   app.use(express.json())
   app.use('/api/client', clientVaultRoutes)
+  app.use('/api/projects', projectRoutes)
+  app.use('/api/projects', clientQuoteRoutes)
 })
 
 afterAll(teardownMongo)
@@ -199,6 +208,139 @@ describe('GET /api/client/documents', () => {
 })
 
 describe('GET /api/client/action-items', () => {
+  it('adresse les étapes à valider au propriétaire et fournit le lien vers l’étape', async () => {
+    const owner = await makeClient('phases-owner@example.test')
+    const editor = await makeClient('phases-editor@example.test')
+    const project = await Project.create({ name: 'Étapes', client: owner._id })
+    await ProjectMember.create({ project: project._id, user: editor._id, createdBy: owner._id, role: 'EDITOR' })
+    const dueAt = new Date('2027-01-15T12:00:00.000Z')
+    const [phase] = await ProjectPhase.create([
+      {
+        project: project._id,
+        title: 'Maquettes',
+        status: 'EN_ATTENTE_VALIDATION',
+        requiresClientValidation: true,
+        dueAt,
+        createdBy: owner._id,
+      },
+      {
+        project: project._id,
+        title: 'Intégration',
+        status: 'EN_COURS',
+        requiresClientValidation: true,
+        createdBy: owner._id,
+      },
+    ])
+    const ownerResponse = await request(app)
+      .get('/api/client/action-items')
+      .set('Cookie', await cookieFor(String(owner._id)))
+      .expect(200)
+    expect(ownerResponse.body.items).toMatchObject([
+      {
+        type: 'ETAPE_A_VALIDER',
+        link: `/espace-client/projets/${project._id}?tab=progress#phase-${phase._id}`,
+        dueAt: dueAt.toISOString(),
+      },
+    ])
+    const editorResponse = await request(app)
+      .get('/api/client/action-items')
+      .set('Cookie', await cookieFor(String(editor._id)))
+      .expect(200)
+    expect(editorResponse.body.items).toEqual([])
+  })
+
+  it('adresse les livraisons à confirmer au titulaire, y compris sans projet', async () => {
+    const owner = await makeClient('delivery-owner@example.test')
+    const author = await makeClient('delivery-author@example.test')
+    const [delivery] = await ChangeRequest.create([
+      {
+        client: owner._id,
+        createdBy: author._id,
+        createdByName: author.name,
+        title: 'Livraison',
+        description: 'Demande',
+        status: 'LIVREE',
+      },
+      {
+        client: owner._id,
+        createdBy: owner._id,
+        createdByName: owner.name,
+        title: 'Clôturée',
+        description: 'Demande',
+        status: 'VALIDEE',
+      },
+    ])
+    const ownerResponse = await request(app)
+      .get('/api/client/action-items')
+      .set('Cookie', await cookieFor(String(owner._id)))
+      .expect(200)
+    expect(ownerResponse.body.items).toMatchObject([
+      {
+        type: 'DEMANDE_A_CONFIRMER',
+        project: null,
+        link: `/espace-client/demandes/${delivery._id}`,
+      },
+    ])
+    const authorResponse = await request(app)
+      .get('/api/client/action-items')
+      .set('Cookie', await cookieFor(String(author._id)))
+      .expect(200)
+    expect(authorResponse.body.items).toEqual([])
+  })
+
+  it('expose le même solde après encaissement et avoir dans les actions et la facturation', async () => {
+    const owner = await makeClient('billing-owner@example.test')
+    const project = await Project.create({ name: 'Facturation', client: owner._id })
+    const common = {
+      type: 'INVOICE',
+      project: project._id,
+      client: owner._id,
+      createdBy: owner._id,
+      currency: 'USD',
+    } as const
+    const invoice = await BillingDocument.create({
+      ...common,
+      number: 'FAC-PARTIELLE',
+      status: 'PARTIALLY_PAID',
+      subtotal: 100,
+      taxTotal: 20,
+      total: 120,
+    })
+    await BillingDocument.create({
+      ...common,
+      number: 'AV-UN',
+      status: 'ISSUED',
+      subtotal: -10,
+      taxTotal: -2,
+      total: -12,
+      creditedInvoice: invoice._id,
+    })
+    await ProjectPayment.create({
+      project: project._id,
+      invoice: invoice._id,
+      kind: 'PAYMENT',
+      amountTtcCents: 3200,
+      htCents: 2667,
+      method: 'VIREMENT',
+      receivedAt: new Date(),
+      entry: owner._id,
+      source: 'MANUAL',
+      idempotencyKey: 'invoice-balance',
+      requestHash: 'invoice-balance',
+      createdBy: owner._id,
+    })
+    const cookie = await cookieFor(String(owner._id))
+    const actions = await request(app).get('/api/client/action-items').set('Cookie', cookie).expect(200)
+    expect(actions.body.items).toMatchObject([{ type: 'FACTURE_A_PAYER', amount: 76 }])
+    const billing = await request(app).get(`/api/projects/${project._id}/billing`).set('Cookie', cookie).expect(200)
+    expect(billing.body.documents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ number: invoice.number, currency: 'USD', remainingTtcCents: 7600 }),
+        expect.objectContaining({ number: 'AV-UN', remainingTtcCents: null }),
+      ]),
+    )
+  })
+
   it('inclut une proposition SENT du propriétaire avec le bon montant, exclut une proposition expirée sans la muter', async () => {
     const owner = await makeClient('owner4@example.test')
     const project = await Project.create({ name: 'Devis', client: owner._id })
@@ -283,5 +425,58 @@ describe('GET /api/client/action-items', () => {
     expect(types).toEqual(['DEVIS_A_SIGNER', 'FACTURE_A_PAYER'])
     const facture = ownerResponse.body.items.find((i: { type: string }) => i.type === 'FACTURE_A_PAYER')
     expect(facture.amount).toBe(500)
+  })
+})
+
+describe('API projets client', () => {
+  it('publie les capacités du propriétaire, de l’éditeur et du lecteur', async () => {
+    const [owner, editor, viewer] = await Promise.all(
+      ['owner', 'editor', 'viewer'].map((role) => makeClient(`capabilities-${role}@example.test`)),
+    )
+    const project = await Project.create({ name: 'Projet partagé', client: owner._id })
+    await ProjectMember.create([
+      { project: project._id, user: editor._id, createdBy: owner._id, role: 'EDITOR' },
+      { project: project._id, user: viewer._id, createdBy: owner._id, role: 'VIEWER' },
+    ])
+    for (const [user, approve, edit] of [
+      [owner, true, true],
+      [editor, false, true],
+      [viewer, false, false],
+    ] as const) {
+      const res = await request(app)
+        .get(`/api/projects/${project._id}`)
+        .set('Cookie', await cookieFor(String(user._id)))
+        .expect(200)
+      expect(res.body.project.capabilities).toEqual({
+        canApprovePhase: approve,
+        canRequestRevision: edit,
+        canSendMessage: edit,
+        canViewBilling: true,
+        canManageMembers: approve,
+      })
+    }
+  })
+
+  it('partage le calcul d’avancement client entre accueil, fiche et portefeuille', async () => {
+    const owner = await makeClient('progress-owner@example.test')
+    const project = await Project.create({ name: 'Avancement', client: owner._id, status: 'EN_COURS' })
+    const cookie = await cookieFor(String(owner._id))
+    const detail = async () =>
+      (await request(app).get(`/api/projects/${project._id}?summary=1`).set('Cookie', cookie).expect(200)).body.project
+    await Task.create({ project: project._id, title: 'Tâche terminée', status: 'TERMINE', createdBy: owner._id })
+    expect((await detail()).clientProgress).toBe(100)
+
+    await ProjectPhase.create({ project: project._id, title: 'Étape à faire', createdBy: owner._id })
+    expect((await detail()).clientProgress).toBe(0)
+
+    await Project.updateOne({ _id: project._id }, { progressMode: 'MANUAL', progressManualPercent: 42 })
+    expect((await detail()).clientProgress).toBe(42)
+    const list = await request(app).get('/api/projects').set('Cookie', cookie).expect(200)
+    expect(list.body.projects[0].clientProgress).toBe(42)
+    const portfolio = await buildPortfolioOverview([String(project._id)])
+    expect(portfolio.items[0]).toMatchObject({ progress: 100, clientProgress: 42 })
+
+    await Project.updateOne({ _id: project._id }, { status: 'TERMINE' })
+    expect((await detail()).clientProgress).toBe(100)
   })
 })

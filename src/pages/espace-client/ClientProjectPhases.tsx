@@ -4,7 +4,7 @@ import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
 import ItemCard from '../../components/ItemCard'
 import { useConfirm } from '../../hooks/useConfirm'
-import type { PhaseStatus, ProjectAccessRole, ProjectItem, ProjectPhase } from '../../types/project.types'
+import type { ClientProjectCapabilities, PhaseStatus, ProjectItem, ProjectPhase } from '../../types/project.types'
 
 const PHASE_STATUS_LABEL_KEYS: Record<PhaseStatus, MessageKey> = {
   A_VENIR: 'client.phases.statusUpcoming',
@@ -24,7 +24,7 @@ const formatPhaseDate = (value: string): string => formatDate(value, { day: 'num
 
 interface ClientProjectPhasesProps {
   phases: ProjectPhase[]
-  accessRole: ProjectAccessRole
+  capabilities: Pick<ClientProjectCapabilities, 'canApprovePhase' | 'canRequestRevision'>
   onDownloadItem: (itemId: string, fileName: string) => void
   onValidate: (phaseId: string, comment: string) => Promise<void>
   onRequestRevision: (phaseId: string, comment: string) => Promise<void>
@@ -32,7 +32,7 @@ interface ClientProjectPhasesProps {
 
 const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
   phases,
-  accessRole,
+  capabilities,
   onDownloadItem,
   onValidate,
   onRequestRevision,
@@ -40,6 +40,8 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
   const { t } = useI18n()
   const [comments, setComments] = useState<Record<string, string>>({})
   const [pendingPhaseId, setPendingPhaseId] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<Record<string, { error: boolean; message: string } | undefined>>({})
+  const { canApprovePhase, canRequestRevision } = capabilities
   const { confirm, ConfirmDialog } = useConfirm()
 
   const setComment = (phaseId: string, value: string) => {
@@ -54,6 +56,28 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
         candidate.order < phase.order && candidate.requiresClientValidation && !candidate.validation.validatedAt,
     )
 
+  const submit = async (phaseId: string, action: 'validate' | 'revise') => {
+    const comment = (comments[phaseId] || '').trim()
+    if (action === 'revise' && !comment) return
+
+    setPendingPhaseId(phaseId)
+    setFeedback((previous) => ({ ...previous, [phaseId]: undefined }))
+    try {
+      await (action === 'validate' ? onValidate : onRequestRevision)(phaseId, comment)
+      setComment(phaseId, '')
+      const message = t(
+        action === 'validate' ? 'client.project.actionPhaseValidated' : 'client.project.actionRevisionRequested',
+      )
+      setFeedback((previous) => ({ ...previous, [phaseId]: { error: false, message } }))
+    } catch (error) {
+      const fallback = t(action === 'validate' ? 'client.project.validateError' : 'client.project.revisionError')
+      const message = (error instanceof Error && error.message) || fallback
+      setFeedback((previous) => ({ ...previous, [phaseId]: { error: true, message } }))
+    } finally {
+      setPendingPhaseId(null)
+    }
+  }
+
   const handleValidate = async (phase: ProjectPhase) => {
     const confirmed = await confirm({
       title: t('client.phases.confirmTitle'),
@@ -61,26 +85,7 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
       confirmLabel: t('client.phases.confirmLabel'),
       variant: 'info',
     })
-    if (!confirmed) return
-    setPendingPhaseId(phase._id)
-    try {
-      await onValidate(phase._id, (comments[phase._id] || '').trim())
-      setComment(phase._id, '')
-    } finally {
-      setPendingPhaseId(null)
-    }
-  }
-
-  const handleRevision = async (phase: ProjectPhase) => {
-    const comment = (comments[phase._id] || '').trim()
-    if (!comment) return
-    setPendingPhaseId(phase._id)
-    try {
-      await onRequestRevision(phase._id, comment)
-      setComment(phase._id, '')
-    } finally {
-      setPendingPhaseId(null)
-    }
+    if (confirmed) await submit(phase._id, 'validate')
   }
 
   if (phases.length === 0) {
@@ -102,9 +107,10 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
         const openRevisions = phase.revisionRequests.filter((revision) => !revision.resolvedAt)
         const busy = pendingPhaseId === phase._id
         const comment = comments[phase._id] || ''
+        const result = feedback[phase._id]
 
         return (
-          <div key={phase._id} className="client-phase-row">
+          <div key={phase._id} id={`phase-${phase._id}`} className="client-phase-row">
             <div className="client-phase-marker">
               <span className={`client-phase-dot ${PHASE_STATUS_MODIFIERS[phase.status]}`} />
               {index < phases.length - 1 && <span className="client-phase-line" />}
@@ -116,7 +122,11 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
                   {index + 1} · {phase.title}
                 </span>
                 <span className={`client-phase-badge ${PHASE_STATUS_MODIFIERS[phase.status]}`}>
-                  {t(PHASE_STATUS_LABEL_KEYS[phase.status])}
+                  {t(
+                    isWaiting && !canApprovePhase
+                      ? 'client.phases.statusWaiting'
+                      : PHASE_STATUS_LABEL_KEYS[phase.status],
+                  )}
                 </span>
                 {phase.validation.validatedAt && (
                   <span className="client-phase-meta">
@@ -151,35 +161,10 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
                 </div>
               )}
 
-              {isWaiting && accessRole === 'OWNER' && (
-                <div className="client-phase-actions">
-                  <textarea
-                    className="client-phase-comment"
-                    placeholder={t('client.phases.commentPlaceholder')}
-                    aria-label={t('client.phases.commentLabel', { title: phase.title })}
-                    value={comment}
-                    onChange={(event) => setComment(phase._id, event.target.value)}
-                    rows={3}
-                  />
-                  <div className="client-phase-buttons">
-                    <button className="client-phase-button" onClick={() => handleValidate(phase)} disabled={busy}>
-                      {t('client.phases.approve')}
-                    </button>
-                    <button
-                      className="client-phase-button client-phase-button-ghost"
-                      onClick={() => handleRevision(phase)}
-                      disabled={busy || !comment.trim()}
-                    >
-                      {t('client.phases.requestChanges')}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {isWaiting && accessRole !== 'OWNER' && (
-                <div className="client-phase-actions">
-                  <span className="client-phase-meta">{t('client.phases.awaitingOwner')}</span>
-                  {accessRole === 'EDITOR' && (
+              {isWaiting && (
+                <div className="client-phase-actions" aria-busy={busy}>
+                  {!canApprovePhase && <span className="client-phase-meta">{t('client.phases.awaitingOwner')}</span>}
+                  {(canApprovePhase || canRequestRevision) && (
                     <>
                       <textarea
                         className="client-phase-comment"
@@ -187,20 +172,43 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
                         aria-label={t('client.phases.commentLabel', { title: phase.title })}
                         value={comment}
                         onChange={(event) => setComment(phase._id, event.target.value)}
+                        disabled={busy}
                         rows={3}
                       />
                       <div className="client-phase-buttons">
-                        <button
-                          className="client-phase-button client-phase-button-ghost"
-                          onClick={() => handleRevision(phase)}
-                          disabled={busy || !comment.trim()}
-                        >
-                          {t('client.phases.requestChanges')}
-                        </button>
+                        {canApprovePhase && (
+                          <button
+                            type="button"
+                            className="client-phase-button"
+                            onClick={() => void handleValidate(phase)}
+                            disabled={pendingPhaseId !== null}
+                          >
+                            {t('client.phases.approve')}
+                          </button>
+                        )}
+                        {canRequestRevision && (
+                          <button
+                            type="button"
+                            className="client-phase-button client-phase-button-ghost"
+                            onClick={() => void submit(phase._id, 'revise')}
+                            disabled={pendingPhaseId !== null || !comment.trim()}
+                          >
+                            {t('client.phases.requestChanges')}
+                          </button>
+                        )}
                       </div>
                     </>
                   )}
                 </div>
+              )}
+
+              {result && (
+                <p
+                  role={result.error ? 'alert' : 'status'}
+                  className={result.error ? 'client-phase-feedback-error' : 'client-phase-feedback-success'}
+                >
+                  {result.message}
+                </p>
               )}
 
               {openRevisions.length > 0 && (

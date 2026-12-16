@@ -6,11 +6,14 @@ import BillingDocument from '../../models/BillingDocument.js'
 import ProjectItem from '../../models/ProjectItem.js'
 import Document from '../../models/Document.js'
 import QuoteProposal from '../../models/QuoteProposal.js'
+import ProjectPhase from '../../models/ProjectPhase.js'
+import ChangeRequest from '../../models/ChangeRequest.js'
 import { clientBillingVisibility } from '../../lib/clientBillingVisibility.js'
 import { computeQuoteTotals } from '../../lib/quoteTotals.js'
 import type { IQuoteLine } from '../../types/models/index.js'
 import type { ClientActionItemType, ClientVaultDocumentType, ClientVaultSource } from '../../types/enums.js'
 import { APP_PATHS } from '../../lib/appPaths.js'
+import { clientInvoiceRemainingCents } from './billingBalance.js'
 
 interface ClientVaultDocument {
   id: string
@@ -28,10 +31,10 @@ interface ClientActionItem {
   type: ClientActionItemType
   title: string
   detail: string
-  project: { id: string; name: string }
+  project: { id: string; name: string } | null
   link: string
   dueAt: string | null
-  amount: number
+  amount: number | null
   createdAt: string
 }
 
@@ -154,10 +157,8 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
     const ownedProjectIds = ownedProjects.map((project) => String(project._id))
     const projectNameById = new Map(ownedProjects.map((project) => [String(project._id), project.name]))
 
-    if (ownedProjectIds.length === 0) return res.json({ items: [] })
-
     const now = new Date()
-    const [proposals, invoices] = await Promise.all([
+    const [proposals, invoices, phases, deliveries] = await Promise.all([
       QuoteProposal.find({
         project: { $in: ownedProjectIds },
         status: 'SENT',
@@ -167,8 +168,16 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         project: { $in: ownedProjectIds },
         type: 'INVOICE',
         ...clientBillingVisibility(userId, ownedProjects),
-        status: { $in: ['ISSUED', 'SENT'] },
-      }).lean(),
+        status: { $in: ['ISSUED', 'SENT', 'PARTIALLY_PAID'] },
+      }),
+      ProjectPhase.find({
+        project: { $in: ownedProjectIds },
+        status: 'EN_ATTENTE_VALIDATION',
+        requiresClientValidation: true,
+      })
+        .select('project title dueAt createdAt')
+        .lean(),
+      ChangeRequest.find({ client: userId, status: 'LIVREE' }).select('project title deliveredAt updatedAt').lean(),
     ])
 
     const items: ClientActionItem[] = []
@@ -188,7 +197,10 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
       })
     }
 
-    for (const invoice of invoices) {
+    const balances = await Promise.all(invoices.map(clientInvoiceRemainingCents))
+    for (const [index, invoice] of invoices.entries()) {
+      const remainingCents = balances[index]
+      if (!remainingCents) continue
       const pid = String(invoice.project)
       items.push({
         type: 'FACTURE_A_PAYER',
@@ -197,8 +209,37 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         project: { id: pid, name: projectNameById.get(pid) || '' },
         link: APP_PATHS.clientProjectBilling(pid),
         dueAt: invoice.dueAt ? invoice.dueAt.toISOString() : null,
-        amount: invoice.total,
+        amount: remainingCents / 100,
         createdAt: invoice.createdAt.toISOString(),
+      })
+    }
+
+    for (const phase of phases) {
+      const pid = String(phase.project)
+      items.push({
+        type: 'ETAPE_A_VALIDER',
+        title: `Étape « ${phase.title} » à valider`,
+        detail: '',
+        project: { id: pid, name: projectNameById.get(pid) || '' },
+        link: `${APP_PATHS.clientProject(pid)}?tab=progress#phase-${phase._id}`,
+        dueAt: phase.dueAt?.toISOString() ?? null,
+        amount: null,
+        createdAt: phase.createdAt.toISOString(),
+      })
+    }
+
+    for (const delivery of deliveries) {
+      const pid = String(delivery.project)
+      const projectName = projectNameById.get(pid)
+      items.push({
+        type: 'DEMANDE_A_CONFIRMER',
+        title: `Livraison « ${delivery.title} » à confirmer`,
+        detail: '',
+        project: projectName === undefined ? null : { id: pid, name: projectName },
+        link: APP_PATHS.clientChangeRequest(delivery._id),
+        dueAt: null,
+        amount: null,
+        createdAt: (delivery.deliveredAt ?? delivery.updatedAt).toISOString(),
       })
     }
 

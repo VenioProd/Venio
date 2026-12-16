@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import LoadError from '../../components/ui/LoadError'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
@@ -8,20 +8,21 @@ import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import { SkeletonStat, SkeletonGrid } from '../../components/Skeleton'
 import { listChangeRequests } from '../../services/changeRequests'
-import type { ClientChangeRequest } from '../../types/changeRequest.types'
 import { ACTIVE_CLIENT_STATUSES, CLIENT_STATUS_CONFIG, formatChangeRequestDate } from './changeRequestStatus'
-import type { Project } from '../../types/project.types'
+import type { ClientProject } from '../../types/project.types'
 import { listClientActionItems } from '../../services/clientVault'
-import type { ClientActionItem } from '../../types/clientVault.types'
+import { useClientResource } from './useClientResource'
+import ClientBlockState from './ClientBlockState'
 import './ClientPortal.css'
 
-interface TaskProgressMap {
-  [projectId: string]: { total: number; done: number; percent: number }
-}
+const EMPTY_PROJECTS: ClientProject[] = []
+const loadProjects = () => apiFetch<{ projects: ClientProject[] }>('/api/projects')
 
 const ACTION_ITEM_STYLE: Record<string, { icon: string; className: string }> = {
   DEVIS_A_SIGNER: { icon: '✍️', className: 'client-action-item-primary' },
   FACTURE_A_PAYER: { icon: '💳', className: 'client-action-item-alert' },
+  ETAPE_A_VALIDER: { icon: '✓', className: 'client-action-item-primary' },
+  DEMANDE_A_CONFIRMER: { icon: '📦', className: 'client-action-item-primary' },
 }
 
 function formatDueDate(dueAt: string | null): { label: string; overdue: boolean } | null {
@@ -48,41 +49,15 @@ const statusClass: Record<string, string> = {
 const ClientDashboard = () => {
   const { t } = useI18n()
   const { user } = useAuth()
-  const [projects, setProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string>('')
-  const [taskProgress, setTaskProgress] = useState<TaskProgressMap>({})
-  const [changeRequests, setChangeRequests] = useState<ClientChangeRequest[]>([])
-  const [actionItems, setActionItems] = useState<ClientActionItem[]>([])
-  const [search, setSearch] = useState<string>('')
-  const [statusFilter, setStatusFilter] = useState<string>('ALL')
-  const [sortBy, setSortBy] = useState<string>('recent')
-
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const [projectsData, progressData, changeRequestsData, actionItemsData] = await Promise.all([
-        apiFetch<{ projects: Project[] }>('/api/projects'),
-        apiFetch<{ progress: TaskProgressMap }>('/api/projects/task-progress-all').catch(() => ({ progress: {} })),
-        // Silencieux comme task-progress-all : une demande indisponible ne
-        // doit jamais empêcher l'affichage des projets.
-        listChangeRequests().catch(() => ({ changeRequests: [] })),
-        listClientActionItems().catch(() => ({ items: [] })),
-      ])
-      setProjects(projectsData.projects || [])
-      setTaskProgress(progressData.progress || {})
-      setChangeRequests(changeRequestsData.changeRequests || [])
-      setActionItems(actionItemsData.items || [])
-    } catch (err: unknown) {
-      setError((err as Error).message || t('client.dashboard.loadError'))
-    } finally {
-      setLoading(false)
-    }
-  }, [t])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const projectResource = useClientResource(loadProjects)
+  const requests = useClientResource(listChangeRequests)
+  const actions = useClientResource(listClientActionItems)
+  const projects = projectResource.data?.projects ?? EMPTY_PROJECTS
+  const changeRequests = requests.data?.changeRequests ?? []
+  const actionItems = actions.data?.items ?? []
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
+  const [sortBy, setSortBy] = useState('recent')
 
   const activeProjects = projects.filter((p) => p.status === 'EN_COURS')
   const completedProjects = projects.filter((p) => p.status === 'TERMINE')
@@ -134,54 +109,103 @@ const ClientDashboard = () => {
         </div>
       </section>
 
-      {!loading && !error && actionItems.length > 0 && (
+      {(actions.status !== 'ready' || actionItems.length > 0) && (
         <section className="client-dashboard-todo" style={{ padding: '0 24px', marginBottom: 24 }}>
           <h2 className="client-dashboard-section-title">
-            {t('client.dashboard.todoTitle', { count: actionItems.length })}
+            {actions.status === 'ready'
+              ? t('client.dashboard.todoTitle', { count: actionItems.length })
+              : t('client.dashboard.todoHeading')}
           </h2>
-          <div className="portal-list" style={{ marginTop: 12 }}>
-            {actionItems.map((item, index) => {
-              const style = ACTION_ITEM_STYLE[item.type] || { icon: '📌', className: 'client-action-item-neutral' }
-              const due = formatDueDate(item.dueAt)
-              return (
-                <div
-                  key={`${item.type}-${index}`}
-                  className={`portal-card ${style.className}`}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span aria-hidden style={{ fontSize: 20 }}>
-                      {style.icon}
-                    </span>
-                    <div>
-                      <h3 style={{ margin: 0 }}>{item.title}</h3>
-                      {item.detail && (
-                        <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>{item.detail}</p>
-                      )}
-                      {due && (
-                        <p
-                          style={{
-                            margin: '4px 0 0',
-                            fontSize: 13,
-                            color: due.overdue ? '#f87171' : 'var(--text-secondary)',
-                          }}
-                        >
-                          {due.label}
-                        </p>
-                      )}
+          <ClientBlockState resource={actions} error="client.dashboard.todoError" />
+          {actions.status === 'ready' && (
+            <div className="portal-list" style={{ marginTop: 12 }}>
+              {actionItems.map((item, index) => {
+                const style = ACTION_ITEM_STYLE[item.type] || { icon: '📌', className: 'client-action-item-neutral' }
+                const due = formatDueDate(item.dueAt)
+                return (
+                  <div
+                    key={`${item.type}-${index}`}
+                    className={`portal-card ${style.className}`}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <span aria-hidden style={{ fontSize: 20 }}>
+                        {style.icon}
+                      </span>
+                      <div>
+                        <h3 style={{ margin: 0 }}>{item.title}</h3>
+                        {item.detail && (
+                          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>
+                            {item.detail}
+                          </p>
+                        )}
+                        {due && (
+                          <p
+                            style={{
+                              margin: '4px 0 0',
+                              fontSize: 13,
+                              color: due.overdue ? '#f87171' : 'var(--text-secondary)',
+                            }}
+                          >
+                            {due.label}
+                          </p>
+                        )}
+                      </div>
                     </div>
+                    <Link className="portal-button" to={item.link}>
+                      {t('client.dashboard.todoView')}
+                    </Link>
                   </div>
-                  <Link className="portal-button" to={item.link}>
-                    {t('client.dashboard.todoView')}
-                  </Link>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </section>
       )}
 
-      {loading && (
+      <section className="client-dashboard-projects">
+        <div className="client-dashboard-section-header">
+          <h2 className="client-dashboard-section-title">{t('client.dashboard.openRequestsTitle')}</h2>
+          <p className="client-dashboard-section-subtitle">{t('client.dashboard.openRequestsSubtitle')}</p>
+        </div>
+
+        <ClientBlockState resource={requests} error="client.dashboard.requestsError" />
+        {requests.status === 'ready' && openChangeRequests.length === 0 && <p>{t('client.dashboard.requestsEmpty')}</p>}
+        {requests.status === 'ready' && openChangeRequests.length > 0 && (
+          <div className="portal-list">
+            {openChangeRequests.slice(0, 3).map((request) => {
+              const status = CLIENT_STATUS_CONFIG[request.status]
+              return (
+                <Link
+                  key={request._id}
+                  to={`/espace-client/demandes/${request._id}`}
+                  className="portal-card"
+                  style={{ display: 'flex', gap: 16, alignItems: 'center', textDecoration: 'none' }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700 }}>{request.title}</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                      {formatChangeRequestDate(request.createdAt)}
+                    </div>
+                  </div>
+                  <span className={`client-project-card-badge ${status.className}`}>{t(status.labelKey)}</span>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
+          <Link to="/espace-client/demandes" className="portal-link">
+            {t('client.dashboard.allRequests')}
+          </Link>
+          <Link to="/espace-client/demandes/nouvelle" className="portal-button">
+            {t('client.crList.newRequest')}
+          </Link>
+        </div>
+      </section>
+
+      {projectResource.status === 'loading' && (
         <div style={{ padding: '0 24px' }}>
           <div className="client-dashboard-stats">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -194,9 +218,11 @@ const ClientDashboard = () => {
         </div>
       )}
 
-      {error && <LoadError message={error} onRetry={load} showContact />}
+      {projectResource.status === 'error' && (
+        <LoadError message={t('client.dashboard.loadError')} onRetry={projectResource.reload} showContact />
+      )}
 
-      {!loading && !error && (
+      {projectResource.status === 'ready' && (
         <>
           <div className="client-dashboard-stats">
             <div className="client-dashboard-stat">
@@ -275,46 +301,6 @@ const ClientDashboard = () => {
               </div>
             </div>
           </div>
-
-          {changeRequests.length > 0 && (
-            <section className="client-dashboard-projects">
-              <div className="client-dashboard-section-header">
-                <h2 className="client-dashboard-section-title">{t('client.dashboard.openRequestsTitle')}</h2>
-                <p className="client-dashboard-section-subtitle">{t('client.dashboard.openRequestsSubtitle')}</p>
-              </div>
-
-              <div className="portal-list">
-                {openChangeRequests.slice(0, 3).map((request) => {
-                  const status = CLIENT_STATUS_CONFIG[request.status]
-                  return (
-                    <Link
-                      key={request._id}
-                      to={`/espace-client/demandes/${request._id}`}
-                      className="portal-card"
-                      style={{ display: 'flex', gap: 16, alignItems: 'center', textDecoration: 'none' }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700 }}>{request.title}</div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                          {formatChangeRequestDate(request.createdAt)}
-                        </div>
-                      </div>
-                      <span className={`client-project-card-badge ${status.className}`}>{t(status.labelKey)}</span>
-                    </Link>
-                  )
-                })}
-              </div>
-
-              <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
-                <Link to="/espace-client/demandes" className="portal-link">
-                  {t('client.dashboard.allRequests')}
-                </Link>
-                <Link to="/espace-client/demandes/nouvelle" className="portal-button">
-                  {t('client.crList.newRequest')}
-                </Link>
-              </div>
-            </section>
-          )}
 
           <section className="client-dashboard-projects">
             <div className="client-dashboard-section-header">
@@ -426,18 +412,16 @@ const ClientDashboard = () => {
                           )}
                         </div>
                       )}
-                      {taskProgress[project._id] && taskProgress[project._id].total > 0 && (
+                      {project.clientProgress != null && (
                         <div className="client-project-card-progress">
                           <div className="client-project-card-progress-header">
                             <span className="client-project-card-progress-label">{t('client.dashboard.progress')}</span>
-                            <span className="client-project-card-progress-value">
-                              {taskProgress[project._id].percent}%
-                            </span>
+                            <span className="client-project-card-progress-value">{project.clientProgress}%</span>
                           </div>
                           <div className="client-project-card-progress-bar">
                             <div
                               className="client-project-card-progress-fill"
-                              style={{ width: `${taskProgress[project._id].percent}%` }}
+                              style={{ width: `${project.clientProgress}%` }}
                             />
                           </div>
                         </div>
@@ -450,12 +434,14 @@ const ClientDashboard = () => {
                       </div>
                     </Link>
                     {/* Hors de la carte : imbriquer une ancre dans une autre est invalide. */}
-                    <Link
-                      to={`/espace-client/projets/${project._id}/facturation`}
-                      className="client-project-card-billing-link"
-                    >
-                      {t('client.dashboard.billingLink')}
-                    </Link>
+                    {project.capabilities.canViewBilling && (
+                      <Link
+                        to={`/espace-client/projets/${project._id}/facturation`}
+                        className="client-project-card-billing-link"
+                      >
+                        {t('client.dashboard.billingLink')}
+                      </Link>
+                    )}
                   </div>
                 ))}
               </div>

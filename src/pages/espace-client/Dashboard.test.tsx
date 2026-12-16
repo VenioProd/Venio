@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import * as api from '../../lib/api'
 import * as changeRequests from '../../services/changeRequests'
@@ -78,7 +78,7 @@ describe('section « Vos demandes en cours »', () => {
     )
   })
 
-  it('masque la section quand le compte n’a aucune demande', async () => {
+  it('affiche un état vide et permet de créer une demande quand le compte n’en a aucune', async () => {
     mockList([])
 
     render(
@@ -87,12 +87,16 @@ describe('section « Vos demandes en cours »', () => {
       </MemoryRouter>,
     )
 
-    await waitFor(() => expect(screen.getByText('Mes projets')).toBeInTheDocument())
-    expect(screen.queryByText('Vos demandes en cours')).not.toBeInTheDocument()
+    expect(await screen.findByText('Vous n’avez aucune demande en cours.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /nouvelle demande/i })).toHaveAttribute(
+      'href',
+      '/espace-client/demandes/nouvelle',
+    )
   })
 
-  it('n’empêche pas le rendu si l’appel échoue', async () => {
-    vi.mocked(changeRequests.listChangeRequests).mockRejectedValue(new Error('boom'))
+  it('affiche une erreur locale et permet de réessayer tout en affichant les projets', async () => {
+    mockList([])
+    vi.mocked(changeRequests.listChangeRequests).mockRejectedValueOnce(new Error('boom'))
 
     render(
       <MemoryRouter>
@@ -100,7 +104,13 @@ describe('section « Vos demandes en cours »', () => {
       </MemoryRouter>,
     )
 
-    await waitFor(() => expect(screen.getByText('Mes projets')).toBeInTheDocument())
-    expect(screen.queryByText('Vos demandes en cours')).not.toBeInTheDocument()
+    const error = await screen.findByRole('alert')
+    expect(within(error).getByText('Vos demandes sont indisponibles.')).toBeInTheDocument()
+    expect(await screen.findByText('Mes projets')).toBeInTheDocument()
+
+    fireEvent.click(within(error).getByRole('button', { name: 'Réessayer' }))
+
+    expect(await screen.findByText('Vous n’avez aucune demande en cours.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

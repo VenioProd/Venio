@@ -23,7 +23,7 @@ function renderTimeline(phases: ProjectPhase[], accessRole: 'OWNER' | 'EDITOR' |
   render(
     <ClientProjectPhases
       phases={phases}
-      accessRole={accessRole}
+      capabilities={{ canApprovePhase: accessRole === 'OWNER', canRequestRevision: accessRole !== 'VIEWER' }}
       onDownloadItem={vi.fn()}
       onValidate={onValidate}
       onRequestRevision={onRequestRevision}
@@ -92,11 +92,29 @@ describe('ClientProjectPhases', () => {
     await waitFor(() => expect(onRequestRevision).toHaveBeenCalledWith('phase-1', 'Header trop dense'))
   })
 
+  it('garde le commentaire après un échec et confirme la réussite de la relance', async () => {
+    const { onRequestRevision } = renderTimeline([phase()])
+    onRequestRevision.mockRejectedValueOnce(new Error('Étape indisponible'))
+
+    const comment = screen.getByRole('textbox')
+    const submit = screen.getByRole('button', { name: 'Demander des retouches' })
+    fireEvent.change(comment, { target: { value: 'Marge à ajuster' } })
+    fireEvent.click(submit)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Étape indisponible')
+    expect(comment).toHaveValue('Marge à ajuster')
+
+    fireEvent.click(submit)
+    expect(await screen.findByRole('status')).toHaveTextContent('Retouches demandées')
+    expect(comment).toHaveValue('')
+    expect(onRequestRevision).toHaveBeenLastCalledWith('phase-1', 'Marge à ajuster')
+  })
+
   it('limite un EDITOR aux retouches et un VIEWER à la lecture', () => {
     const { unmount } = render(
       <ClientProjectPhases
         phases={[phase()]}
-        accessRole="EDITOR"
+        capabilities={{ canApprovePhase: false, canRequestRevision: true }}
         onDownloadItem={vi.fn()}
         onValidate={vi.fn()}
         onRequestRevision={vi.fn()}
