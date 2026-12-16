@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
+import { useToast } from '../../../context/ToastContext'
+import { alertDialog } from '../../../components/ui/dialogs'
 import { formatDate } from '../../../i18n/format'
 import { PERMISSIONS, hasPermission } from '../../../lib/permissions'
 import { decide, patchQueueTask, type DecisionVerdict, type QueueItem } from '../../../services/home'
@@ -23,11 +25,30 @@ import './Accueil.css'
 export const UNDO_DELAY_MS = 5000
 const NOTICE_MS = 4000
 
-interface PendingDecision {
-  item: QueueItem
-  verdict: DecisionVerdict
-  timer: number
+type DecisionState = 'pending' | 'sending' | 'sent'
+type DecisionQueue = ReadonlyMap<string, DecisionState>
+
+let decisions: DecisionQueue = new Map()
+const decisionListeners = new Set<() => void>()
+const decisionErrors: string[] = []
+
+function subscribeToDecisions(listener: () => void) {
+  decisionListeners.add(listener)
+  return () => decisionListeners.delete(listener)
 }
+
+function updateDecision(key: string, state?: DecisionState) {
+  const next = new Map(decisions)
+  if (state) next.set(key, state)
+  else next.delete(key)
+  decisions = next
+  decisionListeners.forEach((listener) => listener())
+  if (decisionErrors.length && ![...decisions.values()].includes('pending')) {
+    for (const message of decisionErrors.splice(0)) void alertDialog(message)
+  }
+}
+
+const decisionSnapshot = () => decisions
 
 interface Notice {
   text: string
@@ -42,6 +63,7 @@ function tomorrowNoon(): string {
 export default function Accueil() {
   const { user } = useAuth()
   const { t } = useI18n()
+  const { showToast, removeToast } = useToast()
   // Tablette paysage (1180) et desktop : deux colonnes et grille horaire.
   const wide = useMediaQuery('(min-width: 1150px)')
 
@@ -52,16 +74,31 @@ export default function Accueil() {
   const canCrm = hasPermission(user, PERMISSIONS.VIEW_CRM)
   const portfolio = usePortfolio(canProjects)
   const dashboard = useDashboard()
-  const ticketStats = useTicketStats(canTickets)
+  const [secondaryReady, setSecondaryReady] = useState(false)
+  useEffect(() => {
+    let timer: number
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setSecondaryReady(true), 0)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [])
+  const ticketStats = useTicketStats(canTickets && secondaryReady)
 
   const cal = useCalendarState()
-  const calendar = useCalendarEvents(cal.anchor, user?.role === 'SUPER_ADMIN')
+  const calendar = useCalendarEvents(cal.anchor, user?.role === 'SUPER_ADMIN', secondaryReady)
   const detail = useEventDetail(!wide)
 
   // ─── Actions de la file ───────────────────────────────────────────────────
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
-  const [pending, setPending] = useState<PendingDecision | null>(null)
-  const pendingRef = useRef<PendingDecision | null>(null)
+  const [hiddenTasks, setHidden] = useState<ReadonlySet<string>>(new Set())
+  const decisionStates = useSyncExternalStore(subscribeToDecisions, decisionSnapshot)
+  const decisionKey = (id: string) => `${user?._id ?? ''}:${id}`
+  const hidden = new Set(hiddenTasks)
+  for (const item of queue.data?.items ?? []) {
+    if (decisionStates.has(decisionKey(item.id))) hidden.add(item.id)
+  }
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const hide = useCallback((id: string) => setHidden((s) => new Set(s).add(id)), [])
@@ -81,58 +118,41 @@ export default function Accueil() {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  const commit = useCallback(
-    async (p: PendingDecision) => {
-      try {
-        await decide(p.item.sourceId, p.verdict)
-      } catch {
-        unhide(p.item.id)
-        setNotice({ text: t('home.notice.failed', { title: p.item.title }), tone: 'error' })
-      }
-    },
-    [t, unhide],
-  )
-
   const onDecide = (item: QueueItem, verdict: DecisionVerdict) => {
-    const current = pendingRef.current
-    if (current) {
-      window.clearTimeout(current.timer)
-      void commit(current)
-    }
-    hide(item.id)
-    setNotice(null)
-    const next: PendingDecision = { item, verdict, timer: 0 }
-    next.timer = window.setTimeout(() => {
-      if (pendingRef.current === next) {
-        pendingRef.current = null
-        setPending(null)
+    const key = decisionKey(item.id)
+    if (decisions.has(key)) return
+    updateDecision(key, 'pending')
+    const timer = window.setTimeout(async () => {
+      removeToast(toastId)
+      updateDecision(key, 'sending')
+      try {
+        await decide(item.sourceId, verdict)
+        updateDecision(key, 'sent')
+      } catch {
+        decisionErrors.push(t('home.notice.failed', { title: item.title }))
+        updateDecision(key)
       }
-      void commit(next)
     }, UNDO_DELAY_MS)
-    pendingRef.current = next
-    setPending(next)
+    const toastId = showToast(`${verdictText[verdict]} ${item.title}`, 'success', {
+      duration: UNDO_DELAY_MS,
+      action: {
+        label: t('home.undo.action'),
+        onClick: () => {
+          if (decisions.get(key) !== 'pending') return
+          window.clearTimeout(timer)
+          updateDecision(key)
+        },
+      },
+    })
   }
 
-  const undo = () => {
-    const current = pendingRef.current
-    if (!current) return
-    window.clearTimeout(current.timer)
-    pendingRef.current = null
-    setPending(null)
-    unhide(current.item.id)
-  }
-
-  // Quitter l'accueil n'annule pas : la décision part tout de suite.
-  useEffect(
-    () => () => {
-      const current = pendingRef.current
-      if (current) {
-        window.clearTimeout(current.timer)
-        decide(current.item.sourceId, current.verdict).catch(() => {})
-      }
-    },
-    [],
-  )
+  useEffect(() => {
+    if (!queue.data) return
+    const keys = new Set(queue.data.items.map((item) => `${user?._id ?? ''}:${item.id}`))
+    for (const [key, state] of decisionStates) {
+      if (state === 'sent' && key.startsWith(`${user?._id ?? ''}:`) && !keys.has(key)) updateDecision(key)
+    }
+  }, [decisionStates, queue.data, user?._id])
 
   const runTask = async (item: QueueItem, patch: Parameters<typeof patchQueueTask>[1], done: string) => {
     hide(item.id)
@@ -146,7 +166,7 @@ export default function Accueil() {
   }
 
   // ─── En-tête ──────────────────────────────────────────────────────────────
-  const visible = useMemo(() => (queue.data?.items ?? []).filter((it) => !hidden.has(it.id)), [queue.data, hidden])
+  const visible = (queue.data?.items ?? []).filter((it) => !hidden.has(it.id))
   const hiddenItems = (queue.data?.items ?? []).filter((it) => hidden.has(it.id))
   const total = Math.max(0, (queue.data?.counts.all ?? 0) - hiddenItems.length)
   const overdue = Math.max(0, (queue.data?.overdue ?? 0) - hiddenItems.filter((it) => it.overdue).length)
@@ -256,29 +276,12 @@ export default function Accueil() {
 
       {detail.node}
 
-      {(pending || notice) && (
+      {notice && (
         <div
-          className={`hm-toast${notice?.tone === 'error' && !pending ? ' is-error' : ''}`}
-          role={notice?.tone === 'error' && !pending ? 'alert' : 'status'}
+          className={`hm-toast${notice.tone === 'error' ? ' is-error' : ''}`}
+          role={notice.tone === 'error' ? 'alert' : 'status'}
         >
-          {pending ? (
-            <>
-              <span>
-                <b>{verdictText[pending.verdict]}</b> {pending.item.title}
-              </span>
-              <button type="button" className="hm-toast-undo" onClick={undo}>
-                {t('home.undo.action')}
-              </button>
-              <i
-                key={pending.item.id}
-                className="hm-toast-bar"
-                style={{ animationDuration: `${UNDO_DELAY_MS}ms` }}
-                aria-hidden="true"
-              />
-            </>
-          ) : (
-            notice && <span>{notice.text}</span>
-          )}
+          <span>{notice.text}</span>
         </div>
       )}
     </div>

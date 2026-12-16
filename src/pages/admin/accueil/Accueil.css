@@ -1323,7 +1323,7 @@
   margin-top: 12px;
 }
 
-/* ─── Toast d'annulation ───────────────────────────────────────────────── */
+/* ─── Notification de la file ──────────────────────────────────────────── */
 .hm-toast {
   position: fixed;
   bottom: 24px;
@@ -1352,36 +1352,6 @@
 .hm-toast.is-error {
   border-color: color-mix(in srgb, var(--rose) 45%, transparent);
 }
-.hm-toast-undo {
-  flex: none;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--pill-bg);
-  color: var(--pill-tx);
-  font: 500 13px var(--font-body);
-  cursor: pointer;
-}
-.hm-toast-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--sky);
-  transform-origin: left;
-  animation: hm-countdown linear forwards;
-}
-@keyframes hm-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
 /* ─── Tablette portrait et mobile ──────────────────────────────────────── */
 @media (max-width: 1023px) {
   .hq-row {
@@ -1496,11 +1466,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-btn,
-  .hm-toast-bar {
+  .hm-btn {
     transition: none;
-  }
-  .hm-toast-bar {
-    animation: none;
   }
 }

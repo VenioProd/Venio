@@ -42,8 +42,6 @@ it('affiche le PATCH avant sa réponse et revient en arrière sur erreur dans la
         resolvePatch = resolve
         rejectPatch = reject
       })
-    if (path === '/api/admin/crm/pipeline')
-      return { columns: [{ status: 'LEAD', leads: [{ _id: 'a', company: 'Avant', status: 'LEAD' }] }] }
     if (path === '/api/admin/crm/leads/a') return { lead: { _id: 'a', company: 'Avant', status: 'LEAD' } }
     if (path === '/api/admin/admins') return { users: [] }
     if (path.startsWith('/api/admin/crm/worklist'))
@@ -72,5 +70,5 @@ it('affiche le PATCH avant sa réponse et revient en arrière sur erreur dans la
   fireEvent.blur(sector)
   rejectPatch(new Error('Échec du secteur'))
   await waitFor(() => expect(screen.getByLabelText('Secteur')).toHaveValue(''))
-  expect(vi.mocked(apiFetch).mock.calls.filter(([path]) => path === '/api/admin/crm/pipeline')).toHaveLength(1)
+  expect(vi.mocked(apiFetch).mock.calls.filter(([path]) => path.startsWith('/api/admin/crm/leads?'))).toHaveLength(0)
 })

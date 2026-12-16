@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useI18n } from '../../../context/I18nContext'
 import Modal from '../../../components/ui/Modal'
 import { apiFetch } from '../../../lib/api'
@@ -9,8 +9,6 @@ import { fetchDuplicates, type DuplicateCandidate } from './duplicates'
 interface MergeLeadDialogProps {
   /** Lead de la fiche : il est absorbé puis supprimé. */
   lead: Lead
-  /** Autres leads parmi lesquels choisir la cible (ceux déjà chargés par le tableau). */
-  candidates: Lead[]
   onCancel: () => void
   /** Appelé une fois la fusion faite (le lead de la fiche n'existe plus). */
   onMerged: (target: { _id: string; company: string }) => void
@@ -25,7 +23,7 @@ const MAX_RESULTS = 8
  * POST /api/admin/crm/leads/:cible/merge. Les doublons probables du lead
  * sont proposés en tête ; une recherche libre couvre le reste.
  */
-const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, candidates, onCancel, onMerged }) => {
+const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, onCancel, onMerged }) => {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<DuplicateCandidate[]>([])
@@ -48,16 +46,30 @@ const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, candidates, onC
     }
   }, [lead._id, lead.company, lead.contactEmail, lead.contactPhone])
 
-  const results = useMemo<Target[]>(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return suggestions
-    return candidates
-      .filter((c) => c._id !== lead._id)
-      .filter((c) =>
-        [c.company, c.contactName, c.contactEmail, c.contactPhone].some((v) => v?.toLowerCase().includes(needle)),
-      )
-      .slice(0, MAX_RESULTS)
-  }, [query, suggestions, candidates, lead._id])
+  const [matches, setMatches] = useState<{ query: string; leads: Target[] } | null>(null)
+  const needle = query.trim()
+  useEffect(() => {
+    if (!needle) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const { leads } = await apiFetch<{ leads: Target[] }>(
+          `/api/admin/crm/leads?search=${encodeURIComponent(needle)}&limit=${MAX_RESULTS + 1}`,
+          { signal: controller.signal },
+        )
+        if (controller.signal.aborted) return
+        setMatches({ query: needle, leads: leads.filter((item) => item._id !== lead._id).slice(0, MAX_RESULTS) })
+      } catch (err) {
+        if (!controller.signal.aborted) setError((err as Error).message || t('crm.error.load'))
+      }
+    }, 300)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [needle, lead._id, t])
+
+  const results = needle ? (matches?.query === needle ? matches.leads : []) : suggestions
 
   const statusLabel = (status: string) => (STATUS_MAP[status] ? t(STATUS_MAP[status].labelKey) : status)
 
@@ -116,12 +128,16 @@ const MergeLeadDialog: React.FC<MergeLeadDialogProps> = ({ lead, candidates, onC
               placeholder={t('crm.merge.search')}
               aria-label={t('crm.merge.search')}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setError('')
+                setQuery(event.target.value)
+              }}
               autoFocus
             />
             <p style={{ fontSize: 13, opacity: 0.8 }}>
               {query.trim() ? t('crm.merge.results') : t('crm.merge.suggestions')}
             </p>
+            {error && <p role="alert">{error}</p>}
             {results.length === 0 ? (
               <p>{t('crm.merge.none')}</p>
             ) : (

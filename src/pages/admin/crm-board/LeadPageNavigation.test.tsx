@@ -30,27 +30,14 @@ beforeEach(() => {
   localStorage.setItem('venio.crm.columns.v2', JSON.stringify(['company']))
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   vi.mocked(apiFetch).mockImplementation(async (path) => {
-    if (path === '/api/admin/crm/pipeline')
-      return {
-        columns: [
-          {
-            status: 'LEAD',
-            leads: [
-              ...Array.from({ length: 150 }, (_, index) => ({
-                ...lead,
-                _id: `other-${index}`,
-                company: `Atelier ${index}`,
-              })),
-              lead,
-              ...Array.from({ length: 50 }, (_, index) => ({
-                ...lead,
-                _id: `last-${index}`,
-                company: `Atelier dernier ${index}`,
-              })),
-            ],
-          },
-        ],
-      }
+    if (path.startsWith('/api/admin/crm/leads?paged=true')) {
+      const params = new URL(path, 'http://localhost').searchParams
+      const start = Number(params.get('cursor') ?? 0)
+      const leads = Array.from({ length: 100 }, (_, index) =>
+        start + index === 150 ? lead : { ...lead, _id: `other-${start + index}`, company: `Atelier ${start + index}` },
+      )
+      return { leads, nextCursor: start === 0 ? '100' : null }
+    }
     if (path === '/api/admin/crm/leads/a') return { lead }
     if (path === '/api/admin/admins') return { users: [{ _id: 'admin', name: 'Admin', role: 'ADMIN' }] }
     if (path.startsWith('/api/admin/crm/worklist'))
@@ -71,7 +58,7 @@ it('ouvre la fiche depuis la table et revient avec la vue, les filtres et le dé
     </MemoryRouter>,
   )
   fireEvent.click(await screen.findByRole('button', { name: 'Afficher plus' }))
-  const open = screen.getByText('Atelier', { selector: '.rich-co b' }).closest('button')!
+  const open = (await screen.findByText('Atelier', { selector: '.rich-co b' })).closest('button')!
   const table = document.querySelector('.rich-table-wrap')!
   table.scrollTop = 180
   table.scrollLeft = 42

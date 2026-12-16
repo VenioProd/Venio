@@ -146,7 +146,6 @@ describe('fiche lead : Fusionner dans…', () => {
           onLeadChange={() => {}}
           onUpdateLead={async () => {}}
           onConvertToClient={() => {}}
-          mergeCandidates={[lead, other]}
           onMerged={() => {}}
           {...props}
         />
@@ -193,18 +192,22 @@ describe('fiche lead : Fusionner dans…', () => {
     expect(JSON.parse(options.body)).toEqual({ sourceId: 'lead1' })
   })
 
-  it('la recherche libre trouve un lead du tableau, jamais le lead lui-même', async () => {
-    mockApi({ '/api/admin/crm/check-duplicate': { duplicates: [], enabled: true } })
+  it('la recherche libre interroge le serveur et exclut le lead en cours', async () => {
+    mockApi({
+      '/api/admin/crm/check-duplicate': { duplicates: [], enabled: true },
+      '/api/admin/crm/leads?search=globex&limit=9': { leads: [lead, other] },
+      '/api/admin/crm/leads?search=a%40acme.fr&limit=9': { leads: [lead] },
+    })
     renderModal()
     fireEvent.click(screen.getByRole('button', { name: 'Autres actions' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Fusionner dans…' }))
     fireEvent.change(await screen.findByPlaceholderText(/Rechercher un lead/), { target: { value: 'globex' } })
-    expect(screen.getByRole('button', { name: /Globex/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Globex/ })).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(/Rechercher un lead/), { target: { value: 'a@acme.fr' } })
+    await waitFor(() => expect(calls('/api/admin/crm/leads?search=a%40acme.fr&limit=9')).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /a@acme\.fr/ })).toBeNull()
   })
 })
-
 describe('MergeLeadDialog : refus du serveur', () => {
   it('affiche le message d’erreur et ne ferme pas', async () => {
     const onMerged = vi.fn()
@@ -214,7 +217,7 @@ describe('MergeLeadDialog : refus du serveur', () => {
         'Les deux leads sont gagnés avec des clients différents : fusion refusée',
       ),
     })
-    render(<MergeLeadDialog lead={lead} candidates={[]} onCancel={() => {}} onMerged={onMerged} />)
+    render(<MergeLeadDialog lead={lead} onCancel={() => {}} onMerged={onMerged} />)
     fireEvent.click(await screen.findByRole('button', { name: /Acme SAS/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Fusionner' }))
     expect((await screen.findByRole('alert')).textContent).toContain('clients différents')
@@ -223,7 +226,7 @@ describe('MergeLeadDialog : refus du serveur', () => {
 
   it('Retour revient à la liste sans appel d’écriture', async () => {
     mockApi({ '/api/admin/crm/check-duplicate': { duplicates: [dup], enabled: true } })
-    render(<MergeLeadDialog lead={lead} candidates={[]} onCancel={() => {}} onMerged={() => {}} />)
+    render(<MergeLeadDialog lead={lead} onCancel={() => {}} onMerged={() => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: /Acme SAS/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
     expect(screen.getByRole('button', { name: /Acme SAS/ })).toBeTruthy()

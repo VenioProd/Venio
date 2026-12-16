@@ -40,7 +40,6 @@ interface LeadDetailPageProps {
   onConvertToClient: (lead: Lead) => void
   onDeleteLead?: (id: string) => Promise<void>
   /** Autres leads connus du tableau, proposés comme cible d'une fusion. */
-  mergeCandidates?: Lead[]
   /** Appelé après une fusion réussie : le lead de la fiche n'existe plus. */
   onMerged?: (target: { _id: string; company: string }) => void
   /** Fiche ouverte depuis le bouton d'appel de la file de travail : l'appel est mis à portée de clavier. */
@@ -85,7 +84,6 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   onUpdateLead,
   onConvertToClient,
   onDeleteLead,
-  mergeCandidates = [],
   onMerged,
   focusCall = false,
 }) => {
@@ -546,7 +544,6 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       {merging && (
         <MergeLeadDialog
           lead={lead}
-          candidates={mergeCandidates}
           onCancel={() => setMerging(false)}
           onMerged={(target) => {
             setMerging(false)

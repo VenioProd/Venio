@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CrmBoard from './index'
@@ -28,12 +28,18 @@ beforeEach(() => {
   scope.crmEntities = []
   vi.mocked(apiFetch).mockReset()
   vi.mocked(apiFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/admin/crm/pipeline') return { columns: [{ status: 'LEAD', leads: [arrow, decisio, legacy] }] }
+    const url = new URL(path, 'http://localhost')
+    const entity = url.searchParams.get('entity')
+    const leads = [arrow, decisio, legacy].filter((lead) => !entity || leadEntity(lead) === entity)
+    if (url.pathname === '/api/admin/crm/leads' && url.searchParams.has('paged')) {
+      const status = url.searchParams.get('status')
+      return { leads: leads.filter((lead) => !status || lead.status === status), nextCursor: null }
+    }
     if (path === '/api/admin/admins') return { users: [] }
-    if (path.startsWith('/api/admin/crm/worklist'))
+    if (url.pathname === '/api/admin/crm/worklist')
       return {
-        groups: { overdue: [arrow, decisio, legacy], today: [], upcoming: [], drifting: [] },
-        counts: { overdue: 3, today: 0, upcoming: 0, drifting: 0 },
+        groups: { overdue: leads, today: [], upcoming: [], drifting: [] },
+        counts: { overdue: leads.length, today: 0, upcoming: 0, drifting: 0 },
         thresholds: DEFAULT_WORKLIST_THRESHOLDS,
         followUp: DEFAULT_FOLLOW_UP,
         lostReasons: [],
@@ -74,12 +80,49 @@ describe('board CRM / filtre par entité', () => {
     expect(select.value).toBe('')
 
     fireEvent.change(select, { target: { value: 'ARROW' } })
-    await waitFor(() => expect(screen.queryByText('Cabinet Decisio')).toBeNull())
-    expect(screen.getByText('École Arrow')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByText('Cabinet Decisio')).toBeNull()
+      expect(screen.getByText('École Arrow')).toBeInTheDocument()
+    })
 
     fireEvent.change(entitySelect(container), { target: { value: 'VENIO' } })
     await waitFor(() => expect(screen.getByText('Ancien client')).toBeInTheDocument())
     expect(screen.queryByText('École Arrow')).toBeNull()
+  })
+
+  it('temporise la recherche et ignore une réponse correspondant à une ancienne saisie', async () => {
+    const respond = vi.mocked(apiFetch).getMockImplementation()!
+    let stale: (result: { leads: Lead[]; nextCursor: null }) => void = () => {}
+    vi.mocked(apiFetch).mockImplementation((path, options) => {
+      const term = new URL(path, 'http://localhost').searchParams.get('search')
+      if (term === 'ancienne')
+        return new Promise((resolve) => {
+          stale = resolve
+        })
+      if (term === 'récente') return Promise.resolve({ leads: [decisio], nextCursor: null })
+      return respond(path, options)
+    })
+    renderBoard('/admin/crm')
+    await screen.findByText(arrow.company)
+    const search = screen.getByRole('searchbox')
+    const searches = () => vi.mocked(apiFetch).mock.calls.filter(([path]) => path.includes('&search='))
+    vi.useFakeTimers()
+    try {
+      fireEvent.change(search, { target: { value: 'ancienne' } })
+      await act(async () => vi.advanceTimersByTimeAsync(299))
+      expect(searches()).toHaveLength(0)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      expect(searches()).toHaveLength(1)
+
+      fireEvent.change(search, { target: { value: 'récente' } })
+      await act(async () => stale({ leads: [arrow], nextCursor: null }))
+      expect(screen.queryByText(arrow.company)).not.toBeInTheDocument()
+      await act(async () => vi.advanceTimersByTimeAsync(300))
+      expect(screen.getByText(decisio.company)).toBeInTheDocument()
+      expect(screen.queryByText(arrow.company)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('?entity= dans l’URL s’applique au Kanban et à la file de travail', async () => {

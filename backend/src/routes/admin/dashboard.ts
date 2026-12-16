@@ -14,6 +14,7 @@ import InternalConversation from '../../models/InternalConversation.js'
 import InternalConversationMember from '../../models/InternalConversationMember.js'
 import { evaluatePulseRules, type PulseContext } from '../../lib/dashboard/pulseRules.js'
 import {
+  invoicedRevenueHt,
   monthlyInvoicedTrend,
   receivablesSummary,
   revenueSummary,
@@ -29,111 +30,110 @@ const router = express.Router()
 router.use(auth)
 router.use(requireAdmin)
 
+const activeProjects = { $or: [{ isArchived: false }, { isArchived: { $exists: false } }] }
+
+async function readPipelineValue(canSeeCrm: boolean): Promise<number | null> {
+  if (!canSeeCrm) return null
+  const [row] = await Lead.aggregate<{ total: number }>([
+    { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
+    { $group: { _id: null, total: { $sum: '$budget' } } },
+  ]).catch(() => [])
+  return row?.total ?? 0
+}
+
+router.get('/pulse', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const now = new Date()
+    const { from, to } = revenueWindow('month', now)
+    const readableIds = readableProjectIds(req.user!)
+    const [activeProjectCount, totalRevenue, pipelineValue] = await Promise.all([
+      readableIds.then((ids) => Project.countDocuments({ ...activeProjects, ...(ids && { _id: { $in: ids } }) })),
+      Promise.all([readableIds, userHasPermission(req, PERMISSIONS.VIEW_BILLING)]).then(([ids, allowed]) =>
+        allowed ? invoicedRevenueHt(from, to, ids) : null,
+      ),
+      userHasPermission(req, PERMISSIONS.VIEW_CRM).then(readPipelineValue),
+    ])
+    return res.json({ activeProjectCount, totalRevenue, pipelineValue })
+  } catch (err) {
+    return next(err)
+  }
+})
+
 // GET /api/admin/dashboard — aggregated stats for the dashboard
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id
     const now = new Date()
-    const ids = await readableProjectIds(req.user!)
-    const projectScope = ids === null ? {} : { _id: { $in: ids } }
+    const [ids, canSeeAmounts, canSeeCrm] = await Promise.all([
+      readableProjectIds(req.user!),
+      userHasPermission(req, PERMISSIONS.VIEW_BILLING),
+      userHasPermission(req, PERMISSIONS.VIEW_CRM),
+    ])
+    const projectScope = { ...activeProjects, ...(ids && { _id: { $in: ids } }) }
     const taskScope = ids === null ? {} : { project: { $in: ids } }
     const objectIds = ids?.map((id) => new mongoose.Types.ObjectId(id))
     const taskAggregateScope = objectIds ? [{ $match: { project: { $in: objectIds } } }] : []
 
-    // My tasks (assigned to me, not done)
-    const myTasks = await Task.find({ ...taskScope, assignee: userId, status: { $ne: 'TERMINE' } })
-      .sort({ priority: -1, dueDate: 1 })
-      .limit(10)
-      .populate('project', 'name')
-
-    // Overdue tasks (all, with dueDate in the past and not done)
-    const overdueTasks = await Task.find({
-      ...taskScope,
-      status: { $ne: 'TERMINE' },
-      dueDate: { $lt: now, $ne: null },
-    })
-      .sort({ dueDate: 1 })
-      .limit(10)
-      .populate('assignee', 'name')
-      .populate('project', 'name')
-
-    // Task counts by status (all tasks)
-    const taskCounts = await Task.aggregate([...taskAggregateScope, { $group: { _id: '$status', count: { $sum: 1 } } }])
-    const tasksByStatus = Object.fromEntries(taskCounts.map((t) => [t._id, t.count]))
-
-    // Active projects count
-    const activeProjectCount = await Project.countDocuments({
-      ...projectScope,
-      $or: [{ isArchived: false }, { isArchived: { $exists: false } }],
-    })
-
-    // CA et encours : définition unique (lib/dashboard/revenue.ts), mois civil
-    // en cours à Paris, sur les projets lisibles. Les montants ne suivent pas la
-    // permission d'accès au dashboard : sans view_billing, rien n'est calculé.
-    const canSeeAmounts = await userHasPermission(req, PERMISSIONS.VIEW_BILLING)
-    const [revenue, receivables] = canSeeAmounts
-      ? await Promise.all([revenueSummary('month', now, ids), receivablesSummary(now, ids)])
-      : [null, null]
-
-    // Leads chauds et pipeline : données CRM, réservées à view_crm (RH,
-    // COMPTABLE… n'y ont pas accès). Sans la permission, rien n'est lu.
-    const canSeeCrm = await userHasPermission(req, PERMISSIONS.VIEW_CRM)
-
-    // Hot leads (CHAUD or TRES_CHAUD, not WON/LOST)
-    let hotLeads: any[] = []
-    try {
-      if (canSeeCrm)
-        hotLeads = await Lead.find({
-          ...teamOnlyCondition(),
-          leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
-          status: { $nin: ['WON', 'LOST'] },
-        })
-          .sort({ updatedAt: -1 })
-          .limit(5)
-          .select('company contactName status leadTemperature budget')
-    } catch {
-      // Lead model may not exist in all setups
-    }
-
-    const [pipelineValue, pendingDecisionCount, staleProjectCount] = await Promise.all([
+    const [
+      myTasks,
+      overdueTasks,
+      taskCounts,
+      activeProjectCount,
+      revenue,
+      receivables,
+      hotLeads,
+      pipelineValue,
+      pendingDecisionCount,
+      staleProjectCount,
+      myBriefs,
+      recentProjects,
+    ] = await Promise.all([
+      Task.find({ ...taskScope, assignee: userId, status: { $ne: 'TERMINE' } })
+        .sort({ priority: -1, dueDate: 1 })
+        .limit(10)
+        .populate('project', 'name'),
+      Task.find({ ...taskScope, status: { $ne: 'TERMINE' }, dueDate: { $lt: now, $ne: null } })
+        .sort({ dueDate: 1 })
+        .limit(10)
+        .populate('assignee', 'name')
+        .populate('project', 'name'),
+      Task.aggregate([...taskAggregateScope, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Project.countDocuments(projectScope),
+      canSeeAmounts ? revenueSummary('month', now, ids) : null,
+      canSeeAmounts ? receivablesSummary(now, ids) : null,
       canSeeCrm
-        ? Lead.aggregate([
-            { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
-            { $group: { _id: null, total: { $sum: '$budget' } } },
-          ]).catch(() => [])
-        : Promise.resolve([]),
+        ? Lead.find({
+            ...teamOnlyCondition(),
+            leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
+            status: { $nin: ['WON', 'LOST'] },
+          })
+            .sort({ updatedAt: -1 })
+            .limit(5)
+            .select('company contactName status leadTemperature budget')
+            .catch(() => [])
+        : [],
+      readPipelineValue(canSeeCrm),
       Decision.countDocuments({ status: 'PENDING' }).catch(() => 0),
       Project.countDocuments({
         ...projectScope,
-        $or: [{ isArchived: false }, { isArchived: { $exists: false } }],
         updatedAt: { $lt: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000) },
       }),
+      MissionBrief.find({ destinataire: userId, statut: { $nin: ['VALIDE', 'LIVRE'] } })
+        .sort({ briefPriority: 1, deadline: 1 })
+        .limit(10)
+        .populate('project', 'name'),
+      Project.find(projectScope)
+        .sort({ updatedAt: -1 })
+        .limit(5)
+        .populate('client', 'name')
+        .select('name status priority client updatedAt'),
     ])
-
-    // My briefs (assigned to me, not done)
-    const myBriefs = await MissionBrief.find({
-      destinataire: userId,
-      statut: { $nin: ['VALIDE', 'LIVRE'] },
-    })
-      .sort({ briefPriority: 1, deadline: 1 })
-      .limit(10)
-      .populate('project', 'name')
-
-    // Recent projects (last 5 updated)
-    const recentProjects = await Project.find({
-      ...projectScope,
-      $or: [{ isArchived: false }, { isArchived: { $exists: false } }],
-    })
-      .sort({ updatedAt: -1 })
-      .limit(5)
-      .populate('client', 'name')
-      .select('name status priority client updatedAt')
 
     return res.json({
       myTasks,
       myBriefs,
       overdueTasks,
-      tasksByStatus,
+      tasksByStatus: Object.fromEntries(taskCounts.map((t) => [t._id, t.count])),
       activeProjectCount,
       // CA facturé HT du mois en cours (même définition que la vue super-admin).
       totalRevenue: revenue ? revenue.invoicedHt : null,
@@ -141,7 +141,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       receivables,
       // Le pipeline agrège des budgets de leads, pas du facturé : il relève de
       // view_crm et reste visible pour qui travaille les affaires en cours.
-      pipelineValue: canSeeCrm ? pipelineValue[0]?.total || 0 : null,
+      pipelineValue,
       pendingDecisionCount,
       staleProjectCount,
       hotLeads,

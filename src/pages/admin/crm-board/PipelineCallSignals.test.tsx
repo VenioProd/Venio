@@ -137,8 +137,13 @@ it('Kanban : une colonne longue montre ses premières cartes puis « + n autres 
 
 it('l’adresse /suivre/pipeline/kanban ouvre le Kanban ; la bascule revient au pipeline par ?mode=', async () => {
   respond = (path) => {
-    if (path === '/api/admin/crm/pipeline')
-      return { columns: [{ status: 'LEAD', leads: [{ _id: 'a', company: 'Atelier', status: 'LEAD' }] }] }
+    if (path.startsWith('/api/admin/crm/leads?paged=true')) {
+      const status = new URL(path, 'http://localhost').searchParams.get('status')
+      return {
+        leads: !status || status === 'LEAD' ? [{ _id: 'a', company: 'Atelier', status: 'LEAD' }] : [],
+        nextCursor: null,
+      }
+    }
     if (path === '/api/admin/admins') return { users: [] }
     if (path.startsWith('/api/admin/crm/worklist'))
       return {

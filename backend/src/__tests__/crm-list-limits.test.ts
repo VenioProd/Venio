@@ -4,8 +4,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import mongoose from 'mongoose'
 import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
 
-// Listes du CRM (audit perf B2) : recherche échappée et bornée, listes complètes plafonnées avec un signal
-// explicite, contrat de réponse inchangé sous le plafond.
+// Recherche bornée, listes historiques plafonnées, pages à curseur et compteurs de la file de travail.
 
 const authState = vi.hoisted(() => ({ user: null as Request['user'] | null }))
 vi.mock('../middleware/auth.js', () => ({
@@ -135,8 +134,14 @@ describe('plafond des listes complètes', () => {
     expect(worklist.body).not.toHaveProperty('truncated')
   })
 
-  it('au-delà : pipeline, file de travail et archives renvoient au plus le plafond, les plus récents, et le disent', async () => {
-    await bulkLeads(CRM_LIST_MAX_LEADS + 2, (i) => ({ extraInfo: { note: 'x'.repeat(50) }, utm: { source: `s${i}` } }))
+  it('au-delà : les listes signalent les fiches restantes et la file inclut une relance au-delà du plafond', async () => {
+    const overdue = new Date(Date.now() - 3 * 86_400_000)
+    await bulkLeads(CRM_LIST_MAX_LEADS + 2, (i) => ({
+      project: i === 0 ? 'ARTOSERA' : 'ARROW',
+      extraInfo: { note: 'x'.repeat(50) },
+      utm: { source: `s${i}` },
+      ...(i === CRM_LIST_MAX_LEADS + 1 && { nextActionAt: overdue }),
+    }))
     await bulkLeads(CRM_LIST_MAX_LEADS + 1, (i) => ({ company: `Archive ${i}`, archivedAt: new Date() }))
 
     const pipeline = await request(app).get('/api/admin/crm/pipeline').expect(200)
@@ -147,12 +152,35 @@ describe('plafond des listes complètes', () => {
     expect(leads[0]).not.toHaveProperty('utm')
     expect(pipeline.body).toMatchObject({ truncated: true, max: CRM_LIST_MAX_LEADS })
 
-    const worklist = await request(app).get('/api/admin/crm/worklist').expect(200)
-    expect(worklist.body).toMatchObject({ truncated: true, max: CRM_LIST_MAX_LEADS })
-
     const archives = await request(app).get('/api/admin/crm/leads').query({ archived: 'true' }).expect(200)
     expect(archives.body.leads).toHaveLength(CRM_LIST_MAX_LEADS)
     expect(archives.body.truncated).toBe(true)
+
+    const pageQuery = { paged: 'true', limit: 2, sort: 'createdAt' }
+    const pipelineQuery = { ...pageQuery, bucket: 'pipeline', status: 'LEAD', project: 'ARROW' }
+    const leadPage = await request(app).get('/api/admin/crm/leads').query(pipelineQuery).expect(200)
+    const companies = (rows: { company: string }[]) => rows.map((row) => row.company)
+    expect(companies(leadPage.body.leads)).toEqual(['Lead 1', 'Lead 2'])
+    expect(leadPage.body.nextCursor).toBeTruthy()
+    const nextPage = await request(app)
+      .get('/api/admin/crm/leads')
+      .query({ ...pipelineQuery, cursor: leadPage.body.nextCursor })
+      .expect(200)
+    expect(companies(nextPage.body.leads)).toEqual(['Lead 3', 'Lead 4'])
+
+    const archivePage = await request(app)
+      .get('/api/admin/crm/leads')
+      .query({ ...pageQuery, archived: 'true' })
+      .expect(200)
+    expect(companies(archivePage.body.leads)).toEqual(['Archive 0', 'Archive 1'])
+    expect(archivePage.body.nextCursor).toBeTruthy()
+
+    const worklist = await request(app).get('/api/admin/crm/worklist').expect(200)
+    expect(companies(worklist.body.groups.overdue)).toEqual([`Lead ${CRM_LIST_MAX_LEADS + 1}`])
+    const counters = await request(app).get('/api/admin/crm/worklist').query({ countsOnly: 'true' }).expect(200)
+    expect(counters.body.groups).toEqual({ overdue: [], today: [], upcoming: [], drifting: [] })
+    expect(counters.body.counts).toEqual(worklist.body.counts)
+    expect(counters.body.counts.overdue).toBe(1)
   }, 60_000)
 })
 

@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '../../../../types/auth.types'
 import type { HomeQueue, QueueItem } from '../../../../services/home'
 import { apiFetch } from '../../../../lib/api'
 import Accueil, { UNDO_DELAY_MS } from '..'
+import { ToastProvider } from '../../../../context/ToastContext'
+import ToastContainer from '../../../../components/ToastContainer'
+import { DialogHost, resetDialogs } from '../../../../components/ui/dialogs'
 
 let currentUser: User
 vi.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: currentUser }) }))
@@ -132,7 +135,7 @@ function routeApi(overrides: Record<string, unknown> = {}) {
           },
         ],
       },
-      '/api/admin/dashboard': { pipelineValue: 126400, totalRevenue: 48320, activeProjectCount: 2 },
+      '/api/admin/dashboard/pulse': { pipelineValue: 126400, totalRevenue: 48320, activeProjectCount: 2 },
       '/api/admin/tickets/stats': { open: 10, inProgress: 2, total: 12 },
       ...overrides,
     }
@@ -148,18 +151,36 @@ function routeApi(overrides: Record<string, unknown> = {}) {
 const mount = () =>
   render(
     <MemoryRouter>
-      <Accueil />
+      <ToastProvider>
+        <Link to="/admin/autre">Changer de page</Link>
+        <Routes>
+          <Route path="/" element={<Accueil />} />
+          <Route path="/admin/autre" element={<p>Autre page</p>} />
+        </Routes>
+        <ToastContainer />
+        <DialogHost />
+      </ToastProvider>
     </MemoryRouter>,
   )
 
 const queueCard = () => screen.getByRole('region', { name: /File d’actions/ })
 
+let session = 0
 beforeEach(() => {
   vi.resetAllMocks()
-  currentUser = { _id: 'u1', name: 'Raphaël Bentvelzen', email: 'r@v.test', role: 'SUPER_ADMIN', permissions: [] }
+  currentUser = {
+    _id: `u${++session}`,
+    name: 'Raphaël Bentvelzen',
+    email: 'r@v.test',
+    role: 'SUPER_ADMIN',
+    permissions: [],
+  }
   routeApi()
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  act(resetDialogs)
+  vi.useRealTimers()
+})
 
 describe('Accueil', () => {
   it('annonce le nombre d’éléments en attente, dont en retard', async () => {
@@ -194,7 +215,7 @@ describe('Accueil', () => {
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
     expect(screen.queryByText('Budget refonte', { selector: 'b' })).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Décision validée')
+    expect(screen.getByTestId('toast')).toHaveTextContent('Décision validée')
 
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     act(() => {
@@ -217,6 +238,57 @@ describe('Accueil', () => {
       '/api/admin/decisions/d1/reject',
       expect.objectContaining({ method: 'POST' }),
     )
+  })
+
+  it('garde un délai distinct pour chaque décision et affiche un échec après navigation', async () => {
+    const second = item({
+      id: 'decision:d2',
+      kind: 'decision',
+      title: 'Planning équipe',
+      actions: ['approve'],
+    })
+    routeApi({ '/api/admin/home/queue': { ...queue, items: [...queue.items, second] } })
+    const respond = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((path, options) => {
+      if (path === '/api/admin/decisions/d1/approve') return Promise.reject(new Error('500'))
+      return respond(path, options)
+    })
+    mount()
+    await screen.findByText(second.title)
+    vi.useFakeTimers()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Valider' })[0])
+    await act(async () => vi.advanceTimersByTimeAsync(2000))
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Changer de page' }))
+    const sent = () =>
+      fetchMock.mock.calls.filter(
+        ([path, options]) => path.startsWith('/api/admin/decisions/') && options?.method === 'POST',
+      )
+    expect(sent()).toHaveLength(0)
+    await act(async () => vi.advanceTimersByTimeAsync(3000))
+    expect(sent().map(([path]) => path)).toEqual(['/api/admin/decisions/d1/approve'])
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeVisible()
+    await act(async () => vi.advanceTimersByTimeAsync(2000))
+    expect(sent().map(([path]) => path)).toEqual(['/api/admin/decisions/d1/approve', '/api/admin/decisions/d2/approve'])
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Budget refonte')
+    await act(async () => vi.advanceTimersByTimeAsync(10_000))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Budget refonte')
+  })
+
+  it('demande le pouls léger avant les sources secondaires', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'] })
+    mount()
+    const called = (prefix: string) => fetchMock.mock.calls.some(([path]) => path.startsWith(prefix))
+    const secondary = [
+      '/api/admin/calendar/events',
+      '/api/admin/education/sessions',
+      '/api/admin/education/calendar',
+      '/api/admin/tickets/stats',
+    ]
+    expect(called('/api/admin/dashboard/pulse')).toBe(true)
+    expect(secondary.some(called)).toBe(false)
+    await act(async () => vi.advanceTimersByTimeAsync(50))
+    expect(secondary.every(called)).toBe(true)
   })
 
   it('termine et reporte une tâche sur sa route d’origine', async () => {
@@ -243,7 +315,7 @@ describe('Accueil', () => {
       throw new Error('500')
     })
     fireEvent.click(screen.getByRole('button', { name: 'Terminer « Envoyer le bilan »' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas pu être enregistrée')
+    expect(await screen.findByText(/n’a pas pu être enregistrée/)).toBeInTheDocument()
     expect(screen.getByText('Envoyer le bilan')).toBeInTheDocument()
   })
 
