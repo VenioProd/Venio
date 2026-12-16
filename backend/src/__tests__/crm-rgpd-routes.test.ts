@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import request from 'supertest'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import { asReqUser, resetCrmSettings, seedTeam, type Team, type TeamMember } from './crm-routes-helpers.js'
 
 /**
@@ -57,7 +57,7 @@ const as = (member: TeamMember | null) => {
 }
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   Lead = (await import('../models/Lead.js')).default
   LeadActivity = (await import('../models/LeadActivity.js')).default
   AuditLog = (await import('../models/AuditLog.js')).default

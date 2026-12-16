@@ -296,3 +296,16 @@ export function hasPermissionResolved(
   const perms = resolvePermissions(role, grantedPermissions, deniedPermissions)
   return perms.includes(permission)
 }
+
+export function isInternalCrmMember(user: {
+  role: UserRole
+  isActive?: boolean
+  grantedPermissions?: string[]
+  deniedPermissions?: string[]
+}): boolean {
+  return (
+    user.isActive !== false &&
+    isAdminRole(user.role) &&
+    hasPermissionResolved(user.role, PERMISSIONS.VIEW_CRM, user.grantedPermissions ?? [], user.deniedPermissions ?? [])
+  )
+}

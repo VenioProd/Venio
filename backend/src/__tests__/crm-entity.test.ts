@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import { asReqUser, resetCrmSettings, seedTeam, type Team, type TeamMember } from './crm-routes-helpers.js'
 import {
   applyEntityQuery,
@@ -173,7 +173,7 @@ describe('crmScope / périmètre par entité', () => {
 // ───────────────────────────────────────────────────────────────────────────
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   Lead = (await import('../models/Lead.js')).default
   const { default: crmRoutes } = await import('../routes/admin/crm.js')
   const { default: crmExtras } = await import('../routes/admin/crmExtras.js')

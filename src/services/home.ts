@@ -1,4 +1,4 @@
-import { apiFetch } from '../lib/api'
+import { ApiError, apiFetch } from '../lib/api'
 import type { User } from '../types/auth.types'
 
 /** File d'actions de l'accueil — miroir de backend/src/lib/home/queue.ts. */
@@ -38,14 +38,57 @@ export interface HomeQueue {
 
 export const getHomeQueue = () => apiFetch<HomeQueue>('/api/admin/home/queue?limit=100')
 
-export async function decide(decisionId: string, verdict: DecisionVerdict, expectedUserId: string) {
-  const { user } = await apiFetch<{ user: Pick<User, '_id'> }>('/api/auth/me', { cache: 'no-store' })
-  if (user._id !== expectedUserId) return false
-  await apiFetch(`/api/admin/decisions/${decisionId}/${verdict}`, {
-    method: 'POST',
-    body: JSON.stringify({ expectedUserId }),
-  })
-  return true
+export interface PendingVerdict {
+  decisionId: string
+  verdict: DecisionVerdict
+  expectedUserId: string
+  title: string
+}
+
+const UNLOAD_VERDICTS_KEY = 'venio.home.unloadVerdicts'
+
+export function readUnloadVerdicts(): Record<string, PendingVerdict> {
+  try {
+    return JSON.parse(sessionStorage.getItem(UNLOAD_VERDICTS_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+export function storeUnloadVerdicts(values: Record<string, PendingVerdict>) {
+  try {
+    if (Object.keys(values).length) sessionStorage.setItem(UNLOAD_VERDICTS_KEY, JSON.stringify(values))
+    else sessionStorage.removeItem(UNLOAD_VERDICTS_KEY)
+  } catch {}
+}
+
+export async function decide(decisionId: string, verdict: DecisionVerdict, expectedUserId: string, keepalive = false) {
+  const path = `/api/admin/decisions/${decisionId}/${verdict}`
+  const body = JSON.stringify({ expectedUserId })
+  if (keepalive) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body,
+      keepalive: true,
+    })
+    if (!response.ok) throw new Error(`Verdict HTTP ${response.status}`)
+    return true
+  }
+  try {
+    const { user } = await apiFetch<{ user: Pick<User, '_id'> }>('/api/auth/me', { cache: 'no-store' })
+    if (user._id !== expectedUserId) return false
+    await apiFetch(path, { method: 'POST', body })
+    return true
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 401 || (error.payload as { code?: string } | null)?.code === 'DECIDER_CHANGED')
+    )
+      return false
+    throw error
+  }
 }
 
 /** Écrit statut ou échéance sur la tâche d'origine (projet ou perso). */

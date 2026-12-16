@@ -76,7 +76,7 @@ const billingDocumentSchema = new mongoose.Schema<IBillingDocument>(
     subtotal: { type: Number, default: 0 },
     taxTotal: { type: Number, default: 0 },
     total: { type: Number, default: 0 },
-    currency: { type: String, default: 'EUR' },
+    currency: { type: String, default: 'EUR', uppercase: true },
     note: { type: String, default: '' },
     pdfStoragePath: { type: String, default: null },
     reminderSentAt: { type: Date, default: null },

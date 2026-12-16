@@ -23,7 +23,7 @@ const projectSchema = new mongoose.Schema<IProject>(
     ],
     budget: {
       amount: { type: Number, default: null },
-      currency: { type: String, default: 'EUR' },
+      currency: { type: String, default: 'EUR', uppercase: true },
       note: { type: String, default: '' },
     },
     startDate: { type: Date, default: null },

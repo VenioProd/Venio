@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { apiFetch } from '../lib/api'
+import { alertDialog } from '../components/ui/dialogs'
+import { translate } from '../i18n'
+import { ApiError, apiFetch } from '../lib/api'
 import { resolveUserPermissions } from '../lib/permissions'
+import { readUnloadVerdicts, storeUnloadVerdicts } from '../services/home'
 import { detachPushSubscription } from '../services/pushNotifications'
 import type { AuthContextValue, LoginResult, SecondFactorInput, User } from '../types/auth.types'
 
@@ -24,6 +27,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return normalizedUser
     } catch (err) {
+      if (
+        window.location.pathname === '/admin/login' &&
+        Object.keys(readUnloadVerdicts()).length &&
+        err instanceof ApiError &&
+        err.status === 401
+      ) {
+        storeUnloadVerdicts({})
+        void alertDialog(translate('home.undo.accountChanged'))
+      }
       setUser(null)
       return null
     } finally {

@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import User from '../models/User.js'
 import Intern from '../models/Intern.js'
 import ActivityReport from '../models/ActivityReport.js'
@@ -56,7 +56,7 @@ function fixture(dir: string, name: string) {
 }
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   const [
     { default: interns },
     { default: crm },

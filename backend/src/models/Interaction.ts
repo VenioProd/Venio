@@ -1,6 +1,8 @@
 import { syncTombstones } from '../lib/syncTombstones.js'
 import mongoose from 'mongoose'
 import type { IInteraction } from '../types/models/index.js'
+import User from './User.js'
+import { isInternalCrmMember } from '../lib/permissions.js'
 
 export const INTERACTION_SUBJECT_TYPES = ['LEAD', 'CLIENT'] as const
 export const INTERACTION_KINDS = ['EMAIL', 'CALL', 'MEETING', 'NOTE'] as const
@@ -41,6 +43,7 @@ const interactionSchema = new mongoose.Schema<IInteraction>(
     body: { type: String, default: '', maxlength: INTERACTION_BODY_MAX_LENGTH },
     pinned: { type: Boolean, default: false },
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    teamCallHidden: { type: Boolean, select: false },
     recipients: { type: [recipientSchema], default: [] },
     deliveryStatus: {
       type: String,
@@ -101,5 +104,16 @@ interactionSchema.index(
 )
 
 syncTombstones(interactionSchema, 'interactions')
+
+interactionSchema.pre('save', async function () {
+  if (!this.isNew || this.kind !== 'CALL' || this.subjectType !== 'LEAD') return
+  const author =
+    this.author &&
+    (await User.findById(this.author)
+      .select('role isActive grantedPermissions deniedPermissions')
+      .session(this.$session())
+      .lean())
+  if (!author || !isInternalCrmMember(author)) this.teamCallHidden = true
+})
 
 export default mongoose.model<IInteraction>('Interaction', interactionSchema)

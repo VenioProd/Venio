@@ -191,6 +191,8 @@ it('reprend le journal après deux entrées à la même date', async () => {
     .set('Cookie', cookie)
     .expect(200)
   expect(second.body.activities.map((entry: { _id: string }) => entry._id)).toEqual([String(events[0]._id)])
+  const legacy = await request(app).get(path).query({ before: last.createdAt }).set('Cookie', cookie).expect(200)
+  expect(legacy.body.activities).toEqual([])
 })
 
 it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau message', async () => {
@@ -241,6 +243,12 @@ it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau me
     .expect(200)
   expect(messageIds(byDate.body.messages)).toEqual(ids.slice(50, 150))
   expect(byDate.body.hasMore).toBe(true)
+  const legacy = await request(app)
+    .get(clientPath)
+    .query({ before: history[150]!.createdAt.toISOString(), limit: 500 })
+    .set('Cookie', clientCookie)
+    .expect(200)
+  expect(messageIds(legacy.body.messages)).toEqual(ids.slice(50, 150))
 
   const sent = await request(app)
     .post(adminPath)

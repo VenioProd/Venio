@@ -276,7 +276,7 @@ async function projectsWithOutstandingBalance(projects: mongoose.Types.ObjectId[
   ])
   const creditsByInvoice = new Map<string, number>()
   for (const credit of credits) {
-    const key = `${credit.creditedInvoice}:${credit.currency ?? 'EUR'}`
+    const key = `${credit.creditedInvoice}:${credit.currency?.toUpperCase() ?? 'EUR'}`
     creditsByInvoice.set(key, (creditsByInvoice.get(key) ?? 0) + toCents(credit.total))
   }
   const received = new Map(payments.map((payment) => [String(payment._id), payment.receivedCents]))
@@ -284,7 +284,7 @@ async function projectsWithOutstandingBalance(projects: mongoose.Types.ObjectId[
     const id = String(invoice._id)
     const receivedCents = received.get(id)
     if (invoice.status === 'PAID' && receivedCents === undefined) continue
-    const creditCents = creditsByInvoice.get(`${id}:${invoice.currency ?? 'EUR'}`) ?? 0
+    const creditCents = creditsByInvoice.get(`${id}:${invoice.currency?.toUpperCase() ?? 'EUR'}`) ?? 0
     if (toCents(invoice.total) + creditCents - (receivedCents ?? 0) > 0) outstanding.add(String(invoice.project))
   }
   return outstanding
@@ -383,7 +383,7 @@ export async function buildPortfolioOverview(
       ? {
           amount: p.budget?.amount ?? null,
           invoiced: p.billing?.amountInvoiced ?? null,
-          currency: p.budget?.currency ?? 'EUR',
+          currency: p.budget?.currency?.toUpperCase() ?? 'EUR',
         }
       : null
     const signals = computeSignals(

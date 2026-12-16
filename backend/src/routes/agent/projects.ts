@@ -7,6 +7,7 @@ import ProjectItem from '../../models/ProjectItem.js'
 import ProjectUpdate from '../../models/ProjectUpdate.js'
 import User from '../../models/User.js'
 import { requireScope } from './_middleware/auth.js'
+import { hasAllScopes } from '../../lib/agent/scopes.js'
 import { parsePagination, paginatedResponse } from './_middleware/pagination.js'
 import { respondError } from './_middleware/errors.js'
 import { deleteProject } from '../../lib/projectDeletion.js'
@@ -145,9 +146,10 @@ router.get('/projects', requireScope('read:projects'), async (req: Request, res:
 router.get(
   '/projects/overview',
   requireScope('read:projects'),
-  async (_req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.json(await buildPortfolioOverview(null))
+      const billing = hasAllScopes(req.agentToken!.scopes, ['read:billing'])
+      res.json(await buildPortfolioOverview(null, new Date(), { billing, changeRequests: false }))
     } catch (err) {
       next(err)
     }

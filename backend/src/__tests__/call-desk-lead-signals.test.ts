@@ -155,7 +155,7 @@ it('analyse à valider : la règle de /pending, limitée aux fiches demandées',
   expect((await signals(stagiaire, all)).analysisReady).toEqual([])
 })
 
-it('répondeur : dernier résultat d’appel lisible ; l’appel d’un externe ne compte que sur une fiche transmise', async () => {
+it('répondeur : seuls les appels de l’équipe alimentent les signaux du pipeline', async () => {
   const voicemail = await teamLead(admin, 'Répondeur')
   await outcome(admin, voicemail, 'NO_ANSWER', '2026-11-12T10:00:00+01:00')
   await outcome(admin, voicemail, 'VOICEMAIL', '2026-11-13T10:00:00+01:00')
@@ -176,7 +176,6 @@ it('répondeur : dernier résultat d’appel lisible ; l’appel d’un externe 
   const all = [voicemail, reached, carls, credited, listed]
 
   expect((await signals(admin, all)).voicemail.sort()).toEqual([String(voicemail._id), String(carls._id)].sort())
-  // Nombre d'appels, même règle : l'appel de l'externe ne compte pas avant le passage, la liste non transmise non plus.
   expect((await signals(admin, all)).callCounts).toEqual({
     [String(voicemail._id)]: 2,
     [String(reached._id)]: 2,
@@ -185,9 +184,7 @@ it('répondeur : dernier résultat d’appel lisible ; l’appel d’un externe 
   })
   await handOff(credited)
   await handOff(listed)
-  expect((await signals(admin, all)).voicemail.sort()).toEqual(
-    [String(voicemail._id), String(carls._id), String(credited._id), String(listed._id)].sort(),
-  )
+  expect((await signals(admin, all)).voicemail.sort()).toEqual([String(voicemail._id), String(carls._id)].sort())
   // Le stagiaire ne lit que ses fiches.
   expect((await signals(stagiaire, all)).voicemail).toEqual([])
 })
@@ -205,8 +202,8 @@ it('pipeline : le dernier appel d’un externe sur une fiche non transmise reste
   const [masked] = await maskExternalLastCall([lead])
   expect(masked).toMatchObject({ lastCallOutcome: 'NO_ANSWER', lostComment: '' })
   await handOff(credited)
-  const [shown] = await maskExternalLastCall([(await Lead.findById(credited._id).lean())!])
-  expect(shown.lastCallOutcome).toBe('VOICEMAIL')
+  const [handed] = await maskExternalLastCall([(await Lead.findById(credited._id).lean())!])
+  expect(handed.lastCallOutcome).toBe('NO_ANSWER')
 })
 
 it('la liste triée masque la date et le résultat du dernier appel d’un ancien externe', async () => {
@@ -230,12 +227,35 @@ it('la liste triée masque la date et le résultat du dernier appel d’un ancie
   })
   await outcome(admin, other, 'NO_ANSWER', '2026-11-12T10:00:00Z')
 
-  const { body } = await request(app)
-    .get('/api/admin/crm/leads?paged=true&sort=lastCall')
-    .set('Cookie', admin.cookie)
-    .expect(200)
-  expect(body.leads.map((lead: { _id: string }) => lead._id)).toEqual([String(other._id), String(reassigned._id)])
-  expect(body.leads[1]).toMatchObject({ lastCallAt: '2026-11-11T10:00:00.000Z', lastCallOutcome: 'NO_ANSWER' })
+  const list = async () =>
+    (await request(app).get('/api/admin/crm/leads?paged=true&sort=lastCall').set('Cookie', admin.cookie).expect(200))
+      .body.leads
+
+  const author = (await User.findById(rep.id))!
+  const check = async () => {
+    const leads = await list()
+    expect(leads.map((lead: { _id: string }) => lead._id)).toEqual([String(other._id), String(reassigned._id)])
+    expect(leads[1]).toMatchObject({ lastCallAt: '2026-11-11T10:00:00.000Z', lastCallOutcome: 'NO_ANSWER' })
+  }
+  await check()
+  author.role = 'ADMIN'
+  await author.save()
+  await check()
+  await author.deleteOne()
+  await check()
+
+  const last = await outcome(com, reassigned, 'VOICEMAIL', '2026-11-15T10:00:00Z')
+  await Lead.updateOne(
+    { _id: reassigned._id },
+    { $set: { lastCallAt: last.occurredAt, lastCallOutcome: last.outcome } },
+  )
+  expect((await list())[0]).toMatchObject({ _id: String(reassigned._id), lastCallOutcome: 'VOICEMAIL' })
+  await User.deleteOne({ _id: com.id })
+  await check()
+
+  await Lead.updateOne({ _id: other._id }, { $set: { lostComment: 'Note interne' } })
+  await Interaction.updateOne({ subjectId: other._id }, { $set: { occurredAt: new Date('2026-11-14T10:00:00Z') } })
+  expect((await list())[0]).toMatchObject({ lastCallAt: '2026-11-14T10:00:00.000Z', lostComment: 'Note interne' })
 })
 
 it('forme et gardes : identifiants seuls, 100 au plus, l’externe n’entre pas', async () => {

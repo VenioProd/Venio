@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import type { IUser } from '../types/models/index.js'
 import { GROUP_ENTITIES } from '../lib/groupEntities.js'
+import { isInternalCrmMember } from '../lib/permissions.js'
 
 const userAddressSchema = new mongoose.Schema(
   {
@@ -141,5 +142,22 @@ userSchema.index({ role: 1, status: 1 })
 userSchema.index({ ownerAdminId: 1, updatedAt: -1 })
 userSchema.index({ originLead: 1 }, { partialFilterExpression: { originLead: { $type: 'objectId' } } })
 userSchema.index({ name: 'text', companyName: 'text', email: 'text' })
+
+userSchema.pre('save', async function () {
+  if (this.isNew || !this.isModified(['role', 'isActive', 'grantedPermissions', 'deniedPermissions'])) return
+  const previous = await mongoose
+    .model<IUser>('User')
+    .findById(this._id)
+    .select('role isActive grantedPermissions deniedPermissions')
+    .session(this.$session())
+    .lean()
+  if (previous && isInternalCrmMember(previous) && isInternalCrmMember(this)) return
+  const { default: Interaction } = await import('./Interaction.js')
+  await Interaction.updateMany(
+    { author: this._id, subjectType: 'LEAD', kind: 'CALL', teamCallHidden: { $ne: true } },
+    { $set: { teamCallHidden: true } },
+    { session: this.$session() ?? undefined, timestamps: false },
+  )
+})
 
 export default mongoose.model<IUser>('User', userSchema)

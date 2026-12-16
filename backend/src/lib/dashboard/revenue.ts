@@ -129,7 +129,7 @@ export async function invoicedRevenueHt(from: Date, to: Date, scope: ProjectScop
       $match: {
         ...projectMatch(scope),
         type: 'INVOICE',
-        currency: { $in: ['EUR', null] },
+        currency: { $in: [/^EUR$/i, null] },
         status: { $in: [...INVOICED_STATUSES] },
         issuedAt: { $gte: from, $lt: to },
       },

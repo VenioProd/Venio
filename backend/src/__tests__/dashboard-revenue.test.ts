@@ -145,10 +145,13 @@ describe('CA facturé HT', () => {
   })
 
   it('limite le CA affiché en euros aux factures en EUR', async () => {
-    await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'EUR' })
-    await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'USD' })
+    const current = await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'eur' })
+    expect(current.currency).toBe('EUR')
+    const legacy = await invoice({ status: 'ISSUED', subtotal: 500, currency: 'EUR' })
+    await BillingDocument.collection.updateOne({ _id: legacy._id }, { $set: { currency: 'eUr' } })
+    await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'usd' })
     const w = revenueWindow('month', NOW)
-    expect(await invoicedRevenueHt(w.from, w.to)).toBe(1000)
+    expect(await invoicedRevenueHt(w.from, w.to)).toBe(1500)
   })
 
   it('respecte le périmètre de projets lisibles', async () => {

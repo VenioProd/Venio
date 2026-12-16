@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { translate } from '../../../i18n'
 import { apiFetch } from '../../../lib/api'
 import type { Lead } from '../../../types/crm.types'
 import { CRM_STATUSES } from './constants'
@@ -124,7 +125,7 @@ export function useLeadPages(
           for (const lead of response.leads) {
             if (!leads.has(lead._id)) leads.set(lead._id, lead)
           }
-          const stalled = leads.size === current.leads.length || response.nextCursor === current.nextCursor
+          const stalled = response.nextCursor === current.nextCursor
           current = {
             ...current,
             ...response,
@@ -170,7 +171,7 @@ export function useLeadPages(
   const loadMore = (key = 'table') => {
     const page = pages[key]
     if (page?.nextCursor || page?.error)
-      void load(key, 0, key === 'table' ? TABLE_PAGE_SIZE : key === 'summary' ? 1 : KANBAN_PREVIEW)
+      void load(key, page.leads.length + 1, key === 'table' ? TABLE_PAGE_SIZE : key === 'summary' ? 1 : KANBAN_PREVIEW)
   }
   const updateLead = (id: string, lead: Lead | null) => {
     const batch = active.current
@@ -197,9 +198,25 @@ export function useLeadPages(
     setResult({ key: batch.key, pages: batch.pages })
   }
 
-  const exportRows = async () => {
-    const { leads } = await apiFetch<LeadPage>(`/api/admin/crm/leads/export?${query}`)
-    return leads
+  const exportRows = async function* (): AsyncGenerator<Lead[]> {
+    const response = await fetch(`/api/admin/crm/leads/export-rows?${query}`)
+    if (!response.ok || !response.body) throw new Error(translate('shared.api.serverError'))
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let pending = ''
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const lines = (pending + decoder.decode(value, { stream: true })).split('\n')
+        pending = lines.pop() ?? ''
+        for (const line of lines) yield JSON.parse(line) as Lead[]
+      }
+      if (pending) throw new Error(translate('shared.api.serverError'))
+    } finally {
+      await reader.cancel()
+    }
   }
 
   return { pages, table, summary, loadMore, exportRows, updateLead }

@@ -5,12 +5,11 @@ import { PERMISSIONS } from '../../lib/permissions.js'
 import { leadScopeFilter, teamLeadFilter } from '../../lib/crmScope.js'
 import { readableAuthors, teamCallScope } from '../../lib/callDeskScope.js'
 import { callWindowCheck } from '../../lib/callGuards.js'
-import { EXTERNAL_SALES_ROLE } from '../../lib/externalSales.js'
+import { visibleTeamCalls } from '../../lib/externalCallMask.js'
 import CallAnalysis from '../../models/CallAnalysis.js'
 import CrmSettings from '../../models/CrmSettings.js'
 import Interaction from '../../models/Interaction.js'
 import Lead from '../../models/Lead.js'
-import User from '../../models/User.js'
 
 /**
  * Signaux d'appel des fiches du pipeline et de la fiche lead de l'équipe
@@ -19,8 +18,7 @@ import User from '../../models/User.js'
  * - `GET /lead-signals?ids=` : parmi ces fiches, celles qui portent une analyse
  *   `READY` que l'appelant peut valider (règle exacte de `GET /pending` :
  *   `teamCallScope` et `readableAuthors`, `MANAGE_CRM` exigé, sinon aucune), et
- *   celles dont le dernier résultat d'appel a l'effet `VOICEMAIL`. Un appel
- *   d'externe ne compte que sur une fiche transmise au closer.
+ *   celles dont le dernier résultat d'appel de l'équipe a l'effet `VOICEMAIL`.
  * - `GET /leads/:id/call-check` : pays, fuseaux et blocage d'appel du moment
  *   (`callWindowCheck`, comme la file du poste d'appel), sans aucun appel lu.
  *   Avec, sur la même règle de lecture, le nombre d'appels consignés par fiche.
@@ -53,27 +51,10 @@ async function analysisReady(req: Request, ids: Types.ObjectId[]): Promise<strin
   return found.map(String)
 }
 
-/**
- * Appels lisibles des fiches de la liste : ceux de l'équipe, et ceux d'un externe sur une fiche transmise au closer.
- * `null` : aucune fiche lisible parmi `ids`.
- */
 async function readableCallsMatch(req: Request, ids: Types.ObjectId[]): Promise<Record<string, unknown> | null> {
-  const leads = await Lead.find({ _id: { $in: ids }, ...listFilter(req) })
-    .select('closingHandoff externalRep')
-    .lean()
-  if (leads.length === 0) return null
-  const externals = await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
-  const handedOff = leads.filter((lead) => lead.closingHandoff && lead.externalRep)
-  // L'aggregate ne caste rien : identifiants déjà en ObjectId.
-  return {
-    subjectType: 'LEAD',
-    subjectId: { $in: leads.map((lead) => lead._id) },
-    kind: 'CALL',
-    $or: [
-      { author: { $nin: externals } },
-      ...handedOff.map((lead) => ({ subjectId: lead._id, author: lead.externalRep })),
-    ],
-  }
+  const leads = await Lead.distinct('_id', { _id: { $in: ids }, ...listFilter(req) })
+  if (!leads.length) return null
+  return { subjectType: 'LEAD', subjectId: { $in: leads }, kind: 'CALL', ...(await visibleTeamCalls()) }
 }
 
 async function voicemail(req: Request, ids: Types.ObjectId[]): Promise<string[]> {

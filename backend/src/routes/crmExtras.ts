@@ -1,5 +1,9 @@
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express'
 import mongoose from 'mongoose'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { castLeadFilter } from '../lib/callDeskScope.js'
+import User from '../models/User.js'
 import Lead from '../models/Lead.js'
 import PersonalTask from '../models/PersonalTask.js'
 import QuoteProposal from '../models/QuoteProposal.js'
@@ -338,7 +342,7 @@ export function createCrmExtrasRouter(a: CrmExtrasAdapters): express.Router {
     ...a.read,
     wrap(async (req, res) => {
       const requested = typeof req.query.columns === 'string' ? req.query.columns.split(',').map((c) => c.trim()) : []
-      const columns = (requested.length ? requested : DEFAULT_EXPORT).filter((c) => c in EXPORT_COLUMNS)
+      const columns = (requested.length ? requested : DEFAULT_EXPORT).filter((c) => Object.hasOwn(EXPORT_COLUMNS, c))
       if (columns.length === 0)
         return a.fail(res, 400, 'VALIDATION_ERROR', `columns : ${Object.keys(EXPORT_COLUMNS).join(', ')}`)
       const filter: Record<string, unknown> = {
@@ -355,47 +359,69 @@ export function createCrmExtrasRouter(a: CrmExtrasAdapters): express.Router {
       if (typeof req.query.ids === 'string' && req.query.ids) {
         filter._id = { $in: req.query.ids.split(',').filter(isId).slice(0, 1000) }
       }
-      // Une ligne de plus que le plafond : on sait s'il a été atteint sans compter toute la base.
-      const fetched = await Lead.find(filter)
-        .populate('assignedTo', 'name')
-        .sort({ createdAt: -1 })
-        .limit(EXPORT_MAX_ROWS + 1)
-        .lean()
-      const truncated = fetched.length > EXPORT_MAX_ROWS
-      const leads = truncated ? fetched.slice(0, EXPORT_MAX_ROWS) : fetched
-      const rows = [columns.map((c) => csvCell(EXPORT_COLUMNS[c].label)).join(';')]
-      for (const lead of leads) rows.push(columns.map((c) => csvCell(EXPORT_COLUMNS[c].value(lead))).join(';'))
-
-      // RGPD : un export sort des données personnelles de l'application ; il est tracé (qui, quand, quoi, combien).
-      const me = await a.actor(req)
-      const actor = buildActorFromReq(req)
-      await recordAudit({
-        action: 'CRM_LEADS_EXPORT',
-        actor: {
-          ...actor,
-          type: actor.type === 'SYSTEM' && me.id ? 'USER' : actor.type,
-          userId: actor.userId || me.id || undefined,
-        },
-        entityType: 'Lead',
-        summary: `Export CSV de ${leads.length} lead(s)${truncated ? ' (tronqué)' : ''}`,
-        extra: {
-          rows: leads.length,
-          truncated,
-          columns,
-          filters: {
-            archived: req.query.archived === 'true',
-            status: typeof req.query.status === 'string' ? req.query.status : null,
-            entity: typeof req.query.entity === 'string' ? req.query.entity : null,
-            ids: typeof req.query.ids === 'string' && req.query.ids ? req.query.ids.split(',').length : 0,
+      await mongoose.connection.getClient().withSession({ snapshot: true }, async (session) => {
+        const found = await Lead.countDocuments(filter)
+          .limit(EXPORT_MAX_ROWS + 1)
+          .session(session)
+        const truncated = found > EXPORT_MAX_ROWS
+        const count = Math.min(found, EXPORT_MAX_ROWS)
+        const me = await a.actor(req)
+        const actor = buildActorFromReq(req)
+        await recordAudit({
+          action: 'CRM_LEADS_EXPORT',
+          actor: {
+            ...actor,
+            type: actor.type === 'SYSTEM' && me.id ? 'USER' : actor.type,
+            userId: actor.userId || me.id || undefined,
           },
-          ...(req.agentToken?.id ? { channel: 'agent', tokenId: String(req.agentToken.id) } : { channel: 'admin' }),
-        },
-      })
+          entityType: 'Lead',
+          summary: `Export CSV de ${count} lead(s)${truncated ? ' (tronqué)' : ''}`,
+          extra: {
+            rows: count,
+            truncated,
+            columns,
+            filters: {
+              archived: req.query.archived === 'true',
+              status: typeof req.query.status === 'string' ? req.query.status : null,
+              entity: typeof req.query.entity === 'string' ? req.query.entity : null,
+              ids: typeof req.query.ids === 'string' && req.query.ids ? req.query.ids.split(',').length : 0,
+            },
+            ...(req.agentToken?.id ? { channel: 'agent', tokenId: String(req.agentToken.id) } : { channel: 'admin' }),
+          },
+        })
 
-      if (truncated) res.setHeader('X-Export-Truncated', String(EXPORT_MAX_ROWS))
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-      res.setHeader('Content-Disposition', 'attachment; filename="crm-leads.csv"')
-      res.send('﻿' + rows.join('\r\n'))
+        const leads = Lead.aggregate([
+          { $match: castLeadFilter(filter) },
+          { $sort: { createdAt: -1, _id: 1 } },
+          { $limit: EXPORT_MAX_ROWS },
+          {
+            $lookup: {
+              from: User.collection.name,
+              localField: 'assignedTo',
+              foreignField: '_id',
+              pipeline: [{ $project: { name: 1 } }],
+              as: 'assignedTo',
+            },
+          },
+          { $set: { assignedTo: { $first: '$assignedTo' } } },
+        ])
+          .allowDiskUse(true)
+          .session(session)
+          .cursor({ batchSize: 200 })
+        async function* csvRows() {
+          yield '\uFEFF' + columns.map((c) => csvCell(EXPORT_COLUMNS[c].label)).join(';')
+          for await (const lead of leads)
+            yield '\r\n' + columns.map((c) => csvCell(EXPORT_COLUMNS[c].value(lead))).join(';')
+        }
+        if (truncated) res.setHeader('X-Export-Truncated', String(EXPORT_MAX_ROWS))
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+        res.setHeader('Content-Disposition', 'attachment; filename="crm-leads.csv"')
+        try {
+          await pipeline(Readable.from(csvRows()), res)
+        } finally {
+          await leads.close()
+        }
+      })
     }),
   )
 

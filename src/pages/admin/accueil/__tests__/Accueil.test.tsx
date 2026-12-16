@@ -11,7 +11,10 @@ import { DialogHost, resetDialogs } from '../../../../components/ui/dialogs'
 
 let currentUser: User
 vi.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: currentUser }) }))
-vi.mock('../../../../lib/api', () => ({ apiFetch: vi.fn() }))
+vi.mock('../../../../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../lib/api')>()),
+  apiFetch: vi.fn(),
+}))
 const fetchMock = vi.mocked(apiFetch)
 
 const yesterday = new Date(Date.now() - 86_400_000).toISOString()
@@ -254,6 +257,38 @@ describe('Accueil', () => {
     await act(async () => vi.advanceTimersByTimeAsync(UNDO_DELAY_MS))
     expect(fetchMock).not.toHaveBeenCalledWith('/api/admin/decisions/d1/approve', expect.anything())
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Le compte connecté a changé')
+  })
+
+  it('envoie le verdict en keepalive uniquement au départ confirmé', async () => {
+    const keepalive = vi.fn().mockRejectedValue(new Error('Connexion interrompue'))
+    vi.stubGlobal('fetch', keepalive)
+    try {
+      const view = mount()
+      await screen.findByText('Budget refonte')
+      vi.useFakeTimers()
+      fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+      expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+      expect(keepalive).not.toHaveBeenCalled()
+      await act(async () => {
+        window.dispatchEvent(new Event('pagehide'))
+      })
+      expect(keepalive).toHaveBeenCalledWith(
+        '/api/admin/decisions/d1/approve',
+        expect.objectContaining({
+          keepalive: true,
+          method: 'POST',
+          body: JSON.stringify({ expectedUserId: currentUser._id }),
+        }),
+      )
+      view.unmount()
+      currentUser = { ...currentUser, _id: 'nouveau-compte' }
+      vi.useRealTimers()
+      mount()
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Le compte connecté a changé')
+      expect(fetchMock).not.toHaveBeenCalledWith('/api/admin/decisions/d1/approve', expect.anything())
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('garde un délai distinct pour chaque décision et affiche un échec après navigation', async () => {

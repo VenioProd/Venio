@@ -20,12 +20,15 @@ function escapeField(raw: string): string {
  * @param rows - 2D array of string values, one sub-array per row
  */
 export function exportToCsv(filename: string, headers: string[], rows: string[][]): void {
-  const BOM = '\uFEFF'
-  const headerLine = headers.map(escapeField).join(',')
-  const bodyLines = rows.map((row) => row.map(escapeField).join(','))
-  const csvContent = BOM + [headerLine, ...bodyLines].join('\r\n')
+  downloadCsv(filename, [csvLines([headers, ...rows])])
+}
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+export function csvLines(rows: string[][]): string {
+  return rows.map((row) => row.map(escapeField).join(',')).join('\r\n')
+}
+
+export function downloadCsv(filename: string, parts: BlobPart[]): void {
+  const blob = new Blob(['\uFEFF', ...parts], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
 
   const anchor = document.createElement('a')

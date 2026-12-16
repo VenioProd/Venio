@@ -9,8 +9,8 @@ import type {} from '../../../../backend/src/types/express.js'
 import type { Collection, ObjectId, Document } from '../../../../backend/node_modules/mongodb'
 
 const serverSource = '../../../../backend/src'
-const { setupMongo, teardownMongo } = (await import(`${serverSource}/__tests__/helpers/mongoTestEnv.ts`)) as {
-  setupMongo: () => Promise<void>
+const { setupMongoReplSet, teardownMongo } = (await import(`${serverSource}/__tests__/helpers/mongoTestEnv.ts`)) as {
+  setupMongoReplSet: () => Promise<void>
   teardownMongo: () => Promise<void>
 }
 const { default: Lead } = (await import(`${serverSource}/models/Lead.ts`)) as {
@@ -43,7 +43,7 @@ let olderId: string
 let reservedId: string
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   const admin = await User.create({
     name: 'Admin',
     email: 'admin@crm.test',
@@ -160,9 +160,17 @@ it('compte une relance au-delà de 5 000 fiches et exclut la relance réservée'
 })
 
 it('exporte en une seule réponse les fiches du périmètre, sans la limite de pagination', async () => {
-  const result = await get('/leads/export?entity=ARROW&search=Prospect&limit=1')
-  const ids = result.leads.map((lead: { _id: string }) => lead._id)
-  expect(ids).toHaveLength(5005)
-  expect(new Set(ids).size).toBe(ids.length)
-  expect(result.nextCursor).toBeNull()
+  const res = await fetch(`${base}/leads/export-rows?entity=ARROW&search=Prospect&limit=1`)
+  expect(res.status).toBe(200)
+  const batches = (await res.text())
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as { _id: string }[])
+  expect(batches.every((batch) => batch.length <= 200)).toBe(true)
+  const ids = batches.flat().map((lead) => lead._id)
+  const expected = await Lead.collection
+    .find({ company: /^Prospect / }, { projection: { _id: 1 } })
+    .sort({ _id: 1 })
+    .toArray()
+  expect(ids).toEqual(expected.map((lead) => String(lead._id)))
 })

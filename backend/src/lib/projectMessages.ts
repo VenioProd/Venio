@@ -1,3 +1,4 @@
+import { isObjectIdOrHexString } from 'mongoose'
 import Message from '../models/Message.js'
 import { beforeCreatedAt } from './createdAtCursor.js'
 
@@ -15,6 +16,12 @@ export async function listProjectMessages(
     pageSize = Math.min(Number(limit), MAX_PAGE_SIZE)
   }
 
+  if (beforeId === undefined && typeof before === 'string' && isObjectIdOrHexString(before)) {
+    const legacy = await Message.findOne({ project: projectId, _id: before }).select('createdAt').lean()
+    if (!legacy) return null
+    beforeId = before
+    before = legacy.createdAt.toISOString()
+  }
   const cursor = beforeCreatedAt({ before, beforeId })
   if (!cursor) return null
 

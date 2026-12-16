@@ -84,6 +84,7 @@ describe('Agent Billing / CRUD + transitions', () => {
       .set(authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() }))
       .send({
         type: 'QUOTE',
+        currency: 'eur',
         project: projectId,
         lines: [
           { description: 'Setup', quantity: 1, unitPrice: 500, taxRate: 20 },
@@ -92,6 +93,7 @@ describe('Agent Billing / CRUD + transitions', () => {
       })
     expect(res.status).toBe(201)
     expect(res.body.type).toBe('QUOTE')
+    expect(res.body.currency).toBe('EUR')
     expect(res.body.number).toMatch(/^DEV-\d{4}$/)
     expect(res.body.subtotal).toBe(500 + 500) // 1000
     expect(res.body.taxTotal).toBeCloseTo(500 * 0.2 + 500 * 0.1, 6) // 150

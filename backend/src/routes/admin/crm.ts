@@ -1,6 +1,8 @@
 import { readableProjectIds, canReadProject } from '../../lib/adminProjectAccess.js'
 import express, { Request, Response, NextFunction } from 'express'
-import mongoose, { type PipelineStage } from 'mongoose'
+import mongoose, { type ClientSession, type PipelineStage } from 'mongoose'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import bcrypt from 'bcryptjs'
 import { body, validationResult } from 'express-validator'
 import auth from '../../middleware/auth.js'
@@ -8,7 +10,6 @@ import { requireAdmin, requirePermission, userHasPermission } from '../../middle
 import Lead, { LEAD_PROJECTS, STATUS_PROBABILITY } from '../../models/Lead.js'
 import Interaction from '../../models/Interaction.js'
 import { castLeadFilter } from '../../lib/callDeskScope.js'
-import { EXTERNAL_SALES_ROLE } from '../../lib/externalSales.js'
 import { parisParts, parisWallTimeToDate } from '../../automation/jobs/crmParisTime.js'
 import type { ILead } from '../../types/models/index.js'
 import LeadActivity from '../../models/LeadActivity.js'
@@ -90,7 +91,7 @@ import {
   type StatusTransition,
 } from '../../lib/crmPilotage.js'
 import { contactsValidators } from '../../lib/leadContacts.js'
-import { maskExternalLastCall } from '../../lib/externalCallMask.js'
+import { maskExternalLastCall, visibleTeamCalls } from '../../lib/externalCallMask.js'
 
 const router = express.Router()
 
@@ -259,7 +260,7 @@ function leadSortValue(key: string) {
   }
 }
 
-async function leadSortLookup(key: string): Promise<PipelineStage[]> {
+async function leadSortLookup(key: string, session: ClientSession | null): Promise<PipelineStage[]> {
   if (key === 'assignedTo' || key === 'externalRep') {
     return [
       {
@@ -274,16 +275,10 @@ async function leadSortLookup(key: string): Promise<PipelineStage[]> {
     ]
   }
   if (!['comment', 'lastCall', 'callCount'].includes(key)) return []
-  const externals = key === 'comment' ? [] : await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
-  const match: Record<string, unknown> = {
+  const match = {
     subjectType: 'LEAD',
     kind: key === 'comment' ? 'NOTE' : 'CALL',
-  }
-  if (key !== 'comment') {
-    match.$or = [
-      { author: { $nin: externals } },
-      { $expr: { $and: ['$$handoff', { $eq: ['$author', '$$externalRep'] }] } },
-    ]
+    ...(key === 'comment' ? {} : await visibleTeamCalls(session)),
   }
   return [
     {
@@ -291,7 +286,6 @@ async function leadSortLookup(key: string): Promise<PipelineStage[]> {
         from: Interaction.collection.name,
         localField: '_id',
         foreignField: 'subjectId',
-        let: { externalRep: '$externalRep', handoff: '$closingHandoff' },
         pipeline: [
           { $match: match },
           ...(key === 'callCount'
@@ -334,7 +328,8 @@ interface LeadPageSummary {
   closedBudget: number
 }
 
-async function sendLeadPage(req: Request, res: Response, exporting = false) {
+async function sendLeadPage(req: Request, res: Response, session: ClientSession | null = null) {
+  const exporting = session !== null
   const cursor = exporting ? null : readCrmCursor(req.query.cursor)
   if (!exporting && req.query.cursor !== undefined && !cursor)
     return res.status(400).json({ error: 'Curseur invalide' })
@@ -375,7 +370,7 @@ async function sendLeadPage(req: Request, res: Response, exporting = false) {
   const limit = Math.min(SEARCH_MAX_LIMIT, Math.max(1, Number.parseInt(String(req.query.limit), 10) || 100))
   const base = castLeadFilter(filter)
   const pageFilter = { $and: [base, bucketCondition] }
-  const lookup = await leadSortLookup(sortKey)
+  const lookup = await leadSortLookup(sortKey, session)
   const missingLast = ['lastInteractionAt', 'lastCall'].includes(sortKey)
   const page: PipelineStage[] = [
     { $match: pageFilter },
@@ -401,19 +396,58 @@ async function sendLeadPage(req: Request, res: Response, exporting = false) {
   page.push({ $sort: sort }, ...(!exporting ? [{ $limit: limit + 1 }] : []), {
     $unset: ['extraInfo', 'utm', 'closingHandoff.repNotes', '__crmRelated'],
   })
+  type LeadRow = ILead & {
+    _id: mongoose.Types.ObjectId
+    __crmMuted: number
+    __crmMissing: number
+    __crmSort: string | number
+  }
+  const query = Lead.aggregate<LeadRow>(page).allowDiskUse(true).session(session)
+  const toLead = ({ __crmMuted, __crmMissing, __crmSort, ...lead }: LeadRow) => lead
+
+  if (exporting) {
+    const rows = query.cursor({ batchSize: SEARCH_MAX_LIMIT })
+    const actor = buildActorFromReq(req)
+    async function* exportBatches() {
+      let batch: ReturnType<typeof toLead>[] = []
+      let count = 0
+      const serialize = async (leads: typeof batch) => {
+        await maskExternalLastCall(leads, session)
+        return JSON.stringify(await attachLastComments(leads, session)) + '\n'
+      }
+      for await (const row of rows) {
+        count++
+        batch.push(toLead(row))
+        if (batch.length === SEARCH_MAX_LIMIT) {
+          yield await serialize(batch)
+          batch = []
+        }
+      }
+      if (batch.length) yield await serialize(batch)
+      await recordAudit({
+        action: 'CRM_LEADS_EXPORT',
+        actor,
+        entityType: 'Lead',
+        summary: `Export CSV de ${count} lead(s)`,
+        extra: { rows: count, channel: 'admin' },
+      })
+    }
+    res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' })
+    try {
+      await pipeline(Readable.from(exportBatches()), res)
+    } finally {
+      await rows.close()
+    }
+    return
+  }
+
   const { year, month } = parisParts(now)
   const from = parisWallTimeToDate(year, month, 1, 0)
   const nextStart = parisWallTimeToDate(year, month + 1, 1, 0)
   const closed = { $and: [{ $gte: ['$statusChangedAt', from] }, { $lt: ['$statusChangedAt', nextStart] }] }
   const [results, summary, sources, tags] = await Promise.all([
-    Lead.aggregate<
-      ILead & { _id: mongoose.Types.ObjectId } & {
-        __crmMuted: number
-        __crmMissing: number
-        __crmSort: string | number
-      }
-    >(page).allowDiskUse(true),
-    !exporting && !cursor && req.query.summary === 'true'
+    query,
+    !cursor && req.query.summary === 'true'
       ? Lead.aggregate<LeadPageSummary>([
           { $match: bucket === 'pipeline' && req.query.archived !== 'true' ? base : pageFilter },
           {
@@ -458,30 +492,27 @@ async function sendLeadPage(req: Request, res: Response, exporting = false) {
           },
         ])
       : undefined,
-    !exporting && !cursor && req.query.options === 'true' ? Lead.distinct('source', scope) : undefined,
-    !exporting && !cursor && req.query.options === 'true' ? Lead.distinct('tags', scope) : undefined,
+    !cursor && req.query.options === 'true' ? Lead.distinct('source', scope) : undefined,
+    !cursor && req.query.options === 'true' ? Lead.distinct('tags', scope) : undefined,
   ])
   const last = results[limit - 1]
   const nextCursor =
-    !exporting && results.length > limit
+    results.length > limit
       ? Buffer.from(JSON.stringify(crmCursorFields.map((key) => last[key]))).toString('base64url')
       : null
-  const leads = (exporting ? results : results.slice(0, limit)).map(
-    ({ __crmMuted, __crmMissing, __crmSort, ...lead }) => lead,
-  )
-  for (let start = 0; start < leads.length; start += SEARCH_MAX_LIMIT) {
-    const batch = leads.slice(start, start + SEARCH_MAX_LIMIT)
-    await Promise.all([maskExternalLastCall(batch), attachLastComments(batch)])
-  }
-  if (exporting) res.set('Cache-Control', 'no-store')
+  const leads = results.slice(0, limit).map(toLead)
+  await Promise.all([maskExternalLastCall(leads), attachLastComments(leads)])
   return res.json({ leads, nextCursor, summary, sources, tags })
 }
 
-router.get('/leads/export', requirePermission(PERMISSIONS.VIEW_CRM), async (req, res, next) => {
+router.get('/leads/export-rows', requirePermission(PERMISSIONS.VIEW_CRM), async (req, res, next) => {
   try {
-    return await sendLeadPage(req, res, true)
+    return await mongoose.connection
+      .getClient()
+      .withSession({ snapshot: true }, (session) => sendLeadPage(req, res, session))
   } catch (err) {
-    return next(err)
+    if (!res.destroyed) return next(err)
+    logger.warn({ err }, 'CRM export stream closed')
   }
 })
 
@@ -775,7 +806,8 @@ router.get(
       if (!canReadLead(req, lead)) {
         return res.status(404).json({ error: 'Lead not found' })
       }
-      return res.json({ lead })
+      const [masked] = await maskExternalLastCall([lead.toObject()])
+      return res.json({ lead: masked })
     } catch (err) {
       return next(err)
     }

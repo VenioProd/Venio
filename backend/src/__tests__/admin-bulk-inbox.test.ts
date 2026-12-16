@@ -206,3 +206,22 @@ describe('POST /api/admin/decisions/bulk', () => {
     expect((await post({ ids: [unknownId()], action: 'update' })).status).toBe(400)
   })
 })
+
+it('rejoue un verdict différé du même compte et refuse de changer son auteur', async () => {
+  const { default: Decision } = await import('../models/Decision.js')
+  const decision = await Decision.create({
+    title: 'Planning',
+    description: 'Valider le planning',
+    submittedBy: superId,
+    submittedByName: 'Super',
+  })
+  actAs(superId, 'SUPER_ADMIN')
+  const post = (expectedUserId: string) =>
+    request(app).post(`/api/admin/decisions/${decision.id}/approve`).send({ expectedUserId })
+  const refused = await post(aliceId).expect(409)
+  expect(refused.body.code).toBe('DECIDER_CHANGED')
+  expect((await Decision.findById(decision._id))?.status).toBe('PENDING')
+  const [first, replay] = await Promise.all([post(superId).expect(200), post(superId).expect(200)])
+  expect(first.body.decision).toMatchObject({ status: 'APPROVED', decidedBy: superId })
+  expect(replay.body.decision).toEqual(first.body.decision)
+})

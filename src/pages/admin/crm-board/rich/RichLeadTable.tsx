@@ -16,7 +16,7 @@ import { apiFetch } from '../../../../lib/api'
 import { logInteraction } from '../../../../services/interactions'
 import Dialog from '../automations/Dialog'
 import ConfirmModal from '../../../../components/ConfirmModal'
-import { exportToCsv } from '../../../../lib/exportCsv'
+import { csvLines, downloadCsv, exportToCsv } from '../../../../lib/exportCsv'
 import { useI18n } from '../../../../context/I18nContext'
 import type { MessageKey } from '../../../../i18n'
 import type { AdminUser, Lead } from '../../../../types/crm.types'
@@ -66,7 +66,7 @@ import type { CallOutcome } from '../../../../services/externalSales'
 
 interface Props {
   leads: Lead[]
-  page?: LeadPageState & { loadMore: () => void; exportRows: () => Promise<Lead[]> }
+  page?: LeadPageState & { loadMore: () => void; exportRows: () => AsyncIterable<Lead[]> }
   admins: AdminUser[]
   adminsById: Record<string, AdminUser>
   canManageCrm: boolean
@@ -715,14 +715,25 @@ export default function RichLeadTable({
 
   const exportAll = useCallback(async () => {
     try {
-      const candidates = page ? await page.exportRows() : rows
-      const list = [...new Map(candidates.map((lead) => [lead._id, lead])).values()]
-      const exportCtx = await exportContext(list)
-      exportToCsv(
-        'crm-leads.csv',
-        shown.map((column) => t(column.labelKey)),
-        list.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
-      )
+      const headers = shown.map((column) => t(column.labelKey))
+      if (page) {
+        const parts: BlobPart[] = [csvLines([headers])]
+        for await (const batch of page.exportRows()) {
+          const exportCtx = await exportContext(batch)
+          parts.push(
+            new Blob(['\r\n', csvLines(batch.map((lead) => shown.map((column) => column.csv(lead, exportCtx))))]),
+          )
+        }
+        downloadCsv('crm-leads.csv', parts)
+      } else {
+        const list = [...new Map(rows.map((lead) => [lead._id, lead])).values()]
+        const exportCtx = await exportContext(list)
+        exportToCsv(
+          'crm-leads.csv',
+          headers,
+          list.map((lead) => shown.map((column) => column.csv(lead, exportCtx))),
+        )
+      }
     } catch (error) {
       onError((error as Error).message)
     }

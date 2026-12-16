@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 
 const authState = vi.hoisted(() => ({ user: null as Request['user'] | null }))
 vi.mock('../middleware/auth.js', () => ({
@@ -19,7 +19,7 @@ const actAs = (key: string, role: NonNullable<Request['user']>['role']) => {
 }
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   const { default: extras } = await import('../routes/admin/crmExtras.js')
   app = express()
   app.use(express.json())

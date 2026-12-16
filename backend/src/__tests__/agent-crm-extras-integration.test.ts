@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import type { Express } from 'express'
 import bcrypt from 'bcryptjs'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import { authHeaders, createAgentTokenInDb, createTestApp, uniqueIdempotencyKey } from './helpers/agentTestApp.js'
 import User from '../models/User.js'
 import Lead from '../models/Lead.js'
@@ -12,7 +12,7 @@ let app: Express
 let adminId: string
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = await createTestApp()
 })
 afterAll(teardownMongo)

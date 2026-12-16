@@ -43,10 +43,23 @@ function mergeFields<T extends object>(server: T, baseline: T, draft: T): T {
 }
 
 function mergeDraft(server: ProjectFormState, baseline: ProjectFormState, draft: ProjectFormState) {
+  const mergeList = (field: 'tags' | 'serviceTypes' | 'deliverableTypes') => {
+    const before = new Set(baseline[field])
+    const after = new Set(draft[field])
+    return [
+      ...new Set([
+        ...server[field].filter((value) => !before.has(value) || after.has(value)),
+        ...[...after].filter((value) => !before.has(value)),
+      ]),
+    ]
+  }
   return {
     ...mergeFields(server, baseline, draft),
     budget: mergeFields(server.budget, baseline.budget, draft.budget),
     billing: mergeFields(server.billing, baseline.billing, draft.billing),
+    tags: mergeList('tags'),
+    serviceTypes: mergeList('serviceTypes'),
+    deliverableTypes: mergeList('deliverableTypes'),
   }
 }
 

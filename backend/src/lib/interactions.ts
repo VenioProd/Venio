@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose'
+import type { ClientSession, Types } from 'mongoose'
 import Interaction from '../models/Interaction.js'
 import Lead from '../models/Lead.js'
 import LeadActivity from '../models/LeadActivity.js'
@@ -21,6 +21,7 @@ export interface LeadLastComment {
  */
 export async function attachLastComments<T extends { _id: unknown }>(
   leads: T[],
+  session: ClientSession | null = null,
 ): Promise<Array<T & { lastComment: LeadLastComment | null }>> {
   const out = leads as Array<T & { lastComment: LeadLastComment | null }>
   if (leads.length === 0) return out
@@ -35,7 +36,7 @@ export async function attachLastComments<T extends { _id: unknown }>(
         at: { $first: '$occurredAt' },
       },
     },
-  ])
+  ]).session(session)
   const byLead = new Map(latest.map((item) => [String(item._id), item]))
   for (const lead of out) {
     const item = byLead.get(String(lead._id))

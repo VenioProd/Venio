@@ -3,9 +3,18 @@ import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
 import { useToast } from '../../../context/ToastContext'
 import { alertDialog } from '../../../components/ui/dialogs'
+import { translate } from '../../../i18n'
 import { formatDate } from '../../../i18n/format'
 import { PERMISSIONS, hasPermission } from '../../../lib/permissions'
-import { decide, patchQueueTask, type DecisionVerdict, type QueueItem } from '../../../services/home'
+import {
+  decide,
+  patchQueueTask,
+  readUnloadVerdicts,
+  storeUnloadVerdicts,
+  type DecisionVerdict,
+  type PendingVerdict,
+  type QueueItem,
+} from '../../../services/home'
 import ActionQueue from './ActionQueue'
 import HomeCalendar, { AgendaCard, useCalendarState, useEventDetail } from './HomeCalendar'
 import Pulse from './Pulse'
@@ -28,6 +37,68 @@ const NOTICE_MS = 4000
 type DecisionState = 'pending' | 'sending' | 'sent'
 type DecisionQueue = ReadonlyMap<string, DecisionState>
 
+const pendingVerdicts = new Map<string, { submission: PendingVerdict; timer: number }>()
+let leaving = false
+
+function flushPendingVerdicts() {
+  leaving = true
+  const unsent = readUnloadVerdicts()
+  for (const [key, { submission, timer }] of pendingVerdicts) {
+    window.clearTimeout(timer)
+    unsent[key] = submission
+  }
+  storeUnloadVerdicts(unsent)
+  for (const [key, { submission }] of pendingVerdicts) {
+    void decide(submission.decisionId, submission.verdict, submission.expectedUserId, true).then(
+      () => {
+        clearUnloadVerdict(key)
+        pendingVerdicts.delete(key)
+        updateDecision(key, 'sent')
+      },
+      () => {
+        if (!leaving) void sendVerdict(key, submission)
+      },
+    )
+  }
+}
+
+function clearUnloadVerdict(key: string) {
+  const unsent = readUnloadVerdicts()
+  delete unsent[key]
+  storeUnloadVerdicts(unsent)
+}
+
+async function sendVerdict(key: string, submission: PendingVerdict) {
+  updateDecision(key, 'sending')
+  try {
+    if (await decide(submission.decisionId, submission.verdict, submission.expectedUserId)) {
+      updateDecision(key, 'sent')
+    } else if (!leaving) {
+      decisionErrors.push(translate('home.undo.accountChanged'))
+      updateDecision(key)
+    }
+  } catch {
+    if (!leaving) {
+      decisionErrors.push(translate('home.notice.failed', { title: submission.title }))
+      updateDecision(key)
+    }
+  } finally {
+    if (!leaving || decisions.get(key) === 'sent') {
+      clearUnloadVerdict(key)
+      pendingVerdicts.delete(key)
+    }
+  }
+}
+
+function restoreUnloadVerdicts() {
+  const returning = leaving
+  leaving = false
+  for (const [key, submission] of Object.entries(readUnloadVerdicts())) {
+    if (!returning && decisions.get(key) === 'sending') continue
+    void sendVerdict(key, submission)
+  }
+}
+
 let decisions: DecisionQueue = new Map()
 const decisionListeners = new Set<() => void>()
 const decisionErrors: string[] = []
@@ -48,8 +119,15 @@ function updateDecision(key: string, state?: DecisionState) {
   else next.delete(key)
   decisions = next
   const awaitingSend = [...next.values()].some((value) => value === 'pending' || value === 'sending')
-  if (awaitingSend) window.addEventListener('beforeunload', warnPendingDecision)
-  else window.removeEventListener('beforeunload', warnPendingDecision)
+  if (awaitingSend) {
+    window.addEventListener('beforeunload', warnPendingDecision)
+    window.addEventListener('pagehide', flushPendingVerdicts)
+    window.addEventListener('pageshow', restoreUnloadVerdicts)
+  } else {
+    window.removeEventListener('beforeunload', warnPendingDecision)
+    window.removeEventListener('pagehide', flushPendingVerdicts)
+    window.removeEventListener('pageshow', restoreUnloadVerdicts)
+  }
   decisionListeners.forEach((listener) => listener())
   if (decisionErrors.length && ![...decisions.values()].includes('pending')) {
     for (const message of decisionErrors.splice(0)) void alertDialog(message)
@@ -130,22 +208,13 @@ export default function Accueil() {
     const expectedUserId = user?._id
     const key = decisionKey(item.id)
     if (!expectedUserId || decisions.has(key)) return
-    updateDecision(key, 'pending')
-    const timer = window.setTimeout(async () => {
+    const submission = { decisionId: item.sourceId, verdict, expectedUserId, title: item.title }
+    const timer = window.setTimeout(() => {
       removeToast(toastId)
-      updateDecision(key, 'sending')
-      try {
-        if (await decide(item.sourceId, verdict, expectedUserId)) {
-          updateDecision(key, 'sent')
-        } else {
-          decisionErrors.push(t('home.undo.accountChanged'))
-          updateDecision(key)
-        }
-      } catch {
-        decisionErrors.push(t('home.notice.failed', { title: item.title }))
-        updateDecision(key)
-      }
+      void sendVerdict(key, submission)
     }, UNDO_DELAY_MS)
+    pendingVerdicts.set(key, { submission, timer })
+    updateDecision(key, 'pending')
     const toastId = showToast(`${verdictText[verdict]} ${item.title}`, 'success', {
       duration: UNDO_DELAY_MS,
       action: {
@@ -153,11 +222,16 @@ export default function Accueil() {
         onClick: () => {
           if (decisions.get(key) !== 'pending') return
           window.clearTimeout(timer)
+          pendingVerdicts.delete(key)
           updateDecision(key)
         },
       },
     })
   }
+
+  useEffect(() => {
+    if (user?._id) restoreUnloadVerdicts()
+  }, [user?._id])
 
   useEffect(() => {
     if (!queue.data) return

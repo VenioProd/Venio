@@ -255,109 +255,70 @@ router.patch(
 function requireExpectedDecider(req: Request, res: Response, next: NextFunction) {
   const expectedUserId = req.body?.expectedUserId
   if (expectedUserId !== undefined && expectedUserId !== req.user!.id) {
-    return res.status(409).json({ error: 'Le compte connecté a changé. La décision a été annulée.' })
+    return res.status(409).json({
+      code: 'DECIDER_CHANGED',
+      error: 'Le compte connecté a changé. La décision a été annulée.',
+    })
   }
   return next()
 }
 
-const verdictGuards = [requireSuperAdmin, requireExpectedDecider]
+const verdicts = {
+  approve: { status: 'APPROVED', type: 'DECISION_APPROVED', title: 'Décision approuvée ✅', result: 'a été approuvée' },
+  improve: {
+    status: 'IMPROVEMENT',
+    type: 'DECISION_IMPROVEMENT',
+    title: 'Décision à améliorer',
+    result: 'doit être améliorée',
+  },
+  reject: { status: 'REJECTED', type: 'DECISION_REJECTED', title: 'Décision refusée ❌', result: 'a été refusée' },
+} as const
 
-// POST /api/admin/decisions/:id/approve
-router.post('/:id/approve', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { comment } = req.body
-    const decision = await Decision.findById(req.params.id)
-    if (!decision) return res.status(404).json({ message: 'Décision introuvable' })
-    if (decision.status !== 'PENDING') return res.status(409).json({ message: 'Décision déjà traitée' })
+for (const [verdict, { status, type, title, result }] of Object.entries(verdicts)) {
+  router.post(`/:id/${verdict}`, requireSuperAdmin, requireExpectedDecider, async (req, res, next) => {
+    try {
+      const { comment, expectedUserId } = req.body
+      const { id: userId, name, email } = req.user!
+      const existing = await Decision.findById(req.params.id)
+      if (!existing) return res.status(404).json({ message: 'Décision introuvable' })
+      const decision = await Decision.findOneAndUpdate(
+        { _id: existing._id, status: 'PENDING' },
+        {
+          status,
+          decidedBy: userId,
+          decidedByName: name || email || 'Super admin',
+          decisionComment:
+            verdict === 'improve'
+              ? (typeof comment === 'string' && comment.trim()) || existing.decisionComment || null
+              : comment || null,
+          decidedAt: new Date(),
+        },
+        { returnDocument: 'after' },
+      )
+      if (!decision) {
+        const saved = existing.status === 'PENDING' ? await Decision.findById(existing._id) : existing
+        if (expectedUserId && comment === undefined && saved?.status === status && String(saved.decidedBy) === userId) {
+          return res.json({ decision: saved })
+        }
+        return res.status(409).json({ message: 'Décision déjà traitée' })
+      }
 
-    decision.status = 'APPROVED'
-    decision.decidedBy = req.user!.id as any
-    decision.decidedByName = req.user!.name || req.user!.email || 'Super admin'
-    decision.decisionComment = comment || null
-    decision.decidedAt = new Date()
-    await decision.save()
-
-    if (String(decision.submittedBy) !== req.user!.id) {
-      createNotification({
-        recipient: decision.submittedBy,
-        type: 'DECISION_APPROVED',
-        title: 'Décision approuvée ✅',
-        message: `"${decision.title}" a été approuvée${comment ? ` : ${comment}` : ''}`,
-        link: '/admin/decisions',
-        metadata: { decisionId: String(decision._id) },
-      }).catch(() => {})
+      if (String(decision.submittedBy) !== userId) {
+        createNotification({
+          recipient: decision.submittedBy,
+          type,
+          title,
+          message: `"${decision.title}" ${result}${comment && verdict !== 'improve' ? ` : ${comment}` : ''}`,
+          link: '/admin/decisions',
+          metadata: { decisionId: String(decision._id) },
+        }).catch(() => {})
+      }
+      return res.json({ decision })
+    } catch (err) {
+      return next(err)
     }
-
-    return res.json({ decision })
-  } catch (err) {
-    return next(err)
-  }
-})
-
-// POST /api/admin/decisions/:id/improve
-router.post('/:id/improve', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { comment } = req.body
-    const decision = await Decision.findById(req.params.id)
-    if (!decision) return res.status(404).json({ message: 'Décision introuvable' })
-    if (decision.status !== 'PENDING') return res.status(409).json({ message: 'Décision déjà traitée' })
-
-    decision.status = 'IMPROVEMENT'
-    decision.decidedBy = req.user!.id as any
-    decision.decidedByName = req.user!.name || req.user!.email || 'Super admin'
-    decision.decisionComment =
-      typeof comment === 'string' && comment.trim() ? comment.trim() : decision.decisionComment || null
-    decision.decidedAt = new Date()
-    await decision.save()
-
-    if (String(decision.submittedBy) !== req.user!.id) {
-      createNotification({
-        recipient: decision.submittedBy,
-        type: 'DECISION_IMPROVEMENT',
-        title: 'Décision à améliorer',
-        message: `"${decision.title}" doit être améliorée${decision.decisionComment ? ` : ${decision.decisionComment}` : ''}`,
-        link: '/admin/decisions',
-        metadata: { decisionId: String(decision._id) },
-      }).catch(() => {})
-    }
-
-    return res.json({ decision })
-  } catch (err) {
-    return next(err)
-  }
-})
-
-// POST /api/admin/decisions/:id/reject
-router.post('/:id/reject', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { comment } = req.body
-    const decision = await Decision.findById(req.params.id)
-    if (!decision) return res.status(404).json({ message: 'Décision introuvable' })
-    if (decision.status !== 'PENDING') return res.status(409).json({ message: 'Décision déjà traitée' })
-
-    decision.status = 'REJECTED'
-    decision.decidedBy = req.user!.id as any
-    decision.decidedByName = req.user!.name || req.user!.email || 'Super admin'
-    decision.decisionComment = comment || null
-    decision.decidedAt = new Date()
-    await decision.save()
-
-    if (String(decision.submittedBy) !== req.user!.id) {
-      createNotification({
-        recipient: decision.submittedBy,
-        type: 'DECISION_REJECTED',
-        title: 'Décision refusée ❌',
-        message: `"${decision.title}" a été refusée${comment ? ` : ${comment}` : ''}`,
-        link: '/admin/decisions',
-        metadata: { decisionId: String(decision._id) },
-      }).catch(() => {})
-    }
-
-    return res.json({ decision })
-  } catch (err) {
-    return next(err)
-  }
-})
+  })
+}
 
 // DELETE /api/admin/decisions/:id
 router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {

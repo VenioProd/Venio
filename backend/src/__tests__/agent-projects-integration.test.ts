@@ -89,6 +89,30 @@ describe('Agent Projects / CRUD project', () => {
     expect(allRes.body.items[0].name).toBe('B')
   })
 
+  it('réserve les budgets du portefeuille aux tokens autorisés à lire la facturation', async () => {
+    await Project.create({
+      name: 'Portefeuille',
+      client: clientId,
+      budget: { amount: 1000, currency: 'eur' },
+      billing: { amountInvoiced: 200, billingStatus: 'PARTIEL' },
+    })
+    await Project.create({ name: 'Fini', client: clientId, status: 'TERMINE' })
+    for (const billing of [false, true]) {
+      const { plainSecret } = await createAgentTokenInDb(
+        billing ? ['read:projects', 'read:billing'] : ['read:projects'],
+      )
+      const { body } = await request(app)
+        .get('/api/v1/agent/projects/overview')
+        .set(authHeaders(plainSecret))
+        .expect(200)
+      expect(body.items.find((item: { name: string }) => item.name === 'Portefeuille').budget).toEqual(
+        billing ? expect.objectContaining({ amount: 1000, currency: 'EUR' }) : null,
+      )
+      expect(body.pulse.budget).toEqual(billing ? { total: 1000, invoiced: 200, pct: 20 } : null)
+      expect(body.pulse.toBill).toBe(billing ? 1 : 0)
+    }
+  })
+
   it('PATCH updates fields and archive', async () => {
     const { plainSecret } = await createAgentTokenInDb(['write:projects'])
     const p = await Project.create({ name: 'Old', client: clientId })

@@ -39,6 +39,7 @@ export interface IInteraction extends Document {
   body: string
   pinned: boolean
   author: Types.ObjectId | null
+  teamCallHidden?: boolean
   recipients: IInteractionRecipient[]
   deliveryStatus: InteractionDeliveryStatus
   /** Identifiant du document d'origine, pour rendre la migration idempotente.
