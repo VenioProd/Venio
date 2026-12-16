@@ -7,6 +7,7 @@ import { createSession } from '../lib/session.js'
 import projectRoutes from '../routes/projects.js'
 import projectContentRoutes from '../routes/client/projectContent.js'
 import projectMessageRoutes from '../routes/client/messages.js'
+import adminMessageRoutes from '../routes/admin/messages.js'
 import projectCollaborationRoutes from '../routes/client/collaboration.js'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
@@ -46,6 +47,7 @@ beforeAll(async () => {
   app.use('/api/projects', projectContentRoutes)
   app.use('/api/projects', projectMessageRoutes)
   app.use('/api/projects', projectCollaborationRoutes)
+  app.use('/api/admin/projects', adminMessageRoutes)
 })
 
 afterAll(async () => {
@@ -111,6 +113,63 @@ describe('espace client : champs internes du projet', () => {
       for (const field of INTERNAL) expect(project, field).not.toHaveProperty(field)
     }
   })
+})
+
+it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau message', async () => {
+  const history = await Message.insertMany(
+    Array.from({ length: 250 }, (_, index) => ({
+      project: projectId,
+      sender: ownerId,
+      content: `Message ${index + 1}`,
+      createdAt: new Date(Date.UTC(2025, 0, 1) + Math.floor(index / 3) * 1000),
+    })),
+  )
+  const ids = history.map((message) => String(message._id))
+  const admin = await User.create({
+    name: 'Admin',
+    email: 'admin@example.test',
+    passwordHash: await bcrypt.hash('test', 4),
+    role: 'ADMIN',
+    twoFactorEnabled: true,
+  })
+  const { token } = await createSession(String(admin._id), { mfaVerifiedAt: new Date() })
+  const clientCookie = await cookieFor(ownerId)
+  const adminCookie = `venio_session=${token}`
+  const clientPath = `/api/projects/${projectId}/messages`
+  const adminPath = `/api/admin/projects/${projectId}/messages`
+  const messageIds = (messages: { _id: string }[]) => messages.map((message) => message._id)
+
+  const latest = await request(app).get(clientPath).set('Cookie', clientCookie).expect(200)
+  expect(latest.body.hasMore).toBe(true)
+  expect(messageIds(latest.body.messages)).toEqual(ids.slice(200))
+
+  let page = latest.body
+  for (let end = 200; end > 0; end -= 50) {
+    const response = await request(app)
+      .get(adminPath)
+      .query({ before: page.messages[0]._id })
+      .set('Cookie', adminCookie)
+      .expect(200)
+    page = response.body
+    expect(messageIds(page.messages)).toEqual(ids.slice(end - 50, end))
+    expect(page.hasMore).toBe(end > 50)
+  }
+
+  const byDate = await request(app)
+    .get(clientPath)
+    .query({ before: history[150]!.createdAt.toISOString(), limit: 500 })
+    .set('Cookie', clientCookie)
+    .expect(200)
+  expect(messageIds(byDate.body.messages)).toEqual(ids.slice(50, 150))
+  expect(byDate.body.hasMore).toBe(true)
+
+  const sent = await request(app)
+    .post(adminPath)
+    .set('Cookie', adminCookie)
+    .send({ content: 'Nouveau message' })
+    .expect(201)
+  const refreshed = await request(app).get(clientPath).set('Cookie', clientCookie).expect(200)
+  expect(messageIds(refreshed.body.messages)).toEqual([...ids.slice(201), sent.body.message._id])
 })
 
 describe('project collaboration', () => {

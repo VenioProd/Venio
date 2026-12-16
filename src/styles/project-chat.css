@@ -50,11 +50,31 @@
 .project-chat-messages {
   flex: 1;
   overflow-y: auto;
+  overflow-anchor: none;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+}
+
+.project-chat-history {
+  align-self: center;
+  text-align: center;
+}
+
+.project-chat-history p,
+.project-chat-send-error {
+  color: var(--critical);
+  font-size: 13px;
+}
+
+.project-chat-send-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
 }
 
 .project-chat-messages::-webkit-scrollbar {

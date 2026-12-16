@@ -4,6 +4,7 @@ import auth from '../../middleware/auth.js'
 import { requireAdmin } from '../../middleware/role.js'
 import Project from '../../models/Project.js'
 import Message from '../../models/Message.js'
+import { listProjectMessages } from '../../lib/projectMessages.js'
 
 const router = express.Router()
 
@@ -20,12 +21,9 @@ router.get('/:projectId/messages', async (req: Request, res: Response, next: Nex
       return res.status(404).json({ error: 'Projet non trouvé' })
     }
 
-    const messages = await Message.find({ project: projectId })
-      .sort({ createdAt: 1 })
-      .limit(100)
-      .populate('sender', 'name email role')
-
-    return res.json({ messages })
+    const page = await listProjectMessages(String(projectId), req.query, 'name email role')
+    if (!page) return res.status(400).json({ error: 'Paramètres de pagination invalides' })
+    return res.json(page)
   } catch (err) {
     return next(err)
   }

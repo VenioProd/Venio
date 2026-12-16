@@ -11,6 +11,6 @@ const messageSchema = new mongoose.Schema<IMessage>(
   { timestamps: true },
 )
 
-messageSchema.index({ project: 1, createdAt: -1 })
+messageSchema.index({ project: 1, createdAt: -1, _id: -1 })
 
 export default mongoose.model<IMessage>('Message', messageSchema)

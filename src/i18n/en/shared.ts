@@ -53,6 +53,10 @@ const en: Record<keyof typeof fr, string> = {
 
   // Messagerie projet (espace client)
   'shared.chat.loading': 'Loading messages...',
+  'shared.chat.previousMessages': 'See previous messages',
+  'shared.chat.historyError': 'Could not load previous messages.',
+  'shared.chat.sendError': 'Could not send the message.',
+  'shared.chat.unknownSender': 'Unknown author',
   'shared.chat.empty': 'No messages yet',
   'shared.chat.emptyCanComment': 'Send a message to your project team.',
   'shared.chat.emptyReadOnly': 'You have read-only access.',

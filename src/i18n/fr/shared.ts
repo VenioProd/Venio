@@ -50,11 +50,15 @@ const fr = {
   'shared.collaborators.revokeError': 'Impossible de révoquer cet accès',
 
   // Messagerie projet (espace client)
-  'shared.chat.loading': 'Chargement des messages...',
+  'shared.chat.loading': 'Chargement des messages…',
+  'shared.chat.previousMessages': 'Voir les messages précédents',
+  'shared.chat.historyError': 'Impossible de charger les messages précédents.',
+  'shared.chat.sendError': 'Impossible d’envoyer le message.',
+  'shared.chat.unknownSender': 'Auteur inconnu',
   'shared.chat.empty': 'Aucun message pour le moment',
-  'shared.chat.emptyCanComment': 'Envoyez un message a votre equipe projet.',
+  'shared.chat.emptyCanComment': 'Envoyez un message à votre équipe projet.',
   'shared.chat.emptyReadOnly': 'Vous avez un accès en lecture seule.',
-  'shared.chat.placeholder': 'Ecrire un message...',
+  'shared.chat.placeholder': 'Écrire un message…',
   'shared.chat.placeholderReadOnly': 'Lecture seule',
   'shared.chat.yesterdayAt': 'Hier {time}',
   'shared.chat.roleClient': 'Client',
