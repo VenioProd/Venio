@@ -2,11 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
 import AdminProjectDetail from './index'
-import { apiFetch, apiUpload } from '../../../lib/api'
+import { ApiError, apiFetch, apiUpload } from '../../../lib/api'
 import { confirmDiscardChanges } from '../../../hooks/useUnsavedChanges'
 
 const showToast = vi.hoisted(() => vi.fn())
-vi.mock('../../../lib/api', () => ({ apiFetch: vi.fn(), apiUpload: vi.fn() }))
+vi.mock('../../../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/api')>()),
+  apiFetch: vi.fn(),
+  apiUpload: vi.fn(),
+}))
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'SUPER_ADMIN' } }) }))
 vi.mock('../../../context/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 vi.mock('../../../hooks/useUnsavedChanges', async (importOriginal) => ({
@@ -115,4 +119,59 @@ it('protège la saisie tant que la version courante est modifiée et confirme l�
   const afterSave = new Event('beforeunload', { cancelable: true })
   window.dispatchEvent(afterSave)
   expect(afterSave.defaultPrevented).toBe(false)
+})
+
+it('conserve l’étiquette enregistrée et n’envoie que le champ édité pendant le PATCH', async () => {
+  const saved = { ...initial, tags: ['Prioritaire'], updatedAt: '2026-12-01T10:01:00.000Z' }
+  const firstPatch = deferred<{ project: typeof saved }>()
+  const patches = vi
+    .fn()
+    .mockReturnValueOnce(firstPatch.promise)
+    .mockResolvedValueOnce({ project: { ...saved, description: 'Nouvelle description' } })
+  const originalFetch = vi.mocked(apiFetch).getMockImplementation()!
+  vi.mocked(apiFetch).mockImplementation((url, options) =>
+    url === path && options?.method === 'PATCH'
+      ? patches(JSON.parse(String(options.body)))
+      : originalFetch(url, options),
+  )
+  mount('details')
+  const tag = await screen.findByLabelText('Tags')
+  fireEvent.change(tag, { target: { value: 'Prioritaire' } })
+  const save = screen.getByRole('button', { name: 'Enregistrer les modifications' })
+  fireEvent.click(save)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Description' }), { target: { value: 'Nouvelle description' } })
+  await act(async () => firstPatch.resolve({ project: saved }))
+
+  expect(screen.getByText('Prioritaire')).toBeInTheDocument()
+  fireEvent.click(save)
+  await waitFor(() => expect(patches).toHaveBeenCalledTimes(2))
+  expect(patches.mock.calls).toEqual([
+    [{ tags: ['Prioritaire'], updatedAt: initial.updatedAt }],
+    [{ description: 'Nouvelle description', updatedAt: saved.updatedAt }],
+  ])
+})
+
+it('recharge la version serveur après un conflit et conserve le brouillon local', async () => {
+  const latest = { ...initial, description: 'Description serveur', updatedAt: '2026-12-01T10:02:00.000Z' }
+  const patches = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(409, 'Conflit'))
+    .mockResolvedValueOnce({ project: { ...latest, name: 'Nom saisi' } })
+  const originalFetch = vi.mocked(apiFetch).getMockImplementation()!
+  vi.mocked(apiFetch).mockImplementation((url, options) => {
+    if (url !== path) return originalFetch(url, options)
+    if (options?.method === 'PATCH') return patches(JSON.parse(String(options.body)))
+    return Promise.resolve({ project: patches.mock.calls.length ? latest : initial }) as Promise<never>
+  })
+  mount('details')
+  const name = await editName()
+  const save = screen.getByRole('button', { name: 'Enregistrer les modifications' })
+  fireEvent.click(save)
+  fireEvent.click(await screen.findByRole('button', { name: 'Recharger la version serveur' }))
+
+  await screen.findByDisplayValue(latest.description)
+  expect(name).toHaveValue('Nom saisi')
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+  await waitFor(() => expect(patches).toHaveBeenCalledTimes(2))
+  expect(patches).toHaveBeenLastCalledWith({ name: 'Nom saisi', updatedAt: latest.updatedAt })
 })

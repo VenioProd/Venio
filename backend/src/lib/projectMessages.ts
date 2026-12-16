@@ -1,13 +1,12 @@
-import { isObjectIdOrHexString, type QueryFilter } from 'mongoose'
 import Message from '../models/Message.js'
-import type { IMessage } from '../types/models/index.js'
+import { beforeCreatedAt } from './createdAtCursor.js'
 
 const DEFAULT_PAGE_SIZE = 50
 const MAX_PAGE_SIZE = 100
 
 export async function listProjectMessages(
   projectId: string,
-  { before, limit }: { before?: unknown; limit?: unknown },
+  { before, beforeId, limit }: { before?: unknown; beforeId?: unknown; limit?: unknown },
   senderFields: string,
 ) {
   let pageSize = DEFAULT_PAGE_SIZE
@@ -16,24 +15,10 @@ export async function listProjectMessages(
     pageSize = Math.min(Number(limit), MAX_PAGE_SIZE)
   }
 
-  const filter: QueryFilter<IMessage> = { project: projectId }
-  if (before !== undefined) {
-    if (typeof before !== 'string' || !before.trim()) return null
-    if (isObjectIdOrHexString(before)) {
-      const cursor = await Message.findOne({ project: projectId, _id: before }).select('createdAt').lean()
-      if (!cursor) return null
-      filter.$or = [
-        { createdAt: { $lt: cursor.createdAt } },
-        { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
-      ]
-    } else {
-      const date = new Date(before)
-      if (Number.isNaN(date.getTime())) return null
-      filter.createdAt = { $lt: date }
-    }
-  }
+  const cursor = beforeCreatedAt({ before, beforeId })
+  if (!cursor) return null
 
-  const messages = await Message.find(filter)
+  const messages = await Message.find({ project: projectId, ...cursor })
     .sort({ createdAt: -1, _id: -1 })
     .limit(pageSize + 1)
     .populate('sender', senderFields)

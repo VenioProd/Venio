@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from 'express'
+import type { Types } from 'mongoose'
 import auth from '../middleware/auth.js'
 import Project from '../models/Project.js'
 import Document from '../models/Document.js'
@@ -8,9 +9,13 @@ import ActivityLog from '../models/ActivityLog.js'
 import ProjectMember from '../models/ProjectMember.js'
 import { getProjectAccess, type ProjectAccessRole } from '../lib/projectAccess.js'
 import { computeClientProgress, loadProjectPhaseCounts, loadProjectTaskCounts } from '../lib/projectPortfolio.js'
+import { beforeCreatedAt } from '../lib/createdAtCursor.js'
 import { projectCapabilities } from './client/projectCapabilities.js'
 
 const router = express.Router()
+
+const clientDocuments = (project: Types.ObjectId) =>
+  Document.find({ project }).select('type originalName mimeType uploadedAt downloadedAt').sort({ uploadedAt: -1 })
 
 /**
  * Champs d'un projet visibles dans l'espace client (liste blanche). Restent
@@ -144,7 +149,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     const [phaseCounts, taskCounts, documents, updates] = await Promise.all([
       loadProjectPhaseCounts([projectId]),
       loadProjectTaskCounts([projectId]),
-      summaryOnly ? undefined : Document.find({ project: projectId }).sort({ uploadedAt: -1 }),
+      summaryOnly ? undefined : clientDocuments(projectId),
       summaryOnly ? undefined : ProjectUpdate.find({ project: projectId }).sort({ createdAt: -1 }),
     ])
 
@@ -175,7 +180,7 @@ router.get('/:id/documents', async (req: Request, res: Response, next: NextFunct
       return res.status(404).json({ error: 'Project not found' })
     }
 
-    const documents = await Document.find({ project: access.project._id }).sort({ uploadedAt: -1 })
+    const documents = await clientDocuments(access.project._id)
     return res.json({ documents })
   } catch (err) {
     return next(err)
@@ -233,27 +238,28 @@ router.get('/:id/activity', async (req: Request, res: Response, next: NextFuncti
       return res.status(404).json({ error: 'Project not found' })
     }
 
-    // Only show client-safe activity types
     const clientVisibleActions = [
       'STATUS_CHANGED',
       'UPDATE_POSTED',
       'DOCUMENT_UPLOADED',
       'ITEM_CREATED',
-      'TASK_CREATED',
-      'TASK_MOVED',
       'PHASE_STATUS_CHANGED',
       'PHASE_VALIDATED',
       'PHASE_REVISION_REQUESTED',
-    ]
+    ] as const
 
-    const { limit: limitStr, before } = req.query as Record<string, string | undefined>
-    const limit = Math.min(parseInt(limitStr as string) || 20, 50)
-    const query: Record<string, unknown> = { project: access.project._id, action: { $in: clientVisibleActions } }
-    if (before) {
-      query.createdAt = { $lt: new Date(before) }
-    }
-
-    const activities = await ActivityLog.find(query).sort({ createdAt: -1 }).limit(limit).populate('actor', 'name')
+    const limit = Math.max(1, Math.min(Number.parseInt(String(req.query.limit), 10) || 20, 50))
+    const cursor = beforeCreatedAt(req.query)
+    if (!cursor) return res.status(400).json({ error: 'Paramètres de pagination invalides' })
+    const activities = await ActivityLog.find({
+      project: access.project._id,
+      action: { $in: clientVisibleActions },
+      ...cursor,
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit)
+      .select('action actor createdAt')
+      .populate('actor', 'name')
 
     return res.json({ activities })
   } catch (err) {

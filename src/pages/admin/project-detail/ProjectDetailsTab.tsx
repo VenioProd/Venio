@@ -11,6 +11,7 @@ import {
 } from '../../../lib/formatUtils'
 import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
+import LoadError from '../../../components/ui/LoadError'
 import CustomSelect from '../../../components/admin/CustomSelect'
 import type { ProjectDetailsTabProps } from './types'
 import './ProjectDetailsTab.css'
@@ -32,6 +33,8 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
   setForm,
   admins,
   billingDocuments,
+  billingStatus,
+  onRetryBilling,
   canEditProjects,
   canManageBilling,
   canViewBilling,
@@ -526,7 +529,7 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
                 type="button"
                 className="portal-button secondary"
                 onClick={onCreateQuote}
-                disabled={!canManageBilling}
+                disabled={!canManageBilling || billingStatus !== 'ready'}
               >
                 {t('projects.detailTab.generateQuote')}
               </button>
@@ -534,11 +537,11 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
                 type="button"
                 className="portal-button secondary"
                 onClick={onCreateInvoice}
-                disabled={!canManageBilling}
+                disabled={!canManageBilling || billingStatus !== 'ready'}
               >
                 {t('projects.detailTab.generateInvoice')}
               </button>
-              {canManageBilling && project?._id && (
+              {canManageBilling && billingStatus === 'ready' && project?._id && (
                 <>
                   <Link
                     className="portal-button secondary"
@@ -555,7 +558,11 @@ const ProjectDetailsTab: React.FC<ProjectDetailsTabProps> = ({
             {!canManageBilling && (
               <div className="admin-info project-details-tab__readonly">{t('projects.detailTab.billingReadOnly')}</div>
             )}
-            {billingDocuments.length === 0 ? (
+            {billingStatus === 'error' ? (
+              <LoadError message={t('projects.detailTab.billingLoadError')} onRetry={onRetryBilling} />
+            ) : billingStatus === 'loading' ? (
+              <p role="status">{t('projects.detailTab.billingLoading')}</p>
+            ) : billingDocuments.length === 0 ? (
               <p className="project-details-tab__empty">{t('projects.detailTab.noBillingDocs')}</p>
             ) : (
               <ul className="admin-list project-details-tab__docs">

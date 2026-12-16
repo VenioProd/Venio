@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ClientAccountList from './ClientAccountList'
-import { exportToCsv } from '../../lib/exportCsv'
+import { apiDownload } from '../../lib/api'
 
 const listAdminClients = vi.hoisted(() => vi.fn())
 vi.mock('../../services/adminClients', () => ({ listAdminClients }))
-vi.mock('../../lib/exportCsv', () => ({ exportToCsv: vi.fn() }))
+vi.mock('../../lib/api', () => ({ apiDownload: vi.fn() }))
 
 const clients = [
   {
@@ -35,6 +35,7 @@ const setup = (entry = '/') =>
 describe('<ClientAccountList />', () => {
   beforeEach(() => {
     listAdminClients.mockReset()
+    vi.mocked(apiDownload).mockReset()
     listAdminClients.mockResolvedValue({ clients, meta: { page: 1, totalPages: 1, total: 2 } })
   })
 
@@ -89,6 +90,14 @@ describe('<ClientAccountList />', () => {
   })
 
   it('exporte les comptes cochés sur plusieurs pages ou la page courante', async () => {
+    vi.mocked(apiDownload).mockResolvedValue({
+      blob: new Blob(['Nom']),
+      filename: 'clients.csv',
+      contentType: 'text/csv',
+    })
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:clients')
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     listAdminClients.mockImplementation(async ({ page }) => ({
       clients: [clients[page - 1]],
       meta: { page, totalPages: 2, total: 2 },
@@ -98,9 +107,21 @@ describe('<ClientAccountList />', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Léa Marchand/ }))
     fireEvent.click(screen.getByRole('button', { name: /Exporter la sélection/ }))
-    expect(vi.mocked(exportToCsv).mock.lastCall?.[2].map((row) => row[0])).toEqual(['Paul Fournier', 'Léa Marchand'])
+    expect(apiDownload).toHaveBeenLastCalledWith(expect.stringContaining('/export.csv'), {
+      method: 'POST',
+      body: { ids: ['c1', 'c2'] },
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Exporter la page' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Exporter la page' }))
-    expect(vi.mocked(exportToCsv).mock.lastCall?.[2].map((row) => row[0])).toEqual(['Léa Marchand'])
+    expect(apiDownload).toHaveBeenLastCalledWith(expect.stringContaining('/export.csv'), {
+      method: 'POST',
+      body: { ids: ['c2'] },
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Exporter la page' })).toBeEnabled())
+    expect(click).toHaveBeenCalledTimes(2)
+    click.mockRestore()
+    createUrl.mockRestore()
+    revokeUrl.mockRestore()
   })
 
   it('affiche l’état vide', async () => {

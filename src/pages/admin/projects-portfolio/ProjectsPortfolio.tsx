@@ -7,7 +7,7 @@ import { useToast } from '../../../context/ToastContext'
 import ConfirmModal from '../../../components/ConfirmModal'
 import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
-import { formatMoney } from '../../../i18n/format'
+import { formatMoney, formatNumber } from '../../../i18n/format'
 import {
   applyFilters,
   BLOCKER_CODES,
@@ -53,7 +53,10 @@ const PRIORITY_LABEL_KEY: Record<PortfolioItem['priority'], MessageKey> = {
   BASSE: 'portfolio.priority.BASSE',
 }
 
-const money = (n: number | null) => (n == null ? '' : formatMoney(Math.round(n), 'EUR', { maximumFractionDigits: 0 }))
+const money = (n: number, currency = 'EUR') =>
+  /^[a-z]{3}$/i.test(currency)
+    ? formatMoney(n, currency, { maximumFractionDigits: 0 })
+    : `${formatNumber(n, { maximumFractionDigits: 0 })} ${currency}`
 const initials = (name?: string) =>
   (name ?? '')
     .split(/\s+/)
@@ -250,20 +253,22 @@ export default function ProjectsPortfolio() {
           value={pulse.dueIn7Days}
           sub={t('portfolio.pulse.due48', { count: pulse.dueIn48h })}
         />
-        <Pulse
-          label={t('portfolio.pulse.budget')}
-          isNew
-          value={pulse.budget.pct == null ? '—' : `${pulse.budget.pct} %`}
-          sub={
-            pulse.budget.total
-              ? t('portfolio.pulse.budgetSub', {
-                  invoiced: money(pulse.budget.invoiced),
-                  total: money(pulse.budget.total),
-                })
-              : t('portfolio.pulse.noBudget')
-          }
-          meter={pulse.budget.pct}
-        />
+        {pulse.budget && (
+          <Pulse
+            label={t('portfolio.pulse.budget')}
+            isNew
+            value={pulse.budget.pct == null ? '—' : `${pulse.budget.pct} %`}
+            sub={
+              pulse.budget.total
+                ? t('portfolio.pulse.budgetSub', {
+                    invoiced: money(pulse.budget.invoiced),
+                    total: money(pulse.budget.total),
+                  })
+                : t('portfolio.pulse.noBudget')
+            }
+            meter={pulse.budget.pct}
+          />
+        )}
         <Pulse
           label={t('portfolio.pulse.load')}
           isNew
@@ -578,7 +583,7 @@ export default function ProjectsPortfolio() {
                     <div className={`pf-cell-d ${dueTone}`}>{dueLabel(i)}</div>
                     <div className={`pf-cell-b ${budTone}`}>
                       {i.budgetPct == null ? '—' : `${i.budgetPct} %`}
-                      {i.budget.amount ? <small>{money(i.budget.amount)}</small> : null}
+                      {i.budget?.amount ? <small>{money(i.budget.amount, i.budget.currency)}</small> : null}
                     </div>
                     <div className="pf-cell-r">
                       {i.assignedTo ? (

@@ -59,7 +59,7 @@ type PageTargets = Record<string, number>
 function fetchPage(query: string, key: string, limit: number, cursor: string | null, signal?: AbortSignal) {
   const params = new URLSearchParams(query)
   params.set('limit', String(limit))
-  if (key !== 'table' && key !== 'summary' && key !== 'export') params.set('status', key)
+  if (key !== 'table' && key !== 'summary') params.set('status', key)
   if (cursor) params.set('cursor', cursor)
   else if (key === 'table' || key === 'summary') {
     params.set('summary', 'true')
@@ -120,11 +120,16 @@ export function useLeadPages(
             current.nextCursor,
             batch.controller.signal,
           )
-          const seen = new Set(current.leads.map((lead) => lead._id))
+          const leads = new Map(current.leads.map((lead) => [lead._id, lead]))
+          for (const lead of response.leads) {
+            if (!leads.has(lead._id)) leads.set(lead._id, lead)
+          }
+          const stalled = leads.size === current.leads.length || response.nextCursor === current.nextCursor
           current = {
             ...current,
             ...response,
-            leads: [...current.leads, ...response.leads.filter((lead) => !seen.has(lead._id))],
+            leads: [...leads.values()],
+            nextCursor: stalled ? null : response.nextCursor,
             loading: true,
             error: false,
           }
@@ -193,13 +198,7 @@ export function useLeadPages(
   }
 
   const exportRows = async () => {
-    const leads: Lead[] = []
-    let cursor: string | null = null
-    do {
-      const page = await fetchPage(query, 'export', 200, cursor)
-      leads.push(...page.leads)
-      cursor = page.nextCursor
-    } while (cursor)
+    const { leads } = await apiFetch<LeadPage>(`/api/admin/crm/leads/export?${query}`)
     return leads
   }
 

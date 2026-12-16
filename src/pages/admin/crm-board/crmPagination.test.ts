@@ -141,6 +141,15 @@ it('reprend le tri Mongo après des valeurs identiques sans répéter de fiche',
   )
 })
 
+it('reprend le tri par jours dans le statut lorsque plusieurs dates sont nulles', async () => {
+  const path = '/leads?paged=true&search=Prospect&sort=daysInStage&dir=desc&limit=2'
+  const first = await get(path)
+  expect(first.nextCursor).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const second = await get(`${path}&cursor=${encodeURIComponent(first.nextCursor)}`)
+  expect(second.leads.map((lead: { company: string }) => lead.company)).toEqual(['Prospect 2', 'Prospect 3'])
+})
+
 it('compte une relance au-delà de 5 000 fiches et exclut la relance réservée', async () => {
   const result = await get('/worklist?countsOnly=true')
   expect(result.counts.overdue).toBe(5006)
@@ -148,4 +157,12 @@ it('compte une relance au-delà de 5 000 fiches et exclut la relance réservée'
   const overdue = scoped.groups.overdue.map((lead: { _id: string }) => lead._id)
   expect(overdue).toContain(olderId)
   expect(overdue).not.toContain(reservedId)
+})
+
+it('exporte en une seule réponse les fiches du périmètre, sans la limite de pagination', async () => {
+  const result = await get('/leads/export?entity=ARROW&search=Prospect&limit=1')
+  const ids = result.leads.map((lead: { _id: string }) => lead._id)
+  expect(ids).toHaveLength(5005)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(result.nextCursor).toBeNull()
 })

@@ -137,7 +137,8 @@ const en: Record<keyof typeof fr, string> = {
   'home.pulse.pipeline': 'Pipeline',
   'home.pulse.pipelineSub': 'budgets of open deals',
   'home.pulse.invoiced': 'Invoiced',
-  'home.pulse.invoicedSub': 'excl. VAT, this month',
+  'home.pulse.pipelineError': 'Could not load the pipeline total.',
+  'home.pulse.invoicedSub': 'in EUR excl. VAT, this month',
   'home.pulse.tickets': 'Open tickets',
   'home.pulse.ticketsSub': '{count, plural, =0 {none in progress} one {# in progress} other {# in progress}}',
   'home.pulse.activeProjects': 'Active projects',
@@ -174,6 +175,7 @@ const en: Record<keyof typeof fr, string> = {
   'home.undo.approve': 'Decision approved:',
   'home.undo.improve': 'Sent back for changes:',
   'home.undo.reject': 'Decision rejected:',
+  'home.undo.accountChanged': 'The signed-in account changed. The decision was cancelled.',
   'home.undo.action': 'Undo',
 }
 

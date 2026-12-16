@@ -80,6 +80,7 @@ function routeApi(overrides: Record<string, unknown> = {}) {
   fetchMock.mockImplementation(async (path: string, options?: { method?: string }) => {
     if (options?.method && options.method !== 'GET') return {}
     const routes: Record<string, unknown> = {
+      '/api/auth/me': { user: currentUser },
       '/api/admin/home/queue': queue,
       '/api/admin/workspace/overview': {
         kpis: [],
@@ -238,6 +239,21 @@ describe('Accueil', () => {
       '/api/admin/decisions/d1/reject',
       expect.objectContaining({ method: 'POST' }),
     )
+  })
+
+  it('avertit avant le rechargement et annule une décision si le compte a changé', async () => {
+    mount()
+    await screen.findByText('Budget refonte')
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+    const unload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(unload)
+    expect(unload.defaultPrevented).toBe(true)
+
+    routeApi({ '/api/auth/me': { user: { _id: 'autre-super-admin' } } })
+    await act(async () => vi.advanceTimersByTimeAsync(UNDO_DELAY_MS))
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/admin/decisions/d1/approve', expect.anything())
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Le compte connecté a changé')
   })
 
   it('garde un délai distinct pour chaque décision et affiche un échec après navigation', async () => {

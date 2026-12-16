@@ -36,7 +36,7 @@ export interface PortfolioItem {
   endDate: string | null
   updatedAt: string | null
   clientProgress: number | null
-  budget: { amount: number | null; invoiced: number | null; currency: string }
+  budget: { amount: number | null; invoiced: number | null; currency: string } | null
   tasks: { total: number; done: number }
   progress: number
   expectedProgress: number | null
@@ -59,7 +59,7 @@ export interface PortfolioOverview {
     dueIn7Days: number
     dueIn48h: number
     toBill: number
-    budget: { total: number; invoiced: number; pct: number | null }
+    budget: { total: number; invoiced: number; pct: number | null } | null
     load: { pct: number | null; overloaded: number }
   }
   queue: PortfolioItem[]

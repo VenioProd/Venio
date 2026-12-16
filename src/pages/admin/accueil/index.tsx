@@ -37,11 +37,19 @@ function subscribeToDecisions(listener: () => void) {
   return () => decisionListeners.delete(listener)
 }
 
+function warnPendingDecision(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = true
+}
+
 function updateDecision(key: string, state?: DecisionState) {
   const next = new Map(decisions)
   if (state) next.set(key, state)
   else next.delete(key)
   decisions = next
+  const awaitingSend = [...next.values()].some((value) => value === 'pending' || value === 'sending')
+  if (awaitingSend) window.addEventListener('beforeunload', warnPendingDecision)
+  else window.removeEventListener('beforeunload', warnPendingDecision)
   decisionListeners.forEach((listener) => listener())
   if (decisionErrors.length && ![...decisions.values()].includes('pending')) {
     for (const message of decisionErrors.splice(0)) void alertDialog(message)
@@ -119,15 +127,20 @@ export default function Accueil() {
   }, [notice])
 
   const onDecide = (item: QueueItem, verdict: DecisionVerdict) => {
+    const expectedUserId = user?._id
     const key = decisionKey(item.id)
-    if (decisions.has(key)) return
+    if (!expectedUserId || decisions.has(key)) return
     updateDecision(key, 'pending')
     const timer = window.setTimeout(async () => {
       removeToast(toastId)
       updateDecision(key, 'sending')
       try {
-        await decide(item.sourceId, verdict)
-        updateDecision(key, 'sent')
+        if (await decide(item.sourceId, verdict, expectedUserId)) {
+          updateDecision(key, 'sent')
+        } else {
+          decisionErrors.push(t('home.undo.accountChanged'))
+          updateDecision(key)
+        }
       } catch {
         decisionErrors.push(t('home.notice.failed', { title: item.title }))
         updateDecision(key)
@@ -258,6 +271,8 @@ export default function Accueil() {
           <Pulse
             loading={dashboard.loading || portfolio.loading || overview.loading}
             dashboard={dashboard.data}
+            dashboardError={dashboard.error}
+            onRetry={dashboard.reload}
             portfolio={portfolio.data}
             tickets={ticketStats.data}
             kpis={overview.data?.kpis ?? []}

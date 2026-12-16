@@ -59,7 +59,9 @@ it('ajoute les anciens messages et préserve la position de lecture pendant le r
   fireEvent.click(screen.getByRole('button', { name: /messages précédents/i }))
 
   await screen.findByText('Message 1')
-  expect(apiFetch).toHaveBeenLastCalledWith(`${endpoint}?before=3`)
+  expect(apiFetch).toHaveBeenLastCalledWith(
+    `${endpoint}?${new URLSearchParams({ before: message(3).createdAt, beforeId: '3' })}`,
+  )
   expect(scroller.scrollTop).toBe(170)
 
   const hidden = vi.spyOn(document, 'hidden', 'get')

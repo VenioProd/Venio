@@ -1,5 +1,7 @@
 import type { Types } from 'mongoose'
 import Interaction from '../models/Interaction.js'
+import User from '../models/User.js'
+import { EXTERNAL_SALES_ROLE } from './externalSales.js'
 
 interface MaskableLead {
   _id: Types.ObjectId
@@ -10,32 +12,34 @@ interface MaskableLead {
   lostComment?: string
 }
 
-/**
- * Fiche de l'équipe créditée à un externe, pas encore transmise : son appel n'est pas lisible par l'équipe
- * (même règle que l'historique et les compteurs). Si c'est lui qui a appelé en dernier, la fiche montre le dernier
- * appel de l'équipe et pas sa note de perte.
- */
 export async function maskExternalLastCall<T extends MaskableLead>(leads: T[]): Promise<T[]> {
-  const pending = leads.filter((lead) => lead.externalRep && !lead.closingHandoff && lead.lastCallAt)
-  if (!pending.length) return leads
+  const withCalls = leads.filter((lead) => lead.lastCallAt || lead.lastCallOutcome)
+  if (!withCalls.length) return leads
+  const externals = await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
+  const handedOff = withCalls.filter((lead) => lead.closingHandoff && lead.externalRep)
   const rows = await Interaction.aggregate<{ _id: Types.ObjectId; outcome: string | null; occurredAt: Date }>([
     {
       $match: {
         subjectType: 'LEAD',
         kind: 'CALL',
-        $or: pending.map((lead) => ({ subjectId: lead._id, author: { $ne: lead.externalRep } })),
+        subjectId: { $in: withCalls.map((lead) => lead._id) },
+        $or: [
+          { author: { $nin: externals } },
+          ...handedOff.map((lead) => ({ subjectId: lead._id, author: lead.externalRep })),
+        ],
       },
     },
     { $sort: { occurredAt: -1, _id: -1 } },
     { $group: { _id: '$subjectId', outcome: { $first: '$outcome' }, occurredAt: { $first: '$occurredAt' } } },
   ])
   const team = new Map(rows.map((row) => [String(row._id), row]))
-  for (const lead of pending) {
+  for (const lead of withCalls) {
     const last = team.get(String(lead._id))
-    if (last && last.occurredAt >= lead.lastCallAt!) continue
+    if (last?.occurredAt.getTime() !== lead.lastCallAt?.getTime() || last?.outcome !== lead.lastCallOutcome) {
+      lead.lostComment = ''
+    }
     lead.lastCallOutcome = last?.outcome || null
     lead.lastCallAt = last?.occurredAt ?? null
-    lead.lostComment = ''
   }
   return leads
 }

@@ -52,6 +52,7 @@ const fr = {
   // Messagerie projet (espace client)
   'shared.chat.loading': 'Chargement des messages…',
   'shared.chat.previousMessages': 'Voir les messages précédents',
+  'shared.chat.readError': 'Impossible de charger la conversation.',
   'shared.chat.historyError': 'Impossible de charger les messages précédents.',
   'shared.chat.sendError': 'Impossible d’envoyer le message.',
   'shared.chat.unknownSender': 'Auteur inconnu',

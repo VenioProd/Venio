@@ -62,6 +62,29 @@ it('exporte tous les comptes filtrés dans le même périmètre que la liste', a
   expect(parse(forbiddenOwner.text, { bom: true, delimiter: ';', from_line: 2 })).toEqual([])
 })
 
+it('relit les droits sur les comptes sélectionnés à la demande du CSV', async () => {
+  const makeAdmin = (name: string) =>
+    User.create({ name, email: name + '@test.local', role: 'ADMIN', passwordHash: 'x' })
+  const [owner, newOwner] = await Promise.all([makeAdmin('first-owner'), makeAdmin('new-owner')])
+  auth.user = { id: String(owner._id), role: 'ADMIN', email: owner.email, name: owner.name }
+  const [kept, moved] = await User.create(
+    ['Conservé', 'Réaffecté'].map((name, i) => ({
+      name,
+      email: `selection-${i}@test.local`,
+      role: 'CLIENT' as const,
+      passwordHash: 'x',
+      ownerAdminId: owner._id,
+    })),
+  )
+  await User.updateOne({ _id: moved._id }, { ownerAdminId: newOwner._id })
+  const { text } = await request(app)
+    .post('/clients/export.csv')
+    .send({ ids: [kept._id, moved._id] })
+    .expect(200)
+  const rows: string[][] = parse(text, { bom: true, delimiter: ';', from_line: 2 })
+  expect(rows.map(([name]) => name)).toEqual(['Conservé'])
+})
+
 it('rejette deux mises à jour concurrentes portant la même version du projet', async () => {
   const actor = await User.create({
     name: 'Super admin',

@@ -703,7 +703,7 @@ export default function RichLeadTable({
     [columns, ctx],
   )
   const exportSelected = async () => {
-    const chosen = rows.filter((l) => selected.has(l._id))
+    const chosen = [...new Map(rows.filter((l) => selected.has(l._id)).map((lead) => [lead._id, lead])).values()]
     const exportCtx = await exportContext(chosen)
     exportToCsv(
       'crm-leads.csv',
@@ -715,7 +715,8 @@ export default function RichLeadTable({
 
   const exportAll = useCallback(async () => {
     try {
-      const list = page ? await page.exportRows() : rows
+      const candidates = page ? await page.exportRows() : rows
+      const list = [...new Map(candidates.map((lead) => [lead._id, lead])).values()]
       const exportCtx = await exportContext(list)
       exportToCsv(
         'crm-leads.csv',

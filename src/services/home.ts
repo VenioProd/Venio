@@ -1,4 +1,5 @@
 import { apiFetch } from '../lib/api'
+import type { User } from '../types/auth.types'
 
 /** File d'actions de l'accueil — miroir de backend/src/lib/home/queue.ts. */
 export const QUEUE_KINDS = ['decision', 'task', 'ticket', 'request', 'crm', 'dev'] as const
@@ -37,8 +38,15 @@ export interface HomeQueue {
 
 export const getHomeQueue = () => apiFetch<HomeQueue>('/api/admin/home/queue?limit=100')
 
-export const decide = (decisionId: string, verdict: DecisionVerdict) =>
-  apiFetch(`/api/admin/decisions/${decisionId}/${verdict}`, { method: 'POST', body: JSON.stringify({}) })
+export async function decide(decisionId: string, verdict: DecisionVerdict, expectedUserId: string) {
+  const { user } = await apiFetch<{ user: Pick<User, '_id'> }>('/api/auth/me', { cache: 'no-store' })
+  if (user._id !== expectedUserId) return false
+  await apiFetch(`/api/admin/decisions/${decisionId}/${verdict}`, {
+    method: 'POST',
+    body: JSON.stringify({ expectedUserId }),
+  })
+  return true
+}
 
 /** Écrit statut ou échéance sur la tâche d'origine (projet ou perso). */
 export function patchQueueTask(item: QueueItem, patch: { status?: 'TERMINE'; dueDate?: string }) {

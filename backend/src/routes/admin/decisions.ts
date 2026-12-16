@@ -252,8 +252,18 @@ router.patch(
   },
 )
 
+function requireExpectedDecider(req: Request, res: Response, next: NextFunction) {
+  const expectedUserId = req.body?.expectedUserId
+  if (expectedUserId !== undefined && expectedUserId !== req.user!.id) {
+    return res.status(409).json({ error: 'Le compte connecté a changé. La décision a été annulée.' })
+  }
+  return next()
+}
+
+const verdictGuards = [requireSuperAdmin, requireExpectedDecider]
+
 // POST /api/admin/decisions/:id/approve
-router.post('/:id/approve', requireSuperAdmin, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/approve', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { comment } = req.body
     const decision = await Decision.findById(req.params.id)
@@ -285,7 +295,7 @@ router.post('/:id/approve', requireSuperAdmin, async (req: Request, res: Respons
 })
 
 // POST /api/admin/decisions/:id/improve
-router.post('/:id/improve', requireSuperAdmin, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/improve', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { comment } = req.body
     const decision = await Decision.findById(req.params.id)
@@ -318,7 +328,7 @@ router.post('/:id/improve', requireSuperAdmin, async (req: Request, res: Respons
 })
 
 // POST /api/admin/decisions/:id/reject
-router.post('/:id/reject', requireSuperAdmin, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/reject', verdictGuards, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { comment } = req.body
     const decision = await Decision.findById(req.params.id)

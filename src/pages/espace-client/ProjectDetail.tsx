@@ -32,7 +32,6 @@ interface TaskProgress {
 interface ActivityEntry {
   _id: string
   action: string
-  summary: string
   actor?: { name: string }
   createdAt: string
 }
@@ -205,7 +204,8 @@ const ProjectDetail = ({ id }: { id: string }) => {
     setLoadingMore(true)
     setLoadMoreError(false)
     try {
-      const data = await apiFetch<{ activities: ActivityEntry[] }>(`${url}/activity?limit=15&before=${last.createdAt}`)
+      const params = new URLSearchParams({ limit: '15', before: last.createdAt, beforeId: last._id })
+      const data = await apiFetch<{ activities: ActivityEntry[] }>(`${url}/activity?${params}`)
       activityResource.setData((current) => ({ activities: [...(current?.activities ?? []), ...data.activities] }))
       setLastPage(data.activities.length < 15)
     } catch {
@@ -293,8 +293,6 @@ const ProjectDetail = ({ id }: { id: string }) => {
       UPDATE_POSTED: 'client.project.actionUpdatePosted',
       DOCUMENT_UPLOADED: 'client.project.actionDocumentUploaded',
       ITEM_CREATED: 'client.project.actionItemCreated',
-      TASK_CREATED: 'client.project.actionTaskCreated',
-      TASK_MOVED: 'client.project.actionTaskMoved',
       PHASE_STATUS_CHANGED: 'client.project.actionPhaseUpdated',
       PHASE_VALIDATED: 'client.project.actionPhaseValidated',
       PHASE_REVISION_REQUESTED: 'client.project.actionRevisionRequested',
@@ -308,8 +306,6 @@ const ProjectDetail = ({ id }: { id: string }) => {
       UPDATE_POSTED: '📢',
       DOCUMENT_UPLOADED: '📎',
       ITEM_CREATED: '➕',
-      TASK_CREATED: '✅',
-      TASK_MOVED: '📋',
       PHASE_STATUS_CHANGED: '🚩',
       PHASE_VALIDATED: '✔️',
       PHASE_REVISION_REQUESTED: '✍️',
@@ -643,7 +639,6 @@ const ProjectDetail = ({ id }: { id: string }) => {
                       <span className="client-activity-icon">{getActivityIcon(a.action)}</span>
                       <div className="client-activity-content">
                         <span className="client-activity-label">{getActivityLabel(a.action)}</span>
-                        {a.summary && <span className="client-activity-summary">{a.summary}</span>}
                       </div>
                       <div className="client-activity-meta">
                         {a.actor?.name && <span className="client-activity-actor">{a.actor.name}</span>}

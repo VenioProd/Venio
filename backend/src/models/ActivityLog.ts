@@ -46,6 +46,6 @@ const activityLogSchema = new mongoose.Schema<IActivityLog>(
   { timestamps: true },
 )
 
-activityLogSchema.index({ project: 1, createdAt: -1 })
+activityLogSchema.index({ project: 1, createdAt: -1, _id: -1 })
 
 export default mongoose.model<IActivityLog>('ActivityLog', activityLogSchema)

@@ -36,6 +36,8 @@ export interface ProjectDetailsTabProps {
   saving: boolean
   admins: AdminUser[]
   billingDocuments: BillingDocument[]
+  billingStatus: 'loading' | 'ready' | 'error'
+  onRetryBilling: () => Promise<void>
   canEditProjects: boolean
   canManageBilling: boolean
   canViewBilling: boolean

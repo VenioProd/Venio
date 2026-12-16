@@ -101,7 +101,7 @@ export interface ProjectSignalsInput {
   waitingSince?: Date
   lastClientUpdateAt?: Date
   deliveredAt?: Date | null
-  outstandingCents?: number
+  hasOutstandingBalance?: boolean
   unansweredChangeRequest?: boolean
 }
 
@@ -180,7 +180,8 @@ export function computeSignals(input: ProjectSignalsInput, now: Date = new Date(
     risks.push({ code: 'DUE_SOON', value: daysToDue })
   if (active && staleDays >= STALE_DAYS) risks.push({ code: 'STALE', value: staleDays })
   if (input.status === 'EN_ATTENTE') risks.push({ code: 'WAITING_CLIENT', value: null })
-  if (input.status === 'TERMINE' && input.billingStatus !== 'FACTURE') risks.push({ code: 'TO_BILL', value: null })
+  if (input.status === 'TERMINE' && input.billingStatus !== undefined && input.billingStatus !== 'FACTURE')
+    risks.push({ code: 'TO_BILL', value: null })
 
   if (active && input.waitingSince && now.getTime() - input.waitingSince.getTime() > 3 * DAY) {
     risks.push({ code: 'CLIENT_VALIDATION_OVERDUE', value: null })
@@ -191,7 +192,7 @@ export function computeSignals(input: ProjectSignalsInput, now: Date = new Date(
   if (active && due && !input.deliveredAt && isThisWeek(due, now)) {
     risks.push({ code: 'DELIVERY_THIS_WEEK', value: null })
   }
-  if (!active && (input.outstandingCents ?? 0) > 0) risks.push({ code: 'OUTSTANDING_BALANCE', value: null })
+  if (!active && input.hasOutstandingBalance) risks.push({ code: 'OUTSTANDING_BALANCE', value: null })
   if (input.unansweredChangeRequest) risks.push({ code: 'UNANSWERED_CHANGE_REQUEST', value: null })
 
   const weight: Record<RiskCode, number> = {
@@ -247,25 +248,26 @@ export function loadPercent({ capacityHours, openHours }: WorkloadInput): number
   return capacity > 0 ? Math.round((openHours / capacity) * 100) : 0
 }
 
-async function outstandingByProject(projects: mongoose.Types.ObjectId[]) {
-  const balances = new Map<string, number>()
-  if (!projects.length) return balances
+async function projectsWithOutstandingBalance(projects: mongoose.Types.ObjectId[]) {
+  const outstanding = new Set<string>()
+  if (!projects.length) return outstanding
 
   const issued = { $nin: ['DRAFT', 'CANCELLED'] } as const
   const invoices = await BillingDocument.find({
     project: { $in: projects },
     type: 'INVOICE',
     creditedInvoice: null,
+    total: { $gt: 0 },
     status: issued,
   })
-    .select('project total status')
+    .select('project total status currency')
     .lean()
-  if (!invoices.length) return balances
+  if (!invoices.length) return outstanding
 
   const invoiceIds = invoices.map((invoice) => invoice._id)
   const [credits, payments] = await Promise.all([
-    BillingDocument.find({ creditedInvoice: { $in: invoiceIds }, status: issued })
-      .select('creditedInvoice total')
+    BillingDocument.find({ creditedInvoice: { $in: invoiceIds }, type: 'INVOICE', total: { $lt: 0 }, status: issued })
+      .select('creditedInvoice total currency')
       .lean(),
     ProjectPayment.aggregate<{ _id: mongoose.Types.ObjectId; receivedCents: number }>([
       { $match: { invoice: { $in: invoiceIds } } },
@@ -274,19 +276,18 @@ async function outstandingByProject(projects: mongoose.Types.ObjectId[]) {
   ])
   const creditsByInvoice = new Map<string, number>()
   for (const credit of credits) {
-    const id = String(credit.creditedInvoice)
-    creditsByInvoice.set(id, (creditsByInvoice.get(id) ?? 0) + toCents(credit.total))
+    const key = `${credit.creditedInvoice}:${credit.currency ?? 'EUR'}`
+    creditsByInvoice.set(key, (creditsByInvoice.get(key) ?? 0) + toCents(credit.total))
   }
   const received = new Map(payments.map((payment) => [String(payment._id), payment.receivedCents]))
   for (const invoice of invoices) {
     const id = String(invoice._id)
     const receivedCents = received.get(id)
     if (invoice.status === 'PAID' && receivedCents === undefined) continue
-    const balance = toCents(invoice.total) + (creditsByInvoice.get(id) ?? 0) - (receivedCents ?? 0)
-    const project = String(invoice.project)
-    balances.set(project, (balances.get(project) ?? 0) + balance)
+    const creditCents = creditsByInvoice.get(`${id}:${invoice.currency ?? 'EUR'}`) ?? 0
+    if (toCents(invoice.total) + creditCents - (receivedCents ?? 0) > 0) outstanding.add(String(invoice.project))
   }
-  return balances
+  return outstanding
 }
 
 function answerlessChangeRequests(ids: mongoose.Types.ObjectId[]) {
@@ -321,7 +322,8 @@ export async function buildPortfolioOverview(
     .lean()
   const ids = projects.map((p) => p._id)
 
-  const [statByProject, updates, openTasks, phases, validationRequests, changeRequests, balances] = await Promise.all([
+  const closedIds = projects.filter((project) => project.status === 'TERMINE').map((project) => project._id)
+  const [statByProject, updates, openTasks, phases, validationRequests, changeRequests, unpaid] = await Promise.all([
     loadProjectTaskCounts(ids),
     ProjectUpdate.aggregate([
       { $match: { project: { $in: ids } } },
@@ -346,9 +348,7 @@ export async function buildPortfolioOverview(
       { $group: { _id: '$metadata.phaseId', requestedAt: { $max: '$createdAt' } } },
     ]),
     include.changeRequests ? answerlessChangeRequests(ids) : [],
-    include.billing
-      ? outstandingByProject(projects.filter((project) => project.status === 'TERMINE').map((project) => project._id))
-      : new Map<string, number>(),
+    include.billing ? projectsWithOutstandingBalance(closedIds) : new Set<string>(),
   ])
   const updateByProject = new Map(updates.map((u) => [String(u._id), u.last as Date]))
 
@@ -379,22 +379,29 @@ export async function buildPortfolioOverview(
     const lastActivityAt = candidates.length
       ? new Date(Math.max(...candidates.map((d) => new Date(d).getTime())))
       : null
+    const budget = include.billing
+      ? {
+          amount: p.budget?.amount ?? null,
+          invoiced: p.billing?.amountInvoiced ?? null,
+          currency: p.budget?.currency ?? 'EUR',
+        }
+      : null
     const signals = computeSignals(
       {
         status: p.status,
         startDate: p.startDate,
         endDate: p.endDate,
         updatedAt: p.updatedAt,
-        budgetAmount: p.budget?.amount ?? null,
-        amountInvoiced: p.billing?.amountInvoiced ?? null,
-        billingStatus: p.billing?.billingStatus ?? null,
+        budgetAmount: budget?.amount,
+        amountInvoiced: budget?.invoiced,
+        billingStatus: include.billing ? (p.billing?.billingStatus ?? null) : undefined,
         tasksTotal: stat?.total ?? 0,
         tasksDone: stat?.done ?? 0,
         lastActivityAt,
         waitingSince: phases?.waitingSince,
         lastClientUpdateAt: updateByProject.get(id) ?? p.createdAt,
         deliveredAt: p.deliveredAt,
-        outstandingCents: balances.get(id),
+        hasOutstandingBalance: unpaid.has(id),
         unansweredChangeRequest: unansweredProjects.has(id),
       },
       now,
@@ -412,20 +419,16 @@ export async function buildPortfolioOverview(
       endDate: p.endDate ?? null,
       updatedAt: p.updatedAt ?? null,
       clientProgress,
-      budget: {
-        amount: p.budget?.amount ?? null,
-        invoiced: p.billing?.amountInvoiced ?? null,
-        currency: p.budget?.currency ?? 'EUR',
-      },
+      budget,
       tasks: { total: stat?.total ?? 0, done: stat?.done ?? 0 },
       ...signals,
     }
   })
 
   const active = items.filter((i) => i.status !== 'TERMINE')
-  const budgeted = active.filter((i) => i.budget.amount && i.budget.invoiced != null)
-  const budgetTotal = budgeted.reduce((s, i) => s + (i.budget.amount ?? 0), 0)
-  const budgetInvoiced = budgeted.reduce((s, i) => s + (i.budget.invoiced ?? 0), 0)
+  const budgeted = active.filter((i) => i.budget?.currency === 'EUR' && i.budget.amount && i.budget.invoiced != null)
+  const budgetTotal = budgeted.reduce((s, i) => s + (i.budget?.amount ?? 0), 0)
+  const budgetInvoiced = budgeted.reduce((s, i) => s + (i.budget?.invoiced ?? 0), 0)
 
   const hoursByUser = new Map<string, { hours: number; projects: Set<string>; tasks: number }>()
   for (const t of openTasks) {
@@ -482,11 +485,13 @@ export async function buildPortfolioOverview(
       dueIn7Days: active.filter((i) => i.daysToDue !== null && i.daysToDue >= 0 && i.daysToDue <= 7).length,
       dueIn48h: active.filter((i) => i.daysToDue !== null && i.daysToDue >= 0 && i.daysToDue <= 2).length,
       toBill: items.filter((i) => i.risks.some((r) => r.code === 'TO_BILL')).length,
-      budget: {
-        total: budgetTotal,
-        invoiced: budgetInvoiced,
-        pct: budgetTotal > 0 ? Math.round((budgetInvoiced / budgetTotal) * 100) : null,
-      },
+      budget: include.billing
+        ? {
+            total: budgetTotal,
+            invoiced: budgetInvoiced,
+            pct: budgetTotal > 0 ? Math.round((budgetInvoiced / budgetTotal) * 100) : null,
+          }
+        : null,
       load: {
         pct: workload.length ? Math.round(workload.reduce((s, w) => s + w.loadPct, 0) / workload.length) : null,
         overloaded: workload.filter((w) => w.loadPct > 100).length,

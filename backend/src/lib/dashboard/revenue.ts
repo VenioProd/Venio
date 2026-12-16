@@ -129,6 +129,7 @@ export async function invoicedRevenueHt(from: Date, to: Date, scope: ProjectScop
       $match: {
         ...projectMatch(scope),
         type: 'INVOICE',
+        currency: { $in: ['EUR', null] },
         status: { $in: [...INVOICED_STATUSES] },
         issuedAt: { $gte: from, $lt: to },
       },
@@ -203,7 +204,7 @@ export interface RevenueSummary {
 }
 
 export const REVENUE_DEFINITION =
-  'CA facturé HT : factures émises (hors brouillons et annulées), avoirs déduits, datées de la période (heure de Paris).'
+  'CA facturé HT en EUR : factures émises (hors brouillons et annulées), avoirs déduits, datées de la période (heure de Paris).'
 
 export async function revenueSummary(
   key: RevenuePeriodKey,

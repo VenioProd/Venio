@@ -4,6 +4,7 @@ import request from 'supertest'
 import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
 import User from '../models/User.js'
 import Lead from '../models/Lead.js'
+import Project from '../models/Project.js'
 import AuditLog from '../models/AuditLog.js'
 
 /**
@@ -33,6 +34,7 @@ beforeAll(async () => {
   app = express()
   app.use(express.json())
   app.use('/dashboard', (await import('../routes/admin/dashboard.js')).default)
+  app.use('/projects', (await import('../routes/admin/projects/portfolio.js')).default)
   app.use('/composer', (await import('../routes/admin/emailComposer.js')).default)
   app.use('/arrow', (await import('../routes/admin/arrowPilotage.js')).default)
 })
@@ -53,7 +55,14 @@ beforeEach(async () => {
 
 describe('dashboard : leads chauds et pipeline réservés à view_crm', () => {
   beforeEach(async () => {
-    await Lead.create({ company: 'Acme', contactName: 'Ada', leadTemperature: 'CHAUD', status: 'DEMO', budget: 12000 })
+    await Lead.create({
+      company: 'Acme',
+      contactName: 'Ada',
+      leadTemperature: 'CHAUD',
+      status: 'DEMO',
+      budget: 12000,
+      assignedTo: users.STAGIAIRE!._id,
+    })
   })
 
   it.each(['RH', 'COMPTABLE', 'VIEWER'])('%s ne reçoit ni lead chaud ni pipeline', async (role) => {
@@ -70,6 +79,24 @@ describe('dashboard : leads chauds et pipeline réservés à view_crm', () => {
     expect(res.body.pipelineValue).toBe(12000)
   })
 
+  it('limite les deux lectures CRM du tableau de bord aux leads affectés de l’entité autorisée', async () => {
+    const intern = users.STAGIAIRE!
+    actAs('STAGIAIRE')
+    state.user!.crmEntities = ['ARROW']
+    const common = { assignedTo: intern._id, status: 'DEMO', leadTemperature: 'CHAUD' } as const
+    await Lead.create([
+      { ...common, company: 'Lead autorisé', entity: 'ARROW', budget: 1200 },
+      { ...common, company: 'Lead archivé', entity: 'ARROW', budget: 2000, archivedAt: new Date() },
+      { ...common, company: 'Autre entité', entity: 'VENIO', budget: 3000 },
+      { ...common, company: 'Autre commercial', entity: 'ARROW', assignedTo: users.ADMIN!._id, budget: 6000 },
+    ])
+    const pulse = await request(app).get('/dashboard/pulse').expect(200)
+    const full = await request(app).get('/dashboard').expect(200)
+    expect(pulse.body.pipelineValue).toBe(1200)
+    expect(full.body.pipelineValue).toBe(1200)
+    expect(full.body.hotLeads.map((lead: { company: string }) => lead.company)).toEqual(['Lead autorisé'])
+  })
+
   it('suit les dérogations : view_crm retiré à un commercial', async () => {
     await User.updateOne({ _id: users.COMMERCIAL!._id }, { deniedPermissions: ['view_crm'] })
     actAs('COMMERCIAL')
@@ -77,6 +104,27 @@ describe('dashboard : leads chauds et pipeline réservés à view_crm', () => {
     expect(res.body.pipelineValue).toBeNull()
     expect(res.body.hotLeads).toEqual([])
   })
+})
+
+it('retire les montants et leurs signaux du portefeuille sans view_billing', async () => {
+  const hr = users.RH!
+  const project = await Project.create({
+    name: 'Projet affecté',
+    client: users.ADMIN!._id,
+    assignedTo: hr._id,
+    budget: { amount: 1000, currency: 'EUR' },
+    billing: { amountInvoiced: 2000, billingStatus: 'PARTIEL' },
+  })
+  actAs('RH')
+  const restricted = await request(app).get('/projects/overview').expect(200)
+  const item = restricted.body.items.find((row: { _id: string }) => row._id === String(project._id))
+  expect(item).toMatchObject({ budget: null, budgetPct: null })
+  expect(item.risks).not.toContainEqual(expect.objectContaining({ code: 'BUDGET_OVER' }))
+  expect(restricted.body.pulse.budget).toBeNull()
+
+  actAs('SUPER_ADMIN')
+  const allowed = await request(app).get('/projects/overview').expect(200)
+  expect(allowed.body.items[0].budget).toMatchObject({ amount: 1000, invoiced: 2000 })
 })
 
 describe('envoi groupé : la liste des destinataires suit la garde de l’envoi', () => {

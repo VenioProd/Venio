@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, Plus, Search, Users } from 'lucide-react'
 import { listAdminClients } from '../../services/adminClients'
 import { apiDownload } from '../../lib/api'
-import { exportToCsv } from '../../lib/exportCsv'
 import { SkeletonRow } from '../../components/Skeleton'
 import type { Client } from '../../types/client.types'
 import CustomSelect from '../../components/admin/CustomSelect'
@@ -78,12 +77,6 @@ const STATUS_LABEL_KEYS: Record<string, MessageKey> = {
   ARCHIVE: 'adminAccess.clients.statusArchived',
 }
 
-const HEALTH_LABEL_KEYS: Record<string, MessageKey> = {
-  BON: 'adminAccess.clients.healthGoodCaps',
-  ATTENTION: 'adminAccess.clients.healthWarningCaps',
-  CRITIQUE: 'adminAccess.clients.healthCriticalCaps',
-}
-
 const HEALTH_DISPLAY_KEYS: Record<string, MessageKey> = {
   BON: 'adminAccess.clients.healthGood',
   ATTENTION: 'adminAccess.clients.healthWarning',
@@ -102,8 +95,6 @@ const ClientAccountList = () => {
   const navigate = useNavigate()
   const statusLabel = (status: string | undefined) =>
     status && STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : undefined
-  const healthLabel = (health: string | undefined) =>
-    health && HEALTH_LABEL_KEYS[health] ? t(HEALTH_LABEL_KEYS[health]) : health
   const healthDisplay = (health: string | undefined) =>
     health && HEALTH_DISPLAY_KEYS[health] ? t(HEALTH_DISPLAY_KEYS[health]) : undefined
   const statusOptions = useMemo(() => STATUS_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })), [t])
@@ -120,9 +111,9 @@ const ClientAccountList = () => {
   const requestKey = JSON.stringify([filterKey, page])
   const lastRequestedQuery = useRef(q)
   const [result, setResult] = useState<{ key: string; data?: ClientListResult; error?: string }>()
-  const [selection, setSelection] = useState({ key: filterKey, clients: new Map<string, Client>() })
-  if (selection.key !== filterKey) setSelection({ key: filterKey, clients: new Map() })
-  const selected = selection.clients
+  const [selection, setSelection] = useState({ key: filterKey, ids: new Set<string>() })
+  if (selection.key !== filterKey) setSelection({ key: filterKey, ids: new Set() })
+  const selected = selection.ids
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [viewMode, setViewMode] = useState<'cards' | 'liste'>('liste')
@@ -164,11 +155,11 @@ const ClientAccountList = () => {
     setSearchParams(next, { replace: key === 'q' })
   }
 
-  const toggleSelected = (client: Client) => {
-    const next = new Map(selected)
-    if (next.has(client._id)) next.delete(client._id)
-    else next.set(client._id, client)
-    setSelection({ key: filterKey, clients: next })
+  const toggleSelected = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelection({ key: filterKey, ids: next })
   }
 
   const selectionBox = (client: Client) => (
@@ -176,17 +167,20 @@ const ClientAccountList = () => {
       type="checkbox"
       aria-label={t('adminAccess.clients.selectAccount', { name: client.companyName || client.name })}
       checked={selected.has(client._id)}
-      onChange={() => toggleSelected(client)}
+      onChange={() => toggleSelected(client._id)}
       onClick={(event) => event.stopPropagation()}
     />
   )
 
-  const exportFilteredClients = async () => {
+  const exportClients = async (ids?: string[]) => {
     setExporting(true)
     setExportError('')
     try {
       const query = new URLSearchParams({ q, status, health, sort })
-      const { blob, filename } = await apiDownload('/api/admin/clients/export.csv?' + query)
+      const { blob, filename } = await apiDownload(
+        '/api/admin/clients/export.csv?' + query,
+        ids ? { method: 'POST', body: { ids } } : undefined,
+      )
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -198,28 +192,6 @@ const ClientAccountList = () => {
     } finally {
       setExporting(false)
     }
-  }
-
-  const exportClients = (accounts: Client[]) => {
-    const headers = [
-      t('adminAccess.clients.csvName'),
-      t('adminAccess.clients.csvCompany'),
-      t('adminAccess.clients.csvEmail'),
-      t('adminAccess.clients.csvService'),
-      t('adminAccess.clients.csvStatus'),
-      t('adminAccess.clients.csvHealth'),
-      t('adminAccess.clients.csvOwner'),
-    ]
-    const rows = accounts.map((c) => [
-      c.name || '',
-      c.companyName || '',
-      c.email || '',
-      c.serviceType || '',
-      statusLabel(c.status) || c.status || '',
-      healthLabel(c.healthStatus) || '',
-      c.ownerAdminId?.name || t('adminAccess.clients.unassignedCsv'),
-    ])
-    exportToCsv('clients.csv', headers, rows)
   }
 
   const ownerCell = (client: Client) =>
@@ -245,8 +217,8 @@ const ClientAccountList = () => {
             <button
               className="crm-ui-btn"
               type="button"
-              disabled={!selected.size}
-              onClick={() => exportClients([...selected.values()])}
+              disabled={exporting || !selected.size}
+              onClick={() => exportClients([...selected])}
             >
               <Download aria-hidden="true" />
               {t('adminAccess.clients.exportSelection', { count: selected.size })}
@@ -254,8 +226,8 @@ const ClientAccountList = () => {
             <button
               className="crm-ui-btn"
               type="button"
-              disabled={!clients.length}
-              onClick={() => exportClients(clients)}
+              disabled={exporting || !clients.length}
+              onClick={() => exportClients(clients.map((client) => client._id))}
             >
               {t('adminAccess.clients.exportPage')}
             </button>
@@ -263,7 +235,7 @@ const ClientAccountList = () => {
               className="crm-ui-btn"
               type="button"
               disabled={exporting || !meta.total}
-              onClick={exportFilteredClients}
+              onClick={() => exportClients()}
             >
               {t('adminAccess.clients.exportFiltered', { count: meta.total })}
             </button>

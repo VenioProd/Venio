@@ -71,39 +71,51 @@ const csvStatuses: Record<string, string> = {
 
 const csvHealth: Record<string, string> = { BON: 'Bon', ATTENTION: 'Attention', CRITIQUE: 'Critique' }
 
-router.get(
-  '/export.csv',
-  requirePermission(PERMISSIONS.MANAGE_CLIENTS),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { filter, sort } = clientListQuery(req)
-      const clients = await User.find(filter)
-        .select('name companyName email serviceType status healthStatus ownerAdminId')
-        .populate<{ ownerAdminId: { name: string } | null }>('ownerAdminId', 'name')
-        .sort(sort)
-        .lean()
-
-      const rows = clients.map((client) =>
-        [
-          client.name,
-          client.companyName,
-          client.email,
-          client.serviceType,
-          csvStatuses[client.status ?? ''] ?? client.status,
-          csvHealth[client.healthStatus ?? ''] ?? client.healthStatus,
-          client.ownerAdminId?.name ?? 'Non assigné',
-        ].map((value) => (value && /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value)),
-      )
-      res.set('Cache-Control', 'no-store')
-      return res
-        .attachment('clients.csv')
-        .type('text/csv')
-        .send(buildCsv(['Nom', 'Entreprise', 'Email', 'Service', 'Statut', 'Santé', 'Responsable'], rows))
-    } catch (err) {
-      return next(err)
+async function exportClients(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { filter, sort } = clientListQuery(req)
+    if (req.method === 'POST') {
+      const ids: unknown = req.body?.ids
+      if (
+        !Array.isArray(ids) ||
+        !ids.length ||
+        !ids.every((id) => typeof id === 'string' && mongoose.isObjectIdOrHexString(id))
+      ) {
+        return error(res, 400, 'Identifiants de comptes invalides')
+      }
+      filter._id = { $in: [...new Set(ids)] }
     }
-  },
-)
+    const clients = await User.find(filter)
+      .select('name companyName email serviceType status healthStatus ownerAdminId')
+      .populate<{ ownerAdminId: { name: string } | null }>('ownerAdminId', 'name')
+      .sort(sort)
+      .lean()
+
+    const rows = clients.map((client) =>
+      [
+        client.name,
+        client.companyName,
+        client.email,
+        client.serviceType,
+        csvStatuses[client.status ?? ''] ?? client.status,
+        csvHealth[client.healthStatus ?? ''] ?? client.healthStatus,
+        client.ownerAdminId?.name ?? 'Non assigné',
+      ].map((value) => (value && /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value)),
+    )
+    res.set('Cache-Control', 'no-store')
+    return res
+      .attachment('clients.csv')
+      .type('text/csv')
+      .send(buildCsv(['Nom', 'Entreprise', 'Email', 'Service', 'Statut', 'Santé', 'Responsable'], rows))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+router
+  .route('/export.csv')
+  .get(requirePermission(PERMISSIONS.MANAGE_CLIENTS), exportClients)
+  .post(requirePermission(PERMISSIONS.MANAGE_CLIENTS), exportClients)
 
 router.get(
   '/',

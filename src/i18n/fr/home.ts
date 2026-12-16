@@ -135,7 +135,8 @@ const fr = {
   'home.pulse.pipeline': 'Pipeline',
   'home.pulse.pipelineSub': 'budgets des affaires ouvertes',
   'home.pulse.invoiced': 'Facturé',
-  'home.pulse.invoicedSub': 'HT, mois en cours',
+  'home.pulse.pipelineError': 'Impossible de charger le montant du pipeline.',
+  'home.pulse.invoicedSub': 'HT en EUR, mois en cours',
   'home.pulse.tickets': 'Tickets ouverts',
   'home.pulse.ticketsSub': '{count, plural, =0 {aucun en cours} one {# en cours} other {# en cours}}',
   'home.pulse.activeProjects': 'Projets actifs',
@@ -172,6 +173,7 @@ const fr = {
   'home.undo.approve': 'Décision validée :',
   'home.undo.improve': 'Renvoyée à améliorer :',
   'home.undo.reject': 'Décision refusée :',
+  'home.undo.accountChanged': 'Le compte connecté a changé. La décision a été annulée.',
   'home.undo.action': 'Annuler',
 }
 

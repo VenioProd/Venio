@@ -174,7 +174,7 @@ const sortList = (field: string) => ({
   },
 })
 
-function leadSortValue(key: string, now: Date) {
+function leadSortValue(key: string) {
   switch (key) {
     case 'status':
       return { $indexOfArray: [CRM_STATUSES, '$status'] }
@@ -187,9 +187,7 @@ function leadSortValue(key: string, now: Date) {
     case 'weighted':
       return crmWeighted
     case 'daysInStage':
-      return {
-        $multiply: [-1, { $min: [now.getTime(), { $ifNull: [{ $toLong: '$statusChangedAt' }, now.getTime()] }] }],
-      }
+      return { $multiply: [-1, { $ifNull: [{ $toLong: '$statusChangedAt' }, Number.MAX_SAFE_INTEGER] }] }
     case 'assignedTo':
       return { $ifNull: [{ $first: '$__crmRelated.name' }, 'zzz'] }
     case 'externalRep':
@@ -199,13 +197,7 @@ function leadSortValue(key: string, now: Date) {
     case 'comment':
       return sortDate({ $first: '$__crmRelated.occurredAt' })
     case 'lastCall':
-      return {
-        $cond: [
-          { $and: ['$externalRep', { $not: ['$closingHandoff'] }, '$lastCallAt'] },
-          sortDate({ $first: '$__crmRelated.occurredAt' }),
-          sortDate('$lastCallAt'),
-        ],
-      }
+      return sortDate({ $first: '$__crmRelated.occurredAt' })
     case 'budget':
     case 'score':
     case 'studentCount':
@@ -282,14 +274,12 @@ async function leadSortLookup(key: string): Promise<PipelineStage[]> {
     ]
   }
   if (!['comment', 'lastCall', 'callCount'].includes(key)) return []
-  const externals = key === 'callCount' ? await User.distinct('_id', { role: EXTERNAL_SALES_ROLE }) : []
+  const externals = key === 'comment' ? [] : await User.distinct('_id', { role: EXTERNAL_SALES_ROLE })
   const match: Record<string, unknown> = {
     subjectType: 'LEAD',
     kind: key === 'comment' ? 'NOTE' : 'CALL',
   }
-  if (key === 'lastCall')
-    match.$expr = { $and: ['$$externalRep', { $not: ['$$handoff'] }, { $ne: ['$author', '$$externalRep'] }] }
-  if (key === 'callCount') {
+  if (key !== 'comment') {
     match.$or = [
       { author: { $nin: externals } },
       { $expr: { $and: ['$$handoff', { $eq: ['$author', '$$externalRep'] }] } },
@@ -344,9 +334,10 @@ interface LeadPageSummary {
   closedBudget: number
 }
 
-async function sendLeadPage(req: Request, res: Response) {
-  const cursor = readCrmCursor(req.query.cursor)
-  if (req.query.cursor !== undefined && !cursor) return res.status(400).json({ error: 'Curseur invalide' })
+async function sendLeadPage(req: Request, res: Response, exporting = false) {
+  const cursor = exporting ? null : readCrmCursor(req.query.cursor)
+  if (!exporting && req.query.cursor !== undefined && !cursor)
+    return res.status(400).json({ error: 'Curseur invalide' })
 
   const now = new Date()
   const scope = crmListScope(req)
@@ -392,7 +383,7 @@ async function sendLeadPage(req: Request, res: Response) {
     {
       $set: {
         __crmMuted: { $cond: [{ $or: ['$doNotContact', '$doNotCall'] }, 1, 0] },
-        __crmSort: leadSortValue(sortKey, now),
+        __crmSort: leadSortValue(sortKey),
       },
     },
     { $set: { __crmMissing: missingLast ? { $cond: [{ $eq: ['$__crmSort', 0] }, 1, 0] } : 0 } },
@@ -407,11 +398,9 @@ async function sendLeadPage(req: Request, res: Response) {
       },
     })
   }
-  page.push(
-    { $sort: sort },
-    { $limit: limit + 1 },
-    { $unset: ['extraInfo', 'utm', 'closingHandoff.repNotes', '__crmRelated'] },
-  )
+  page.push({ $sort: sort }, ...(!exporting ? [{ $limit: limit + 1 }] : []), {
+    $unset: ['extraInfo', 'utm', 'closingHandoff.repNotes', '__crmRelated'],
+  })
   const { year, month } = parisParts(now)
   const from = parisWallTimeToDate(year, month, 1, 0)
   const nextStart = parisWallTimeToDate(year, month + 1, 1, 0)
@@ -424,7 +413,7 @@ async function sendLeadPage(req: Request, res: Response) {
         __crmSort: string | number
       }
     >(page).allowDiskUse(true),
-    !cursor && req.query.summary === 'true'
+    !exporting && !cursor && req.query.summary === 'true'
       ? Lead.aggregate<LeadPageSummary>([
           { $match: bucket === 'pipeline' && req.query.archived !== 'true' ? base : pageFilter },
           {
@@ -469,18 +458,32 @@ async function sendLeadPage(req: Request, res: Response) {
           },
         ])
       : undefined,
-    !cursor && req.query.options === 'true' ? Lead.distinct('source', scope) : undefined,
-    !cursor && req.query.options === 'true' ? Lead.distinct('tags', scope) : undefined,
+    !exporting && !cursor && req.query.options === 'true' ? Lead.distinct('source', scope) : undefined,
+    !exporting && !cursor && req.query.options === 'true' ? Lead.distinct('tags', scope) : undefined,
   ])
   const last = results[limit - 1]
   const nextCursor =
-    results.length > limit
+    !exporting && results.length > limit
       ? Buffer.from(JSON.stringify(crmCursorFields.map((key) => last[key]))).toString('base64url')
       : null
-  const leads = results.slice(0, limit).map(({ __crmMuted, __crmMissing, __crmSort, ...lead }) => lead)
-  await Promise.all([maskExternalLastCall(leads), attachLastComments(leads)])
+  const leads = (exporting ? results : results.slice(0, limit)).map(
+    ({ __crmMuted, __crmMissing, __crmSort, ...lead }) => lead,
+  )
+  for (let start = 0; start < leads.length; start += SEARCH_MAX_LIMIT) {
+    const batch = leads.slice(start, start + SEARCH_MAX_LIMIT)
+    await Promise.all([maskExternalLastCall(batch), attachLastComments(batch)])
+  }
+  if (exporting) res.set('Cache-Control', 'no-store')
   return res.json({ leads, nextCursor, summary, sources, tags })
 }
+
+router.get('/leads/export', requirePermission(PERMISSIONS.VIEW_CRM), async (req, res, next) => {
+  try {
+    return await sendLeadPage(req, res, true)
+  } catch (err) {
+    return next(err)
+  }
+})
 
 // List leads with filters
 router.get(

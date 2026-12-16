@@ -43,6 +43,7 @@ async function invoice(fields: {
   subtotal: number
   total?: number
   issuedAt?: Date | null
+  currency?: string
   dueAt?: Date | null
   type?: 'INVOICE' | 'QUOTE'
   creditedInvoice?: mongoose.Types.ObjectId | null
@@ -56,6 +57,7 @@ async function invoice(fields: {
     client,
     createdBy: creator,
     status: fields.status,
+    currency: fields.currency,
     subtotal: fields.subtotal,
     taxTotal: (fields.total ?? fields.subtotal * 1.2) - fields.subtotal,
     total: fields.total ?? fields.subtotal * 1.2,
@@ -140,6 +142,13 @@ describe('CA facturé HT', () => {
     const w = revenueWindow('month', NOW)
     expect(await invoicedRevenueHt(w.from, w.to)).toBe(1650)
     expect(await invoicedRevenueHt(w.previousFrom, w.previousTo)).toBe(9000)
+  })
+
+  it('limite le CA affiché en euros aux factures en EUR', async () => {
+    await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'EUR' })
+    await invoice({ status: 'ISSUED', subtotal: 1000, currency: 'USD' })
+    const w = revenueWindow('month', NOW)
+    expect(await invoicedRevenueHt(w.from, w.to)).toBe(1000)
   })
 
   it('respecte le périmètre de projets lisibles', async () => {

@@ -416,7 +416,7 @@ router.patch(
       )
       if (!project) {
         return res.status(409).json({
-          error: 'Le projet a été modifié entre-temps. Rechargez la page pour voir la dernière version.',
+          error: 'Le projet a été modifié entre-temps.',
           code: 'PROJECT_CONFLICT',
         })
       }

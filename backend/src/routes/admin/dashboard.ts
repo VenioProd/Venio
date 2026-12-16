@@ -23,7 +23,8 @@ import {
 } from '../../lib/dashboard/revenue.js'
 import { countQualiopiOverdue, getBackupState } from '../../lib/dashboard/systemSignals.js'
 import Intern from '../../models/Intern.js'
-import { teamOnlyCondition } from '../../lib/crmScope.js'
+import { leadScopeFilter, teamOnlyCondition } from '../../lib/crmScope.js'
+import { castLeadFilter } from '../../lib/callDeskScope.js'
 
 const router = express.Router()
 
@@ -32,13 +33,19 @@ router.use(requireAdmin)
 
 const activeProjects = { $or: [{ isArchived: false }, { isArchived: { $exists: false } }] }
 
-async function readPipelineValue(canSeeCrm: boolean): Promise<number | null> {
+const dashboardLeadScope = (req: Request) => ({ ...leadScopeFilter(req), archivedAt: null })
+
+async function readPipelineValue(req: Request, canSeeCrm: boolean): Promise<number | null> {
   if (!canSeeCrm) return null
-  const [row] = await Lead.aggregate<{ total: number }>([
-    { $match: { ...teamOnlyCondition(), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
-    { $group: { _id: null, total: { $sum: '$budget' } } },
-  ]).catch(() => [])
-  return row?.total ?? 0
+  try {
+    const [row] = await Lead.aggregate<{ total: number }>([
+      { $match: { ...castLeadFilter(dashboardLeadScope(req)), status: { $nin: ['WON', 'LOST'] }, budget: { $gt: 0 } } },
+      { $group: { _id: null, total: { $sum: '$budget' } } },
+    ])
+    return row?.total ?? 0
+  } catch {
+    return null
+  }
 }
 
 router.get('/pulse', async (req: Request, res: Response, next: NextFunction) => {
@@ -51,7 +58,7 @@ router.get('/pulse', async (req: Request, res: Response, next: NextFunction) => 
       Promise.all([readableIds, userHasPermission(req, PERMISSIONS.VIEW_BILLING)]).then(([ids, allowed]) =>
         allowed ? invoicedRevenueHt(from, to, ids) : null,
       ),
-      userHasPermission(req, PERMISSIONS.VIEW_CRM).then(readPipelineValue),
+      userHasPermission(req, PERMISSIONS.VIEW_CRM).then((allowed) => readPipelineValue(req, allowed)),
     ])
     return res.json({ activeProjectCount, totalRevenue, pipelineValue })
   } catch (err) {
@@ -103,7 +110,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       canSeeAmounts ? receivablesSummary(now, ids) : null,
       canSeeCrm
         ? Lead.find({
-            ...teamOnlyCondition(),
+            ...dashboardLeadScope(req),
             leadTemperature: { $in: ['CHAUD', 'TRES_CHAUD'] },
             status: { $nin: ['WON', 'LOST'] },
           })
@@ -112,7 +119,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
             .select('company contactName status leadTemperature budget')
             .catch(() => [])
         : [],
-      readPipelineValue(canSeeCrm),
+      readPipelineValue(req, canSeeCrm),
       Decision.countDocuments({ status: 'PENDING' }).catch(() => 0),
       Project.countDocuments({
         ...projectScope,

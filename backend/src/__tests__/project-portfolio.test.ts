@@ -3,12 +3,14 @@ import { buildPortfolioOverview, computeSignals, loadPercent } from '../lib/proj
 import { parseBulkRequest, BULK_MAX_IDS } from '../lib/projectBulk.js'
 import { sanitizeViewFilters, sanitizeViewName } from '../lib/projectViews.js'
 
+import { Types } from 'mongoose'
 import User from '../models/User.js'
 import Project from '../models/Project.js'
 import ProjectPhase from '../models/ProjectPhase.js'
 import ActivityLog from '../models/ActivityLog.js'
 import ProjectUpdate from '../models/ProjectUpdate.js'
 import BillingDocument from '../models/BillingDocument.js'
+import ProjectPayment from '../models/ProjectPayment.js'
 import ChangeRequest from '../models/ChangeRequest.js'
 import Task from '../models/Task.js'
 import { setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
@@ -142,6 +144,43 @@ describe('données du portefeuille', () => {
     expect((await itemFor(project._id)).risks.map((risk) => risk.code)).not.toContain('OUTSTANDING_BALANCE')
     await BillingDocument.create({ ...issued, number: 'INV-PORTFOLIO-2', status: 'SENT' })
     expect((await itemFor(project._id)).risks.map((risk) => risk.code)).toContain('OUTSTANDING_BALANCE')
+  })
+
+  it('ne solde une facture que par ses paiements et ses avoirs liés dans la même devise', async () => {
+    const project = await createProject({ status: 'TERMINE', billing: { billingStatus: 'FACTURE' } })
+    const issued = {
+      project: project._id,
+      type: 'INVOICE' as const,
+      client: client._id,
+      createdBy: owner._id,
+      status: 'SENT' as const,
+    }
+    const invoice = await BillingDocument.create({ ...issued, number: 'INV-BALANCE', total: 100 })
+    await BillingDocument.create({ ...issued, number: 'INV-INDEPENDENT', total: -100 })
+    await BillingDocument.create({
+      ...issued,
+      number: 'INV-CREDIT-USD',
+      creditedInvoice: invoice._id,
+      currency: 'USD',
+      total: -100,
+    })
+    expect((await itemFor(project._id)).risks.map((risk) => risk.code)).toContain('OUTSTANDING_BALANCE')
+    await BillingDocument.create({ ...issued, number: 'INV-CREDIT-EUR', creditedInvoice: invoice._id, total: -40 })
+    await ProjectPayment.collection.insertOne({
+      invoice: invoice._id,
+      project: project._id,
+      amountTtcCents: 6000,
+      htCents: 5000,
+      receivedAt: NOW,
+      kind: 'PAYMENT',
+      method: 'VIREMENT',
+      entry: new Types.ObjectId(),
+      source: 'MANUAL',
+      idempotencyKey: 'portfolio-balance',
+      requestHash: 'balance',
+      createdBy: owner._id,
+    })
+    expect((await itemFor(project._id)).risks.map((risk) => risk.code)).not.toContain('OUTSTANDING_BALANCE')
   })
 
   it('maintient le signal jusqu’à une réponse de l’équipe à une demande soumise', async () => {

@@ -30,6 +30,26 @@ import { useProjectPhases } from './hooks/useProjectPhases'
 
 const ProjectAccountingTab = React.lazy(() => import('../accounting/projects/ProjectAccountingTab'))
 
+function changedFields<T extends object>(baseline: T, draft: T) {
+  return (Object.keys(draft) as (keyof T)[]).filter(
+    (field) => JSON.stringify(baseline[field]) !== JSON.stringify(draft[field]),
+  )
+}
+
+function mergeFields<T extends object>(server: T, baseline: T, draft: T): T {
+  const merged = { ...server }
+  for (const field of changedFields(baseline, draft)) merged[field] = draft[field]
+  return merged
+}
+
+function mergeDraft(server: ProjectFormState, baseline: ProjectFormState, draft: ProjectFormState) {
+  return {
+    ...mergeFields(server, baseline, draft),
+    budget: mergeFields(server.budget, baseline.budget, draft.budget),
+    billing: mergeFields(server.billing, baseline.billing, draft.billing),
+  }
+}
+
 const AdminProjectDetail = () => {
   const { id } = useParams<{ id: string }>()
   return <ProjectDetail key={id} id={id} />
@@ -48,12 +68,14 @@ const ProjectDetail = ({ id }: { id?: string }) => {
   const [form, setForm] = useState<ProjectFormState | null>(null)
   const [savedForm, setSavedForm] = useState<ProjectFormState | null>(null)
   const [saving, setSaving] = useState(false)
+  const [conflict, setConflict] = useState(false)
   const [serviceTypeInput, setServiceTypeInput] = useState<string>('')
   const [deliverableTypeInput, setDeliverableTypeInput] = useState<string>('')
   const [tagInput, setTagInput] = useState<string>('')
   const [updateForm, setUpdateForm] = useState<{ title: string; description: string }>({ title: '', description: '' })
   const [admins, setAdmins] = useState<AdminUser[]>([])
   const [billingDocuments, setBillingDocuments] = useState<BillingDocument[]>([])
+  const [billingStatus, setBillingStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState<string>('')
   const [activeTab, setActiveTab] = useTabState('content')
   const canEditProjects = hasPermission(user, PERMISSIONS.EDIT_PROJECTS)
@@ -201,70 +223,97 @@ const ProjectDetail = ({ id }: { id?: string }) => {
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
-    if (!project || !form || !isDirty || saving) return
+    if (!project || !form || !savedForm || !isDirty || saving || conflict) return
     setSaving(true)
     const addPending = (values: string[], pending: string) =>
       pending.trim() ? [...new Set([...values, pending.trim()])] : values
+    const draft = {
+      ...form,
+      serviceTypes: addPending(form.serviceTypes, serviceTypeInput),
+      deliverableTypes: addPending(form.deliverableTypes, deliverableTypeInput),
+      tags: addPending(form.tags, tagInput),
+    }
+    setForm(draft)
+    clearPendingValues()
     try {
       const payload = {
-        updatedAt: project.updatedAt ?? null,
-        name: form.name,
-        description: form.description,
-        status: form.status,
-        projectNumber: form.projectNumber || '',
-        previewUrl: form.previewUrl || '',
-        progressMode: form.progressMode,
-        progressManualPercent: Number(form.progressManualPercent) || 0,
-        startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
-        endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
-        deliveredAt: form.deliveredAt ? new Date(form.deliveredAt).toISOString() : null,
-        priority: form.priority || 'NORMALE',
-        responsible: form.responsible || '',
-        assignedTo: form.assignedTo || null,
-        summary: form.summary || '',
-        internalNotes: form.internalNotes || '',
-        serviceTypes: addPending(form.serviceTypes, serviceTypeInput),
-        deliverableTypes: addPending(form.deliverableTypes, deliverableTypeInput),
-        deadlines: (form.deadlines || [])
+        name: draft.name,
+        description: draft.description,
+        status: draft.status,
+        projectNumber: draft.projectNumber || '',
+        previewUrl: draft.previewUrl || '',
+        progressMode: draft.progressMode,
+        progressManualPercent: Number(draft.progressManualPercent) || 0,
+        startDate: draft.startDate ? new Date(draft.startDate).toISOString() : null,
+        endDate: draft.endDate ? new Date(draft.endDate).toISOString() : null,
+        deliveredAt: draft.deliveredAt ? new Date(draft.deliveredAt).toISOString() : null,
+        priority: draft.priority || 'NORMALE',
+        responsible: draft.responsible || '',
+        assignedTo: draft.assignedTo || null,
+        summary: draft.summary || '',
+        internalNotes: draft.internalNotes || '',
+        serviceTypes: draft.serviceTypes,
+        deliverableTypes: draft.deliverableTypes,
+        deadlines: (draft.deadlines || [])
           .filter((d) => d.label?.trim() || d.dueAt)
           .map((d) => ({
             label: d.label || '',
             dueAt: d.dueAt ? new Date(d.dueAt).toISOString() : null,
           })),
         budget: {
-          amount: (form.budget?.amount ?? '') === '' ? null : Number(form.budget.amount),
-          currency: form.budget?.currency || 'EUR',
-          note: form.budget?.note || '',
+          amount: (draft.budget?.amount ?? '') === '' ? null : Number(draft.budget.amount),
+          currency: draft.budget?.currency || 'EUR',
+          note: draft.budget?.note || '',
         },
-        tags: addPending(form.tags, tagInput),
+        tags: draft.tags,
         billing: {
-          amountInvoiced: (form.billing?.amountInvoiced ?? '') === '' ? null : Number(form.billing.amountInvoiced),
-          billingStatus: form.billing?.billingStatus || 'NON_FACTURE',
-          quoteReference: form.billing?.quoteReference || '',
+          amountInvoiced: (draft.billing?.amountInvoiced ?? '') === '' ? null : Number(draft.billing.amountInvoiced),
+          billingStatus: draft.billing?.billingStatus || 'NON_FACTURE',
+          quoteReference: draft.billing?.quoteReference || '',
         },
-        reminderAt: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
-        isArchived: form.isArchived,
+        reminderAt: draft.reminderAt ? new Date(draft.reminderAt).toISOString() : null,
+        isArchived: draft.isArchived,
       }
       if (Number.isNaN(payload.budget.amount)) payload.budget.amount = null
       if (Number.isNaN(payload.billing.amountInvoiced)) payload.billing.amountInvoiced = null
+      const fields = changedFields(savedForm, draft)
+      if (!fields.length) return
+      const changes = Object.fromEntries(fields.map((field) => [field, payload[field]]))
       const data = await apiFetch<{ project: Project }>(`/api/admin/projects/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...changes, updatedAt: project.updatedAt ?? null }),
       })
       const nextForm = projectToForm(data.project)
       setProject(data.project)
-      setForm((current) => (current === form ? nextForm : current))
+      setForm((current) => (current ? mergeDraft(nextForm, draft, current) : nextForm))
       setSavedForm(nextForm)
-      setServiceTypeInput((current) => (current === serviceTypeInput ? '' : current))
-      setDeliverableTypeInput((current) => (current === deliverableTypeInput ? '' : current))
-      setTagInput((current) => (current === tagInput ? '' : current))
       showToast(t('projects.detail.saved'), 'success')
     } catch (err: unknown) {
-      setError(
-        err instanceof ApiError && err.status === 409
-          ? t('projects.detail.conflict')
-          : (err as Error).message || t('projects.detail.updateError'),
-      )
+      if (err instanceof ApiError && err.status === 409) {
+        setConflict(true)
+        setError(t('projects.detail.conflict'))
+      } else {
+        setError((err as Error).message || t('projects.detail.updateError'))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const reloadConflictingProject = async () => {
+    if (!savedForm || saving) return
+    setSaving(true)
+    try {
+      const { project: latest } = await apiFetch<{ project: Project }>(`/api/admin/projects/${id}`)
+      const nextForm = projectToForm(latest)
+      setProject(latest)
+      setForm((current) => (current ? mergeDraft(nextForm, savedForm, current) : nextForm))
+      setSavedForm(nextForm)
+      setConflict(false)
+      setError('')
+      showToast(t('projects.detail.conflictReloaded'), 'info')
+    } catch (err: unknown) {
+      setError((err as Error).message || t('projects.detail.loadError'))
     } finally {
       setSaving(false)
     }
@@ -333,17 +382,20 @@ const ProjectDetail = ({ id }: { id?: string }) => {
   }
 
   const refreshBillingDocuments = useCallback(
-    (signal?: AbortSignal) =>
-      apiFetch<{ documents?: BillingDocument[] }>(`/api/admin/billing/projects/${id}/billing-documents`, {
-        signal,
-      }).then(
-        (data) => {
-          if (!signal?.aborted) setBillingDocuments(data.documents || [])
-        },
-        () => {
-          if (!signal?.aborted) setBillingDocuments([])
-        },
-      ),
+    async (signal?: AbortSignal) => {
+      setBillingStatus('loading')
+      try {
+        const { documents } = await apiFetch<{ documents?: BillingDocument[] }>(
+          `/api/admin/billing/projects/${id}/billing-documents`,
+          { signal },
+        )
+        if (signal?.aborted) return
+        setBillingDocuments(documents ?? [])
+        setBillingStatus('ready')
+      } catch {
+        if (!signal?.aborted) setBillingStatus('error')
+      }
+    },
     [id],
   )
 
@@ -499,9 +551,19 @@ const ProjectDetail = ({ id }: { id?: string }) => {
         />
       )}
 
-      {error && (
+      {(error || conflict) && (
         <div className="admin-error" style={{ marginTop: 24 }}>
-          {error}
+          <p role="alert">{error || t('projects.detail.conflict')}</p>
+          {conflict && (
+            <button
+              type="button"
+              className="admin-button secondary"
+              onClick={reloadConflictingProject}
+              disabled={saving}
+            >
+              {t('projects.detail.conflictReload')}
+            </button>
+          )}
         </div>
       )}
 
@@ -565,6 +627,8 @@ const ProjectDetail = ({ id }: { id?: string }) => {
           setForm={setForm}
           admins={admins}
           billingDocuments={billingDocuments}
+          billingStatus={billingStatus}
+          onRetryBilling={() => refreshBillingDocuments()}
           canEditProjects={canEditProjects}
           canManageBilling={canManageBilling}
           canViewBilling={canViewBilling}
@@ -576,7 +640,7 @@ const ProjectDetail = ({ id }: { id?: string }) => {
           setTagInput={setTagInput}
           setError={setError}
           onSave={handleSave}
-          isDirty={isDirty}
+          isDirty={isDirty && !conflict}
           saving={saving}
           onAddServiceType={addServiceType}
           onRemoveServiceType={removeServiceType}

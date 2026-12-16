@@ -16,6 +16,8 @@ import ProjectInvitation from '../models/ProjectInvitation.js'
 import ProjectSection from '../models/ProjectSection.js'
 import ProjectItem from '../models/ProjectItem.js'
 import Message from '../models/Message.js'
+import ActivityLog from '../models/ActivityLog.js'
+import Document from '../models/Document.js'
 
 let app: Express
 let ownerId: string
@@ -115,6 +117,82 @@ describe('espace client : champs internes du projet', () => {
   })
 })
 
+it('exclut les tâches internes et leur contenu du journal d’un lecteur invité', async () => {
+  await ProjectMember.create({ project: projectId, user: viewerId, role: 'VIEWER', createdBy: ownerId })
+  await ActivityLog.create([
+    {
+      project: projectId,
+      actor: ownerId,
+      action: 'TASK_CREATED',
+      summary: 'Marge interne',
+      metadata: { title: 'Marge interne' },
+    },
+    { project: projectId, actor: ownerId, action: 'TASK_MOVED', summary: 'Marge interne' },
+    { project: projectId, actor: ownerId, action: 'UPDATE_POSTED', metadata: { internal: 'Secret' } },
+  ])
+  const { body } = await request(app)
+    .get(`/api/projects/${projectId}/activity`)
+    .set('Cookie', await cookieFor(viewerId))
+    .expect(200)
+  expect(body.activities).toEqual([
+    {
+      _id: expect.any(String),
+      createdAt: expect.any(String),
+      action: 'UPDATE_POSTED',
+      actor: { _id: ownerId, name: 'Owner' },
+    },
+  ])
+})
+
+it('limite les documents historiques aux champs destinés au client', async () => {
+  await ProjectMember.create({ project: projectId, user: viewerId, role: 'VIEWER', createdBy: ownerId })
+  const document = await Document.create({
+    project: projectId,
+    uploadedBy: ownerId,
+    type: 'FICHIER_PROJET',
+    originalName: 'Brief.pdf',
+    storagePath: 'uploads/fichier-prive.pdf',
+    mimeType: 'application/pdf',
+  })
+  const cookie = await cookieFor(viewerId)
+  for (const suffix of ['', '/documents']) {
+    const { body } = await request(app).get(`/api/projects/${projectId}${suffix}`).set('Cookie', cookie).expect(200)
+    expect(body.documents).toEqual([
+      {
+        _id: String(document._id),
+        originalName: 'Brief.pdf',
+        type: 'FICHIER_PROJET',
+        mimeType: 'application/pdf',
+        uploadedAt: expect.any(String),
+        downloadedAt: null,
+      },
+    ])
+  }
+})
+
+it('reprend le journal après deux entrées à la même date', async () => {
+  const createdAt = new Date('2026-11-30T00:00:00Z')
+  const events = await ActivityLog.insertMany(
+    ['UPDATE_POSTED', 'STATUS_CHANGED'].map((action) => ({
+      project: projectId,
+      actor: ownerId,
+      action,
+      createdAt,
+    })),
+  )
+  const cookie = await cookieFor(ownerId)
+  const path = `/api/projects/${projectId}/activity`
+  const first = await request(app).get(path).query({ limit: 1 }).set('Cookie', cookie).expect(200)
+  const last = first.body.activities[0]
+  expect(last._id).toBe(String(events[1]._id))
+  const second = await request(app)
+    .get(path)
+    .query({ before: last.createdAt, beforeId: last._id })
+    .set('Cookie', cookie)
+    .expect(200)
+  expect(second.body.activities.map((entry: { _id: string }) => entry._id)).toEqual([String(events[0]._id)])
+})
+
 it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau message', async () => {
   const history = await Message.insertMany(
     Array.from({ length: 250 }, (_, index) => ({
@@ -143,11 +221,12 @@ it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau me
   expect(latest.body.hasMore).toBe(true)
   expect(messageIds(latest.body.messages)).toEqual(ids.slice(200))
 
+  await Message.deleteOne({ _id: ids[200] })
   let page = latest.body
   for (let end = 200; end > 0; end -= 50) {
     const response = await request(app)
       .get(adminPath)
-      .query({ before: page.messages[0]._id })
+      .query({ before: page.messages[0].createdAt, beforeId: page.messages[0]._id })
       .set('Cookie', adminCookie)
       .expect(200)
     page = response.body
@@ -157,7 +236,7 @@ it('parcourt les 250 messages du projet dans l’ordre et retrouve le nouveau me
 
   const byDate = await request(app)
     .get(clientPath)
-    .query({ before: history[150]!.createdAt.toISOString(), limit: 500 })
+    .query({ before: history[150]!.createdAt.toISOString(), beforeId: ids[150], limit: 500 })
     .set('Cookie', clientCookie)
     .expect(200)
   expect(messageIds(byDate.body.messages)).toEqual(ids.slice(50, 150))

@@ -5,6 +5,7 @@ import request from 'supertest'
 import { setupMongo, teardownMongo, clearDb } from './helpers/mongoTestEnv.js'
 import { createSession } from '../lib/session.js'
 import adminCallDeskRoutes from '../routes/admin/callDesk.js'
+import crmRoutes from '../routes/admin/crm.js'
 import Call from '../models/Call.js'
 import CallAnalysis, { type CallAnalysisStatus } from '../models/CallAnalysis.js'
 import Interaction from '../models/Interaction.js'
@@ -20,6 +21,7 @@ import User from '../models/User.js'
 const app = express()
 app.use(express.json())
 app.use('/api/admin/call-desk', adminCallDeskRoutes)
+app.use('/api/admin/crm', crmRoutes)
 app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
   res.status(err.status || 500).json({ error: err.message })
 })
@@ -205,6 +207,35 @@ it('pipeline : le dernier appel d’un externe sur une fiche non transmise reste
   await handOff(credited)
   const [shown] = await maskExternalLastCall([(await Lead.findById(credited._id).lean())!])
   expect(shown.lastCallOutcome).toBe('VOICEMAIL')
+})
+
+it('la liste triée masque la date et le résultat du dernier appel d’un ancien externe', async () => {
+  const reassigned = await teamLead(admin, 'Fiche réaffectée', {
+    externalRep: rep.id,
+    lastCallAt: new Date('2026-11-13T10:00:00Z'),
+    lastCallOutcome: 'VOICEMAIL',
+  })
+  const newRep = await User.create({
+    name: 'Nouvel externe',
+    email: 'nouveau@equipe.test',
+    passwordHash: 'x',
+    role: 'COMMERCIAL_EXTERNE',
+  })
+  await outcome(rep, reassigned, 'VOICEMAIL', '2026-11-13T10:00:00Z')
+  await outcome(admin, reassigned, 'NO_ANSWER', '2026-11-11T10:00:00Z')
+  await Lead.updateOne({ _id: reassigned._id }, { externalRep: newRep._id })
+  const other = await teamLead(admin, 'Fiche intermédiaire', {
+    lastCallAt: new Date('2026-11-12T10:00:00Z'),
+    lastCallOutcome: 'NO_ANSWER',
+  })
+  await outcome(admin, other, 'NO_ANSWER', '2026-11-12T10:00:00Z')
+
+  const { body } = await request(app)
+    .get('/api/admin/crm/leads?paged=true&sort=lastCall')
+    .set('Cookie', admin.cookie)
+    .expect(200)
+  expect(body.leads.map((lead: { _id: string }) => lead._id)).toEqual([String(other._id), String(reassigned._id)])
+  expect(body.leads[1]).toMatchObject({ lastCallAt: '2026-11-11T10:00:00.000Z', lastCallOutcome: 'NO_ANSWER' })
 })
 
 it('forme et gardes : identifiants seuls, 100 au plus, l’externe n’entre pas', async () => {

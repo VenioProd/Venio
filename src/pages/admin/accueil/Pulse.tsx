@@ -17,6 +17,8 @@ interface Card {
 export interface PulseProps {
   loading: boolean
   dashboard: DashboardFigures | null
+  dashboardError: boolean
+  onRetry: () => void
   portfolio: PortfolioOverview | null
   tickets: TicketStats | null
   kpis: RoleKpi[]
@@ -40,12 +42,22 @@ const KPI_KEYS = new Set([
  * Pouls : chiffres-clés déjà calculés par les routes existantes. Pas de
  * tendance ni de delta : aucun instantané quotidien n'est stocké.
  */
-export default function Pulse({ loading, dashboard, portfolio, tickets, kpis, canCrm }: PulseProps) {
+export default function Pulse({
+  loading,
+  dashboard,
+  dashboardError,
+  onRetry,
+  portfolio,
+  tickets,
+  kpis,
+  canCrm,
+}: PulseProps) {
   const { t } = useI18n()
   const money = (n: number) => formatMoney(n, 'EUR', { maximumFractionDigits: 0 })
   const cards: Card[] = []
+  const pipelineError = canCrm && (dashboardError || dashboard?.pipelineValue === null)
 
-  if (dashboard && canCrm && dashboard.pipelineValue !== null)
+  if (dashboard && canCrm && !pipelineError && dashboard.pipelineValue !== null)
     cards.push({
       id: 'pipeline',
       label: t('home.pulse.pipeline'),
@@ -106,12 +118,20 @@ export default function Pulse({ loading, dashboard, portfolio, tickets, kpis, ca
         <h2 id="hp-title">{t('home.pulse.title')}</h2>
         <span className="hm-hint">{t('home.pulse.hint')}</span>
       </div>
+      {pipelineError && (
+        <div className="hm-empty" role="alert">
+          <p>{t('home.pulse.pipelineError')}</p>
+          <button type="button" className="admin-button secondary" onClick={onRetry}>
+            {t('shell.error.retry')}
+          </button>
+        </div>
+      )}
       {loading && cards.length === 0 ? (
         <p className="hm-empty" role="status">
           {t('home.loading')}
         </p>
       ) : cards.length === 0 ? (
-        <p className="hm-empty">{t('home.pulse.empty')}</p>
+        !pipelineError && <p className="hm-empty">{t('home.pulse.empty')}</p>
       ) : (
         <div className="hp-grid">
           {cards.slice(0, 5).map((c) => (
