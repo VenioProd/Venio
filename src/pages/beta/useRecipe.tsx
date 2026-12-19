@@ -1,0 +1,156 @@
+import { useMemo, useState } from 'react'
+import { useI18n } from '../../context/I18nContext'
+import type { TesterRun } from '../../services/betaTester'
+import { SCENARIO_STATUS_LABEL_KEY } from '../admin/beta/helpers'
+import { featureOf, normalizeSearch, personalStatus, type RecipeItem } from './recipe'
+import './Recipe.css'
+
+const PAGE_SIZE = 25
+export type RecipeSelection = { label: string; ids: Set<string> }
+interface Options<T> {
+  personal?: (scenario: T) => TesterRun | undefined
+  initialSelection?: RecipeSelection
+  focusId?: string | null
+}
+
+export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId, initialSelection }: Options<T> = {}) {
+  const { t } = useI18n()
+  const [selection, setSelection] = useState(initialSelection)
+  const [query, setQuery] = useState('')
+  const [feature, setFeature] = useState<string | null>(null)
+  const [status, setStatus] = useState('')
+  const [page, setPage] = useState(0)
+  const index = useMemo(
+    () =>
+      items.map((item) => ({
+        item,
+        group: featureOf(item),
+        text: normalizeSearch([item.identifier, item.title, item.description].join(' ')),
+      })),
+    [items],
+  )
+  const terms = normalizeSearch(query).split(/\s+/)
+  const counts = new Map<string, number>()
+  let pending = 0
+  const filtered: T[] = []
+  for (const { item, group, text } of index) {
+    if (selection && !selection.ids.has(item.identifier)) continue
+    const state = personal ? personalStatus(personal(item)) : item.summaryStatus
+    counts.set(group, (counts.get(group) ?? 0) + 1)
+    if (state !== 'OK') pending++
+    if (feature !== null && group !== feature) continue
+    if (status === 'pending' ? state === 'OK' : status && state !== status) continue
+    if (terms.every((term) => text.includes(term))) filtered.push(item)
+  }
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const current = Math.min(page, pages - 1)
+  const focusIndex = focusId ? filtered.findIndex((s) => s._id === focusId) : -1
+  // A new suggestion owns the page only once. Subsequent manual paging stays free.
+  const [previousFocus, setPreviousFocus] = useState<string | null>()
+  if (focusId !== previousFocus) {
+    setPreviousFocus(focusId)
+    if (focusIndex >= 0) setPage(Math.floor(focusIndex / PAGE_SIZE))
+  }
+  function reset() {
+    setSelection(undefined)
+    setQuery('')
+    setFeature(null)
+    setStatus('')
+    setPage(0)
+  }
+  const groups = [...counts.keys()].sort((a, b) => a.localeCompare(b))
+  const controls = (
+    <div className="recipe-tools">
+      {selection && (
+        <p>
+          <strong>{selection.label}</strong> · {selection.ids.size}
+        </p>
+      )}
+      <div className="recipe-fields">
+        <button
+          type="button"
+          aria-pressed={status === 'pending'}
+          onClick={() => {
+            setStatus(status === 'pending' ? '' : 'pending')
+            setPage(0)
+          }}
+        >
+          {t('beta.recipe.pending')} · {pending}
+        </button>
+        <input
+          type="search"
+          value={query}
+          aria-label={t('beta.recipe.search')}
+          placeholder={t('beta.recipe.search')}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setPage(0)
+          }}
+        />
+        <select
+          aria-label={t('beta.recipe.verdict')}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value)
+            setPage(0)
+          }}
+        >
+          <option value="">{t('beta.recipe.verdict')}</option>
+          <option value="pending">{t('beta.recipe.pending')}</option>
+          {Object.entries(SCENARIO_STATUS_LABEL_KEY).map(([id, key]) => (
+            <option key={id} value={id}>
+              {t(personal && id === 'BLOCKED' ? 'beta.verdict.blocked' : key)}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t('beta.recipe.feature')}
+          value={feature === null ? '' : ':' + feature}
+          onChange={(e) => {
+            setFeature(e.target.value ? e.target.value.slice(1) : null)
+            setPage(0)
+          }}
+        >
+          <option value="">{t('beta.recipe.feature')}</option>
+          {groups.map((key) => (
+            <option key={key} value={':' + key}>
+              {key || t('beta.recipe.other')} ({counts.get(key)})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="recipe-pages">
+        <span role="status">{t('beta.recipe.results', { count: filtered.length, total: items.length })}</span>
+        {(selection || query || status || feature !== null) && (
+          <button type="button" onClick={reset}>
+            {t('beta.recipe.clear')}
+          </button>
+        )}
+        {pages > 1 && (
+          <>
+            <button
+              type="button"
+              disabled={!current}
+              aria-label={t('beta.recipe.previous')}
+              onClick={() => setPage(current - 1)}
+            >
+              ←
+            </button>
+            <span>
+              {current + 1} / {pages}
+            </span>
+            <button
+              type="button"
+              disabled={current === pages - 1}
+              aria-label={t('beta.recipe.next')}
+              onClick={() => setPage(current + 1)}
+            >
+              →
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+  return { controls, rows: filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE), filtered }
+}

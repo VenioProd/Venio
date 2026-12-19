@@ -72,6 +72,30 @@ describe('acces a l espace beta', () => {
 })
 
 describe('campagnes', () => {
+  it('pagine sans doublon et applique le statut avant la pagination', async () => {
+    const { default: BetaCampaign } = await import('../models/BetaCampaign.js')
+    const { body } = await createCampaign().expect(201)
+    await BetaCampaign.insertMany(
+      Array.from({ length: 25 }, (_, i) => ({
+        devProject: projectId,
+        name: 'Campagne ' + i,
+        createdBy: body.campaign.createdBy,
+      })),
+    )
+    const list = (q: string) =>
+      request(app)
+        .get('/api/admin/beta/campaigns?' + q)
+        .set('Cookie', viewerCookie)
+    const first = await list('page=1&status=DRAFT').expect(200)
+    const last = await list('page=2&status=DRAFT').expect(200)
+    expect(first.body.hasNext).toBe(true)
+    expect(last.body.hasNext).toBe(false)
+    expect(last.body.campaigns).toHaveLength(1)
+    expect(new Set([...first.body.campaigns, ...last.body.campaigns].map((c) => c._id)).size).toBe(26)
+    expect((await list('page=1&status=CLOSED')).body.campaigns).toHaveLength(0)
+    await list('page=-1').expect(400)
+  })
+
   it('ouvre une campagne rattachee a un projet dev', async () => {
     const res = await createCampaign().expect(201)
     expect(res.body.campaign.name).toBe('Recette du site')

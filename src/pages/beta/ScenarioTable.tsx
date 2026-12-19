@@ -21,6 +21,7 @@ const VERDICT_TONE: Record<string, string> = {
 
 interface Props {
   scenarios: TesterScenario[]
+  ranks?: Record<string, number>
   /** Le verdict déjà rendu par le testeur, par démarche. */
   myRuns: Record<string, TesterRun | undefined>
   /** Les étapes cochées localement, par démarche. */
@@ -39,7 +40,15 @@ interface Props {
  * celle qu'il traite. Le rang remplace l'identifiant `BETA-n`, qui ne dit rien
  * à quelqu'un d'extérieur — c'est la position dans le parcours qui compte.
  */
-export default function ScenarioTable({ scenarios, myRuns, checkedByScenario, openId, onToggle, renderDetail }: Props) {
+export default function ScenarioTable({
+  scenarios,
+  ranks,
+  myRuns,
+  checkedByScenario,
+  openId,
+  onToggle,
+  renderDetail,
+}: Props) {
   const { t } = useI18n()
   return (
     <table className="bt-table">
@@ -59,7 +68,8 @@ export default function ScenarioTable({ scenarios, myRuns, checkedByScenario, op
       </thead>
       <tbody>
         {scenarios.map((scenario, index) => {
-          const run = myRuns[scenario._id]
+          const previous = myRuns[scenario._id]
+          const run = previous?.status === 'REJECTED' ? undefined : previous
           const checked = checkedByScenario[scenario._id] ?? []
           const total = scenario.steps.length
           const isOpen = openId === scenario._id
@@ -70,9 +80,14 @@ export default function ScenarioTable({ scenarios, myRuns, checkedByScenario, op
           return (
             <Fragment key={scenario._id}>
               <tr className={isOpen ? 'bt-row open' : 'bt-row'}>
-                <td className="bt-col-rank">{index + 1}</td>
+                <td className="bt-col-rank">{ranks?.[scenario._id] ?? index + 1}</td>
                 <th scope="row" className="bt-col-title">
-                  <button type="button" onClick={() => onToggle(scenario._id)} aria-expanded={isOpen}>
+                  <button
+                    id={'bt-toggle-' + scenario._id}
+                    type="button"
+                    onClick={() => onToggle(scenario._id)}
+                    aria-expanded={isOpen}
+                  >
                     <ChevronDown size={14} aria-hidden className="bt-chevron" />
                     <span>{scenario.title}</span>
                   </button>

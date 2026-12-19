@@ -1,3 +1,4 @@
+import { useRecipe } from '../../beta/useRecipe'
 import { AlertTriangle } from 'lucide-react'
 import type { BetaCoverage, BetaScenario, BetaTester } from '../../../services/beta'
 import { useI18n } from '../../../context/I18nContext'
@@ -20,7 +21,7 @@ interface Props {
 export default function CoverageGrid({ scenarios, testers, coverage }: Props) {
   const { t } = useI18n()
   const active = testers.filter((tester) => !tester.revokedAt)
-  const ordered = sortScenariosByAttention(scenarios)
+  const { controls, rows: ordered } = useRecipe(sortScenariosByAttention(scenarios))
   const disputed = new Set(coverage.disputedScenarioIds)
 
   if (active.length === 0) {
@@ -48,6 +49,7 @@ export default function CoverageGrid({ scenarios, testers, coverage }: Props) {
         )}
       </header>
 
+      {controls}
       <div className="beta-coverage-scroll">
         <table className="beta-coverage-table">
           <caption className="sr-only">{t('beta.coverage.tableCaption')}</caption>

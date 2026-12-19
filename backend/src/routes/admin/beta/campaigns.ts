@@ -26,11 +26,20 @@ router.get(
         filter.status = status
       }
 
-      const campaigns = await BetaCampaign.find(filter)
+      // Preserve the original single response for clients without a page.
+      const paged = req.query.page !== undefined
+      const page = Number(req.query.page ?? 1)
+      if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
+        return res.status(400).json({ error: 'Invalid page' })
+      const pageSize = paged ? 25 : 200
+      const results = await BetaCampaign.find(filter)
         .populate('devProject', 'key name color')
-        .sort({ updatedAt: -1 })
-        .limit(200)
+        .sort({ updatedAt: -1, _id: -1 })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize + 1)
         .lean()
+
+      const campaigns = results.slice(0, pageSize)
 
       // Un compteur par campagne évite d'ouvrir chaque fiche pour savoir où
       // elles en sont.
@@ -56,6 +65,7 @@ router.get(
       const testers = byId(testerCounts)
 
       return res.json({
+        hasNext: results.length > pageSize,
         campaigns: campaigns.map((campaign) => ({
           ...campaign,
           counts: {

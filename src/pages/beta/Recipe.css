@@ -1,0 +1,86 @@
+.recipe-tools {
+  margin-block: 14px;
+  font-size: 14px;
+}
+.recipe-fields,
+.recipe-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.recipe-tools :is(input, select, button) {
+  background: var(--bg-card, transparent);
+  color: inherit;
+  font: inherit;
+  min-height: 38px;
+  border: 1px solid var(--line-strong, var(--border-color, #c7cdd6));
+  border-radius: 8px;
+  padding: 6px 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+.recipe-tools select {
+  flex: 1 1 152px;
+}
+.recipe-tools input {
+  flex: 2 1 200px;
+}
+.recipe-tools button {
+  cursor: pointer;
+  font-weight: 550;
+}
+.recipe-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.recipe-tools button[aria-pressed='true'] {
+  background: var(--primary, #3156a4);
+  color: white;
+}
+.recipe-pages {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.recipe-pages span:first-child {
+  margin-right: auto;
+}
+.recipe-pages button {
+  min-width: 36px;
+}
+.recipe-tools :is(input, select, button):focus-visible {
+  outline: 2px solid var(--primary, #3156a4);
+  outline-offset: 2px;
+}
+.bt-shell .recipe-tools + .bt-card {
+  background: var(--accent-soft, #f1f5fc);
+  color: var(--ink-body, #1d3657);
+  padding: 16px;
+  margin-block: 16px;
+}
+.bt-shell .recipe-tools + .bt-card h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.bt-shell .recipe-tools + .bt-card button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .recipe-pages span:first-child {
+    flex-basis: 100%;
+  }
+  .recipe-pages button:first-of-type {
+    margin-right: auto;
+  }
+  .recipe-fields input,
+  .recipe-fields select {
+    flex-basis: 100%;
+  }
+}

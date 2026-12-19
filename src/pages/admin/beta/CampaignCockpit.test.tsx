@@ -144,3 +144,24 @@ it('demande une nouvelle échéance ou son retrait avant la réouverture', async
   await screen.findByText('Clore la campagne')
   expect(updateCampaign).toHaveBeenCalledWith('c1', { status: 'RUNNING', endsAt: null })
 })
+
+it('ouvre uniquement les démarches du groupe choisi puis permet de réinitialiser', async () => {
+  const scenarios = ['CRM', 'RH'].map((feature, i) => ({
+    _id: String(i),
+    campaign: 'c1',
+    identifier: 'D-' + i,
+    title: '[' + feature + '] Essai',
+    rank: i,
+    number: i,
+    steps: [],
+    description: '',
+    summaryStatus: 'NOT_TESTED' as const,
+  }))
+  vi.mocked(getCampaign).mockResolvedValue({ campaign, scenarios, testers: [], coverage: emptyCoverage })
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: 'RH' }))
+  expect(await screen.findByText('[RH] Essai')).toBeInTheDocument()
+  expect(screen.queryByText('[CRM] Essai')).toBeNull()
+  fireEvent.click(screen.getByText('Réinitialiser'))
+  expect(screen.getByText('[CRM] Essai')).toBeInTheDocument()
+})

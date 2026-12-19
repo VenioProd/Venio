@@ -1,3 +1,4 @@
+import { useRecipe, type RecipeSelection } from '../../beta/useRecipe'
 import { useEffect, useState } from 'react'
 import { Copy, Plus, Save, Trash2 } from 'lucide-react'
 import {
@@ -15,6 +16,7 @@ import { SCENARIO_STATUS_LABEL_KEY, scenarioTone, sortScenariosByAttention } fro
 import { confirmDialog, promptDialog } from '../../../components/ui/dialogs'
 
 interface Props {
+  initialSelection?: RecipeSelection
   campaignId: string
   scenarios: BetaScenario[]
   onChanged: () => void
@@ -25,8 +27,9 @@ interface DraftStep {
   expected: string
 }
 
-export default function ScenarioPanel({ campaignId, scenarios, onChanged }: Props) {
+export default function ScenarioPanel({ initialSelection, campaignId, scenarios, onChanged }: Props) {
   const { t } = useI18n()
+  const { controls, rows } = useRecipe(sortScenariosByAttention(scenarios), { initialSelection })
   const [templates, setTemplates] = useState<BetaTemplate[]>([])
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -101,8 +104,9 @@ export default function ScenarioPanel({ campaignId, scenarios, onChanged }: Prop
 
       {scenarios.length === 0 && !adding && <p className="beta-muted">{t('beta.scenarios.empty')}</p>}
 
+      {controls}
       <ul className="beta-scenario-list">
-        {sortScenariosByAttention(scenarios).map((scenario) => (
+        {rows.map((scenario) => (
           <li key={scenario._id} className="beta-scenario">
             {editingId === scenario._id ? (
               <ScenarioEditor

@@ -1,0 +1,59 @@
+.beta-ready {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.beta-ready h2,
+.beta-ready h3,
+.beta-ready dl,
+.beta-ready dd {
+  margin: 0;
+}
+.beta-ready h2 {
+  font-size: 17px;
+}
+.beta-ready h3,
+.beta-ready caption {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  margin-bottom: 8px;
+}
+.beta-ready dl,
+.beta-ready-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 10px;
+}
+.beta-ready-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.beta-ready dl div,
+.beta-ready-columns section {
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+}
+.beta-ready dd {
+  font-size: 22px;
+  font-weight: 600;
+}
+.beta-ready small {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.beta-ready summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+.beta-ready details p {
+  max-height: 10rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.beta-ready-columns section > :is(details, div) {
+  margin-top: 8px;
+}

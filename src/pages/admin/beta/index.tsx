@@ -1,7 +1,7 @@
 import { useAuth } from '../../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Plus, Users } from 'lucide-react'
 import { listDevProjects, type DevProject } from '../../../services/dev'
@@ -11,6 +11,7 @@ import { translate, type MessageKey } from '../../../i18n'
 import { formatRelative } from './helpers'
 import Modal from '../../../components/ui/Modal'
 import './Beta.css'
+import '../../beta/Recipe.css'
 import '../Production.css'
 
 const STATUS_LABEL_KEY = {
@@ -36,27 +37,37 @@ export default function BetaWorkspace() {
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const load = useCallback(async () => {
+  const [page, setPage] = useState(1)
+  const [hasNext, setHasNext] = useState(false)
+  const [asOf, setAsOf] = useState(Date.now)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let active = true
+    listCampaigns({ status: filter === 'all' ? undefined : filter, page: String(page) })
+      .then((result) => {
+        if (!active) return
+        setAsOf(Date.now())
+        setCampaigns(result.campaigns)
+        setHasNext(result.hasNext)
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [filter, page, revision])
+  function navigatePage(next: number, scope = filter) {
+    setPage(next)
+    setFilter(scope)
+    setRevision((v) => v + 1)
     setLoading(true)
     setError(null)
-    try {
-      const campaignsResult = await listCampaigns()
-      setCampaigns(campaignsResult.campaigns)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const visible = useMemo(
-    () => (filter === 'all' ? campaigns : campaigns.filter((campaign) => campaign.status === filter)),
-    [campaigns, filter],
-  )
+  }
+  const visible = loading || error ? [] : campaigns
 
   return (
     <div className="beta-workspace production-page production-list">
@@ -80,7 +91,9 @@ export default function BetaWorkspace() {
             key={entry.id}
             type="button"
             className={`beta-tab${filter === entry.id ? ' active' : ''}`}
-            onClick={() => setFilter(entry.id)}
+            onClick={() => {
+              navigatePage(1, entry.id)
+            }}
             aria-pressed={filter === entry.id}
           >
             {t(entry.labelKey)}
@@ -91,7 +104,7 @@ export default function BetaWorkspace() {
       {error && <p className="beta-error">{error}</p>}
       {loading && <p className="beta-muted">{t('beta.shared.loading')}</p>}
 
-      {!loading && visible.length === 0 && (
+      {!loading && !error && visible.length === 0 && (
         <div className="beta-empty">
           <p>
             {filter === 'all'
@@ -112,6 +125,9 @@ export default function BetaWorkspace() {
                   <span className={`beta-status beta-status-${campaign.status.toLowerCase()}`}>
                     {t(STATUS_LABEL_KEY[campaign.status])}
                   </span>
+                  {campaign.status === 'RUNNING' && campaign.endsAt && Date.parse(campaign.endsAt) <= asOf && (
+                    <span className="beta-chip beta-chip-warn">{t('beta.recipe.expired')}</span>
+                  )}
                   <h2>{campaign.name}</h2>
                   {campaign.description && <p className="beta-muted">{campaign.description}</p>}
                 </div>
@@ -137,11 +153,24 @@ export default function BetaWorkspace() {
         })}
       </ul>
 
+      {(page > 1 || hasNext) && (
+        <div className="recipe-tools">
+          <div className="recipe-pages">
+            <button type="button" disabled={loading || page === 1} onClick={() => navigatePage(page - 1)}>
+              {t('beta.recipe.previous')}
+            </button>
+            <span>{page}</span>
+            <button type="button" disabled={loading || !hasNext} onClick={() => navigatePage(page + 1)}>
+              {t('beta.recipe.next')}
+            </button>
+          </div>
+        </div>
+      )}
       {creating && canCreate && (
         <CampaignCreateModal
           onClose={() => setCreating(false)}
-          onCreated={(campaign) => {
-            setCampaigns((current) => [campaign, ...current])
+          onCreated={() => {
+            navigatePage(1, 'all')
             setCreating(false)
           }}
         />

@@ -137,8 +137,8 @@ function qs(params: Record<string, string | undefined>): string {
 
 // ─── Campagnes ───
 
-export function listCampaigns(filters: { devProject?: string; status?: string } = {}) {
-  return apiFetch<{ campaigns: BetaCampaign[] }>(`${BASE}/campaigns${qs(filters)}`)
+export function listCampaigns(filters: { devProject?: string; status?: string; page?: string } = {}) {
+  return apiFetch<{ campaigns: BetaCampaign[]; hasNext: boolean }>(`${BASE}/campaigns${qs(filters)}`)
 }
 
 export function getCampaign(id: string) {

@@ -1,7 +1,10 @@
+import type { RecipeSelection } from '../../beta/useRecipe'
+import Readiness from './Readiness'
+import Regression from './Regression'
 import AccountsPanel from './AccountsPanel'
 import Modal from '../../../components/ui/Modal'
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Play, Square } from 'lucide-react'
 import {
@@ -22,49 +25,56 @@ import NewTabHint from '../../../components/ui/NewTabHint'
 import './Beta.css'
 import '../Production.css'
 
-type Tab = 'coverage' | 'findings' | 'scenarios' | 'testers' | 'accounts'
+type Tab = 'ready' | 'regression' | 'coverage' | 'findings' | 'scenarios' | 'testers' | 'accounts'
 
 const TABS: Array<{ id: Tab; labelKey: MessageKey }> = [
+  { id: 'ready', labelKey: 'beta.recipe.ready' },
   { id: 'coverage', labelKey: 'beta.cockpit.tabCoverage' },
   { id: 'findings', labelKey: 'beta.cockpit.tabFindings' },
   { id: 'scenarios', labelKey: 'beta.cockpit.tabScenarios' },
+  { id: 'regression', labelKey: 'beta.recipe.regression' },
   { id: 'accounts', labelKey: 'beta.accounts.title' },
   { id: 'testers', labelKey: 'beta.cockpit.tabTesters' },
 ]
 
 export default function CampaignCockpit() {
-  const { t } = useI18n()
   const { campaignId } = useParams<{ campaignId: string }>()
+  return campaignId ? <CampaignView key={campaignId} campaignId={campaignId} /> : null
+}
+
+function CampaignView({ campaignId }: { campaignId: string }) {
+  const { t } = useI18n()
   const [detail, setDetail] = useState<CampaignDetail | null>(null)
   const [runs, setRuns] = useState<BetaRun[]>([])
-  const [tab, setTab] = useState<Tab>('coverage')
+  const [selection, setSelection] = useState<RecipeSelection>()
+  function inspect(label: string, ids: string[]) {
+    setSelection({ label, ids: new Set(ids) })
+    setTab('scenarios')
+  }
+  const [tab, setTab] = useState<Tab>('ready')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [renewing, setRenewing] = useState(false)
   const [end, setEnd] = useState('')
   const [saving, setSaving] = useState(false)
   const [statusError, setStatusError] = useState('')
-  const loadedOnce = useRef(false)
-
-  const load = useCallback(async () => {
-    if (!campaignId) return
-    // Seul le premier affichage montre « Chargement » : un rechargement en
-    // cours de travail démonterait l'écran, et emporterait avec lui le lien
-    // d'invitation qui vient d'être affiché — un secret qu'on ne peut pas
-    // relire.
-    if (!loadedOnce.current) setLoading(true)
-    setError(null)
-    try {
-      const [detailResult, runsResult] = await Promise.all([getCampaign(campaignId), listRuns(campaignId)])
-      setDetail(detailResult)
-      setRuns(runsResult.runs)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
-    } finally {
-      loadedOnce.current = true
-      setLoading(false)
-    }
-  }, [campaignId])
+  // Garder les panneaux montés pendant les actualisations, notamment le lien d’invitation.
+  const load = useCallback(
+    () =>
+      Promise.all([getCampaign(campaignId), listRuns(campaignId)]).then(
+        ([result, feedback]) => {
+          setError(null)
+          setDetail(result)
+          setRuns(feedback.runs)
+          setLoading(false)
+        },
+        (err: unknown) => {
+          setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
+          setLoading(false)
+        },
+      ),
+    [campaignId],
+  )
 
   useEffect(() => {
     void load()
@@ -228,7 +238,10 @@ export default function CampaignCockpit() {
             key={entry.id}
             type="button"
             className={`beta-tab${tab === entry.id ? ' active' : ''}`}
-            onClick={() => setTab(entry.id)}
+            onClick={() => {
+              setSelection(undefined)
+              setTab(entry.id)
+            }}
             aria-pressed={tab === entry.id}
           >
             {t(entry.labelKey)}
@@ -238,9 +251,19 @@ export default function CampaignCockpit() {
       </nav>
 
       <div className="beta-panel">
+        {tab === 'ready' && <Readiness onInspect={inspect} scenarios={scenarios} runs={runs} />}
+        {tab === 'regression' && <Regression key={campaign._id} campaign={campaign} scenarios={scenarios} />}
         {tab === 'coverage' && <CoverageGrid scenarios={scenarios} testers={testers} coverage={coverage} />}
         {tab === 'findings' && <FindingsQueue runs={runs} onChanged={load} />}
-        {tab === 'scenarios' && <ScenarioPanel campaignId={campaign._id} scenarios={scenarios} onChanged={load} />}
+        {tab === 'scenarios' && (
+          <ScenarioPanel
+            key={selection ? 'selected' : 'all'}
+            initialSelection={selection}
+            campaignId={campaign._id}
+            scenarios={scenarios}
+            onChanged={load}
+          />
+        )}
         {tab === 'accounts' && <AccountsPanel key={campaign._id} campaign={campaign} />}
         {tab === 'testers' && <TesterPanel campaignId={campaign._id} testers={testers} onChanged={load} />}
       </div>

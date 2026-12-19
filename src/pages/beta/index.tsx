@@ -1,5 +1,5 @@
 import AccountCard from './AccountCard'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ExternalLink, MessageSquare } from 'lucide-react'
 import {
@@ -16,7 +16,9 @@ import { formatDate } from '../../i18n/format'
 import SEO from '../../components/SEO'
 import ScenarioCard from './ScenarioCard'
 import ScenarioTable from './ScenarioTable'
-import { pickScenarioToResume, readProgress } from './progress'
+import { personalProgress, suggestScenario } from './guide'
+import { useRecipe } from './useRecipe'
+import { readProgress } from './progress'
 import './BetaTester.css'
 import NewTabHint from '../../components/ui/NewTabHint'
 
@@ -29,48 +31,42 @@ function CampaignSession({ token }: { token?: string }) {
   const { t } = useI18n()
   const [session, setSession] = useState<TesterSession | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [openId, setOpenId] = useState<string | null>(null)
   const [checkedByScenario, setCheckedByScenario] = useState<Record<string, number[]>>({})
 
-  const reload = useCallback(async () => {
-    if (!token) return
-    try {
-      setSession(await loadSession(token))
-      setError(null)
-    } catch {
-      // Le serveur répond la même chose pour un lien inconnu, révoqué ou
-      // périmé : on reprend ce message unique, sans en dire plus.
-      setError(translate('beta.tester.linkInvalid'))
-    } finally {
-      setLoading(false)
-    }
-  }, [token])
+  const submitted = useRef<string | null>(null)
+  const reload = useCallback(
+    (scenarioId?: string) => {
+      if (!token) return
+      return loadSession(token)
+        .then((loaded) => {
+          submitted.current = scenarioId ?? null
+          if (!scenarioId) {
+            const checked = Object.fromEntries(
+              loaded.scenarios.map((s) => [s._id, readProgress(loaded.tester.name, s._id).checked]),
+            )
+            const mine = Object.fromEntries(loaded.runs.filter((run) => run.mine).map((run) => [run.scenario, run]))
+            setCheckedByScenario(checked)
+            setOpenId(suggestScenario(loaded.scenarios, mine, checked)?._id ?? null)
+          } else {
+            const checked = readProgress(loaded.tester.name, scenarioId).checked
+            setCheckedByScenario((previous) => ({ ...previous, [scenarioId]: checked }))
+          }
+          setSession(loaded)
+          setError(null)
+        })
+        .catch(() => {
+          // Le serveur répond la même chose pour un lien inconnu, révoqué ou
+          // périmé : on reprend ce message unique, sans en dire plus.
+          setError(translate('beta.tester.linkInvalid'))
+        })
+    },
+    [token],
+  )
 
   useEffect(() => {
     void reload()
   }, [reload])
-
-  // Relit la progression locale une fois les démarches connues, pour que la
-  // vue d'ensemble affiche l'avancement dès l'ouverture.
-  useEffect(() => {
-    if (!session || !token) return
-    const testerKey = session.tester.name
-    setCheckedByScenario(
-      Object.fromEntries(
-        session.scenarios.map((scenario) => [scenario._id, readProgress(testerKey, scenario._id).checked]),
-      ),
-    )
-    // Rouvre là où le testeur s'était arrêté, plutôt qu'en tête de liste.
-    setOpenId((current) => {
-      if (current) return current
-      const answered = new Set(session.runs.filter((run) => run.mine).map((run) => run.scenario))
-      const checked = Object.fromEntries(
-        session.scenarios.map((scenario) => [scenario._id, readProgress(testerKey, scenario._id).checked]),
-      )
-      return pickScenarioToResume(session.scenarios, answered, checked)
-    })
-  }, [session, token])
 
   const runsByScenario = useMemo(() => {
     const map = new Map<string, { mine?: TesterRun; others: TesterRun[] }>()
@@ -83,11 +79,42 @@ function CampaignSession({ token }: { token?: string }) {
     return map
   }, [session])
 
+  const myRuns = useMemo(
+    () => Object.fromEntries(Array.from(runsByScenario, ([id, entry]) => [id, entry.mine])),
+    [runsByScenario],
+  )
+  const ranks = useMemo(
+    () => Object.fromEntries((session?.scenarios ?? []).map((s, index) => [s._id, index + 1])),
+    [session],
+  )
+  const { controls, rows, filtered } = useRecipe(session?.scenarios ?? [], {
+    personal: (s) => runsByScenario.get(s._id)?.mine,
+    focusId: openId,
+  })
+
+  const guidePanel = useRef<HTMLElement>(null)
+  const focusRequest = useRef<string | null>(null)
+  useEffect(() => {
+    if (submitted.current && submitted.current === openId && !rows.some((s) => s._id === openId)) {
+      guidePanel.current?.focus()
+    }
+    submitted.current = null
+  }, [session, rows, openId])
+
+  useEffect(() => {
+    const requested = focusRequest.current
+    if (!requested || !rows.some((s) => s._id === requested)) return
+    const button = document.getElementById('bt-toggle-' + requested)
+    button?.focus({ preventScroll: true })
+    button?.scrollIntoView?.({ block: 'center' })
+    focusRequest.current = null
+  }, [rows])
+
   // La page est atteignable sans compte : on la tient hors des moteurs de
   // recherche, quel que soit l'état de chargement.
   const seo = <SEO title={t('beta.tester.seoTitle')} description={t('beta.tester.seoDescription')} noindex />
 
-  if (loading)
+  if (!session && !error && token)
     return (
       <main className="bt-shell">
         {seo}
@@ -107,7 +134,22 @@ function CampaignSession({ token }: { token?: string }) {
   }
   if (!session || !token) return null
 
-  const tested = session.scenarios.filter((scenario) => runsByScenario.get(scenario._id)?.mine).length
+  const { executed: tested, blocked } = personalProgress(session.scenarios, myRuns)
+  const next = suggestScenario(filtered, myRuns, checkedByScenario, openId)
+  const guide = next ? (
+    <button
+      className="bt-btn"
+      type="button"
+      onClick={() => {
+        setOpenId(next._id)
+        focusRequest.current = next._id
+      }}
+    >
+      {t('beta.tester.next', { title: next.title })}
+    </button>
+  ) : (
+    <span className="bt-hint">{t('beta.tester.noNext')}</span>
+  )
   const total = session.scenarios.length
   const myFindings = session.runs.filter((run) => run.mine && run.verdict !== 'WORKS')
 
@@ -131,6 +173,7 @@ function CampaignSession({ token }: { token?: string }) {
               {tested} / {total}
             </span>
             <span className="bt-hint">{t('beta.tester.testedLabel')}</span>
+            <span className="bt-hint">{t('beta.tester.blockedCount', { count: blocked })}</span>
             <div className="bt-progress-bar" aria-hidden>
               <span style={{ width: total === 0 ? '0%' : `${Math.round((tested / total) * 100)}%` }} />
             </div>
@@ -156,30 +199,41 @@ function CampaignSession({ token }: { token?: string }) {
       )}
       {session.scenarios.length === 0 && <p className="bt-desc">{t('beta.tester.nothingToTest')}</p>}
 
-      <ScenarioTable
-        scenarios={session.scenarios}
-        myRuns={Object.fromEntries(
-          session.scenarios.map((scenario) => [scenario._id, runsByScenario.get(scenario._id)?.mine]),
-        )}
-        checkedByScenario={checkedByScenario}
-        openId={openId}
-        onToggle={(id) => setOpenId((current) => (current === id ? null : id))}
-        renderDetail={(scenario) => {
-          const entry = runsByScenario.get(scenario._id)
-          return (
-            <ScenarioCard
-              token={token}
-              testerKey={session.tester.name}
-              testedUrl={session.campaign.targetUrl}
-              scenario={scenario}
-              myRun={entry?.mine}
-              othersRuns={entry?.others ?? []}
-              onSubmitted={() => void reload()}
-              onProgress={(id, checked) => setCheckedByScenario((c) => ({ ...c, [id]: checked }))}
-            />
-          )
-        }}
-      />
+      {total > 0 && controls}
+      {total > 0 && (
+        <section ref={guidePanel} tabIndex={-1} className="bt-card" aria-live="polite">
+          <h2>{t('beta.tester.guide')}</h2>
+          {guide}
+        </section>
+      )}
+      {rows.length > 0 && (
+        <ScenarioTable
+          scenarios={rows}
+          ranks={ranks}
+          myRuns={myRuns}
+          checkedByScenario={checkedByScenario}
+          openId={openId}
+          onToggle={(id) => setOpenId((current) => (current === id ? null : id))}
+          renderDetail={(scenario) => {
+            const entry = runsByScenario.get(scenario._id)
+            return (
+              <>
+                <ScenarioCard
+                  token={token}
+                  testerKey={session.tester.name}
+                  testedUrl={session.campaign.targetUrl}
+                  scenario={scenario}
+                  myRun={entry?.mine}
+                  othersRuns={entry?.others ?? []}
+                  onSubmitted={() => void reload(scenario._id)}
+                  onProgress={(id, checked) => setCheckedByScenario((c) => ({ ...c, [id]: checked }))}
+                />
+                {entry?.mine && guide}
+              </>
+            )
+          }}
+        />
+      )}
 
       {myFindings.length > 0 && (
         <section className="bt-card">
