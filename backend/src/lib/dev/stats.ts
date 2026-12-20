@@ -345,7 +345,14 @@ export interface CockpitVelocityPoint {
   created: number
 }
 
-export interface CockpitIssueRef {
+type CockpitModels = {
+  createdByModel?: string | null
+  executionProfile?: Pick<
+    import('../../models/DevIssue.js').DevIssueExecutionProfile,
+    'recommendedModel' | 'reasoningEffort'
+  > | null
+}
+export interface CockpitIssueRef extends CockpitModels {
   _id: string
   identifier: string
   title: string
@@ -452,18 +459,20 @@ function userRef(u: PopulatedUserRef | null | undefined) {
   }
 }
 
-function shapeIssueRef(issue: {
-  _id: mongoose.Types.ObjectId
-  identifier: string
-  title: string
-  status: DevIssueStatus
-  priority: DevIssuePriority
-  type: DevIssueType
-  labels: string[]
-  dueDate: Date | null
-  updatedAt: Date
-  assignee?: PopulatedUserRef | null
-}): CockpitIssueRef {
+function shapeIssueRef(
+  issue: CockpitModels & {
+    _id: mongoose.Types.ObjectId
+    identifier: string
+    title: string
+    status: DevIssueStatus
+    priority: DevIssuePriority
+    type: DevIssueType
+    labels: string[]
+    dueDate: Date | null
+    updatedAt: Date
+    assignee?: PopulatedUserRef | null
+  },
+): CockpitIssueRef {
   return {
     _id: String(issue._id),
     identifier: issue.identifier,
@@ -471,6 +480,13 @@ function shapeIssueRef(issue: {
     status: issue.status,
     priority: issue.priority,
     type: issue.type,
+    createdByModel: issue.createdByModel ?? null,
+    executionProfile: issue.executionProfile
+      ? {
+          recommendedModel: issue.executionProfile.recommendedModel,
+          reasoningEffort: issue.executionProfile.reasoningEffort,
+        }
+      : null,
     labels: issue.labels || [],
     dueDate: issue.dueDate ? new Date(issue.dueDate).toISOString() : null,
     updatedAt: new Date(issue.updatedAt).toISOString(),

@@ -24,6 +24,7 @@ export interface QueueItem {
   score: number
   link: string | null
   actions: QueueAction[]
+  devModels?: Pick<import('./dev').DevCockpitIssueRef, 'type' | 'createdByModel' | 'executionProfile'>
   meta: Record<string, string | number | null>
 }
 
@@ -36,7 +37,21 @@ export interface HomeQueue {
   generatedAt: string
 }
 
-export const getHomeQueue = () => apiFetch<HomeQueue>('/api/admin/home/queue?limit=100')
+export async function getHomeQueue(): Promise<HomeQueue> {
+  const page = (offset: number) => apiFetch<HomeQueue>(`/api/admin/home/queue?limit=200&offset=${offset}`)
+  const first = await page(0)
+  if (first.items.length >= first.counts.all) return first
+  const items = new Map(first.items.map((item) => [item.id, item]))
+  // Garder les filtres locaux complets, même au-delà de la limite d'une réponse.
+  for (let offset = first.items.length; offset > 0 && offset < first.counts.all;) {
+    const next = await page(offset)
+    const previousSize = items.size
+    for (const item of next.items) items.set(item.id, item)
+    if (items.size === previousSize) break
+    offset += next.items.length
+  }
+  return { ...first, items: Array.from(items.values()) }
+}
 
 export interface PendingVerdict {
   decisionId: string

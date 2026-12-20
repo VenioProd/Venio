@@ -1,7 +1,6 @@
 import mongoose from 'mongoose'
-import { effortsFor } from './aiCatalog.js'
+import { effortsFor, modelId } from './aiCatalog.js'
 import DevIssue, {
-  DEV_AI_MODELS,
   type IDevIssue,
   type DevIssueExecutionProfile,
   type DevIssueExternalRef,
@@ -67,11 +66,7 @@ function cleanRelations(raw: unknown): DevIssueRelation[] | null {
 function cleanExecutionProfile(raw: unknown): DevIssueExecutionProfile | null {
   if (!raw || typeof raw !== 'object') return null
   const profile = raw as Partial<DevIssueExecutionProfile>
-  const model =
-    typeof profile.recommendedModel === 'string' &&
-    (DEV_AI_MODELS as readonly string[]).includes(profile.recommendedModel)
-      ? profile.recommendedModel
-      : null
+  const model = modelId(profile.recommendedModel)
   const reasoningEffort =
     typeof profile.reasoningEffort === 'string' && effortsFor(model).includes(profile.reasoningEffort)
       ? profile.reasoningEffort

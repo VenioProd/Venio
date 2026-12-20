@@ -329,6 +329,25 @@ describe('GET /api/admin/home/queue', () => {
     expect(res.body.counts.dev).toBe(0)
   })
 
+  it('classe les urgences avant de découper une source de 181 décisions', async () => {
+    actAs(superAdmin)
+    await Decision.insertMany(
+      Array.from({ length: 180 }, (_, i) => ({
+        title: 'Budget ' + i,
+        description: 'x',
+        submittedBy: other._id,
+        submittedByName: 'Test',
+        priority: i === 0 ? 'URGENTE' : 'NORMALE',
+        deadline: i === 0 ? new Date(Date.now() - 10 * DAY) : null,
+        createdAt: new Date(Date.now() - (180 - i) * DAY),
+      })),
+    )
+    const first = await request(app).get('/api/admin/home/queue?limit=1').expect(200)
+    expect(first.body.counts.decision).toBe(181)
+    expect(first.body.items[0].title).toBe('Budget 0')
+    const next = await request(app).get('/api/admin/home/queue?limit=1&offset=1').expect(200)
+    expect(next.body.items[0].id).not.toBe(first.body.items[0].id)
+  })
   it('respecte la limite sans fausser les compteurs', async () => {
     actAs(superAdmin)
     const res = await request(app).get('/api/admin/home/queue?limit=2').expect(200)

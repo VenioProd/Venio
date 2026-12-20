@@ -70,14 +70,14 @@ export function getNavigationLabel(item: NavigationItem | AdminNavigationItem): 
 export const ADMIN_NAVIGATION_GROUPS = [
   { id: 'home', zone: 'Pilotage', modules: ['home', 'dashboard', 'decisions'] },
   { id: 'inbox', zone: 'Pilotage', modules: ['messages', 'activity-center', 'emails'] },
-  { id: 'analytics', zone: 'Pilotage', modules: ['analytics', 'reports'] },
+  { id: 'calendar', zone: 'Pilotage', modules: ['calendar'] },
+  { id: 'requests', zone: 'Pilotage', modules: ['change-requests', 'tickets'] },
   { id: 'crm', zone: 'Commercial', modules: ['crm', 'clients', 'external-sales'] },
+  { id: 'accounting', zone: 'Commercial', modules: ['accounting'] },
+  { id: 'analytics', zone: 'Commercial', modules: ['analytics', 'reports'] },
   { id: 'projects', zone: 'Production', modules: ['projects', 'internal-projects', 'project-sheets', 'templates'] },
-  { id: 'requests', zone: 'Production', modules: ['change-requests', 'tickets'] },
-  { id: 'calendar', zone: 'Production', modules: ['calendar'] },
   { id: 'dev', zone: 'Production', modules: ['dev', 'dev-ideas', 'beta'] },
   { id: 'resources', zone: 'Production', modules: ['resources'] },
-  { id: 'accounting', zone: 'Organisation', modules: ['accounting'] },
   { id: 'team', zone: 'Organisation', modules: ['interns', 'admin-accounts', 'tool-access'] },
   { id: 'training', zone: 'Organisation', modules: ['qualiopi', 'education'] },
   { id: 'system', zone: 'Organisation', modules: ['health', 'audit', 'agents', 'webhooks'] },
@@ -167,11 +167,15 @@ export function getVisibleNavigationZones(user: User | null): NavigationZone[] {
   })).filter((zone) => zone.items.length > 0)
 }
 
-const MOBILE_NAVIGATION_PRIORITY: AdminNavigationId[] = ['home', 'inbox', 'projects', 'crm']
+const MOBILE_NAVIGATION_PRIORITY: AdminNavigationId[] = ['home', 'inbox']
 export function getMobileNavigation(user: User | null): AdminNavigationItem[] {
   const visible = getVisibleAdminNavigation(user)
   const preferred = MOBILE_NAVIGATION_PRIORITY.flatMap((id) => visible.filter((item) => item.id === id))
-  const remaining = getRoleCockpitNavigation(user).filter((item) => !preferred.some((tab) => tab.id === item.id))
+  const shortcuts =
+    user?.role === 'SUPER_ADMIN'
+      ? ['projects', 'crm'].flatMap((id) => visible.filter((item) => item.id === id))
+      : getRoleCockpitNavigation(user)
+  const remaining = shortcuts.filter((item) => !preferred.some((tab) => tab.id === item.id))
   const fallback = visible.filter((item) => ![...preferred, ...remaining].some((tab) => tab.id === item.id))
   return [...preferred, ...remaining, ...fallback].slice(0, 4)
 }

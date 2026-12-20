@@ -46,6 +46,7 @@ export interface NotificationTypeCatalogEntry {
 }
 
 export interface PreferencesResponse {
+  automaticEmailEnabled?: boolean
   preferences: Record<PreferenceType, ChannelPreferences>
   types: PreferenceType[]
   catalog?: NotificationTypeCatalogEntry[]

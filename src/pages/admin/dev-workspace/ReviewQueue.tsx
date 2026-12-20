@@ -1,3 +1,4 @@
+import IssueModels from './IssueModels'
 import { PRIORITY_COLOR, TYPE_COLOR } from './colors'
 import { WorkspaceOverlayPortal } from '../../../components/WorkspaceOverlayPortal'
 import { useModalA11y } from '../../../hooks/useModalA11y'
@@ -288,6 +289,7 @@ export function ReviewQueue({
                         {project ? `${project.key}-${issue.number}` : issue.identifier}
                       </span>
                       <span className="review-queue-item-title">{issue.title}</span>
+                      <IssueModels issue={issue} />
                       <span className="review-queue-item-meta">
                         {project && (
                           <span className="review-queue-item-project" style={{ color: project.color || '#7c5cff' }}>

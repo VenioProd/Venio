@@ -151,7 +151,7 @@ it('paginates 602 issues with stable ordering and computes analytics over every 
       status: 'DONE',
       completedAt,
       rank: 'a',
-      createdByModel: i < 501 ? 'GPT_5_6_SOL' : 'CLAUDE_SONNET',
+      createdByModel: i === 0 ? 'openai/gpt-5.6-sol' : i < 501 ? 'GPT_5_6_SOL' : 'CLAUDE_SONNET',
     })),
   )
   await DevIssue.create({
@@ -180,8 +180,8 @@ it('paginates 602 issues with stable ordering and computes analytics over every 
   expect(analytics.body.total).toBe(602)
   expect(analytics.body.creatorModels).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ label: 'GPT_5_6_SOL', value: 501 }),
-      expect.objectContaining({ label: 'CLAUDE_SONNET', value: 101 }),
+      expect.objectContaining({ label: 'GPT-5.6 Sol', value: 501 }),
+      expect.objectContaining({ label: 'Claude Sonnet', value: 101 }),
     ]),
   )
   expect(analytics.body.velocity.reduce((sum: number, row: { count: number }) => sum + row.count, 0)).toBe(602)

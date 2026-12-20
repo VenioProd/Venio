@@ -1,3 +1,4 @@
+import { automaticEmailsEnabled } from '../../lib/email/automatic.js'
 // ─────────────────────────────────────────────────────────────
 // Phase 1: billing.multi_stage_payment_followup
 // Relance automatique de paiement multi-niveaux (J+3, J+7, J+15)
@@ -55,14 +56,17 @@ const definition: AutomationDefinition = {
       const amount = invoice.totalTTC?.toLocaleString('fr-FR') || invoice.totalHT?.toLocaleString('fr-FR') || '0'
 
       // Email client
-      await sendInvoiceReminderEmail({
-        to: client.email,
-        name: client.name || 'Client',
-        invoiceNumber: invoice.number || `FAC-${invoice._id}`,
-        amount,
-        daysPastDue,
-      })
+      if (automaticEmailsEnabled()) {
+        const result = await sendInvoiceReminderEmail({
+          to: client.email,
+          name: client.name || 'Client',
+          invoiceNumber: invoice.number || `FAC-${invoice._id}`,
+          amount,
+          daysPastDue,
+        })
 
+        if (result.sent && client._id) recipientsNotified.push(client._id.toString())
+      }
       // In-app notification for admins
       const admins = await User.find({
         role: { $in: ['SUPER_ADMIN', 'ADMIN'] },
@@ -82,7 +86,6 @@ const definition: AutomationDefinition = {
         }
       }
 
-      recipientsNotified.push(client._id!.toString())
       actionsExecuted.push(`reminder_stage_${currentStage}:invoice:${invoice._id}`)
     }
 

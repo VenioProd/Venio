@@ -74,7 +74,7 @@ const definition: AutomationDefinition = {
         if (result.sent) {
           actionsExecuted.push(`reminder_sent:${user.email}`)
           recipientsNotified.push(user.email)
-        } else {
+        } else if (!('skipped' in result)) {
           errors.push(`smtp_error:${user.email}:${result.error || 'unknown'}`)
         }
       }

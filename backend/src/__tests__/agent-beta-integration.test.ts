@@ -261,8 +261,10 @@ describe('Agent / beta — verdicts', () => {
     const first = await request(app)
       .post(`/api/v1/agent/beta/runs/${run._id}/promote`)
       .set(authHeaders(writeSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+      .set('X-Agent-Model', 'gpt-6.3-astra')
       .expect(201)
     expect(first.body.identifier).toBe('VNO-1')
+    expect((await DevIssue.findOne())?.createdByModel).toBe('gpt-6.3-astra')
 
     await request(app)
       .post(`/api/v1/agent/beta/runs/${run._id}/promote`)

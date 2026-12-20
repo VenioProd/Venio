@@ -108,6 +108,8 @@ const en: Record<keyof typeof fr, string> = {
 
   // Préférences de notifications
   'shared.notifPrefs.title': 'Preferences by notification type',
+  'shared.notifPrefs.emailDisabled':
+    'Automatic email notifications are off for everyone. Sign-in, security and manually sent emails remain available.',
   'shared.notifPrefs.intro': 'Choose how you want to be notified for each category.',
   'shared.notifPrefs.saving': 'Saving…',
   'shared.notifPrefs.saved': 'Saved',

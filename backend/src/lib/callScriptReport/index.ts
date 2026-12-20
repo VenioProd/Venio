@@ -1,3 +1,4 @@
+import { automaticEmailsEnabled } from '../email/automatic.js'
 import mongoose, { type Types } from 'mongoose'
 import Call from '../../models/Call.js'
 import CallAnalysis from '../../models/CallAnalysis.js'
@@ -290,6 +291,7 @@ export async function planWeek(now: Date, settings: ICrmSettings): Promise<numbe
         weekEnd,
         stats: material.stats,
         status: 'PENDING',
+        emailState: automaticEmailsEnabled() ? 'PENDING' : 'NONE',
         purgeAt: addMonths(weekEnd, retention),
       })
       created++
@@ -324,7 +326,7 @@ export async function processReport(id: Types.ObjectId, now: Date = new Date()):
       error: detail.slice(0, 500),
       retryable: canRetry,
       nextRetryAt: canRetry ? new Date(now.getTime() + delay * 60_000) : null,
-      emailState: canRetry ? 'PENDING' : 'NONE',
+      emailState: canRetry && automaticEmailsEnabled() ? 'PENDING' : 'NONE',
     })
   }
 
@@ -422,6 +424,7 @@ async function processDue(now: Date): Promise<number> {
 }
 
 async function sendDueEmails(report: CallScriptReportSettings): Promise<number> {
+  if (!automaticEmailsEnabled()) return 0
   const due = await CallScriptReport.find({ status: { $in: ['READY', 'SKIPPED'] }, emailState: 'PENDING' })
     .select('_id')
     .limit(20)

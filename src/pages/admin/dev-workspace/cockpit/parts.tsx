@@ -1,3 +1,4 @@
+import IssueModels from '../IssueModels'
 import { STATUS_COLOR, PRIORITY_COLOR, TYPE_COLOR } from '../colors'
 import { useEffect, useState } from 'react'
 import {
@@ -91,7 +92,10 @@ export const IssueRow = ({ issue, onOpen }: IssueRowProps) => {
       style={{ ['--prio-color' as never]: PRIORITY_COLOR[issue.priority] }}
     >
       <span className="cockpit-issue-row-id">{issue.identifier}</span>
-      <span className="cockpit-issue-row-title">{issue.title}</span>
+      <span className="cockpit-issue-row-title">
+        {issue.title}
+        <IssueModels issue={issue} />
+      </span>
       <span
         className="cockpit-issue-row-status"
         style={{ color: STATUS_COLOR[issue.status] }}

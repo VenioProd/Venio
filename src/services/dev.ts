@@ -43,6 +43,8 @@ export interface DevProject {
 
 export type DevCiStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILURE' | 'UNKNOWN'
 export {
+  creatorLabel,
+  issueRecommendation,
   DEV_AI_MODEL_LABEL,
   effortsFor,
   type DevAiModel,
@@ -563,6 +565,8 @@ export interface DevCockpitVelocityPoint {
 }
 
 export interface DevCockpitIssueRef {
+  createdByModel?: string | null
+  executionProfile?: Pick<DevIssueExecutionProfile, 'recommendedModel' | 'reasoningEffort'> | null
   _id: string
   identifier: string
   title: string

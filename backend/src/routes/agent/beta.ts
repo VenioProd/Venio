@@ -1,3 +1,4 @@
+import { parseCreatorModel } from './_middleware/creatorModel.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import fs from 'fs'
 import path from 'path'
@@ -561,7 +562,11 @@ router.post(
 
       const alreadyLinked = Boolean(run.devIssue)
       try {
-        const issue = await promoteRunToIssue({ runId: String(run._id), actorId: String(actorId) })
+        const issue = await promoteRunToIssue({
+          createdByModel: parseCreatorModel(req),
+          runId: String(run._id),
+          actorId: String(actorId),
+        })
         res.status(alreadyLinked ? 200 : 201).json(issue.toObject())
       } catch (err) {
         if (err instanceof Error && /favorable/i.test(err.message)) {

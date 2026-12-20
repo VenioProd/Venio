@@ -187,6 +187,31 @@ afterEach(() => {
 })
 
 describe('Accueil', () => {
+  it('présente cinq actions sur 181 et change de tri sur toute la file', async () => {
+    const items = Array.from({ length: 181 }, (_, i) =>
+      item({
+        id: 'task:' + i,
+        kind: 'task',
+        title: 'Action ' + i,
+        priority: i === 180 ? 'URGENT' : 'NORMAL',
+        dueAt: i === 175 ? yesterday : null,
+        overdue: i === 175,
+      }),
+    )
+    routeApi({ '/api/admin/home/queue': { ...queue, items, counts: { ...queue.counts, all: 181 } } })
+    mount()
+    await screen.findByText('Action 0')
+    const card = within(queueCard())
+    expect(card.getAllByRole('listitem')).toHaveLength(5)
+    fireEvent.click(card.getByText(/Voir la suite/))
+    expect(card.getAllByRole('listitem')).toHaveLength(25)
+    const sort = card.getByRole('combobox')
+    fireEvent.change(sort, { target: { value: 'importance' } })
+    expect(card.getAllByRole('listitem')[0]).toHaveTextContent('Action 180')
+    fireEvent.change(sort, { target: { value: 'deadline' } })
+    expect(card.getAllByRole('listitem')[0]).toHaveTextContent('Action 175')
+    expect(card.getAllByRole('listitem')).toHaveLength(5)
+  })
   it('annonce le nombre d’éléments en attente, dont en retard', async () => {
     mount()
     expect(

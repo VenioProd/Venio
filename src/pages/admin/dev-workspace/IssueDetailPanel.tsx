@@ -1,3 +1,4 @@
+import IssueModels from './IssueModels'
 import ModelFields from './ModelFields'
 import { useState } from 'react'
 import { Trash2, X } from 'lucide-react'
@@ -12,6 +13,7 @@ import {
   type DevIssueComment,
   type DevIssueGithubLink,
   type DevIssueCommentKind,
+  creatorLabel,
   type DevIssueExecutionProfile,
   type DevIssuePriority,
   type DevIssueStatus,
@@ -220,9 +222,10 @@ export default function IssueDetailPanel({
 
           <span className="dev-detail-meta-label">{t('devA.detail.creatorModel')}</span>
           <span className="dev-detail-meta-value" style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
-            {issue.createdByModel || t('devA.workspace.creatorModelUnset')}
+            {creatorLabel(issue.createdByModel) || t('devA.workspace.creatorModelUnset')}
           </span>
 
+          <IssueModels issue={issue} detail />
           <ModelFields
             detail
             value={executionProfile}

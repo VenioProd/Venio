@@ -106,6 +106,7 @@ afterAll(async () => {
   await teardownMongo()
 })
 beforeEach(async () => {
+  vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', 'true')
   vi.useFakeTimers({ toFake: ['Date'], now: LAST_WEEK })
   await clearDb()
   prompts.length = 0
@@ -130,6 +131,7 @@ beforeEach(async () => {
   } as never)
 })
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.useRealTimers()
   delete process.env.SMTP_USER
   delete process.env.SMTP_PASS
@@ -211,6 +213,14 @@ async function seedWeek() {
   await transcribedCall(alice, aliceLead, ['Bonjour, Alice de Venio.', 'Nous avons déjà un prestataire.'])
 }
 
+it('produit les rapports sans envoi ni mise en attente par défaut', async () => {
+  vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', undefined)
+  await seedWeek()
+  vi.setSystemTime(MONDAY)
+  await runCallScriptReports(MONDAY)
+  expect(sendMail).not.toHaveBeenCalled()
+  expect(await CallScriptReport.countDocuments({ status: 'READY', emailState: 'NONE' })).toBe(3)
+})
 it('cloisonnement : chacun son rapport, rien d’un externe chez l’équipe, aucun nom ni numéro de prospect', async () => {
   await seedWeek()
   vi.setSystemTime(MONDAY)

@@ -1,3 +1,4 @@
+import IssueModels from '../dev-workspace/IssueModels'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
@@ -16,6 +17,10 @@ const KIND_TONE: Record<QueueKind, string> = {
   dev: 'vio',
 }
 
+const importance = { URGENT: 3, HIGH: 2, NORMAL: 1, LOW: 0 }
+type Sort = 'balanced' | 'importance' | 'deadline'
+const deadline = (item: QueueItem) => item.dueAt ?? item.slaDueAt ?? '9999'
+export const FOCUS_SIZE = 5
 type Filter = 'all' | QueueKind
 
 export interface ActionQueueProps {
@@ -127,6 +132,15 @@ function Row({ item, now, first, props }: { item: QueueItem; now: Date; first: b
           <b>{title}</b>
         )}
         <Context item={item} />
+        {item.devModels && (
+          <IssueModels
+            issue={{
+              ...item.devModels,
+              status: 'IN_REVIEW',
+              priority: item.priority === 'NORMAL' ? 'MEDIUM' : item.priority,
+            }}
+          />
+        )}
       </div>
       <When item={item} now={now} />
       <div className="hq-actions">
@@ -182,20 +196,39 @@ export default function ActionQueue(props: ActionQueueProps) {
   const { t } = useI18n()
   const { data, loading, error, onRetry, hidden } = props
   const [filter, setFilter] = useState<Filter>('all')
+  const [sort, setSort] = useState<Sort>('balanced')
+  const [size, setSize] = useState(FOCUS_SIZE)
   const now = new Date()
 
   const visible = useMemo(() => (data?.items ?? []).filter((it) => !hidden.has(it.id)), [data, hidden])
   const countOf = (k: Filter) => (k === 'all' ? visible.length : visible.filter((it) => it.kind === k).length)
-  const shown = filter === 'all' ? visible : visible.filter((it) => it.kind === filter)
+  const sorted = useMemo(() => {
+    const rows = visible.filter((item) => filter === 'all' || item.kind === filter)
+    // Le tri stable préserve l'ordre calculé par le serveur en cas d'égalité.
+    if (sort === 'importance') rows.sort((a, b) => importance[b.priority] - importance[a.priority])
+    if (sort === 'deadline')
+      rows.sort((a, b) => Number(b.overdue) - Number(a.overdue) || deadline(a).localeCompare(deadline(b)))
+    return rows
+  }, [visible, filter, sort])
+  const shown = sorted.slice(0, size)
 
   return (
     <section className="hm-card hq" aria-labelledby="hq-title">
       <div className="hm-card-h">
-        <h2 id="hq-title">
-          {t('home.queue.title')}
-          {data && <span className="hm-count is-hot">{visible.length}</span>}
-        </h2>
-        <span className="hm-hint">{t('home.queue.sorted')}</span>
+        <h2 id="hq-title">{t('home.queue.title')}</h2>
+        <select
+          className="hq-sort"
+          aria-label={t('home.queue.sort')}
+          value={sort}
+          onChange={(event) => {
+            setSort(event.target.value as Sort)
+            setSize(FOCUS_SIZE)
+          }}
+        >
+          <option value="balanced">{t('home.queue.sorted')}</option>
+          <option value="importance">{t('home.queue.importance')}</option>
+          <option value="deadline">{t('home.queue.deadline')}</option>
+        </select>
       </div>
 
       {loading && !data ? (
@@ -218,7 +251,10 @@ export default function ActionQueue(props: ActionQueueProps) {
                 type="button"
                 className="hq-filter"
                 aria-pressed={filter === k}
-                onClick={() => setFilter(k)}
+                onClick={() => {
+                  setFilter(k)
+                  setSize(FOCUS_SIZE)
+                }}
               >
                 {k === 'all' ? t('home.queue.filter.all') : t(`home.queue.filter.${k}`)}
                 <span className="hm-count">{countOf(k)}</span>
@@ -228,11 +264,41 @@ export default function ActionQueue(props: ActionQueueProps) {
           {shown.length > 0 ? (
             <ul className="hq-list">
               {shown.map((item, i) => (
-                <Row key={item.id} item={item} now={now} first={i === 0 && filter === 'all'} props={props} />
+                <Row
+                  key={item.id}
+                  item={item}
+                  now={now}
+                  first={i === 0 && sort === 'balanced' && filter === 'all'}
+                  props={props}
+                />
               ))}
             </ul>
           ) : (
             <p className="hm-empty">{visible.length === 0 ? t('home.queue.allClear') : t('home.queue.emptyFilter')}</p>
+          )}
+          {sorted.length > FOCUS_SIZE && (
+            <div className="hq-more">
+              <span className="hm-hint" role="status">
+                {t('home.queue.progress', { shown: shown.length, total: sorted.length })}
+              </span>
+              {shown.length < sorted.length && (
+                <button className="hm-btn hm-btn--ghost" type="button" onClick={() => setSize((s) => s + 20)}>
+                  {t('home.queue.more', { count: Math.min(20, sorted.length - shown.length) })}
+                </button>
+              )}
+              {size > FOCUS_SIZE && (
+                <button
+                  type="button"
+                  className="hm-link"
+                  onClick={() => {
+                    setSize(FOCUS_SIZE)
+                    document.getElementById('hq-title')?.scrollIntoView?.({ block: 'center' })
+                  }}
+                >
+                  {t('home.queue.less')}
+                </button>
+              )}
+            </div>
           )}
           <div className="hq-foot">
             <span>{t('home.queue.footer')}</span>

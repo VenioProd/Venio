@@ -1,3 +1,4 @@
+import { automaticEmailsEnabled } from './email/automatic.js'
 /**
  * Planificateur CRM : tâches quotidiennes et hebdomadaires (e-mails de relance,
  * escalade, rappels de tâches, factures, santé client, rapport hebdomadaire).
@@ -625,7 +626,7 @@ export async function processOverdueTasks(): Promise<OverdueTasksResult> {
 export async function processInvoiceReminders(): Promise<InvoiceReminderResult> {
   try {
     const settings = await CrmSettings.getSettings()
-    if (!settings.invoiceRemindersEnabled) return { processed: 0, sent: 0 }
+    if (!automaticEmailsEnabled() || !settings.invoiceRemindersEnabled) return { processed: 0, sent: 0 }
 
     const reminderThreshold = new Date()
     reminderThreshold.setDate(reminderThreshold.getDate() - settings.invoiceReminderDays)

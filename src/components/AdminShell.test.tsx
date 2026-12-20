@@ -69,7 +69,7 @@ describe('AdminShell Système', () => {
       within(tabs)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Accueil', 'Inbox', 'Projets', 'CRM'])
+    ).toEqual(['Accueil', 'Messages', 'Projets', 'CRM'])
     fireEvent.click(within(tabs).getByRole('button', { name: 'Ouvrir la navigation complète' }))
     const sheet = screen.getByRole('dialog', { name: 'Navigation mobile' })
     expect(within(sheet).getByRole('link', { name: 'Système' })).toBeInTheDocument()

@@ -52,6 +52,7 @@ router.get('/queue', async (req: Request, res: Response, next: NextFunction) => 
       canDecide: role === 'SUPER_ADMIN',
       canManageTasks: can(PERMISSIONS.MANAGE_TASKS),
       limit: clampQueueLimit(req.query.limit),
+      offset: Math.max(0, Math.trunc(Number(req.query.offset) || 0)),
     })
     res.json(queue)
   } catch (err) {

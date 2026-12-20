@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import User from '../models/User.js'
 import * as emailIndex from '../lib/email/index.js'
 import { EMAIL_POLICIES, currentEmailLanguage, routeEmail } from '../lib/email/notificationEmail.js'
@@ -81,7 +81,25 @@ describe('classement des e-mails', () => {
   })
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+it('coupe toutes les notifications par défaut tout en préservant les envois transactionnels', async () => {
+  vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', undefined)
+  for (const name of Object.keys(EMAIL_POLICIES) as (keyof typeof EMAIL_POLICIES)[]) {
+    if (name === 'sendScriptReportEmail') continue
+    const send = vi.fn(async () => ({ sent: true }))
+    const result = await routeEmail(name, send)({ to: 'test@example.test' })
+    if (EMAIL_POLICIES[name].kind === 'notification') {
+      expect(result, name).toEqual({ sent: false, skipped: 'disabled' })
+      expect(send, name).not.toHaveBeenCalled()
+    } else expect(send, name).toHaveBeenCalledOnce()
+  }
+})
 describe('routeEmail', () => {
+  beforeEach(() => {
+    vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', 'true')
+  })
   async function account(email: string, locale: 'fr' | 'en' = 'fr') {
     return User.create({ email, name: 'Compte', role: 'ADMIN', passwordHash: 'x', locale })
   }

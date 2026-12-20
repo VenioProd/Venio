@@ -268,7 +268,7 @@ export type ConvertResult =
 export async function convertSuggestion(
   s: IDevSuggestion,
   actor: SuggestionActor,
-  opts: { projectId?: string | null; assignee?: string | null } = {},
+  opts: { createdByModel?: string | null; projectId?: string | null; assignee?: string | null } = {},
 ): Promise<ConvertResult> {
   if (s.issue) {
     const existing = await DevIssue.findById(s.issue).lean()
@@ -284,6 +284,7 @@ export async function convertSuggestion(
   if (!reporter) return { ok: false, status: 500, code: 'NO_ADMIN', error: 'Aucun reporter disponible' }
 
   const issue = await createIssueWithRetry({
+    createdByModel: opts.createdByModel,
     project: project._id,
     projectKey: project.key,
     title: s.title,
@@ -351,7 +352,7 @@ export async function bulkSuggestions(
   action: string,
   params: { status?: unknown; reason?: unknown; assignee?: unknown; projectId?: unknown },
   actor: SuggestionActor,
-  opts: { allowDelete: boolean },
+  opts: { allowDelete: boolean; createdByModel?: string | null },
 ): Promise<BulkReport | { error: string }> {
   const allowed = opts.allowDelete ? ['archive', 'delete', 'status', 'convert'] : ['archive', 'status', 'convert']
   if (!allowed.includes(action)) return { error: `action invalide (${allowed.join('|')})` }
@@ -384,6 +385,7 @@ export async function bulkSuggestions(
         }
       } else {
         const r = await convertSuggestion(s, actor, {
+          createdByModel: opts.createdByModel,
           projectId: typeof params.projectId === 'string' ? params.projectId : null,
           assignee: typeof params.assignee === 'string' ? params.assignee : null,
         })

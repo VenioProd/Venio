@@ -67,6 +67,7 @@ function buildIssueDescription(run: IBetaRun, scenario: { title: string; identif
 }
 
 export interface PromoteInput {
+  createdByModel?: string | null
   runId: string
   actorId: string
 }
@@ -78,7 +79,7 @@ export interface PromoteInput {
  * que d'en ouvrir une seconde. C'est ce qui permet de câbler le bouton sans
  * craindre le double-clic ni le rejeu réseau.
  */
-export async function promoteRunToIssue({ runId, actorId }: PromoteInput): Promise<IDevIssue> {
+export async function promoteRunToIssue({ runId, actorId, createdByModel }: PromoteInput): Promise<IDevIssue> {
   const run = await BetaRun.findById(runId)
   if (!run) throw new Error('Retour introuvable')
 
@@ -105,6 +106,7 @@ export async function promoteRunToIssue({ runId, actorId }: PromoteInput): Promi
   const testerName = tester?.name ?? 'un membre de l’équipe'
 
   const issue = await createIssueWithRetry({
+    createdByModel,
     project: campaign.devProject,
     projectKey: project.key,
     title: run.title || `Retour de beta test — ${scenario.title}`,

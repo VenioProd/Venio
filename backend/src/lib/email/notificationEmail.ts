@@ -1,3 +1,4 @@
+import { automaticEmailsEnabled } from './automatic.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { NotificationType } from '../../types/enums.js'
 import mongoose from 'mongoose'
@@ -9,7 +10,7 @@ import logger from '../logger.js'
  *
  * Chaque fonction d'envoi exportée par lib/email est classée ici :
  *  - `notification` : l'e-mail double une notification d'un type donné. Il
- *    part seulement si le destinataire n'a pas coupé le canal « Email » de ce
+ *    part seulement si le canal global est activé et que le destinataire n'a pas coupé le canal « Email » de ce
  *    type dans ses préférences. Une adresse sans compte n'a pas de préférence :
  *    l'e-mail part.
  *  - `transactional` : e-mail indispensable (sécurité du compte, accès,
@@ -91,7 +92,7 @@ export type EmailFunctionName = keyof typeof EMAIL_POLICIES
 /** Résultat d'un e-mail de notification que la préférence du destinataire a retenu. */
 export interface SkippedEmail {
   sent: false
-  skipped: 'preference'
+  skipped: 'preference' | 'disabled'
   error?: string
 }
 
@@ -169,6 +170,7 @@ export function routeEmail<A, R>(
 ): (args: A) => Promise<R | SkippedEmail> {
   const policy: EmailPolicy = EMAIL_POLICIES[name]
   return async (args: A) => {
+    if (policy.kind === 'notification' && !automaticEmailsEnabled()) return { sent: false, skipped: 'disabled' }
     const to = (args as { to?: unknown } | null)?.to ?? (typeof args === 'string' ? args : undefined)
     const addresses = recipientList(to)
     let accounts: RecipientAccount[] = []

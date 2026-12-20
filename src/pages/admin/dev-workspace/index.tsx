@@ -25,7 +25,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import { useConfirm } from '../../../hooks/useConfirm'
 import { useI18n } from '../../../context/I18nContext'
-import { translate } from '../../../i18n'
+import IssueModels from './IssueModels'
 import { ACCENT, DEV_PRIORITY_COLORS, DEV_STATUS_COLORS } from '../../../lib/chartColors'
 import {
   listDevProjects,
@@ -112,10 +112,6 @@ type PendingDelete = { issue: DevIssue; timer: ReturnType<typeof setTimeout> }
 function issueIdentifier(issue: DevIssue) {
   const project = typeof issue.project === 'object' ? issue.project : null
   return project ? `${project.key}-${issue.number}` : issue.identifier
-}
-
-function creatorModelLabel(issue: DevIssue): string {
-  return issue.createdByModel || translate('devA.workspace.creatorModelUnset')
 }
 
 const DevWorkspace = () => {
@@ -922,12 +918,7 @@ const DevWorkspace = () => {
           ))}
           {issue.labels.length > 2 && <span className="dev-row-label">+{issue.labels.length - 2}</span>}
         </span>
-        <span
-          className={`dev-row-model${issue.createdByModel ? '' : ' unknown'}`}
-          title={t('devA.workspace.creatorModelTitle', { model: creatorModelLabel(issue) })}
-        >
-          {creatorModelLabel(issue)}
-        </span>
+        <IssueModels issue={issue} />
         <span className="dev-row-date">{formatRelative(issue.updatedAt)}</span>
         <span
           className={`dev-row-assignee${issue.assignee ? ' filled' : ''}`}
@@ -1487,6 +1478,7 @@ const DevWorkspace = () => {
                                 <span className="dev-kanban-card-prio">{PRIORITY_ICON[issue.priority]}</span>
                               </div>
                               <div className="dev-kanban-card-title">{issue.title}</div>
+                              <IssueModels issue={issue} />
                               <div className="dev-kanban-card-meta">
                                 <span
                                   className="dev-kanban-card-type"

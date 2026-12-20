@@ -59,6 +59,11 @@ describe('GET /api/v1/agent/dev/issues — filters', () => {
     const qRes = await request(app).get('/api/v1/agent/dev/issues?q=auth').set(authHeaders(plainSecret)).expect(200)
     expect(qRes.body.items).toHaveLength(1)
     expect(qRes.body.items[0].identifier).toBe('VEN-1')
+    expect(qRes.body.items[0].modelRecommendation).toMatchObject({
+      recommendedModel: 'GPT_6_2_SOL',
+      reason: 'standard',
+    })
+    expect(qRes.body.items[0].createdByModel).toBeNull()
 
     const labelRes = await request(app)
       .get('/api/v1/agent/dev/issues?label=frontend')

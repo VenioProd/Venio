@@ -341,6 +341,10 @@ Les chantiers sont indépendants des issues et de la boîte à idées. Leur cré
 | `POST /dev/initiatives` | `write:dev` | Requiert `project` (ID) et `title`. Accepte `description`, `horizon` (`NEXT`, `LATER` par défaut, `EXPLORE`), `recommendedModel` et `reasoningEffort`. |
 | `PATCH /dev/initiatives/:id` | `write:dev` | Modifie les champs fournis. Utiliser `archived` pour archiver ou restaurer, et `null` pour retirer une recommandation. |
 
+Pour déclarer le modèle qui crée effectivement un ticket, passer `X-Agent-Model` à la création directe, à la conversion de suggestions ou à la promotion d’un retour de recette. Venio conserve la valeur déclarée dans `createdByModel`. Si elle est absente, le créateur reste inconnu.
+
+La liste `GET /dev/issues` distingue le profil enregistré de `modelRecommendation`. Ce champ calculé fournit un modèle, un effort et une origine (`saved` pour un choix enregistré, `complex`, `standard` ou `routine` pour une suggestion). Sans profil, les tickets terminés, annulés ou en doublon ne reçoivent aucune suggestion. La lecture ne modifie aucun ticket et ne déclenche aucun agent.
+
 Les identifiants du catalogue servent aussi aux champs `executionProfile.recommendedModel` et `executionProfile.reasoningEffort` des issues. Par exemple, `GPT_6_3_ASTRA` accepte `PERSISTENT` et `CLAUDE_OPUS_5_5` accepte `XHIGH`. Sur une issue, envoyer le profil entier pour préserver les autres champs.
 
 ### Boîte à idées (suggestions de features)

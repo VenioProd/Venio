@@ -35,3 +35,42 @@ export const devModelOptions = DEV_AI_MODELS.map((id) => ({
   label: DEV_AI_MODEL_LABEL[id],
   efforts: effortsFor(id),
 }))
+
+/** Accepte le nom affiché, l'identifiant API et la clé stockée, sans inventer de version. */
+export function modelId(raw: unknown): DevAiModel | null {
+  if (typeof raw !== 'string') return null
+  const key = raw
+    .trim()
+    .replace(/^(openai|anthropic)\//i, '')
+    .toUpperCase()
+    .replace(/[-. ]+/g, '_')
+  return Object.prototype.hasOwnProperty.call(DEV_AI_MODEL_LABEL, key) ? (key as DevAiModel) : null
+}
+export function creatorLabel(raw?: string | null): string | null {
+  const id = modelId(raw)
+  return id ? DEV_AI_MODEL_LABEL[id] : raw?.trim() || null
+}
+
+type ModelInput = {
+  status: string
+  type: string
+  priority: string
+  executionProfile?: { recommendedModel?: DevAiModel | null; reasoningEffort?: DevReasoningEffort | null } | null
+}
+
+/** Suggestion de lecture uniquement. Aucun lancement, aucune écriture du profil. */
+export function issueRecommendation(issue: ModelInput) {
+  const saved = issue.executionProfile?.recommendedModel
+  const effort = issue.executionProfile?.reasoningEffort
+  if (saved) return { recommendedModel: saved, reasoningEffort: effort ?? null, reason: 'saved' as const }
+  if (['DONE', 'CANCELLED', 'DUPLICATE'].includes(issue.status)) return null
+  const sensitive =
+    ['SECURITY', 'DEPLOY'].includes(issue.type) || issue.priority === 'URGENT' || issue.status === 'BLOCKED'
+  const simple = ['DOC', 'CHORE'].includes(issue.type) && issue.priority !== 'HIGH'
+  const reason =
+    sensitive || effort === 'PERSISTENT' ? 'complex' : simple && effort !== 'ULTRA' ? 'routine' : 'standard'
+  const recommendedModel: DevAiModel =
+    reason === 'complex' ? 'GPT_6_3_ASTRA' : reason === 'routine' ? 'GPT_6_LUNA' : 'GPT_6_2_SOL'
+  const reasoningEffort: DevReasoningEffort = effort ?? (sensitive || issue.priority === 'HIGH' ? 'HIGH' : 'MEDIUM')
+  return { recommendedModel, reasoningEffort, reason } as const
+}

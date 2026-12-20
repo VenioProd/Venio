@@ -1,3 +1,4 @@
+import { automaticEmailsEnabled } from '../lib/email/automatic.js'
 import { Router } from 'express'
 import requireAuth from '../middleware/auth.js'
 import { getPreferences, setPreferences, type ChannelPreferences } from '../lib/notificationPreferences.js'
@@ -22,7 +23,7 @@ router.get('/', requireAuth, async (req, res) => {
       labelEn: NOTIFICATION_REGISTRY[type].labelEn,
       channels: NOTIFICATION_REGISTRY[type].channels,
     }))
-    return res.json({ preferences, types, catalog })
+    return res.json({ automaticEmailEnabled: automaticEmailsEnabled(), preferences, types, catalog })
   } catch (err) {
     logger.error({ data: err }, '[notif-prefs] get error')
     return res.status(500).json({ error: 'Erreur lecture préférences' })
@@ -63,7 +64,7 @@ router.patch('/', requireAuth, async (req, res) => {
       after: merged,
     })
     const preferences = Object.fromEntries(types.map((type) => [type, merged[type]]))
-    return res.json({ preferences, types })
+    return res.json({ automaticEmailEnabled: automaticEmailsEnabled(), preferences, types })
   } catch (err) {
     logger.error({ data: err }, '[notif-prefs] patch error')
     return res.status(500).json({ error: 'Erreur écriture préférences' })

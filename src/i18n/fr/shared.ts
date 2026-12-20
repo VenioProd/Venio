@@ -106,6 +106,8 @@ const fr = {
 
   // Préférences de notifications
   'shared.notifPrefs.title': 'Préférences par type de notification',
+  'shared.notifPrefs.emailDisabled':
+    'Les notifications automatiques par e-mail sont désactivées pour tous. Les e-mails de connexion, de sécurité et les envois manuels restent actifs.',
   'shared.notifPrefs.intro': 'Choisis pour chaque catégorie comment tu veux être informé.',
   'shared.notifPrefs.saving': 'Enregistrement…',
   'shared.notifPrefs.saved': 'Enregistré',

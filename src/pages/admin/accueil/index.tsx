@@ -15,7 +15,7 @@ import {
   type PendingVerdict,
   type QueueItem,
 } from '../../../services/home'
-import ActionQueue from './ActionQueue'
+import ActionQueue, { FOCUS_SIZE } from './ActionQueue'
 import HomeCalendar, { AgendaCard, useCalendarState, useEventDetail } from './HomeCalendar'
 import Pulse from './Pulse'
 import { Pinned, SinceLastVisit, WatchProjects } from './Side'
@@ -284,7 +284,7 @@ export default function Accueil() {
           {queue.data && (
             <>
               {t('home.header.separator')}
-              <em>{t('home.header.waiting', { count: total })}</em>
+              <em>{total > FOCUS_SIZE ? t('home.header.focus') : t('home.header.waiting', { count: total })}</em>
             </>
           )}
         </h1>
@@ -292,7 +292,7 @@ export default function Accueil() {
           <time dateTime={new Date().toISOString().slice(0, 10)}>
             {formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}
           </time>
-          {queue.data && total > 0 && (
+          {queue.data && total > 0 && total <= FOCUS_SIZE && (
             <>
               {' · '}
               {t('home.header.summary', { overdue, today })}

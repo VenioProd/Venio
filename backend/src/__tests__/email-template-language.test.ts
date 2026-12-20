@@ -35,8 +35,12 @@ const FR = 'francais@example.test'
 
 beforeAll(setupMongo)
 afterAll(teardownMongo)
+afterAll(() => {
+  vi.unstubAllEnvs()
+})
 beforeEach(async () => {
   await clearDb()
+  vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', 'true')
   sendMail.mockClear()
   await User.create([
     { email: EN, name: 'Jane', role: 'ADMIN', passwordHash: 'x', locale: 'en' },
@@ -220,6 +224,7 @@ async function render(send: (to: string) => Promise<unknown>, to: string | strin
   )({ to })
   expect(sendMail).toHaveBeenCalledOnce()
   const mail = sendMail.mock.calls[0]![0]
+  vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', 'true')
   sendMail.mockClear()
   return mail
 }

@@ -1,3 +1,4 @@
+import { creatorLabel } from '../../../../services/dev'
 /**
  * Agrégations client pour le bandeau de visualisations du dev-tracker.
  *
@@ -60,7 +61,7 @@ export interface ModelBreakdownRow {
 export function buildCreatorModelRows(issues: DevIssue[], topN = 6): ModelBreakdownRow[] {
   const counts = new Map<string, number>()
   for (const issue of issues) {
-    const label = issue.createdByModel?.trim() || translate('devB.charts.unknownModel')
+    const label = creatorLabel(issue.createdByModel) || translate('devB.charts.unknownModel')
     counts.set(label, (counts.get(label) || 0) + 1)
   }
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1])

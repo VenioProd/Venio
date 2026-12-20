@@ -10,6 +10,16 @@ import NotificationPreferencesPanel from './NotificationPreferencesPanel'
 const on = { inApp: true, push: true, email: true }
 
 describe('NotificationPreferencesPanel', () => {
+  it('masque la colonne e-mail quand le canal est suspendu', async () => {
+    apiFetch.mockResolvedValueOnce({
+      automaticEmailEnabled: false,
+      preferences: { TASK_ASSIGNED: on },
+      types: ['TASK_ASSIGNED'],
+    })
+    render(<NotificationPreferencesPanel />)
+    expect(await screen.findByText(/notifications automatiques par e-mail/)).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+  })
   beforeEach(() => {
     vi.clearAllMocks()
   })

@@ -1,3 +1,5 @@
+import { parseCreatorModel } from './_middleware/creatorModel.js'
+import { issueRecommendation } from '../../lib/dev/aiCatalog.js'
 import { listInitiatives, saveInitiative } from '../initiatives.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import mongoose from 'mongoose'
@@ -83,14 +85,6 @@ function parseLabels(raw: unknown): string[] {
         .filter((l) => l.length > 0 && l.length <= 32),
     ),
   ).slice(0, 16)
-}
-
-function parseCreatorModel(req: Request): string | null {
-  const header = req.headers['x-agent-model']
-  const raw = typeof header === 'string' ? header : req.body?.createdByModel
-  if (typeof raw !== 'string') return null
-  const trimmed = raw.trim()
-  return trimmed ? trimmed.slice(0, 160) : null
 }
 
 function parseCommentKind(raw: unknown) {
@@ -302,7 +296,13 @@ router.get('/dev/issues', requireScope('read:dev'), async (req: Request, res: Re
       DevIssue.find(filter).sort({ rank: 1, updatedAt: -1 }).skip(pag.skip).limit(pag.limit).lean(),
       DevIssue.countDocuments(filter),
     ])
-    res.json(paginatedResponse(items, pag, total))
+    res.json(
+      paginatedResponse(
+        items.map((issue) => ({ ...issue, modelRecommendation: issueRecommendation(issue) })),
+        pag,
+        total,
+      ),
+    )
   } catch (err) {
     next(err)
   }
@@ -683,6 +683,7 @@ router.post(
         s,
         { userId: null, fallbackReporterId: systemId },
         {
+          createdByModel: parseCreatorModel(req),
           projectId: typeof req.body?.project === 'string' ? req.body.project : null,
           assignee: typeof req.body?.assignee === 'string' ? req.body.assignee : null,
         },
@@ -715,7 +716,7 @@ router.post(
         String(req.body?.action),
         req.body ?? {},
         { userId: null, fallbackReporterId: systemId },
-        { allowDelete: false },
+        { allowDelete: false, createdByModel: parseCreatorModel(req) },
       )
       if ('error' in report) return respondError(res, 400, 'VALIDATION_ERROR', report.error)
       res.json(report)

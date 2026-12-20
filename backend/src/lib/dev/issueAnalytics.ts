@@ -1,3 +1,4 @@
+import { creatorLabel } from './aiCatalog.js'
 import DevIssue from '../../models/DevIssue.js'
 
 /** Aggregate over the full filtered collection, independently of list pages. */
@@ -17,7 +18,7 @@ export async function computeIssueAnalytics(match: Record<string, unknown>, rawT
   }).formatToParts(now)
   const part = (type: string) => parts.find((p) => p.type === type)!.value
   const today = new Date(`${part('year')}-${part('month')}-${part('day')}T12:00:00Z`)
-  const [counts, models, days] = await Promise.all([
+  const [counts, rawModels, days] = await Promise.all([
     DevIssue.countDocuments(match),
     DevIssue.aggregate<{ _id: string; count: number }>([
       { $match: match },
@@ -42,6 +43,14 @@ export async function computeIssueAnalytics(match: Record<string, unknown>, rawT
     const date = day.toISOString().slice(0, 10)
     return { date, label: `${date.slice(8)}/${date.slice(5, 7)}`, count: byDay.get(date) ?? 0 }
   })
+  const totals = new Map<string, number>()
+  for (const entry of rawModels) {
+    const label = creatorLabel(entry._id) ?? 'Non renseigné'
+    totals.set(label, (totals.get(label) ?? 0) + entry.count)
+  }
+  const models = Array.from(totals, ([_id, count]) => ({ _id, count })).sort(
+    (a, b) => b.count - a.count || a._id.localeCompare(b._id),
+  )
   const creatorModels = models.slice(0, 6).map((m) => ({ key: m._id, label: m._id || 'Non renseigné', value: m.count }))
   if (models.length > 6)
     creatorModels.push({

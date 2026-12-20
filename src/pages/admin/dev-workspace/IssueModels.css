@@ -1,0 +1,14 @@
+.dev-models {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dev-models > span + span {
+  color: var(--text-primary);
+}

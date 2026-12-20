@@ -1,3 +1,4 @@
+import type { DevAiModel, DevReasoningEffort } from '../dev/aiCatalog.js'
 import Decision from '../../models/Decision.js'
 import Task from '../../models/Task.js'
 import PersonalTask from '../../models/PersonalTask.js'
@@ -43,6 +44,11 @@ export interface QueueItem {
   score: number
   link: string | null
   actions: QueueAction[]
+  devModels?: {
+    type: string
+    createdByModel: string | null
+    executionProfile: { recommendedModel: DevAiModel | null; reasoningEffort: DevReasoningEffort | null } | null
+  }
   meta: Record<string, string | number | null>
 }
 
@@ -63,6 +69,7 @@ export interface QueueScope {
   canManageTasks: boolean
   now?: Date
   limit?: number
+  offset?: number
 }
 
 export interface QueueResponse {
@@ -76,7 +83,6 @@ export interface QueueResponse {
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-const SOURCE_LIMIT = 100
 export const DEFAULT_QUEUE_LIMIT = 50
 export const MAX_QUEUE_LIMIT = 200
 
@@ -99,15 +105,8 @@ const DEV_PRIORITY: Record<string, QueuePriority> = {
   URGENT: 'URGENT',
 }
 
-const BASE_SCORE: Record<QueueKind, number> = {
-  decision: 40,
-  ticket: 35,
-  request: 30,
-  task: 25,
-  crm: 25,
-  dev: 20,
-}
-const PRIORITY_SCORE: Record<QueuePriority, number> = { URGENT: 25, HIGH: 15, NORMAL: 5, LOW: 0 }
+// La source ne doit jamais favoriser une décision ordinaire face à une urgence.
+const PRIORITY_SCORE: Record<QueuePriority, number> = { URGENT: 60, HIGH: 40, NORMAL: 15, LOW: 0 }
 
 export function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -122,27 +121,27 @@ export interface ScoreInput {
 }
 
 /**
- * Score d'urgence : type, priorité, retard (borné), échéance du jour ou
+ * Score d'urgence : priorité, retard (borné), échéance du jour ou
  * proche, et SLA de prise en charge. Borné à 0–100.
  */
 export function scoreQueueItem({ kind, priority, dueAt, slaDueAt, now }: ScoreInput): number {
-  let score = BASE_SCORE[kind] + PRIORITY_SCORE[priority]
+  let score = PRIORITY_SCORE[priority]
   if (dueAt) {
     const today = startOfDay(now).getTime()
     const due = dueAt.getTime()
     if (due < today) {
       const daysLate = Math.ceil((today - due) / DAY)
-      score += 25 + Math.min(10, daysLate * 2)
+      score += 30 + Math.min(10, daysLate * 2)
     } else if (due < today + DAY) {
-      score += 15
+      score += kind === 'crm' && due < now.getTime() ? 30 : 22
     } else if (due < today + 3 * DAY) {
       score += 8
     }
   }
   if (slaDueAt) {
     const left = slaDueAt.getTime() - now.getTime()
-    if (left <= 0) score += 30
-    else if (left <= 4 * HOUR) score += 12
+    if (left <= 0) score += 40
+    else if (left <= 4 * HOUR) score += 28
   }
   return Math.max(0, Math.min(100, score))
 }
@@ -192,7 +191,9 @@ function nameOf(ref: unknown): string | null {
 // ─── Sources ────────────────────────────────────────────────────────────────
 
 async function decisionDrafts(scope: QueueScope): Promise<Draft[]> {
-  const rows = await Decision.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(SOURCE_LIMIT).lean()
+  const rows = await Decision.find({ status: 'PENDING' })
+    .select('title priority status createdAt submittedByName deadline category')
+    .lean()
   return rows.map((d) => ({
     kind: 'decision' as const,
     sourceId: String(d._id),
@@ -220,7 +221,10 @@ async function taskDrafts(scope: QueueScope, now: Date): Promise<Draft[]> {
   if (scope.projectIds !== null) projectFilter.project = { $in: scope.projectIds }
 
   const [projectTasks, personalTasks] = await Promise.all([
-    Task.find(projectFilter).sort({ dueDate: 1 }).limit(SOURCE_LIMIT).populate('project', 'name').lean(),
+    Task.find(projectFilter)
+      .select('title priority status createdAt dueDate project')
+      .populate('project', 'name')
+      .lean(),
     scope.userId
       ? PersonalTask.find({
           userId: scope.userId,
@@ -228,8 +232,7 @@ async function taskDrafts(scope: QueueScope, now: Date): Promise<Draft[]> {
           status: { $ne: 'TERMINE' },
           dueDate: { $ne: null, $lt: today },
         })
-          .sort({ dueDate: 1 })
-          .limit(SOURCE_LIMIT)
+          .select('title priority status createdAt dueDate')
           .lean()
       : Promise.resolve([]),
   ])
@@ -279,7 +282,7 @@ async function taskDrafts(scope: QueueScope, now: Date): Promise<Draft[]> {
 async function ticketDrafts(scope: QueueScope): Promise<Draft[]> {
   const filter: Record<string, unknown> = { isArchived: { $ne: true }, status: { $in: ['OUVERT', 'EN_COURS'] } }
   if (scope.ownTicketsOnly && scope.userId) filter.authorId = scope.userId
-  const rows = await InternalTicket.find(filter).sort({ createdAt: -1 }).limit(SOURCE_LIMIT).lean()
+  const rows = await InternalTicket.find(filter).select('title priority status createdAt authorName category').lean()
   return rows.map((t) => {
     const hours = TICKET_SLA_HOURS[t.priority]
     // Le SLA porte sur la prise en charge : il s'éteint dès que le ticket passe EN_COURS.
@@ -305,8 +308,7 @@ async function requestDrafts(scope: QueueScope): Promise<Draft[]> {
   const filter: Record<string, unknown> = { status: { $in: ['SOUMISE', 'A_CHIFFRER'] } }
   if (scope.projectIds !== null) filter.$or = [{ project: null }, { project: { $in: scope.projectIds } }]
   const rows = await ChangeRequest.find(filter)
-    .sort({ createdAt: 1 })
-    .limit(SOURCE_LIMIT)
+    .select('title priority status createdAt createdByName client project')
     .populate('client', 'name companyName')
     .populate('project', 'name')
     .lean()
@@ -338,8 +340,7 @@ async function crmDrafts(scope: QueueScope, now: Date): Promise<Draft[]> {
       },
     ],
   })
-    .sort({ nextActionAt: 1 })
-    .limit(SOURCE_LIMIT)
+    .select('title priority status createdAt company contactName nextActionLabel nextActionAt nextActionType budget')
     .lean()
   return rows.map((l) => ({
     kind: 'crm' as const,
@@ -368,13 +369,21 @@ async function devDrafts(scope: QueueScope): Promise<Draft[]> {
   // On ne relit pas son propre travail : la revue va aux autres membres.
   if (scope.userId) filter.assignee = { $ne: scope.userId }
   const rows = await DevIssue.find(filter)
-    .sort({ updatedAt: 1 })
-    .limit(SOURCE_LIMIT)
+    .select(
+      'title priority status createdAt project assignee identifier updatedAt dueDate type createdByModel executionProfile.recommendedModel executionProfile.reasoningEffort',
+    )
     .populate('project', 'key name')
     .populate('assignee', 'name')
     .lean()
   return rows.map((i) => ({
     kind: 'dev' as const,
+    devModels: {
+      type: i.type,
+      createdByModel: i.createdByModel,
+      executionProfile: i.executionProfile
+        ? { recommendedModel: i.executionProfile.recommendedModel, reasoningEffort: i.executionProfile.reasoningEffort }
+        : null,
+    },
     sourceId: String(i._id),
     title: i.title,
     subtitle: nameOf(i.assignee),
@@ -402,7 +411,7 @@ export function compareQueueItems(a: QueueItem, b: QueueItem): number {
   if (ad && bd && ad !== bd) return ad < bd ? -1 : 1
   if (ad && !bd) return -1
   if (!ad && bd) return 1
-  return (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
+  return (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id)
 }
 
 export function clampQueueLimit(raw: unknown): number {
@@ -427,13 +436,14 @@ export async function buildHomeQueue(scope: QueueScope): Promise<QueueResponse> 
 
   const all = batches.flat().map((d) => finalize(d, now))
   all.sort(compareQueueItems)
+  const offset = scope.offset ?? 0
 
   const counts = { all: all.length } as Record<'all' | QueueKind, number>
   for (const k of QUEUE_KINDS) counts[k] = 0
   for (const it of all) counts[it.kind] += 1
 
   return {
-    items: all.slice(0, scope.limit ?? DEFAULT_QUEUE_LIMIT),
+    items: all.slice(offset, offset + (scope.limit ?? DEFAULT_QUEUE_LIMIT)),
     counts,
     overdue: all.filter((it) => it.overdue).length,
     dueToday: all.filter((it) => it.dueToday).length,

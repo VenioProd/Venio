@@ -23,6 +23,8 @@ const ALL_CHANNELS: NotificationChannel[] = ['inApp', 'push', 'email']
 
 export default function NotificationPreferencesPanel() {
   const { t, locale } = useI18n()
+  const [emailEnabled, setEmailEnabled] = useState(true)
+  const channels = CHANNELS.filter((channel) => channel.key !== 'email' || emailEnabled)
   const [prefs, setPrefs] = useState<Record<PreferenceType, ChannelPreferences> | null>(null)
   const [types, setTypes] = useState<PreferenceType[]>([])
   const [catalog, setCatalog] = useState<Record<string, NotificationTypeCatalogEntry>>({})
@@ -38,6 +40,7 @@ export default function NotificationPreferencesPanel() {
         const res = await fetchNotificationPreferences()
         if (cancelled) return
         setPrefs(res.preferences)
+        setEmailEnabled(res.automaticEmailEnabled !== false)
         setTypes(res.types)
         setCatalog(Object.fromEntries((res.catalog || []).map((entry) => [entry.type, entry])))
       } catch (err) {
@@ -116,6 +119,7 @@ export default function NotificationPreferencesPanel() {
         <div>
           <h3>{t('shared.notifPrefs.title')}</h3>
           <p>{t('shared.notifPrefs.intro')}</p>
+          {!emailEnabled && <p>{t('shared.notifPrefs.emailDisabled')}</p>}
         </div>
         {saving && <span className="notif-prefs-status saving">{t('shared.notifPrefs.saving')}</span>}
         {!saving && savedAt && <span className="notif-prefs-status saved">{t('shared.notifPrefs.saved')}</span>}
@@ -136,7 +140,7 @@ export default function NotificationPreferencesPanel() {
                 <th scope="col" className="notif-prefs-th-type">
                   {t('shared.notifPrefs.colType')}
                 </th>
-                {CHANNELS.map((channel) => (
+                {channels.map((channel) => (
                   <th key={channel.key} scope="col" className="notif-prefs-th-channel">
                     <span className="notif-prefs-channel-label">{t(channel.label)}</span>
                     <span className="notif-prefs-channel-hint">{t(channel.hint)}</span>
@@ -172,7 +176,7 @@ export default function NotificationPreferencesPanel() {
                       <strong>{label.label}</strong>
                       {label.description && <span>{label.description}</span>}
                     </th>
-                    {CHANNELS.map((channel) => {
+                    {channels.map((channel) => {
                       if (!available.includes(channel.key)) {
                         return (
                           <td key={channel.key} className="notif-prefs-td notif-prefs-td--na">
