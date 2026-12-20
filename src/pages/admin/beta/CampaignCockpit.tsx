@@ -1,10 +1,11 @@
+import { confirmDialog } from '../../../components/ui/dialogs'
 import type { RecipeSelection } from '../../beta/useRecipe'
 import Readiness from './Readiness'
 import Regression from './Regression'
 import AccountsPanel from './AccountsPanel'
 import Modal from '../../../components/ui/Modal'
 import PageHeader from '../../../components/admin/ui/PageHeader'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, FileDown, Play, Square } from 'lucide-react'
 import {
@@ -52,6 +53,27 @@ function CampaignView({ campaignId }: { campaignId: string }) {
     setTab('scenarios')
   }
   const [tab, setTab] = useState<Tab>('ready')
+  const drafts = useRef(new Set<string>())
+  const trackDraft = useCallback((id: string, dirty: boolean) => {
+    if (dirty) drafts.current.add(id)
+    else drafts.current.delete(id)
+  }, [])
+  async function switchTab(next: Tab) {
+    if (tab === next && !selection) return
+    if (
+      drafts.current.size &&
+      !(await confirmDialog({
+        title: t('shell.unsaved.title'),
+        message: t('shell.unsaved.message'),
+        confirmLabel: t('shell.unsaved.leave'),
+        cancelLabel: t('shell.unsaved.stay'),
+        variant: 'warning',
+      }))
+    )
+      return
+    setSelection(undefined)
+    setTab(next)
+  }
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [renewing, setRenewing] = useState(false)
@@ -238,10 +260,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
             key={entry.id}
             type="button"
             className={`beta-tab${tab === entry.id ? ' active' : ''}`}
-            onClick={() => {
-              setSelection(undefined)
-              setTab(entry.id)
-            }}
+            onClick={() => void switchTab(entry.id)}
             aria-pressed={tab === entry.id}
           >
             {t(entry.labelKey)}
@@ -259,6 +278,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
           <ScenarioPanel
             key={selection ? 'selected' : 'all'}
             initialSelection={selection}
+            trackDraft={trackDraft}
             campaignId={campaign._id}
             scenarios={scenarios}
             onChanged={load}

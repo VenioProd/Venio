@@ -56,3 +56,16 @@ describe('Recette', () => {
     expect(screen.queryByText('BETA-1450')).toBeNull()
   })
 })
+it('ne compte plus une démarche archivée après ouverture du groupe', () => {
+  function Selection({ remaining }: { remaining: number }) {
+    const { controls } = useRecipe(items.slice(0, remaining), {
+      initialSelection: { label: 'Groupe', ids: new Set(['BETA-1', 'BETA-2']) },
+    })
+    return controls
+  }
+  const list = render(<Selection remaining={3} />)
+  expect(screen.getByText('2 sur 2 démarches')).toBeTruthy()
+  list.rerender(<Selection remaining={1} />)
+  expect(screen.getByText('1 sur 1 démarches')).toBeTruthy()
+  expect(screen.getByText('Groupe').parentElement).toHaveTextContent('Groupe · 1')
+})

@@ -61,6 +61,7 @@ export default function BetaWorkspace() {
     }
   }, [filter, page, revision])
   function navigatePage(next: number, scope = filter) {
+    setHasNext(false)
     setPage(next)
     setFilter(scope)
     setRevision((v) => v + 1)
@@ -101,7 +102,14 @@ export default function BetaWorkspace() {
         ))}
       </nav>
 
-      {error && <p className="beta-error">{error}</p>}
+      {error && (
+        <div role="alert" className="beta-error">
+          {error}{' '}
+          <button type="button" className="beta-btn" onClick={() => navigatePage(page)}>
+            {t('devA.common.retry')}
+          </button>
+        </div>
+      )}
       {loading && <p className="beta-muted">{t('beta.shared.loading')}</p>}
 
       {!loading && !error && visible.length === 0 && (

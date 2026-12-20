@@ -16,6 +16,7 @@ import { SCENARIO_STATUS_LABEL_KEY, scenarioTone, sortScenariosByAttention } fro
 import { confirmDialog, promptDialog } from '../../../components/ui/dialogs'
 
 interface Props {
+  trackDraft?: (id: string, dirty: boolean) => void
   initialSelection?: RecipeSelection
   campaignId: string
   scenarios: BetaScenario[]
@@ -27,12 +28,16 @@ interface DraftStep {
   expected: string
 }
 
-export default function ScenarioPanel({ initialSelection, campaignId, scenarios, onChanged }: Props) {
+export default function ScenarioPanel({ trackDraft, initialSelection, campaignId, scenarios, onChanged }: Props) {
   const { t } = useI18n()
   const { controls, rows } = useRecipe(sortScenariosByAttention(scenarios), { initialSelection })
   const [templates, setTemplates] = useState<BetaTemplate[]>([])
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+
+  // Conserver la ligne et sa clé React si la recherche ou la pagination masque le brouillon.
+  const editing = editingId ? scenarios.find((scenario) => scenario._id === editingId) : undefined
+  const visibleRows = editing && !rows.includes(editing) ? [editing, ...rows] : rows
 
   useEffect(() => {
     void listTemplates()
@@ -93,6 +98,7 @@ export default function ScenarioPanel({ initialSelection, campaignId, scenarios,
 
       {adding && (
         <ScenarioEditor
+          trackDraft={trackDraft}
           onCancel={() => setAdding(false)}
           onSubmit={async (draft) => {
             await createScenario(campaignId, draft)
@@ -106,10 +112,11 @@ export default function ScenarioPanel({ initialSelection, campaignId, scenarios,
 
       {controls}
       <ul className="beta-scenario-list">
-        {rows.map((scenario) => (
+        {visibleRows.map((scenario) => (
           <li key={scenario._id} className="beta-scenario">
             {editingId === scenario._id ? (
               <ScenarioEditor
+                trackDraft={trackDraft}
                 initial={scenario}
                 onCancel={() => setEditingId(null)}
                 onSubmit={async (draft) => {
@@ -130,6 +137,7 @@ export default function ScenarioPanel({ initialSelection, campaignId, scenarios,
                     <button
                       type="button"
                       className="beta-btn beta-btn-ghost"
+                      disabled={!!editing}
                       onClick={() => setEditingId(scenario._id)}
                     >
                       {t('common.edit')}
@@ -175,12 +183,13 @@ export default function ScenarioPanel({ initialSelection, campaignId, scenarios,
 }
 
 interface EditorProps {
+  trackDraft?: Props['trackDraft']
   initial?: BetaScenario
   onCancel: () => void
   onSubmit: (draft: { title: string; description: string; steps: DraftStep[] }) => Promise<void>
 }
 
-function ScenarioEditor({ initial, onCancel, onSubmit }: EditorProps) {
+function ScenarioEditor({ trackDraft, initial, onCancel, onSubmit }: EditorProps) {
   const { t } = useI18n()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -188,6 +197,20 @@ function ScenarioEditor({ initial, onCancel, onSubmit }: EditorProps) {
     initial?.steps.map((step) => ({ instruction: step.instruction, expected: step.expected })) ?? [],
   )
   const [saving, setSaving] = useState(false)
+
+  const draftId = initial?._id ?? 'new'
+  const dirty =
+    title !== (initial?.title ?? '') ||
+    description !== (initial?.description ?? '') ||
+    steps.length !== (initial?.steps.length ?? 0) ||
+    steps.some(
+      (step, i) => step.instruction !== initial?.steps[i]?.instruction || step.expected !== initial?.steps[i]?.expected,
+    )
+  useEffect(() => {
+    if (!dirty || !trackDraft) return
+    trackDraft(draftId, true)
+    return () => trackDraft(draftId, false)
+  }, [dirty, draftId, trackDraft])
 
   function updateStep(index: number, patch: Partial<DraftStep>) {
     setSteps((current) => current.map((step, i) => (i === index ? { ...step, ...patch } : step)))
@@ -206,6 +229,7 @@ function ScenarioEditor({ initial, onCancel, onSubmit }: EditorProps) {
         }
       }}
     >
+      {initial && <strong>{initial.identifier}</strong>}
       <label>
         {t('beta.scenarios.whatToDo')}
         <input

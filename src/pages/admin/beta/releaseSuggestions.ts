@@ -1,16 +1,20 @@
 import type { BetaScenario } from '../../../services/beta'
 import { featureOf } from '../../beta/recipe'
 
-export interface Deployment {
+export interface ChangeSource {
+  identifier: string
+  title: string
+  labels: string[]
+  features?: string[]
+}
+
+export interface Deployment extends ChangeSource {
   id: string
   createdAt: string
   environment: string
   commit: string
   run: string
   features: string[]
-  identifier: string
-  title: string
-  labels: string[]
 }
 
 export function groupReleases(events: Deployment[]) {
@@ -34,14 +38,14 @@ const normalize = (value: string) =>
 const includesPhrase = (text: string, phrase: string) => (' ' + text + ' ').includes(' ' + phrase + ' ')
 const priority = { TO_RETEST: 0, KO: 1, TO_OPTIMIZE: 2, NOT_TESTED: 3, OK: 4, BLOCKED: 5 }
 
-export function suggest(scenarios: BetaScenario[], release: Deployment[], manual: string) {
+export function suggest(scenarios: BetaScenario[], release: ChangeSource[], manual: string) {
   const terms = manual
     .split(/[,;\n]/)
     .map((s) => s.trim())
     .filter(Boolean)
   const changes = release.map((event) => ({
     source: event.identifier,
-    names: [...event.features, ...event.labels].map(normalize),
+    names: [...(event.features ?? []), ...event.labels].map(normalize),
     text: normalize(event.title),
   }))
   return scenarios

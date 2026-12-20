@@ -94,8 +94,14 @@ function CampaignSession({ token }: { token?: string }) {
 
   const guidePanel = useRef<HTMLElement>(null)
   const focusRequest = useRef<string | null>(null)
+  // Laisser useRecipe rejoindre la page demandée à l’ouverture. Ensuite,
+  // une ligne masquée par la navigation redevient éligible au guide.
+  const [lastOpen, setLastOpen] = useState<string | null>(null)
+  if (lastOpen !== openId) setLastOpen(openId)
+  else if (openId && !rows.some((s) => s._id === openId)) setOpenId(null)
+
   useEffect(() => {
-    if (submitted.current && submitted.current === openId && !rows.some((s) => s._id === openId)) {
+    if (submitted.current && !openId && !rows.some((s) => s._id === submitted.current)) {
       guidePanel.current?.focus()
     }
     submitted.current = null
@@ -229,6 +235,10 @@ function CampaignSession({ token }: { token?: string }) {
                   onProgress={(id, checked) => setCheckedByScenario((c) => ({ ...c, [id]: checked }))}
                 />
                 {entry?.mine && guide}
+                {/* Après une revalidation réussie, le fil quitte la liste des signalements. */}
+                {entry?.mine?.verdict === 'WORKS' && (
+                  <Thread token={token} run={entry.mine} fallbackTitle={scenario.title} />
+                )}
               </>
             )
           }}
@@ -247,7 +257,7 @@ function CampaignSession({ token }: { token?: string }) {
   )
 }
 
-function Thread({ token, run }: { token: string; run: TesterRun }) {
+function Thread({ token, run, fallbackTitle }: { token: string; run: TesterRun; fallbackTitle?: string }) {
   const { t } = useI18n()
   const [comments, setComments] = useState<TesterComment[] | null>(null)
   const [draft, setDraft] = useState('')
@@ -260,7 +270,7 @@ function Thread({ token, run }: { token: string; run: TesterRun }) {
   return (
     <article className="bt-thread">
       <header>
-        <strong>{run.title || t('beta.tester.untitledFinding')}</strong>
+        <strong>{run.title || fallbackTitle || t('beta.tester.untitledFinding')}</strong>
         {run.status === 'FIXED' && <span className="bt-badge bt-badge-ok">{t('beta.shared.toRecheck')}</span>}
         {run.status === 'ACKNOWLEDGED' && <span className="bt-badge">{t('beta.shared.acknowledged')}</span>}
         {run.status === 'REJECTED' && <span className="bt-badge">{t('beta.tester.dismissed')}</span>}

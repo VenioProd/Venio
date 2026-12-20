@@ -33,3 +33,17 @@
 .beta-regression button {
   justify-self: start;
 }
+
+.beta-regression-issues {
+  max-height: 16rem;
+  overflow: auto;
+}
+.beta-regression-issues label {
+  display: flex;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.beta-regression-issues input[type='checkbox'] {
+  width: auto;
+  flex-shrink: 0;
+}

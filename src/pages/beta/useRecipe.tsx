@@ -31,10 +31,12 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
   )
   const terms = normalizeSearch(query).split(/\s+/)
   const counts = new Map<string, number>()
+  let selectedCount = 0
   let pending = 0
   const filtered: T[] = []
   for (const { item, group, text } of index) {
     if (selection && !selection.ids.has(item.identifier)) continue
+    selectedCount++
     const state = personal ? personalStatus(personal(item)) : item.summaryStatus
     counts.set(group, (counts.get(group) ?? 0) + 1)
     if (state !== 'OK') pending++
@@ -58,12 +60,13 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
     setStatus('')
     setPage(0)
   }
+  if (feature !== null && !counts.has(feature)) counts.set(feature, 0)
   const groups = [...counts.keys()].sort((a, b) => a.localeCompare(b))
   const controls = (
     <div className="recipe-tools">
       {selection && (
         <p>
-          <strong>{selection.label}</strong> · {selection.ids.size}
+          <strong>{selection.label}</strong> · {selectedCount}
         </p>
       )}
       <div className="recipe-fields">
@@ -120,7 +123,7 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
         </select>
       </div>
       <div className="recipe-pages">
-        <span role="status">{t('beta.recipe.results', { count: filtered.length, total: items.length })}</span>
+        <span role="status">{t('beta.recipe.results', { count: filtered.length, total: selectedCount })}</span>
         {(selection || query || status || feature !== null) && (
           <button type="button" onClick={reset}>
             {t('beta.recipe.clear')}

@@ -116,7 +116,7 @@ const fr = {
   'beta.admin.emptyFiltered': 'Aucune campagne {status}.',
   'beta.admin.emptyHint': 'Une campagne regroupe les démarches à tester, les testeurs invités et leurs retours.',
   'beta.admin.scenarioCount': '{count, plural, one {# démarche} other {# démarches}}',
-  'beta.admin.openCount': '{count} à traiter',
+  'beta.admin.openCount': '{count} retours ouverts',
   'beta.admin.loadFailed': 'Chargement impossible',
   'beta.admin.createFailed': 'Création impossible',
   'beta.admin.createTitle': 'Nouvelle campagne',
@@ -295,10 +295,14 @@ const fr = {
   'beta.regression.hint':
     'Les fonctionnalités identiques passent en premier, puis les mentions dans les titres des tickets et les mots-clés. Les démarches bloquées restent en fin de liste. Aucun test ni verdict automatique.',
   'beta.regression.release': 'Livraison du projet',
-  'beta.regression.manual': 'Saisie manuelle uniquement',
+  'beta.regression.manual': 'Sélection manuelle des changements',
   'beta.regression.error': 'Historique inaccessible. Vous pouvez saisir les changements ci-dessous.',
-  'beta.regression.none': 'Aucune livraison enregistrée pour ce projet. Saisissez les changements ci-dessous.',
+  'beta.regression.none':
+    'Aucune livraison confirmée dans l’historique disponible. Précisez les changements ci-dessous.',
   'beta.regression.truncated': 'Historique limité aux 200 derniers événements de déploiement.',
+  'beta.regression.tickets': 'Tickets terminés du projet ({count} sélectionnés)',
+  'beta.regression.ticketsHint':
+    'Cochez les tickets à prendre en compte parmi les 50 derniers mis à jour. Leur clôture ne confirme pas leur livraison.',
   'beta.regression.sources': 'Tickets et changements associés ({count})',
   'beta.regression.input': 'Fonctionnalités ou mots-clés à ajouter, séparés par des virgules',
   'beta.regression.count': 'Démarches suggérées ({count})',

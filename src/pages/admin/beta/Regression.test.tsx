@@ -69,3 +69,18 @@ it('switches between deliveries, scoped to the current campaign and project', as
   expect(apiFetch).toHaveBeenCalledWith('/api/admin/dev/projects/project/releases')
   expect(apiFetch).toHaveBeenCalledTimes(1)
 })
+it('keeps completed tickets separate from confirmed releases until explicitly selected', async () => {
+  vi.mocked(apiFetch).mockResolvedValueOnce({
+    deployments: [],
+    recentIssues: [{ identifier: 'A-7', title: 'Corriger les devis', labels: ['CRM'] }],
+  })
+  render(<Regression campaign={{ _id: 'c', devProject: 'project' } as BetaCampaign} scenarios={rows} />)
+  fireEvent.click(await screen.findByText(/Tickets terminés du projet/))
+  expect(screen.queryByText('D-5')).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: /A-7/ }))
+  expect(screen.getByText('D-5')).toBeTruthy()
+  expect(screen.getByText('D-1')).toBeTruthy()
+  expect(screen.queryByText('D-2')).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: /A-7/ }))
+  expect(screen.queryByText('D-5')).toBeNull()
+})

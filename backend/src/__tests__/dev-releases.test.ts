@@ -25,11 +25,19 @@ it('requires dev view permission', async () => {
 })
 it('only reads eligible events and issues from this project, dropping private metadata', async () => {
   const other = new mongoose.Types.ObjectId()
-  const issue = await DevIssue.create({ project, number: 1, title: 'Paiement', identifier: 'A-1', reporter: other })
+  const issue = await DevIssue.create({
+    project,
+    number: 1,
+    title: 'Paiement',
+    status: 'DONE',
+    identifier: 'A-1',
+    reporter: other,
+  })
   const foreign = await DevIssue.create({
     project: other,
     number: 1,
     title: 'private',
+    status: 'DONE',
     identifier: 'B-1',
     reporter: other,
   })
@@ -37,16 +45,21 @@ it('only reads eligible events and issues from this project, dropping private me
     project,
     issue: issue._id,
     type: 'deployed' as const,
-    metadata: { changedFeatures: ['Paiement'], github: { commitSha: 'abcdef12' }, logs: 'private' },
+    metadata: { status: 'SUCCESS', changedFeatures: ['Paiement'], github: { commitSha: 'abcdef12' }, logs: 'private' },
   }
   await DevIssueEvent.create([
     event,
     { ...event, project: other },
     { ...event, issue: foreign._id },
-    { ...event, metadata: { status: 'failed' } },
+    { ...event, metadata: {} },
+    ...['failed', 'queued', 'skipped', 'timed_out', 'pending', 'unknown'].map((status) => ({
+      ...event,
+      metadata: { status },
+    })),
     { ...event, type: 'created' as const },
   ])
   const { body } = await request(app).get(url).set('x-perms', 'view_dev').expect(200)
+  expect(body.recentIssues).toEqual([{ identifier: 'A-1', title: 'Paiement', labels: [] }])
   expect(body.deployments).toHaveLength(1)
   expect(body.deployments[0]).toMatchObject({ commit: 'abcdef12', features: ['Paiement'], identifier: 'A-1' })
   expect(JSON.stringify(body)).not.toContain('private')

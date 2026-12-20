@@ -12,7 +12,7 @@ import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import type { BetaReproducibility, BetaSeverity, BetaVerdict } from '../../services/beta'
 import { splitPreconditions, toReadableStep } from './steps'
-import { clearScenarioProgress, readProgress, writeChecked, writeDraft } from './progress'
+import { type DraftFeedback, clearScenarioProgress, readProgress, writeChecked, writeDraft } from './progress'
 
 const SEVERITIES: Array<{ id: BetaSeverity; labelKey: MessageKey; hintKey: MessageKey }> = [
   { id: 'BLOCKER', labelKey: 'beta.severity.blocker', hintKey: 'beta.card.severityBlockerHint' },
@@ -58,14 +58,19 @@ export default function ScenarioCard({
   const { t } = useI18n()
   // La saisie en cours survit à un rechargement : une campagne longue se
   // déroule en plusieurs sessions, et repartir de zéro décourage.
-  const saved = readProgress(testerKey, scenario._id)
+  const [saved] = useState(() => readProgress(testerKey, scenario._id))
+  const runContext = myRun ? [myRun._id, myRun.status, myRun.verdict].join(':') : undefined
+  const draft = saved.draft?.runContext === runContext ? saved.draft : null
+  const previous = myRun?.status === 'REJECTED' || myRun?.status === 'FIXED' ? undefined : myRun
   const [checked, setChecked] = useState<Set<number>>(new Set(saved.checked))
-  const [verdict, setVerdict] = useState<BetaVerdict | null>(myRun?.verdict ?? null)
-  const [severity, setSeverity] = useState<BetaSeverity | null>(myRun?.severity ?? null)
-  const [reproducibility, setReproducibility] = useState<BetaReproducibility | null>(myRun?.reproducibility ?? null)
-  const [failedStep, setFailedStep] = useState<number | null>(myRun?.failedStep ?? null)
-  const [title, setTitle] = useState(saved.draft?.title ?? myRun?.title ?? '')
-  const [body, setBody] = useState(saved.draft?.body ?? myRun?.body ?? '')
+  const [verdict, setVerdict] = useState<BetaVerdict | null>(draft ? draft.verdict : (previous?.verdict ?? null))
+  const [severity, setSeverity] = useState<BetaSeverity | null>((draft ? draft.severity : previous?.severity) ?? null)
+  const [reproducibility, setReproducibility] = useState<BetaReproducibility | null>(
+    (draft ? draft.reproducibility : previous?.reproducibility) ?? null,
+  )
+  const [failedStep, setFailedStep] = useState<number | null>((draft ? draft.failedStep : previous?.failedStep) ?? null)
+  const [title, setTitle] = useState(draft?.title ?? previous?.title ?? '')
+  const [body, setBody] = useState(draft?.body ?? previous?.body ?? '')
   const [shots, setShots] = useState(myRun?.attachments ?? [])
   const [runId, setRunId] = useState(myRun?._id ?? null)
   const [busy, setBusy] = useState(false)
@@ -74,19 +79,26 @@ export default function ScenarioCard({
   const fileInput = useRef<HTMLInputElement>(null)
 
   function toggleStep(order: number) {
-    setChecked((current) => {
-      const next = new Set(current)
-      if (next.has(order)) next.delete(order)
-      else next.add(order)
-      writeChecked(testerKey, scenario._id, [...next])
-      onProgress?.(scenario._id, [...next])
-      return next
-    })
+    const next = new Set(checked)
+    if (next.has(order)) next.delete(order)
+    else next.add(order)
+    setChecked(next)
+    writeChecked(testerKey, scenario._id, [...next])
+    onProgress?.(scenario._id, [...next])
   }
 
   /** Mémorise la saisie à chaque frappe, sans rien envoyer au serveur. */
-  function rememberDraft(patch: Partial<{ verdict: BetaVerdict | null; title: string; body: string }>) {
-    writeDraft(testerKey, scenario._id, { verdict, title, body, ...patch })
+  function rememberDraft(patch: Partial<DraftFeedback>) {
+    writeDraft(testerKey, scenario._id, {
+      runContext,
+      verdict,
+      title,
+      body,
+      severity,
+      reproducibility,
+      failedStep,
+      ...patch,
+    })
   }
 
   async function attach(files: FileList | File[] | null) {
@@ -113,14 +125,15 @@ export default function ScenarioCard({
           verdict,
           severity: verdict === 'WORKS' || isBlocked ? null : severity,
           reproducibility: verdict === 'WORKS' || isBlocked ? null : reproducibility,
-          failedStep,
-          title,
-          body,
+          failedStep: needsDetail && !isBlocked ? failedStep : null,
+          title: needsDetail ? title : (myRun?.title ?? ''),
+          body: needsDetail ? body : (myRun?.body ?? ''),
         },
         testedUrl,
       )
       setRunId(run._id)
       setDone(true)
+      setChecked(new Set())
       clearScenarioProgress(testerKey, scenario._id)
       onSubmitted()
     } catch (err) {
@@ -140,7 +153,7 @@ export default function ScenarioCard({
           <span className="bt-card-id">{scenario.identifier}</span>
           <h2>{scenario.title}</h2>
         </div>
-        {myRun && !done && <span className="bt-badge">{t('beta.card.alreadyAnswered')}</span>}
+        {previous && !done && <span className="bt-badge">{t('beta.card.alreadyAnswered')}</span>}
         {done && (
           <span className="bt-badge bt-badge-ok">
             <Check size={12} aria-hidden /> {t('beta.card.sent')}
@@ -261,7 +274,11 @@ export default function ScenarioCard({
               {t('beta.card.whichStep')}
               <select
                 value={failedStep ?? ''}
-                onChange={(event) => setFailedStep(event.target.value ? Number(event.target.value) : null)}
+                onChange={(event) => {
+                  const step = event.target.value ? Number(event.target.value) : null
+                  setFailedStep(step)
+                  rememberDraft({ failedStep: step })
+                }}
               >
                 <option value="">{t('beta.card.noParticularStep')}</option>
                 {scenario.steps.map((step) => (
@@ -283,7 +300,10 @@ export default function ScenarioCard({
                     key={entry.id}
                     type="button"
                     className={`bt-choice${severity === entry.id ? ' active' : ''}`}
-                    onClick={() => setSeverity(entry.id)}
+                    onClick={() => {
+                      setSeverity(entry.id)
+                      rememberDraft({ severity: entry.id })
+                    }}
                     aria-pressed={severity === entry.id}
                   >
                     <strong>{t(entry.labelKey)}</strong>
@@ -303,7 +323,10 @@ export default function ScenarioCard({
                     key={entry.id}
                     type="button"
                     className={`bt-choice${reproducibility === entry.id ? ' active' : ''}`}
-                    onClick={() => setReproducibility(entry.id)}
+                    onClick={() => {
+                      setReproducibility(entry.id)
+                      rememberDraft({ reproducibility: entry.id })
+                    }}
                     aria-pressed={reproducibility === entry.id}
                   >
                     <strong>{t(entry.labelKey)}</strong>
@@ -352,22 +375,21 @@ export default function ScenarioCard({
             />
             <p className="bt-hint">{runId ? t('beta.card.dropHint') : t('beta.card.sendFirstHint')}</p>
           </div>
-
-          {shots.length > 0 && (
-            <div className="bt-shots">
-              {shots.map((shot) => (
-                <img key={shot._id} src={runId ? screenshotUrl(token, runId, shot._id) : ''} alt={shot.originalName} />
-              ))}
-            </div>
-          )}
         </div>
       )}
 
+      {shots.length > 0 && (
+        <div className="bt-shots">
+          {shots.map((shot) => (
+            <img key={shot._id} src={runId ? screenshotUrl(token, runId, shot._id) : ''} alt={shot.originalName} />
+          ))}
+        </div>
+      )}
       {error && <p className="bt-error">{error}</p>}
 
       {verdict && (
         <button type="button" className="bt-btn bt-btn-primary bt-send" onClick={send} disabled={busy}>
-          {busy ? t('beta.shared.sending') : myRun ? t('beta.card.update') : t('beta.card.submit')}
+          {busy ? t('beta.shared.sending') : previous ? t('beta.card.update') : t('beta.card.submit')}
         </button>
       )}
 

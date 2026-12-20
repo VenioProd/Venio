@@ -13,6 +13,8 @@ import type { BetaReproducibility, BetaSeverity, BetaVerdict } from '../../servi
  */
 
 export interface DraftFeedback {
+  /** Évite de reprendre un ancien brouillon après correction ou rejet. */
+  runContext?: string
   verdict: BetaVerdict | null
   severity?: BetaSeverity | null
   reproducibility?: BetaReproducibility | null

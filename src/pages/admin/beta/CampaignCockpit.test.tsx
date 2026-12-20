@@ -165,3 +165,30 @@ it('ouvre uniquement les démarches du groupe choisi puis permet de réinitialis
   fireEvent.click(screen.getByText('Réinitialiser'))
   expect(screen.getByText('[CRM] Essai')).toBeInTheDocument()
 })
+
+it('protège le brouillon en quittant la sélection du tableau de bord', async () => {
+  const scenarios = [
+    {
+      _id: 'a',
+      campaign: 'c1',
+      identifier: 'D-1',
+      title: '[RH] Essai',
+      rank: 1,
+      number: 1,
+      steps: [],
+      description: '',
+      summaryStatus: 'OK' as const,
+    },
+  ]
+  vi.mocked(getCampaign).mockResolvedValue({ campaign, scenarios, testers: [], coverage: emptyCoverage })
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: 'RH' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Modifier' }))
+  fireEvent.change(screen.getByLabelText('Ce que le testeur doit faire'), { target: { value: 'En cours' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Testeurs' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Rester sur la page' }))
+  expect(screen.getByDisplayValue('En cours')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Testeurs' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitter sans enregistrer' }))
+  await waitFor(() => expect(screen.queryByDisplayValue('En cours')).toBeNull())
+})

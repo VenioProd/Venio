@@ -83,3 +83,11 @@ describe('Readiness', () => {
     expect(screen.getByText('Aucune démarche à évaluer.')).toBeInTheDocument()
   })
 })
+it('ne valide pas une synthèse OK contredite par un retour plus récent', () => {
+  const model = readinessModel(
+    [scenario('1', 'OK'), scenario('2', 'OK')],
+    [run('1', 'WORKS'), run('1', 'BROKEN'), run('2', 'BROKEN', { status: 'FIXED' })],
+  )
+  expect(model.validated).toBe(0)
+  expect(model.critical.size).toBe(1)
+})

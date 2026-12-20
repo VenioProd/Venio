@@ -4,7 +4,7 @@ import { useI18n } from '../../../context/I18nContext'
 import { formatDateTime } from '../../../i18n/format'
 import type { BetaCampaign, BetaScenario } from '../../../services/beta'
 import { SCENARIO_STATUS_LABEL_KEY } from './helpers'
-import { type Deployment, groupReleases, suggest } from './releaseSuggestions'
+import { type ChangeSource, type Deployment, groupReleases, suggest } from './releaseSuggestions'
 import './Regression.css'
 
 type Props = { campaign: BetaCampaign; scenarios: BetaScenario[] }
@@ -22,17 +22,22 @@ export default function Regression({ campaign, scenarios }: Props) {
 
 function ReleasePicker({ project, scenarios }: { project: string; scenarios: BetaScenario[] }) {
   const { t } = useI18n()
-  const [history, setHistory] = useState<{ groups: Deployment[][]; truncated: boolean } | null>()
+  const [history, setHistory] = useState<{
+    groups: Deployment[][]
+    recentIssues: ChangeSource[]
+    truncated: boolean
+  } | null>()
   const [index, setIndex] = useState(0)
+  const [selected, setSelected] = useState<string[]>([])
   const [manual, setManual] = useState('')
   const [limit, setLimit] = useState(10)
   useEffect(() => {
     let active = true
-    apiFetch<{ deployments: Deployment[]; truncated: boolean }>(
+    apiFetch<{ deployments: Deployment[]; recentIssues?: ChangeSource[]; truncated: boolean }>(
       `/api/admin/dev/projects/${encodeURIComponent(project)}/releases`,
     )
-      .then(({ deployments, truncated }) => {
-        if (active) setHistory({ groups: groupReleases(deployments), truncated })
+      .then(({ deployments, recentIssues = [], truncated }) => {
+        if (active) setHistory({ groups: groupReleases(deployments), recentIssues, truncated })
       })
       .catch(() => {
         if (active) setHistory(null)
@@ -42,7 +47,10 @@ function ReleasePicker({ project, scenarios }: { project: string; scenarios: Bet
     }
   }, [project])
   const release = history?.groups[index]
-  const matches = useMemo(() => suggest(scenarios, release ?? [], manual), [scenarios, release, manual])
+  const matches = useMemo(() => {
+    const sources = release ?? history?.recentIssues.filter((issue) => selected.includes(issue.identifier)) ?? []
+    return suggest(scenarios, sources, manual)
+  }, [scenarios, release, history, selected, manual])
   return (
     <section className="beta-regression">
       <h3>{t('beta.regression.title')}</h3>
@@ -54,6 +62,7 @@ function ReleasePicker({ project, scenarios }: { project: string; scenarios: Bet
             value={index}
             onChange={(event) => {
               setIndex(Number(event.target.value))
+              setSelected([])
               setManual('')
               setLimit(10)
             }}
@@ -85,6 +94,33 @@ function ReleasePicker({ project, scenarios }: { project: string; scenarios: Bet
           )}
         </p>
       )}
+      {!release && history?.recentIssues.length ? (
+        <details>
+          <summary>{t('beta.regression.tickets', { count: selected.length })}</summary>
+          <p className="beta-muted">{t('beta.regression.ticketsHint')}</p>
+          <div className="beta-regression-issues">
+            {history.recentIssues.map((issue) => (
+              <label key={issue.identifier}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(issue.identifier)}
+                  onChange={(e) => {
+                    setSelected(
+                      e.target.checked
+                        ? [...selected, issue.identifier]
+                        : selected.filter((id) => id !== issue.identifier),
+                    )
+                    setLimit(10)
+                  }}
+                />
+                <span>
+                  {issue.identifier} · {issue.title}
+                </span>
+              </label>
+            ))}
+          </div>
+        </details>
+      ) : null}
       {history?.truncated && <small>{t('beta.regression.truncated')}</small>}
       {release && (
         <details>
@@ -109,7 +145,7 @@ function ReleasePicker({ project, scenarios }: { project: string; scenarios: Bet
         />
       </label>
       <strong aria-live="polite">{t('beta.regression.count', { count: matches.length })}</strong>
-      {!matches.length && (release || manual.trim()) && <p>{t('beta.regression.empty')}</p>}
+      {!matches.length && (release || selected.length > 0 || manual.trim()) && <p>{t('beta.regression.empty')}</p>}
       <ol>
         {matches.slice(0, limit).map(({ scenario, reasons, strength }) => (
           <li key={scenario._id}>

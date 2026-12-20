@@ -24,6 +24,7 @@ function cause(run: BetaRun) {
 export function readinessModel(scenarios: BetaScenario[], runs: BetaRun[]) {
   const active = new Map(scenarios.map((s) => [s._id, s]))
   const executed = new Set<string>()
+  const unresolved = new Set<string>()
   const critical = new Set<string>()
   const major = new Set<string>()
   const blocked = new Set<string>()
@@ -33,6 +34,9 @@ export function readinessModel(scenarios: BetaScenario[], runs: BetaRun[]) {
     const scenario = active.get(id)
     if (!scenario || run.status === 'REJECTED') continue
     if (run.verdict !== 'BLOCKED') executed.add(id)
+    // Detail and feedback are separate reads. A newer finding must never
+    // be counted as validated against an older OK snapshot.
+    if (run.status === 'FIXED' || run.verdict === 'BROKEN' || run.verdict === 'TO_OPTIMIZE') unresolved.add(id)
     if (run.status === 'FIXED') continue
     if (run.verdict === 'BROKEN') {
       if (run.severity === 'BLOCKER') critical.add(scenario.identifier)
@@ -56,7 +60,7 @@ export function readinessModel(scenarios: BetaScenario[], runs: BetaRun[]) {
     counts.total++
     if (executed.has(scenario._id)) {
       counts.executed++
-      if (scenario.summaryStatus === 'OK') {
+      if (scenario.summaryStatus === 'OK' && !unresolved.has(scenario._id)) {
         counts.validated++
         validated++
       }

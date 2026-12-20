@@ -106,7 +106,7 @@ function ciStatus(metadata: Metadata): DevCiStatus | null {
     : null
 }
 
-function deploymentStatus(metadata: Metadata): DeploymentRunStatus {
+export function deploymentStatus(metadata: Metadata): DeploymentRunStatus {
   const value = typeof metadata.status === 'string' ? metadata.status.trim().toLowerCase() : ''
   if (['success', 'succeeded', 'completed'].includes(value)) return 'success'
   if (['failure', 'failed', 'error'].includes(value)) return 'failed'

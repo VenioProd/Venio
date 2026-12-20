@@ -2,6 +2,7 @@ import express from 'express'
 import mongoose from 'mongoose'
 import { requirePermission } from '../../../middleware/role.js'
 import { PERMISSIONS } from '../../../lib/permissions.js'
+import { deploymentStatus } from '../../../lib/dev/deploymentSummary.js'
 import DevIssueEvent from '../../../models/DevIssueEvent.js'
 import DevIssue from '../../../models/DevIssue.js'
 
@@ -15,13 +16,21 @@ router.get('/projects/:id/releases', requirePermission(PERMISSIONS.VIEW_DEV), as
     if (typeof project !== 'string' || !mongoose.isValidObjectId(project)) {
       return res.status(400).json({ error: 'ID invalide' })
     }
-    const events = await DevIssueEvent.find({ project, type: 'deployed' })
-      .select(
-        'issue createdAt metadata.environment metadata.commitSha metadata.github.commitSha metadata.runId metadata.github.runId metadata.status metadata.features metadata.changedFeatures',
-      )
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(201)
-      .lean()
+    const [events, recentIssues] = await Promise.all([
+      DevIssueEvent.find({ project, type: 'deployed' })
+        .select(
+          'issue createdAt metadata.environment metadata.commitSha metadata.github.commitSha metadata.runId metadata.github.runId metadata.status metadata.features metadata.changedFeatures',
+        )
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(201)
+        .lean(),
+      // A completed ticket is a manual source, never evidence of a release.
+      DevIssue.find({ project, archivedAt: null, status: 'DONE' })
+        .select('identifier title labels -_id')
+        .sort({ updatedAt: -1, _id: -1 })
+        .limit(50)
+        .lean(),
+    ])
     const issues = await DevIssue.find({ project, _id: { $in: events.map((e) => e.issue) } })
       .select('identifier title labels')
       .lean()
@@ -33,9 +42,7 @@ router.get('/projects/:id/releases', requirePermission(PERMISSIONS.VIEW_DEV), as
       const github = meta.github as Record<string, unknown> | undefined
       const sha = meta.commitSha ?? github?.commitSha
       const run = meta.runId ?? github?.runId
-      const status = typeof meta.status === 'string' ? meta.status.trim().toLowerCase() : ''
-      if (['failure', 'failed', 'error', 'pending', 'running', 'in_progress', 'cancelled', 'canceled'].includes(status))
-        return []
+      if (deploymentStatus(meta) !== 'success') return []
       const features = [meta.features, meta.changedFeatures]
         .flatMap((value) => (Array.isArray(value) ? value : []))
         .filter((name): name is string => typeof name === 'string' && name.length <= 100)
@@ -57,7 +64,7 @@ router.get('/projects/:id/releases', requirePermission(PERMISSIONS.VIEW_DEV), as
         },
       ]
     })
-    res.json({ deployments, truncated: events.length > 200 })
+    res.json({ deployments, recentIssues, truncated: events.length > 200 })
   } catch (error) {
     next(error)
   }
