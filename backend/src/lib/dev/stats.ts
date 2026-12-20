@@ -346,6 +346,7 @@ export interface CockpitVelocityPoint {
 }
 
 type CockpitModels = {
+  modelRecommendations?: import('./aiCatalog.js').ModelRecommendations | null
   createdByModel?: string | null
   executionProfile?: Pick<
     import('../../models/DevIssue.js').DevIssueExecutionProfile,
@@ -481,6 +482,7 @@ function shapeIssueRef(
     priority: issue.priority,
     type: issue.type,
     createdByModel: issue.createdByModel ?? null,
+    modelRecommendations: issue.modelRecommendations ?? null,
     executionProfile: issue.executionProfile
       ? {
           recommendedModel: issue.executionProfile.recommendedModel,

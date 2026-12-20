@@ -60,10 +60,14 @@ describe('GET /api/v1/agent/dev/issues — filters', () => {
     expect(qRes.body.items).toHaveLength(1)
     expect(qRes.body.items[0].identifier).toBe('VEN-1')
     expect(qRes.body.items[0].modelRecommendation).toMatchObject({
-      recommendedModel: 'GPT_6_2_SOL',
-      reason: 'standard',
+      recommendedModel: 'GPT_6_3_ASTRA',
+      reason: 'complex',
     })
     expect(qRes.body.items[0].createdByModel).toBeNull()
+    expect(qRes.body.items[0].modelRecommendations).toEqual({
+      claude: { recommendedModel: 'CLAUDE_OPUS_5_5', reasoningEffort: 'HIGH' },
+      chatgpt: { recommendedModel: 'GPT_6_3_ASTRA', reasoningEffort: 'HIGH' },
+    })
 
     const labelRes = await request(app)
       .get('/api/v1/agent/dev/issues?label=frontend')
@@ -143,6 +147,45 @@ describe('PATCH /api/v1/agent/dev/issues/:id — labels + dueDate', () => {
     expect(res.body.dueDate).toBeNull()
   })
 
+  it('saves two provider choices independently, preserving the profile and creator', async () => {
+    const { plainSecret } = await createAgentTokenInDb(['read:dev', 'write:dev'])
+    const auth = () => authHeaders(plainSecret, { idempotencyKey: uniqueIdempotencyKey() })
+    const pair = {
+      claude: { recommendedModel: 'CLAUDE_SONNET_5_5', reasoningEffort: 'HIGH' },
+      chatgpt: { recommendedModel: 'GPT_6_3_ASTRA', reasoningEffort: 'PERSISTENT' },
+    }
+    const post = (modelRecommendations: unknown) =>
+      request(app)
+        .post('/api/v1/agent/dev/issues')
+        .set(auth())
+        .set('X-Agent-Model', 'test-creator')
+        .send({
+          project: String(projectId),
+          title: 'Exemple',
+          modelRecommendations,
+          executionProfile: { context: 'keep', recommendedModel: 'GPT_6_SOL', reasoningEffort: 'LOW' },
+        })
+    await post({ claude: pair.chatgpt, chatgpt: pair.claude }).expect(400)
+    expect(await DevIssue.countDocuments()).toBe(0)
+    const created = await post(pair).expect(201)
+    expect(created.body.modelRecommendations).toEqual(pair)
+    const patch = (b: object) =>
+      request(app)
+        .patch('/api/v1/agent/dev/issues/' + created.body._id)
+        .set(auth())
+        .send(b)
+    await patch({ modelRecommendations: { claude: pair.claude } }).expect(400)
+    await patch({ modelRecommendations: { ...pair, claude: { ...pair.claude, reasoningEffort: 'ULTRA' } } }).expect(400)
+    const next = { ...pair, chatgpt: { recommendedModel: 'GPT_6_1_TERRA', reasoningEffort: 'MEDIUM' } }
+    await patch({ modelRecommendations: next }).expect(200)
+    const saved = await DevIssue.findById(created.body._id).lean()
+    expect(saved?.modelRecommendations).toEqual(next)
+    expect(saved?.executionProfile).toMatchObject({ ...next.chatgpt, context: 'keep' })
+    expect(saved?.createdByModel).toBe('test-creator')
+    const legacy = { recommendedModel: 'CLAUDE_OPUS_5_5', reasoningEffort: 'MAX' }
+    const result = await patch({ executionProfile: legacy }).expect(200)
+    expect(result.body.modelRecommendations).toEqual({ ...next, claude: legacy })
+  })
   it('persists new Anthropic and OpenAI recommendations on the same issue', async () => {
     const issue = await DevIssue.create({
       project: projectId,

@@ -3180,3 +3180,25 @@
   color: var(--ink-soft);
   border: 1px solid color-mix(in srgb, var(--text-secondary) 30%, transparent);
 }
+
+.dev-provider-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
+  gap: 6px;
+  min-width: 0;
+}
+.dev-provider-fields select {
+  min-width: 0;
+  width: 100%;
+}
+.dev-quick-provider {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 250px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.dev-detail-meta-value .dev-provider-fields {
+  grid-template-columns: minmax(0, 1fr);
+}

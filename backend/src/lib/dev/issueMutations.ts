@@ -1,5 +1,12 @@
 import mongoose from 'mongoose'
-import { effortsFor, modelId } from './aiCatalog.js'
+import {
+  effortsFor,
+  modelId,
+  validModelRecommendations,
+  withLegacyChoice,
+  issueModelPair,
+  providerOf,
+} from './aiCatalog.js'
 import DevIssue, {
   type IDevIssue,
   type DevIssueExecutionProfile,
@@ -171,6 +178,11 @@ export function applyIssueV2Patch(issue: IDevIssue, body: Record<string, unknown
   } else {
     const executionProfile = cleanExecutionProfile(body.executionProfile)
     if (executionProfile) {
+      if (executionProfile.recommendedModel && !body.modelRecommendations) {
+        const current = issue.modelRecommendations
+        const base = current ? { claude: current.claude, chatgpt: current.chatgpt } : issueModelPair(issue)
+        issue.modelRecommendations = withLegacyChoice(base, executionProfile)
+      }
       issue.executionProfile = executionProfile
       changed.push('executionProfile')
     }
@@ -212,6 +224,16 @@ export function applyIssueV2Patch(issue: IDevIssue, body: Record<string, unknown
     changed.push('duplicateOf')
   }
 
+  if (validModelRecommendations(body.modelRecommendations)) {
+    issue.modelRecommendations = body.modelRecommendations
+    // Garder le choix historique dans son fournisseur, sans remplacer le texte du profil.
+    if (issue.executionProfile?.recommendedModel) {
+      const legacy = body.modelRecommendations[providerOf(issue.executionProfile.recommendedModel)]
+      issue.executionProfile.recommendedModel = legacy.recommendedModel
+      issue.executionProfile.reasoningEffort = legacy.reasoningEffort
+    }
+    changed.push('modelRecommendations')
+  }
   return changed
 }
 
@@ -292,6 +314,8 @@ export async function validateIssueReferences(input: {
   issueId?: mongoose.Types.ObjectId | string
   body: Record<string, unknown>
 }): Promise<string | null> {
+  if (input.body.modelRecommendations !== undefined && !validModelRecommendations(input.body.modelRecommendations))
+    return 'Choisir un modèle Claude et un modèle ChatGPT, chacun avec un niveau de raisonnement compatible.'
   const { ids, error } = parseReferenceIds(input.body)
   if (error) return error
   if (ids.length === 0) return null

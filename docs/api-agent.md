@@ -343,9 +343,18 @@ Les chantiers sont indépendants des issues et de la boîte à idées. Leur cré
 
 Pour déclarer le modèle qui crée effectivement un ticket, passer `X-Agent-Model` à la création directe, à la conversion de suggestions ou à la promotion d’un retour de recette. Venio conserve la valeur déclarée dans `createdByModel`. Si elle est absente, le créateur reste inconnu.
 
-La liste `GET /dev/issues` distingue le profil enregistré de `modelRecommendation`. Ce champ calculé fournit un modèle, un effort et une origine (`saved` pour un choix enregistré, `complex`, `standard` ou `routine` pour une suggestion). Sans profil, les tickets terminés, annulés ou en doublon ne reçoivent aucune suggestion. La lecture ne modifie aucun ticket et ne déclenche aucun agent.
+Chaque ticket ouvert reçoit deux recommandations indépendantes, une par fournisseur. Les deux choix sont consultables dans `modelRecommendations` sur `GET /dev/issues`. Pour les modifier sur `POST /dev/issues` ou `PATCH /dev/issues/:id`, envoyer les deux couples complets. Le catalogue et les efforts autorisés sont fournis par `GET /dev/initiatives` dans `models`.
 
-Les identifiants du catalogue servent aussi aux champs `executionProfile.recommendedModel` et `executionProfile.reasoningEffort` des issues. Par exemple, `GPT_6_3_ASTRA` accepte `PERSISTENT` et `CLAUDE_OPUS_5_5` accepte `XHIGH`. Sur une issue, envoyer le profil entier pour préserver les autres champs.
+```json
+{
+  "modelRecommendations": {
+    "claude": { "recommendedModel": "CLAUDE_OPUS_5_5", "reasoningEffort": "HIGH" },
+    "chatgpt": { "recommendedModel": "GPT_6_3_ASTRA", "reasoningEffort": "XHIGH" }
+  }
+}
+```
+
+Un couple absent, un fournisseur incorrect ou un niveau incompatible entraîne une erreur 400. La mise à jour des recommandations seules conserve les consignes, le plan, la vérification, la transmission et le créateur. Elle ne lance aucun agent. Les clients historiques peuvent encore lire `modelRecommendation` et écrire `executionProfile`. L’ancien modèle désigne le fournisseur concerné. L’autre choix est conservé. Si le profil est envoyé, fournir tous ses champs de texte.
 
 ### Boîte à idées (suggestions de features)
 

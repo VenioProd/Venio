@@ -24,7 +24,10 @@ export interface QueueItem {
   score: number
   link: string | null
   actions: QueueAction[]
-  devModels?: Pick<import('./dev').DevCockpitIssueRef, 'type' | 'createdByModel' | 'executionProfile'>
+  devModels?: Pick<
+    import('./dev').DevCockpitIssueRef,
+    'type' | 'createdByModel' | 'executionProfile' | 'modelRecommendations'
+  >
   meta: Record<string, string | number | null>
 }
 

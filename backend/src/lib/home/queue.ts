@@ -1,4 +1,4 @@
-import type { DevAiModel, DevReasoningEffort } from '../dev/aiCatalog.js'
+import type { ModelRecommendations, DevAiModel, DevReasoningEffort } from '../dev/aiCatalog.js'
 import Decision from '../../models/Decision.js'
 import Task from '../../models/Task.js'
 import PersonalTask from '../../models/PersonalTask.js'
@@ -47,6 +47,7 @@ export interface QueueItem {
   devModels?: {
     type: string
     createdByModel: string | null
+    modelRecommendations: ModelRecommendations | null
     executionProfile: { recommendedModel: DevAiModel | null; reasoningEffort: DevReasoningEffort | null } | null
   }
   meta: Record<string, string | number | null>
@@ -370,7 +371,7 @@ async function devDrafts(scope: QueueScope): Promise<Draft[]> {
   if (scope.userId) filter.assignee = { $ne: scope.userId }
   const rows = await DevIssue.find(filter)
     .select(
-      'title priority status createdAt project assignee identifier updatedAt dueDate type createdByModel executionProfile.recommendedModel executionProfile.reasoningEffort',
+      'title priority status createdAt project assignee identifier updatedAt dueDate type createdByModel modelRecommendations executionProfile.recommendedModel executionProfile.reasoningEffort',
     )
     .populate('project', 'key name')
     .populate('assignee', 'name')
@@ -380,6 +381,7 @@ async function devDrafts(scope: QueueScope): Promise<Draft[]> {
     devModels: {
       type: i.type,
       createdByModel: i.createdByModel,
+      modelRecommendations: i.modelRecommendations,
       executionProfile: i.executionProfile
         ? { recommendedModel: i.executionProfile.recommendedModel, reasoningEffort: i.executionProfile.reasoningEffort }
         : null,

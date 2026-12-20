@@ -1,8 +1,10 @@
-import IssueModels from './IssueModels'
-import ModelFields from './ModelFields'
+import IssueModelFields from './IssueModelFields'
 import { useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import {
+  issueModelPair,
+  DEV_AI_MODEL_LABEL,
+  DEV_REASONING_EFFORT_LABEL,
   DEV_ISSUE_COMMENT_KIND_LABEL,
   STATUS_LABEL,
   STATUS_ORDER,
@@ -63,6 +65,7 @@ export default function IssueDetailPanel({
 }: Props) {
   const { t } = useI18n()
   const [commentKind, setCommentKind] = useState<DevIssueCommentKind>('NOTE')
+  const [savingModels, setSavingModels] = useState(false)
   const [commentContext, setCommentContext] = useState('')
   const executionProfile: DevIssueExecutionProfile = issue.executionProfile ?? {
     recommendedModel: null,
@@ -225,14 +228,31 @@ export default function IssueDetailPanel({
             {creatorLabel(issue.createdByModel) || t('devA.workspace.creatorModelUnset')}
           </span>
 
-          <IssueModels issue={issue} detail />
-          <ModelFields
-            detail
-            value={executionProfile}
-            disabled={!canManage}
-            onChange={updateExecutionProfile}
-            onBlur={() => canManage && onPatch(issue._id, { executionProfile: issue.executionProfile })}
-          />
+          {issue.modelRecommendations || !['DONE', 'DUPLICATE', 'CANCELLED'].includes(issue.status) ? (
+            <IssueModelFields
+              value={issueModelPair(issue)}
+              disabled={!canManage || savingModels}
+              onChange={async (modelRecommendations) => {
+                if (!canManage || savingModels) return
+                setSavingModels(true)
+                try {
+                  await onPatch(issue._id, { modelRecommendations })
+                } finally {
+                  setSavingModels(false)
+                }
+              }}
+            />
+          ) : (
+            executionProfile.recommendedModel && (
+              <>
+                <span className="dev-detail-meta-label">{t('devA.detail.recommendedModel')}</span>
+                <span className="dev-detail-meta-value">
+                  {DEV_AI_MODEL_LABEL[executionProfile.recommendedModel]}{' '}
+                  {executionProfile.reasoningEffort && DEV_REASONING_EFFORT_LABEL[executionProfile.reasoningEffort]}
+                </span>
+              </>
+            )
+          )}
 
           <span className="dev-detail-meta-label">{t('devA.detail.blocker')}</span>
           <span className="dev-detail-meta-value">

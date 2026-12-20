@@ -1,4 +1,14 @@
-import { DEV_AI_MODELS, DEV_REASONING_EFFORTS, type DevAiModel, type DevReasoningEffort } from '../lib/dev/aiCatalog.js'
+import {
+  issueModelPair,
+  providerOf,
+  type ModelRecommendations,
+  type ModelProvider,
+  effortsFor,
+  DEV_AI_MODELS,
+  DEV_REASONING_EFFORTS,
+  type DevAiModel,
+  type DevReasoningEffort,
+} from '../lib/dev/aiCatalog.js'
 import mongoose, { Schema, Document } from 'mongoose'
 
 export const DEV_ISSUE_STATUSES = [
@@ -91,6 +101,7 @@ export interface IDevIssue extends Document {
   external: DevIssueExternalRef | null
   agentAssignee: string | null
   createdByModel: string | null
+  modelRecommendations: ModelRecommendations | null
   executionProfile: DevIssueExecutionProfile | null
   acceptanceCriteria: string[]
   subtasks: string[]
@@ -106,6 +117,22 @@ export interface IDevIssue extends Document {
   updatedAt: Date
 }
 
+function choiceSchema(provider: ModelProvider) {
+  return new Schema<{ recommendedModel: DevAiModel; reasoningEffort: DevReasoningEffort }>(
+    {
+      recommendedModel: { type: String, required: true, enum: DEV_AI_MODELS.filter((m) => providerOf(m) === provider) },
+      reasoningEffort: {
+        type: String,
+        required: true,
+        enum: DEV_REASONING_EFFORTS,
+        validate: function (this: { recommendedModel: DevAiModel }, value: DevReasoningEffort) {
+          return effortsFor(this.recommendedModel).includes(value)
+        },
+      },
+    },
+    { _id: false },
+  )
+}
 const devIssueSchema = new Schema<IDevIssue>(
   {
     project: { type: Schema.Types.ObjectId, ref: 'DevProject', required: true, index: true },
@@ -158,6 +185,16 @@ const devIssueSchema = new Schema<IDevIssue>(
     },
     agentAssignee: { type: String, default: null, trim: true, maxlength: 80, index: true },
     createdByModel: { type: String, default: null, trim: true, maxlength: 160 },
+    modelRecommendations: {
+      type: new Schema<ModelRecommendations>(
+        {
+          claude: { type: choiceSchema('claude'), required: true },
+          chatgpt: { type: choiceSchema('chatgpt'), required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     executionProfile: {
       type: new Schema<DevIssueExecutionProfile>(
         {
@@ -200,6 +237,10 @@ const devIssueSchema = new Schema<IDevIssue>(
   { timestamps: true },
 )
 
+devIssueSchema.pre('validate', function () {
+  if (!this.modelRecommendations && !['DONE', 'DUPLICATE', 'CANCELLED'].includes(this.status))
+    this.modelRecommendations = issueModelPair(this)
+})
 devIssueSchema.index({ project: 1, number: 1 }, { unique: true })
 devIssueSchema.index({ project: 1, status: 1, updatedAt: -1 })
 devIssueSchema.index({ project: 1, rank: 1 })

@@ -1,4 +1,4 @@
-import type { DevAiModel, DevReasoningEffort } from '../../backend/src/lib/dev/aiCatalog'
+import type { DevAiModel, DevReasoningEffort, ModelRecommendations } from '../../backend/src/lib/dev/aiCatalog'
 import { apiFetch } from '../lib/api'
 import { localizedLabels } from '../lib/localizedLabels'
 import { translate } from '../i18n'
@@ -45,6 +45,12 @@ export type DevCiStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILURE' | 'UNKNO
 export {
   creatorLabel,
   issueRecommendation,
+  issueModelPair,
+  providerOf,
+  MODEL_PROVIDERS,
+  type ModelRecommendations,
+  type ModelProvider,
+  type ModelChoice,
   DEV_AI_MODEL_LABEL,
   effortsFor,
   type DevAiModel,
@@ -123,6 +129,7 @@ export interface DevIssue {
   source: { kind: 'manual' | 'agent' | 'linear' | 'github' | 'import'; name: string | null } | null
   external: DevIssueExternalRef | null
   agentAssignee: string | null
+  modelRecommendations?: ModelRecommendations | null
   createdByModel: string | null
   executionProfile: DevIssueExecutionProfile | null
   acceptanceCriteria: string[]
@@ -409,6 +416,7 @@ export function createDevIssue(data: {
   cycle?: string | null
   external?: Partial<DevIssueExternalRef> | null
   agentAssignee?: string | null
+  modelRecommendations?: ModelRecommendations
   createdByModel?: string | null
   acceptanceCriteria?: string[]
   subtasks?: string[]
@@ -565,6 +573,7 @@ export interface DevCockpitVelocityPoint {
 }
 
 export interface DevCockpitIssueRef {
+  modelRecommendations?: ModelRecommendations | null
   createdByModel?: string | null
   executionProfile?: Pick<DevIssueExecutionProfile, 'recommendedModel' | 'reasoningEffort'> | null
   _id: string

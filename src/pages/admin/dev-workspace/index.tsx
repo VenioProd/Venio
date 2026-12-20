@@ -1,4 +1,5 @@
-import ModelFields, { type Recommendation } from './ModelFields'
+import IssueModelFields from './IssueModelFields'
+import { issueModelPair, type ModelRecommendations } from '../../../services/dev'
 import { STATUS_COLOR, PRIORITY_COLOR, TYPE_COLOR } from './colors'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
@@ -198,10 +199,7 @@ const DevWorkspace = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [showQuickCreate, setShowQuickCreate] = useState(false)
-  const [recommendation, setRecommendation] = useState<Recommendation>({
-    recommendedModel: null,
-    reasoningEffort: null,
-  })
+  const [recommendation, setRecommendation] = useState<ModelRecommendations | null>(null)
   const [quickCreate, setQuickCreate] = useState<{
     title: string
     project: string
@@ -455,12 +453,9 @@ const DevWorkspace = () => {
         type: quickCreate.type,
         priority: quickCreate.priority,
         status: quickCreate.status,
-        executionProfile:
-          recommendation.recommendedModel || recommendation.reasoningEffort
-            ? { ...recommendation, context: '', executionPlan: '', verificationPlan: '', handoff: '' }
-            : undefined,
+        modelRecommendations: recommendation ?? issueModelPair(quickCreate),
       })
-      setRecommendation({ recommendedModel: null, reasoningEffort: null })
+      setRecommendation(null)
       setQuickCreate((q) => ({ ...q, title: '' }))
       await Promise.all([loadIssues(), loadStats(), loadOverview(), loadDailyPriorities(), loadAnalyticsIssues()])
     } catch (err) {
@@ -474,9 +469,11 @@ const DevWorkspace = () => {
     try {
       const updated = await updateDevIssue(id, patch)
       setIssues((prev) => prev.map((i) => (i._id === id ? { ...i, ...updated } : i)))
-      if (selectedIssue?._id === id) setSelectedIssue((prev) => (prev ? { ...prev, ...updated } : prev))
+      setSelectedIssue((prev) => (prev?._id === id ? { ...prev, ...updated } : prev))
+      if (patch.modelRecommendations) setIssueError(null)
       Promise.all([loadStats(), loadOverview(), loadDailyPriorities(), loadAnalyticsIssues()])
     } catch (err) {
+      if (patch.modelRecommendations) setIssueError(t('devA.model.saveError'))
       console.error(err)
     }
   }
@@ -1398,7 +1395,12 @@ const DevWorkspace = () => {
                   </option>
                 ))}
               </select>
-              <ModelFields compact value={recommendation} onChange={setRecommendation} disabled={creating} />
+              <IssueModelFields
+                compact
+                value={recommendation ?? issueModelPair(quickCreate)}
+                onChange={setRecommendation}
+                disabled={creating}
+              />
               <button type="submit" className="dev-btn primary" disabled={creating || !quickCreate.title.trim()}>
                 {creating ? '…' : t('devA.quickCreate.submit')}
               </button>
