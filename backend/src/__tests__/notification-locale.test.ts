@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import User from '../models/User.js'
 import Notification from '../models/Notification.js'
 import { createNotification } from '../lib/notifications.js'
@@ -43,7 +43,12 @@ describe('langue du compte — notifications web', () => {
 })
 
 describe('langue du compte — e-mails', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('rend le cadre commun dans la langue du destinataire, avec la mention de préférence', async () => {
+    vi.stubEnv('VENIO_AUTOMATIC_EMAILS_ENABLED', 'true')
     await account('mail-en@example.test', 'en')
     let html = ''
     await routeEmail('sendTaskAssignedEmail', async () => {
