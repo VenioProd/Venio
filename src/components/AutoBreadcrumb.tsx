@@ -99,6 +99,7 @@ const CRUMB_TARGETS: Record<string, string> = {
  */
 function crumbSegments(pathname: string, search: string): string[] {
   const segments = pathname.split('/').filter(Boolean)
+  if (pathname.startsWith('/admin/beta/campaigns/')) return ['admin', 'dev', 'recette', ...segments.slice(3)]
   if (segments[0] === 'admin' && segments[1] === 'crm' && segments[2] === 'leads' && segments.length > 3) {
     const tab = resolveCrmTab(pathname, search)
     if (tab) return [...tab.to.split('/').filter(Boolean), ...segments.slice(3)]

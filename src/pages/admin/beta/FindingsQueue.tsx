@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import RecipePager from '../../beta/RecipePager'
+import '../../beta/Recipe.css'
+import { useEffect, useState } from 'react'
 import { CheckCheck, ExternalLink, MessageSquare, Ticket, X } from 'lucide-react'
 import {
   addRunComment,
@@ -23,6 +25,9 @@ import {
 import NewTabHint from '../../../components/ui/NewTabHint'
 
 interface Props {
+  trackDraft: (id: string, dirty: boolean) => void
+  leaveDraft: (proceed: () => void) => void
+  canManage: boolean
   runs: BetaRun[]
   onChanged: () => void
 }
@@ -31,52 +36,99 @@ interface Props {
  * File de tri des retours. L'ordre vient du serveur (gravité, puis nombre de
  * confirmations) : on ne le rejoue pas ici, on l'affiche.
  */
-export default function FindingsQueue({ runs, onChanged }: Props) {
+export default function FindingsQueue({ trackDraft, leaveDraft, canManage, runs, onChanged }: Props) {
   const { t } = useI18n()
   const [openId, setOpenId] = useState<string | null>(null)
   const findings = runs.filter((run) => run.verdict !== 'WORKS')
 
+  const open = findings.filter((run) => run.status === 'OPEN' || run.status === 'ACKNOWLEDGED')
+  const [onlyOpen, setOnlyOpen] = useState(open.length > 0)
+  const [page, setPage] = useState(0)
+  const showOpen = onlyOpen && open.length > 0
+  const filtered = showOpen ? open : findings
+  const pages = Math.max(1, Math.ceil(filtered.length / 25))
+  const current = Math.min(page, pages - 1)
+  const rows = filtered.slice(current * 25, current * 25 + 25)
+  function changePage(next: number, scope = onlyOpen) {
+    leaveDraft(() => {
+      setOpenId(null)
+      setOnlyOpen(scope)
+      setPage(next)
+    })
+  }
   if (findings.length === 0) {
     return <p className="beta-muted">{t('beta.findings.empty')}</p>
   }
 
   return (
-    <ul className="beta-findings">
-      {findings.map((run) => (
-        <li key={run._id} className={`beta-finding beta-finding-${verdictTone(run.verdict)}`}>
-          <button
-            type="button"
-            className="beta-finding-head"
-            onClick={() => setOpenId(openId === run._id ? null : run._id)}
-            aria-expanded={openId === run._id}
-          >
-            <span className="beta-finding-title">{run.title || t(VERDICT_LABEL_KEY[run.verdict])}</span>
-            <span className="beta-finding-tags">
-              {run.severity && <span className="beta-chip">{t(SEVERITY_LABEL_KEY[run.severity])}</span>}
-              <span className={`beta-chip beta-chip-${run.status === 'OPEN' ? 'warn' : 'neutral'}`}>
-                {t(RUN_STATUS_LABEL_KEY[run.status])}
-              </span>
-              {run.confirmationCount > 0 && (
-                <span className="beta-chip">{t('beta.findings.confirmedBy', { count: run.confirmationCount })}</span>
-              )}
-              {run.devIssue && <span className="beta-chip beta-chip-link">{run.devIssue.identifier}</span>}
-            </span>
+    <>
+      <div className="recipe-tools">
+        <div className="recipe-pages">
+          <button type="button" disabled={!open.length} aria-pressed={showOpen} onClick={() => changePage(0, true)}>
+            {t('beta.admin.openCount', { count: open.length })}
           </button>
+          <button type="button" aria-pressed={!showOpen} onClick={() => changePage(0, false)}>
+            {t('beta.findings.all')} · {findings.length}
+          </button>
+          <RecipePager current={current} pages={pages} onChange={changePage} />
+        </div>
+      </div>
+      <ul className="beta-findings">
+        {rows.map((run) => (
+          <li key={run._id} className={`beta-finding beta-finding-${verdictTone(run.verdict)}`}>
+            <button
+              type="button"
+              className="beta-finding-head"
+              onClick={() => leaveDraft(() => setOpenId(openId === run._id ? null : run._id))}
+              aria-expanded={openId === run._id}
+            >
+              <span className="beta-finding-title">
+                {typeof run.scenario === 'object' && run.scenario && (
+                  <span className="beta-scenario-id">{run.scenario.identifier} · </span>
+                )}
+                {run.title || t(VERDICT_LABEL_KEY[run.verdict])}
+              </span>
+              <span className="beta-finding-tags">
+                {run.severity && <span className="beta-chip">{t(SEVERITY_LABEL_KEY[run.severity])}</span>}
+                <span className={`beta-chip beta-chip-${run.status === 'OPEN' ? 'warn' : 'neutral'}`}>
+                  {t(RUN_STATUS_LABEL_KEY[run.status])}
+                </span>
+                {run.confirmationCount > 0 && (
+                  <span className="beta-chip">{t('beta.findings.confirmedBy', { count: run.confirmationCount })}</span>
+                )}
+                {run.devIssue && <span className="beta-chip beta-chip-link">{run.devIssue.identifier}</span>}
+              </span>
+            </button>
 
-          {openId === run._id && <FindingDetail run={run} onChanged={onChanged} />}
-        </li>
-      ))}
-    </ul>
+            {openId === run._id && (
+              <FindingDetail trackDraft={trackDraft} canManage={canManage} run={run} onChanged={onChanged} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
-function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void }) {
+function FindingDetail({
+  trackDraft,
+  canManage,
+  run,
+  onChanged,
+}: Omit<Props, 'runs' | 'leaveDraft'> & { run: BetaRun }) {
   const { t } = useI18n()
   const [comments, setComments] = useState<BetaComment[] | null>(null)
   const [draft, setDraft] = useState('')
   const [internal, setInternal] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const dirty = draft.trim().length > 0
+  useEffect(() => {
+    if (!dirty) return
+    trackDraft(run._id, true)
+    return () => trackDraft(run._id, false)
+  }, [trackDraft, run._id, dirty])
 
   async function loadComments() {
     const { comments: loaded } = await listRunComments(run._id)
@@ -156,7 +208,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
       {error && <p className="beta-error">{error}</p>}
 
       <div className="beta-finding-actions">
-        {!run.devIssue && (
+        {canManage && !run.devIssue && (
           <button
             type="button"
             className="beta-btn beta-btn-primary"
@@ -166,7 +218,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
             <Ticket size={14} aria-hidden /> {t('beta.findings.openIssue')}
           </button>
         )}
-        {run.status !== 'ACKNOWLEDGED' && (
+        {canManage && run.status !== 'ACKNOWLEDGED' && (
           <button
             type="button"
             className="beta-btn"
@@ -176,7 +228,7 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
             <CheckCheck size={14} aria-hidden /> {t('beta.findings.acknowledge')}
           </button>
         )}
-        {run.status !== 'REJECTED' && (
+        {canManage && run.status !== 'REJECTED' && (
           <button
             type="button"
             className="beta-btn"
@@ -207,30 +259,32 @@ function FindingDetail({ run, onChanged }: { run: BetaRun; onChanged: () => void
             </article>
           ))}
 
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault()
-              if (!draft.trim()) return
-              await addRunComment(run._id, draft, !internal)
-              setDraft('')
-              await loadComments()
-            }}
-          >
-            <textarea
-              aria-label={t('beta.findings.replyPlaceholder')}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              rows={2}
-              placeholder={t('beta.findings.replyPlaceholder')}
-            />
-            <label className="beta-checkbox">
-              <input type="checkbox" checked={internal} onChange={(event) => setInternal(event.target.checked)} />
-              {t('beta.findings.internalCheckbox')}
-            </label>
-            <button type="submit" className="beta-btn beta-btn-primary" disabled={!draft.trim()}>
-              {t('beta.shared.send')}
-            </button>
-          </form>
+          {canManage && (
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault()
+                if (!draft.trim()) return
+                await addRunComment(run._id, draft, !internal)
+                setDraft('')
+                await loadComments()
+              }}
+            >
+              <textarea
+                aria-label={t('beta.findings.replyPlaceholder')}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                rows={2}
+                placeholder={t('beta.findings.replyPlaceholder')}
+              />
+              <label className="beta-checkbox">
+                <input type="checkbox" checked={internal} onChange={(event) => setInternal(event.target.checked)} />
+                {t('beta.findings.internalCheckbox')}
+              </label>
+              <button type="submit" className="beta-btn beta-btn-primary" disabled={!draft.trim()}>
+                {t('beta.shared.send')}
+              </button>
+            </form>
+          )}
         </div>
       )}
     </div>

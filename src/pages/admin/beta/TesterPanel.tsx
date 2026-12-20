@@ -14,6 +14,7 @@ import { formatRelative } from './helpers'
 import { confirmDialog } from '../../../components/ui/dialogs'
 
 interface Props {
+  canManage: boolean
   campaignId: string
   testers: BetaTester[]
   onChanged: () => void
@@ -24,7 +25,7 @@ interface Props {
  * il n'est stocké que sous forme d'empreinte. On le garde donc affiché tant
  * que l'admin n'a pas quitté l'écran, en le disant clairement.
  */
-export default function TesterPanel({ campaignId, testers, onChanged }: Props) {
+export default function TesterPanel({ canManage, campaignId, testers, onChanged }: Props) {
   const { t } = useI18n()
   const [freshLinks, setFreshLinks] = useState<Record<string, string>>({})
   const [name, setName] = useState('')
@@ -74,26 +75,28 @@ export default function TesterPanel({ campaignId, testers, onChanged }: Props) {
         <p className="beta-muted beta-hint">{t('beta.testers.joinHint')}</p>
       </div>
 
-      <form className="beta-invite" onSubmit={invite}>
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder={t('beta.testers.namePlaceholder')}
-          aria-label={t('beta.testers.nameAria')}
-          required
-        />
-        <input
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder={t('beta.testers.emailPlaceholder')}
-          aria-label={t('beta.testers.emailAria')}
-          required
-        />
-        <button type="submit" className="beta-btn beta-btn-primary" disabled={busy || !name || !email}>
-          <UserPlus size={14} aria-hidden /> {t('beta.testers.invite')}
-        </button>
-      </form>
+      {canManage && (
+        <form className="beta-invite" onSubmit={invite}>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t('beta.testers.namePlaceholder')}
+            aria-label={t('beta.testers.nameAria')}
+            required
+          />
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t('beta.testers.emailPlaceholder')}
+            aria-label={t('beta.testers.emailAria')}
+            required
+          />
+          <button type="submit" className="beta-btn beta-btn-primary" disabled={busy || !name || !email}>
+            <UserPlus size={14} aria-hidden /> {t('beta.testers.invite')}
+          </button>
+        </form>
+      )}
       {error && <p className="beta-error">{error}</p>}
 
       {testers.length === 0 && <p className="beta-muted">{t('beta.testers.empty')}</p>}
@@ -119,38 +122,40 @@ export default function TesterPanel({ campaignId, testers, onChanged }: Props) {
                 <span className="beta-chip beta-chip-warn">{t('beta.testers.neverVisited')}</span>
               )}
             </div>
-            <div className="beta-tester-actions">
-              <button
-                type="button"
-                className="beta-btn beta-btn-ghost"
-                onClick={async () => {
-                  const { token } = await rotateTesterLink(tester._id)
-                  setFreshLinks((current) => ({ ...current, [tester._id]: testerLinkUrl(token) }))
-                  onChanged()
-                }}
-              >
-                <KeyRound size={13} aria-hidden /> {t('beta.testers.newLink')}
-              </button>
-              {!tester.revokedAt && (
+            {canManage && (
+              <div className="beta-tester-actions">
                 <button
                   type="button"
                   className="beta-btn beta-btn-ghost"
                   onClick={async () => {
-                    const confirmed = await confirmDialog({
-                      title: t('beta.confirm.revokeTester'),
-                      message: t('beta.testers.revokeConfirm', { name: tester.name }),
-                      confirmLabel: t('beta.confirm.revokeTester'),
-                      variant: 'danger',
-                    })
-                    if (!confirmed) return
-                    await revokeTester(tester._id)
+                    const { token } = await rotateTesterLink(tester._id)
+                    setFreshLinks((current) => ({ ...current, [tester._id]: testerLinkUrl(token) }))
                     onChanged()
                   }}
                 >
-                  <UserX size={13} aria-hidden /> {t('beta.testers.revoke')}
+                  <KeyRound size={13} aria-hidden /> {t('beta.testers.newLink')}
                 </button>
-              )}
-            </div>
+                {!tester.revokedAt && (
+                  <button
+                    type="button"
+                    className="beta-btn beta-btn-ghost"
+                    onClick={async () => {
+                      const confirmed = await confirmDialog({
+                        title: t('beta.confirm.revokeTester'),
+                        message: t('beta.testers.revokeConfirm', { name: tester.name }),
+                        confirmLabel: t('beta.confirm.revokeTester'),
+                        variant: 'danger',
+                      })
+                      if (!confirmed) return
+                      await revokeTester(tester._id)
+                      onChanged()
+                    }}
+                  >
+                    <UserX size={13} aria-hidden /> {t('beta.testers.revoke')}
+                  </button>
+                )}
+              </div>
+            )}
 
             {freshLinks[tester._id] && (
               <div className="beta-fresh-link">

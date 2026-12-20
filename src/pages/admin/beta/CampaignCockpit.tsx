@@ -1,3 +1,5 @@
+import { useAuth } from '../../../context/AuthContext'
+import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import { confirmDialog } from '../../../components/ui/dialogs'
 import type { RecipeSelection } from '../../beta/useRecipe'
 import Readiness from './Readiness'
@@ -6,8 +8,8 @@ import AccountsPanel from './AccountsPanel'
 import Modal from '../../../components/ui/Modal'
 import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, FileDown, Play, Square } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, FileDown, Play, Square, ExternalLink } from 'lucide-react'
 import {
   campaignReportUrl,
   getCampaign,
@@ -23,6 +25,7 @@ import FindingsQueue from './FindingsQueue'
 import ScenarioPanel from './ScenarioPanel'
 import TesterPanel from './TesterPanel'
 import NewTabHint from '../../../components/ui/NewTabHint'
+import { STATUS_LABEL_KEY } from './helpers'
 import './Beta.css'
 import '../Production.css'
 
@@ -30,9 +33,9 @@ type Tab = 'ready' | 'regression' | 'coverage' | 'findings' | 'scenarios' | 'tes
 
 const TABS: Array<{ id: Tab; labelKey: MessageKey }> = [
   { id: 'ready', labelKey: 'beta.recipe.ready' },
-  { id: 'coverage', labelKey: 'beta.cockpit.tabCoverage' },
   { id: 'findings', labelKey: 'beta.cockpit.tabFindings' },
   { id: 'scenarios', labelKey: 'beta.cockpit.tabScenarios' },
+  { id: 'coverage', labelKey: 'beta.cockpit.tabCoverage' },
   { id: 'regression', labelKey: 'beta.recipe.regression' },
   { id: 'accounts', labelKey: 'beta.accounts.title' },
   { id: 'testers', labelKey: 'beta.cockpit.tabTesters' },
@@ -45,34 +48,53 @@ export default function CampaignCockpit() {
 
 function CampaignView({ campaignId }: { campaignId: string }) {
   const { t } = useI18n()
+  const { user } = useAuth()
+  const canManage = hasPermission(user, PERMISSIONS.MANAGE_BETA)
   const [detail, setDetail] = useState<CampaignDetail | null>(null)
   const [runs, setRuns] = useState<BetaRun[]>([])
   const [selection, setSelection] = useState<RecipeSelection>()
+  const panel = useRef<HTMLDivElement>(null)
   function inspect(label: string, ids: string[]) {
     setSelection({ label, ids: new Set(ids) })
     setTab('scenarios')
   }
-  const [tab, setTab] = useState<Tab>('ready')
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const [tab, setTab] = useState<Tab>(() => {
+    const action = state?.recipeAction
+    return action === 'findings' || action === 'testers' || action === 'scenarios' ? action : 'ready'
+  })
+  useEffect(() => {
+    if (!selection || tab !== 'scenarios') return
+    panel.current?.focus({ preventScroll: true })
+    panel.current?.scrollIntoView?.({ block: 'start' })
+  }, [selection, tab])
   const drafts = useRef(new Set<string>())
   const trackDraft = useCallback((id: string, dirty: boolean) => {
     if (dirty) drafts.current.add(id)
     else drafts.current.delete(id)
   }, [])
-  async function switchTab(next: Tab) {
+  function confirmDiscard() {
+    return confirmDialog({
+      title: t('shell.unsaved.title'),
+      message: t('shell.unsaved.message'),
+      confirmLabel: t('shell.unsaved.leave'),
+      cancelLabel: t('shell.unsaved.stay'),
+      variant: 'warning',
+    })
+  }
+  function leaveDraft(proceed: () => void) {
+    if (!drafts.current.size) return proceed()
+    void confirmDiscard().then((ok) => {
+      if (ok) proceed()
+    })
+  }
+  function switchTab(next: Tab) {
     if (tab === next && !selection) return
-    if (
-      drafts.current.size &&
-      !(await confirmDialog({
-        title: t('shell.unsaved.title'),
-        message: t('shell.unsaved.message'),
-        confirmLabel: t('shell.unsaved.leave'),
-        cancelLabel: t('shell.unsaved.stay'),
-        variant: 'warning',
-      }))
-    )
-      return
-    setSelection(undefined)
-    setTab(next)
+    leaveDraft(() => {
+      setSelection(undefined)
+      setTab(next)
+    })
   }
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -112,7 +134,18 @@ function CampaignView({ campaignId }: { campaignId: string }) {
   }, [deadline, expired, now])
 
   async function changeStatus(status: 'RUNNING' | 'CLOSED', endsAt?: string | null) {
-    if (!detail || saving) return
+    if (!detail || saving || !canManage) return
+    if (
+      status === 'CLOSED' &&
+      !(await confirmDialog({
+        title: t('beta.cockpit.close'),
+        message: t('beta.cockpit.confirmClose'),
+        confirmLabel: t('beta.cockpit.close'),
+        cancelLabel: t('common.cancel'),
+        variant: 'warning',
+      }))
+    )
+      return
     setStatusError('')
     if (endsAt && !(Date.parse(endsAt) > Date.now())) {
       setStatusError(t('beta.cockpit.futureEnd'))
@@ -134,8 +167,39 @@ function CampaignView({ campaignId }: { campaignId: string }) {
     }
   }
 
+  const backState = { recipeFilter: state?.recipeFilter, recipePage: state?.recipePage }
+  const back = (
+    <Link
+      to="/admin/dev/recette"
+      state={backState}
+      className="beta-back"
+      aria-label={t('beta.cockpit.backAria')}
+      onClick={(event) => {
+        if (!drafts.current.size || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        leaveDraft(() => navigate('/admin/dev/recette', { state: backState }))
+      }}
+    >
+      <ArrowLeft size={16} aria-hidden />
+      {t('beta.admin.title')}
+    </Link>
+  )
   if (loading) return <p className="beta-muted beta-workspace">{t('beta.shared.loading')}</p>
-  if (error) return <p className="beta-error beta-workspace">{error}</p>
+  const failure = error && (
+    <div role="alert" className="beta-error">
+      {error}{' '}
+      <button type="button" className="beta-btn" onClick={() => void load()}>
+        {t('devA.common.retry')}
+      </button>
+    </div>
+  )
+  if (error)
+    return (
+      <div className="beta-workspace">
+        {back}
+        {failure}
+      </div>
+    )
   if (!detail) return null
 
   const { campaign, scenarios, testers, coverage } = detail
@@ -146,25 +210,33 @@ function CampaignView({ campaignId }: { campaignId: string }) {
   return (
     <div className="beta-workspace production-page production-beta-detail">
       <PageHeader
-        eyebrow={t('beta.admin.title')}
+        eyebrow={
+          <>
+            {back}
+            {expired && campaign.status === 'RUNNING' ? (
+              <span className="beta-chip beta-chip-warn">{t('beta.recipe.expired')}</span>
+            ) : (
+              <span className={`beta-status beta-status-${campaign.status.toLowerCase()}`}>
+                {t(STATUS_LABEL_KEY[campaign.status])}
+              </span>
+            )}
+          </>
+        }
         title={campaign.name}
         subtitle={
           campaign.targetUrl && (
             <a className="beta-muted" href={campaign.targetUrl} target="_blank" rel="noreferrer">
-              {campaign.targetUrl}
+              <ExternalLink size={13} aria-hidden /> {campaign.targetUrl}
               <NewTabHint />
             </a>
           )
         }
         actions={
           <div className="beta-header-actions">
-            <Link to="/admin/dev/recette" className="beta-back" aria-label={t('beta.cockpit.backAria')}>
-              <ArrowLeft size={16} aria-hidden />
-            </Link>
             <a className="beta-btn" href={campaignReportUrl(campaign._id)}>
               <FileDown size={14} aria-hidden /> {t('beta.cockpit.report')}
             </a>
-            {expired && (
+            {canManage && expired && (
               <button
                 type="button"
                 className="beta-btn beta-btn-primary"
@@ -177,10 +249,10 @@ function CampaignView({ campaignId }: { campaignId: string }) {
                 {t('beta.cockpit.renew')}
               </button>
             )}
-            {(!expired || campaign.status === 'RUNNING') && (
+            {canManage && (!expired || campaign.status === 'RUNNING') && (
               <button
                 type="button"
-                className="beta-btn beta-btn-primary"
+                className={campaign.status === 'RUNNING' ? 'beta-btn beta-btn-ghost' : 'beta-btn beta-btn-primary'}
                 disabled={saving}
                 onClick={() => void changeStatus(campaign.status === 'RUNNING' ? 'CLOSED' : 'RUNNING')}
               >
@@ -199,7 +271,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
         }
       />
 
-      {renewing && (
+      {renewing && canManage && (
         <Modal
           open
           title={t('beta.cockpit.renew')}
@@ -267,15 +339,47 @@ function CampaignView({ campaignId }: { campaignId: string }) {
             {entry.id === 'findings' && openFindings > 0 && <span className="beta-tab-count">{openFindings}</span>}
           </button>
         ))}
+        <select
+          aria-label={t('beta.cockpit.sectionsAria')}
+          value={TABS.slice(3).some((entry) => entry.id === tab) ? tab : ''}
+          onChange={(event) => void switchTab(event.target.value as Tab)}
+        >
+          <option value="" disabled>
+            {t('beta.cockpit.more')}
+          </option>
+          {TABS.slice(3).map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {t(entry.labelKey)}
+            </option>
+          ))}
+        </select>
       </nav>
 
-      <div className="beta-panel">
-        {tab === 'ready' && <Readiness onInspect={inspect} scenarios={scenarios} runs={runs} />}
+      <div className="beta-panel" ref={panel} tabIndex={-1}>
+        {tab === 'ready' && (
+          <Readiness
+            onInspect={inspect}
+            scenarios={scenarios}
+            runs={runs}
+            openFindings={openFindings}
+            onFindings={() => void switchTab('findings')}
+            onScenarios={canManage || scenarios.length ? () => void switchTab('scenarios') : undefined}
+          />
+        )}
         {tab === 'regression' && <Regression key={campaign._id} campaign={campaign} scenarios={scenarios} />}
         {tab === 'coverage' && <CoverageGrid scenarios={scenarios} testers={testers} coverage={coverage} />}
-        {tab === 'findings' && <FindingsQueue runs={runs} onChanged={load} />}
+        {tab === 'findings' && (
+          <FindingsQueue
+            trackDraft={trackDraft}
+            leaveDraft={leaveDraft}
+            canManage={canManage}
+            runs={runs}
+            onChanged={load}
+          />
+        )}
         {tab === 'scenarios' && (
           <ScenarioPanel
+            canManage={canManage}
             key={selection ? 'selected' : 'all'}
             initialSelection={selection}
             trackDraft={trackDraft}
@@ -285,7 +389,9 @@ function CampaignView({ campaignId }: { campaignId: string }) {
           />
         )}
         {tab === 'accounts' && <AccountsPanel key={campaign._id} campaign={campaign} />}
-        {tab === 'testers' && <TesterPanel campaignId={campaign._id} testers={testers} onChanged={load} />}
+        {tab === 'testers' && (
+          <TesterPanel canManage={canManage} campaignId={campaign._id} testers={testers} onChanged={load} />
+        )}
       </div>
     </div>
   )

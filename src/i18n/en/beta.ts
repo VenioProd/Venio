@@ -1,6 +1,18 @@
 import type fr from '../fr/beta'
 
 const en: Record<keyof typeof fr, string> = {
+  'beta.admin.testerCount': '{count, plural, one {# tester} other {# testers}}',
+  'beta.next.review': 'View overview',
+  'beta.next.deadline': 'Review deadline',
+  'beta.next.scenarios': 'Set up scenarios',
+  'beta.next.testers': 'Invite testers',
+  'beta.cockpit.more': 'More',
+  'beta.cockpit.confirmClose': 'Tester links will stop working. Results will remain available.',
+  'beta.ready.progress': '{validated} of {total} validated',
+  'beta.ready.triage': '{count, plural, one {Review # report} other {Review # reports}}',
+  'beta.findings.all': 'All reports',
+  'beta.recipe.page': 'Go to page',
+  'beta.recipe.none': 'No scenarios match these filters.',
   // Shared labels (verdicts, severity, feedback statuses)
   'beta.recipe.view': 'View scenarios',
   'beta.recipe.pending': 'Needs attention',
@@ -12,7 +24,7 @@ const en: Record<keyof typeof fr, string> = {
   'beta.recipe.previous': 'Previous page',
   'beta.recipe.next': 'Next page',
   'beta.recipe.results': '{count} of {total} scenarios',
-  'beta.recipe.ready': 'Release readiness',
+  'beta.recipe.ready': 'Overview',
   'beta.recipe.regression': 'Regression checks',
   'beta.recipe.expired': 'Expired',
   'beta.verdict.works': 'Works',
@@ -111,14 +123,14 @@ const en: Record<keyof typeof fr, string> = {
   'beta.admin.filterRunning': 'Running',
   'beta.admin.filterDraft': 'Drafts',
   'beta.admin.filterClosed': 'Closed',
-  'beta.admin.title': 'Beta tests',
+  'beta.admin.title': 'Test campaigns',
   'beta.admin.newCampaign': 'New campaign',
   'beta.admin.filterAria': 'Filter campaigns',
   'beta.admin.emptyAll': 'No campaigns.',
   'beta.admin.emptyFiltered': 'No {status} campaigns.',
   'beta.admin.emptyHint': 'A campaign groups the scenarios to test, the invited testers and their feedback.',
   'beta.admin.scenarioCount': '{count, plural, one {# scenario} other {# scenarios}}',
-  'beta.admin.openCount': '{count} open reports',
+  'beta.admin.openCount': '{count, plural, one {# open report} other {# open reports}}',
   'beta.admin.loadFailed': 'Could not load',
   'beta.admin.createFailed': 'Could not create',
   'beta.admin.createTitle': 'New campaign',
@@ -168,8 +180,7 @@ const en: Record<keyof typeof fr, string> = {
   'beta.ready.risks': 'Risks to review',
   'beta.ready.definition':
     'Each scenario counts once per metric. A blocked attempt alone does not count as execution. Fixes still need a retest.',
-  'beta.ready.open':
-    'Defects shown are open or acknowledged. Expand a row to find the corresponding scenario references.',
+  'beta.ready.open': 'Open or acknowledged defects can also appear in verdicts.',
   'beta.ready.causes': 'Possible causes of open blocks',
   'beta.ready.hint':
     'Estimated from keywords. A scenario can have multiple causes or have been executed by another tester.',
@@ -233,6 +244,7 @@ const en: Record<keyof typeof fr, string> = {
   'beta.scenarios.whatToDo': 'What the tester should do',
   'beta.scenarios.whatToDoPlaceholder': 'Request a quote from the contact page',
   'beta.scenarios.details': 'Details',
+  'beta.scenarios.expand': 'View steps and description',
   'beta.scenarios.guidedSteps': 'Guided steps',
   'beta.scenarios.guidedStepsHint':
     'Optional, but valuable for a tester discovering the product: they’ll tell you at which step it breaks.',

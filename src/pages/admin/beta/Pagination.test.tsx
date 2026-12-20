@@ -55,7 +55,7 @@ it('préserve le brouillon quand la page et la recherche masquent sa démarche',
     summaryStatus: 'OK',
   }))
   const changed = vi.fn()
-  render(<ScenarioPanel campaignId="c" scenarios={scenarios} onChanged={changed} />)
+  render(<ScenarioPanel canManage campaignId="c" scenarios={scenarios} onChanged={changed} />)
   fireEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]!)
   const field = screen.getByLabelText('Ce que le testeur doit faire')
   fireEvent.change(field, { target: { value: 'Brouillon' } })
@@ -67,4 +67,28 @@ it('préserve le brouillon quand la page et la recherche masquent sa démarche',
   fireEvent.submit(field.closest('form')!)
   await waitFor(() => expect(changed).toHaveBeenCalledOnce())
   expect(updateScenario).toHaveBeenCalledWith('0', expect.objectContaining({ title: 'Brouillon' }))
+})
+
+it('atteint directement la page 58 et retrouve une démarche hors de la page courante', () => {
+  const scenarios: BetaScenario[] = Array.from({ length: 1450 }, (_, i) => ({
+    _id: String(i),
+    campaign: 'c',
+    number: i,
+    identifier: 'REC-' + (i + 1),
+    title: '[CRM] Dossier ' + i,
+    description: '',
+    steps: [{ order: 1, instruction: 'Modifier la fiche', expected: 'Enregistrée' }],
+    rank: i,
+    summaryStatus: 'OK',
+  }))
+  render(<ScenarioPanel canManage={false} campaignId="c" scenarios={scenarios} onChanged={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Aller à la page'), { target: { value: '57' } })
+  expect(screen.getByText('REC-1450')).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(25)
+  expect(screen.queryByText('Modifier')).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'REC-1000' } })
+  expect(screen.getByText('REC-1000')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Aller à la page')).toBeNull()
+  fireEvent.click(screen.getByText('Réinitialiser'))
+  expect(screen.getByLabelText('Aller à la page')).toHaveValue('0')
 })

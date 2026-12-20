@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import RecipePager from './RecipePager'
+import { useMemo, useState, useRef } from 'react'
 import { useI18n } from '../../context/I18nContext'
 import type { TesterRun } from '../../services/betaTester'
 import { SCENARIO_STATUS_LABEL_KEY } from '../admin/beta/helpers'
@@ -62,8 +63,23 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
   }
   if (feature !== null && !counts.has(feature)) counts.set(feature, 0)
   const groups = [...counts.keys()].sort((a, b) => a.localeCompare(b))
+  const top = useRef<HTMLDivElement>(null)
+  const footer = !personal && pages > 1 && (
+    <div className="recipe-tools recipe-footer">
+      <RecipePager
+        footer
+        current={current}
+        pages={pages}
+        onChange={(next) => {
+          setPage(next)
+          top.current?.querySelector<HTMLSelectElement>('.recipe-pager select')?.focus({ preventScroll: true })
+          top.current?.scrollIntoView?.({ block: 'start' })
+        }}
+      />
+    </div>
+  )
   const controls = (
-    <div className="recipe-tools">
+    <div ref={top} className="recipe-tools">
       {selection && (
         <p>
           <strong>{selection.label}</strong> · {selectedCount}
@@ -129,31 +145,9 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
             {t('beta.recipe.clear')}
           </button>
         )}
-        {pages > 1 && (
-          <>
-            <button
-              type="button"
-              disabled={!current}
-              aria-label={t('beta.recipe.previous')}
-              onClick={() => setPage(current - 1)}
-            >
-              ←
-            </button>
-            <span>
-              {current + 1} / {pages}
-            </span>
-            <button
-              type="button"
-              disabled={current === pages - 1}
-              aria-label={t('beta.recipe.next')}
-              onClick={() => setPage(current + 1)}
-            >
-              →
-            </button>
-          </>
-        )}
+        <RecipePager current={current} pages={pages} onChange={setPage} />
       </div>
     </div>
   )
-  return { controls, rows: filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE), filtered }
+  return { controls, footer, rows: filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE), filtered }
 }

@@ -84,3 +84,19 @@
     flex-basis: 100%;
   }
 }
+.recipe-pager {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-left: auto;
+}
+.recipe-tools .recipe-pager button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.recipe-tools .recipe-pager select {
+  flex: none;
+  width: auto;
+  font-variant-numeric: tabular-nums;
+}

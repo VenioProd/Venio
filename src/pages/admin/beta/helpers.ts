@@ -1,4 +1,5 @@
 import type {
+  BetaCampaignStatus,
   BetaCoverage,
   BetaRun,
   BetaRunStatus,
@@ -121,3 +122,9 @@ export function formatRelative(date: string | null | undefined): string {
   if (diff < 7 * day) return translate('beta.relative.days', { count: Math.floor(diff / day) })
   return formatDate(value, { day: '2-digit', month: 'short' })
 }
+
+export const STATUS_LABEL_KEY = {
+  DRAFT: 'beta.admin.statusDraft',
+  RUNNING: 'beta.admin.statusRunning',
+  CLOSED: 'beta.admin.statusClosed',
+} as const satisfies Record<BetaCampaignStatus, MessageKey>

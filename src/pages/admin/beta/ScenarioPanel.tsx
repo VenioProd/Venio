@@ -1,5 +1,5 @@
 import { useRecipe, type RecipeSelection } from '../../beta/useRecipe'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Copy, Plus, Save, Trash2 } from 'lucide-react'
 import {
   applyTemplate,
@@ -16,6 +16,7 @@ import { SCENARIO_STATUS_LABEL_KEY, scenarioTone, sortScenariosByAttention } fro
 import { confirmDialog, promptDialog } from '../../../components/ui/dialogs'
 
 interface Props {
+  canManage: boolean
   trackDraft?: (id: string, dirty: boolean) => void
   initialSelection?: RecipeSelection
   campaignId: string
@@ -28,9 +29,17 @@ interface DraftStep {
   expected: string
 }
 
-export default function ScenarioPanel({ trackDraft, initialSelection, campaignId, scenarios, onChanged }: Props) {
+export default function ScenarioPanel({
+  canManage,
+  trackDraft,
+  initialSelection,
+  campaignId,
+  scenarios,
+  onChanged,
+}: Props) {
   const { t } = useI18n()
-  const { controls, rows } = useRecipe(sortScenariosByAttention(scenarios), { initialSelection })
+  const orderedScenarios = useMemo(() => sortScenariosByAttention(scenarios), [scenarios])
+  const { controls, footer, rows } = useRecipe(orderedScenarios, { initialSelection })
   const [templates, setTemplates] = useState<BetaTemplate[]>([])
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -40,63 +49,66 @@ export default function ScenarioPanel({ trackDraft, initialSelection, campaignId
   const visibleRows = editing && !rows.includes(editing) ? [editing, ...rows] : rows
 
   useEffect(() => {
+    if (!canManage) return
     void listTemplates()
       .then(({ templates: loaded }) => setTemplates(loaded))
       .catch(() => setTemplates([]))
-  }, [])
+  }, [canManage])
 
   return (
     <div className="beta-scenarios">
-      <div className="beta-scenarios-toolbar">
-        <button type="button" className="beta-btn beta-btn-primary" onClick={() => setAdding(true)}>
-          <Plus size={14} aria-hidden /> {t('beta.scenarios.add')}
-        </button>
+      {canManage && (
+        <div className="beta-scenarios-toolbar">
+          <button type="button" className="beta-btn beta-btn-primary" onClick={() => setAdding(true)}>
+            <Plus size={14} aria-hidden /> {t('beta.scenarios.add')}
+          </button>
 
-        {templates.length > 0 && (
-          <label className="beta-inline-field">
-            {t('beta.scenarios.fromTemplate')}
-            <select
-              defaultValue=""
-              onChange={async (event) => {
-                if (!event.target.value) return
-                await applyTemplate(campaignId, event.target.value)
-                event.target.value = ''
-                onChanged()
+          {templates.length > 0 && (
+            <label className="beta-inline-field">
+              {t('beta.scenarios.fromTemplate')}
+              <select
+                defaultValue=""
+                onChange={async (event) => {
+                  if (!event.target.value) return
+                  await applyTemplate(campaignId, event.target.value)
+                  event.target.value = ''
+                  onChanged()
+                }}
+              >
+                <option value="">{t('beta.admin.choose')}</option>
+                {templates.map((template) => (
+                  <option key={template._id} value={template._id}>
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {scenarios.length > 0 && (
+            <button
+              type="button"
+              className="beta-btn"
+              onClick={async () => {
+                const name = await promptDialog({
+                  title: t('beta.scenarios.saveAsTemplate'),
+                  label: t('beta.scenarios.templateName'),
+                  confirmLabel: t('beta.confirm.saveTemplate'),
+                  maxLength: 120,
+                })
+                if (!name) return
+                await createTemplate({ name, fromCampaign: campaignId })
+                const { templates: loaded } = await listTemplates()
+                setTemplates(loaded)
               }}
             >
-              <option value="">{t('beta.admin.choose')}</option>
-              {templates.map((template) => (
-                <option key={template._id} value={template._id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+              <Copy size={14} aria-hidden /> {t('beta.scenarios.saveAsTemplate')}
+            </button>
+          )}
+        </div>
+      )}
 
-        {scenarios.length > 0 && (
-          <button
-            type="button"
-            className="beta-btn"
-            onClick={async () => {
-              const name = await promptDialog({
-                title: t('beta.scenarios.saveAsTemplate'),
-                label: t('beta.scenarios.templateName'),
-                confirmLabel: t('beta.confirm.saveTemplate'),
-                maxLength: 120,
-              })
-              if (!name) return
-              await createTemplate({ name, fromCampaign: campaignId })
-              const { templates: loaded } = await listTemplates()
-              setTemplates(loaded)
-            }}
-          >
-            <Copy size={14} aria-hidden /> {t('beta.scenarios.saveAsTemplate')}
-          </button>
-        )}
-      </div>
-
-      {adding && (
+      {canManage && adding && (
         <ScenarioEditor
           trackDraft={trackDraft}
           onCancel={() => setAdding(false)}
@@ -110,11 +122,12 @@ export default function ScenarioPanel({ trackDraft, initialSelection, campaignId
 
       {scenarios.length === 0 && !adding && <p className="beta-muted">{t('beta.scenarios.empty')}</p>}
 
-      {controls}
+      {scenarios.length > 0 && controls}
+      {scenarios.length > 0 && !rows.length && <p className="beta-empty">{t('beta.recipe.none')}</p>}
       <ul className="beta-scenario-list">
         {visibleRows.map((scenario) => (
           <li key={scenario._id} className="beta-scenario">
-            {editingId === scenario._id ? (
+            {canManage && editingId === scenario._id ? (
               <ScenarioEditor
                 trackDraft={trackDraft}
                 initial={scenario}
@@ -133,51 +146,59 @@ export default function ScenarioPanel({ trackDraft, initialSelection, campaignId
                   </span>
                   <span className="beta-scenario-id">{scenario.identifier}</span>
                   <h3>{scenario.title}</h3>
-                  <div className="beta-scenario-actions">
-                    <button
-                      type="button"
-                      className="beta-btn beta-btn-ghost"
-                      disabled={!!editing}
-                      onClick={() => setEditingId(scenario._id)}
-                    >
-                      {t('common.edit')}
-                    </button>
-                    <button
-                      type="button"
-                      className="beta-btn beta-btn-ghost"
-                      aria-label={t('beta.scenarios.archiveAria', { title: scenario.title })}
-                      onClick={async () => {
-                        const confirmed = await confirmDialog({
-                          title: t('beta.confirm.archiveScenario'),
-                          message: t('beta.scenarios.archiveConfirm', { title: scenario.title }),
-                          confirmLabel: t('beta.confirm.archiveScenario'),
-                          variant: 'warning',
-                        })
-                        if (!confirmed) return
-                        await archiveScenario(scenario._id)
-                        onChanged()
-                      }}
-                    >
-                      <Trash2 size={13} aria-hidden />
-                    </button>
-                  </div>
+                  {canManage && (
+                    <div className="beta-scenario-actions">
+                      <button
+                        type="button"
+                        className="beta-btn beta-btn-ghost"
+                        disabled={!!editing}
+                        onClick={() => setEditingId(scenario._id)}
+                      >
+                        {t('common.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        className="beta-btn beta-btn-ghost"
+                        aria-label={t('beta.scenarios.archiveAria', { title: scenario.title })}
+                        onClick={async () => {
+                          const confirmed = await confirmDialog({
+                            title: t('beta.confirm.archiveScenario'),
+                            message: t('beta.scenarios.archiveConfirm', { title: scenario.title }),
+                            confirmLabel: t('beta.confirm.archiveScenario'),
+                            variant: 'warning',
+                          })
+                          if (!confirmed) return
+                          await archiveScenario(scenario._id)
+                          onChanged()
+                        }}
+                      >
+                        <Trash2 size={13} aria-hidden />
+                      </button>
+                    </div>
+                  )}
                 </header>
-                {scenario.description && <p className="beta-muted">{scenario.description}</p>}
-                {scenario.steps.length > 0 && (
-                  <ol className="beta-steps">
-                    {scenario.steps.map((step) => (
-                      <li key={step.order}>
-                        <span>{step.instruction}</span>
-                        {step.expected && <em className="beta-muted"> → {step.expected}</em>}
-                      </li>
-                    ))}
-                  </ol>
+                {(scenario.description || scenario.steps.length > 0) && (
+                  <details className="beta-scenario-details" open={scenarios.length <= 10}>
+                    <summary>{t('beta.scenarios.expand')}</summary>
+                    {scenario.description && <p className="beta-muted">{scenario.description}</p>}
+                    {scenario.steps.length > 0 && (
+                      <ol className="beta-steps">
+                        {scenario.steps.map((step) => (
+                          <li key={step.order}>
+                            <span>{step.instruction}</span>
+                            {step.expected && <em className="beta-muted"> → {step.expected}</em>}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </details>
                 )}
               </>
             )}
           </li>
         ))}
       </ul>
+      {footer}
     </div>
   )
 }

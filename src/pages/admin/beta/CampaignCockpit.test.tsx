@@ -2,6 +2,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
+const auth = vi.hoisted(() => ({ user: { role: 'SUPER_ADMIN' } }))
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => auth }))
+
 const campaign = {
   _id: 'c1',
   devProject: { _id: 'p1', key: 'ARR', name: 'Arrow' },
@@ -62,6 +65,7 @@ import { getCampaign, joinCampaignAsTester } from '../../../services/beta'
 import CampaignCockpit from './CampaignCockpit'
 
 beforeEach(() => {
+  auth.user.role = 'SUPER_ADMIN'
   vi.clearAllMocks()
   vi.mocked(getCampaign).mockResolvedValue({
     campaign,
@@ -191,4 +195,84 @@ it('protège le brouillon en quittant la sélection du tableau de bord', async (
   fireEvent.click(screen.getByRole('button', { name: 'Testeurs' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Quitter sans enregistrer' }))
   await waitFor(() => expect(screen.queryByDisplayValue('En cours')).toBeNull())
+})
+
+it('conserve la participation et le rapport en lecture seule, sans actions de gestion', async () => {
+  auth.user.role = 'VIEWER'
+  const { listTemplates } = await import('../../../services/beta')
+  renderCockpit()
+  await screen.findByRole('link', { name: 'Rapport' })
+  expect(screen.queryByText('Clore la campagne')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Démarches' }))
+  expect(screen.queryByText('Ajouter une démarche')).toBeNull()
+  expect(listTemplates).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Testeurs' }))
+  expect(screen.getByRole('button', { name: /Je participe/ })).toBeEnabled()
+  expect(screen.queryByRole('textbox')).toBeNull()
+})
+
+it('annule une clôture sans modifier la campagne', async () => {
+  const { updateCampaign } = await import('../../../services/beta')
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: 'Clore la campagne' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }))
+  expect(updateCampaign).not.toHaveBeenCalled()
+})
+
+it('passe du bilan aux retours ouverts et permet de retrouver les retours corrigés', async () => {
+  const { listRuns } = await import('../../../services/beta')
+  const scenarios = [
+    {
+      _id: 's',
+      identifier: 'D-1',
+      title: '[RH] Essai',
+      campaign: 'c1',
+      rank: 1,
+      number: 1,
+      description: '',
+      steps: [],
+      summaryStatus: 'KO' as const,
+    },
+  ]
+  vi.mocked(getCampaign).mockResolvedValue({ campaign, scenarios, testers: [], coverage: emptyCoverage })
+  vi.mocked(listRuns).mockResolvedValueOnce({
+    runs: Array.from({ length: 27 }, (_, i) => ({
+      _id: 'feedback-' + i,
+      scenario: 's',
+      status: i === 26 ? 'FIXED' : i === 0 ? 'ACKNOWLEDGED' : 'OPEN',
+      verdict: 'BROKEN',
+      title: 'Anomalie ' + i,
+      body: 'Contact privé',
+      campaign: campaign._id,
+      tester: null,
+      user: null,
+      severity: 'MAJOR',
+      reproducibility: null,
+      failedStep: null,
+      context: null,
+      confirmationCount: 0,
+      devIssue: null,
+      createdAt: campaign.createdAt,
+      updatedAt: campaign.updatedAt,
+      attachments: [],
+    })),
+  })
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: 'Examiner 26 retours' }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(25)
+  expect(screen.queryByText('Contact privé')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+  expect(screen.getByText('Anomalie 25')).toBeInTheDocument()
+  expect(screen.queryByText('Anomalie 26')).toBeNull()
+  fireEvent.click(screen.getByText('Anomalie 25'))
+  fireEvent.click(screen.getByText('Voir le fil'))
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Note en cours' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Page précédente' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Rester sur la page' }))
+  expect(screen.getByDisplayValue('Note en cours')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Tous les retours/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitter sans enregistrer' }))
+  await waitFor(() => expect(screen.queryByDisplayValue('Note en cours')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+  expect(screen.getByText('Anomalie 26')).toBeInTheDocument()
 })

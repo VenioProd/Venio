@@ -44,3 +44,13 @@ describe('AutoBreadcrumb', () => {
     expect(screen.getByRole('link', { name: 'Cette semaine' })).toHaveAttribute('href', '/admin/crm/aujourdhui/semaine')
   })
 })
+
+it('rattache le détail de campagne à Dev et Recette', () => {
+  render(
+    <MemoryRouter initialEntries={['/admin/beta/campaigns/0123456789abcdef01234567']}>
+      <AutoBreadcrumb />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('link', { name: 'Recette' })).toHaveAttribute('href', '/admin/dev/recette')
+  expect(screen.getByText('Détail')).toBeInTheDocument()
+})

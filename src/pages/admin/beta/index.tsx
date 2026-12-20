@@ -1,24 +1,17 @@
 import { useAuth } from '../../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
-import PageHeader from '../../../components/admin/ui/PageHeader'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, Plus, Users } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Plus, Users, ListChecks } from 'lucide-react'
 import { listDevProjects, type DevProject } from '../../../services/dev'
 import { createCampaign, listCampaigns, type BetaCampaign, type BetaCampaignStatus } from '../../../services/beta'
 import { useI18n } from '../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../i18n'
-import { formatRelative } from './helpers'
+import { formatRelative, STATUS_LABEL_KEY } from './helpers'
 import Modal from '../../../components/ui/Modal'
 import './Beta.css'
 import '../../beta/Recipe.css'
 import '../Production.css'
-
-const STATUS_LABEL_KEY = {
-  DRAFT: 'beta.admin.statusDraft',
-  RUNNING: 'beta.admin.statusRunning',
-  CLOSED: 'beta.admin.statusClosed',
-} as const satisfies Record<BetaCampaignStatus, MessageKey>
 
 const FILTERS: Array<{ id: 'all' | BetaCampaignStatus; labelKey: MessageKey }> = [
   { id: 'all', labelKey: 'beta.admin.filterAll' },
@@ -27,20 +20,33 @@ const FILTERS: Array<{ id: 'all' | BetaCampaignStatus; labelKey: MessageKey }> =
   { id: 'CLOSED', labelKey: 'beta.admin.filterClosed' },
 ]
 
+function nextAction(campaign: BetaCampaign, expired: boolean, canManage: boolean) {
+  if (campaign.counts?.openFindings) return 'findings'
+  if (expired && canManage) return 'deadline'
+  if (!canManage || campaign.status === 'CLOSED') return 'review'
+  if (campaign.counts?.scenarios === 0) return 'scenarios'
+  if (campaign.counts?.testers === 0) return 'testers'
+  return 'review'
+}
+
 export default function BetaWorkspace() {
   const { t } = useI18n()
   const { user } = useAuth()
-  const canCreate = hasPermission(user, PERMISSIONS.MANAGE_BETA) && hasPermission(user, PERMISSIONS.VIEW_DEV)
+  const canManage = hasPermission(user, PERMISSIONS.MANAGE_BETA)
+  const canCreate = canManage && hasPermission(user, PERMISSIONS.VIEW_DEV)
   const [campaigns, setCampaigns] = useState<BetaCampaign[]>([])
-  const [filter, setFilter] = useState<'all' | BetaCampaignStatus>('all')
+  const location = useLocation()
+  const { state } = location
+  const navigate = useNavigate()
+  const filter = FILTERS.find(({ id }) => id === state?.recipeFilter)?.id ?? 'all'
+  const page: number = Number.isSafeInteger(state?.recipePage) && state.recipePage > 0 ? state.recipePage : 1
+  const listState = { recipeFilter: filter, recipePage: page }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const [page, setPage] = useState(1)
   const [hasNext, setHasNext] = useState(false)
   const [asOf, setAsOf] = useState(Date.now)
-  const [revision, setRevision] = useState(0)
   useEffect(() => {
     let active = true
     listCampaigns({ status: filter === 'all' ? undefined : filter, page: String(page) })
@@ -59,12 +65,10 @@ export default function BetaWorkspace() {
     return () => {
       active = false
     }
-  }, [filter, page, revision])
+  }, [filter, page, location.key])
   function navigatePage(next: number, scope = filter) {
     setHasNext(false)
-    setPage(next)
-    setFilter(scope)
-    setRevision((v) => v + 1)
+    navigate(location, { replace: true, state: { recipeFilter: scope, recipePage: next } })
     setLoading(true)
     setError(null)
   }
@@ -72,20 +76,14 @@ export default function BetaWorkspace() {
 
   return (
     <div className="beta-workspace production-page production-list">
-      <div className="production-header">
-        <PageHeader
-          eyebrow={t('shell.navItem.dev')}
-          title={t('beta.admin.title')}
-          actions={
-            canCreate && (
-              <button type="button" className="beta-btn beta-btn-primary" onClick={() => setCreating(true)}>
-                <Plus size={14} aria-hidden /> {t('beta.admin.newCampaign')}
-              </button>
-            )
-          }
-        />
-      </div>
-
+      <header className="beta-list-heading">
+        <h2>{t('beta.admin.title')}</h2>
+        {canCreate && (
+          <button type="button" className="beta-btn beta-btn-primary" onClick={() => setCreating(true)}>
+            <Plus size={16} aria-hidden /> {t('beta.admin.newCampaign')}
+          </button>
+        )}
+      </header>
       <nav className="beta-tabs" aria-label={t('beta.admin.filterAria')}>
         {FILTERS.map((entry) => (
           <button
@@ -126,35 +124,57 @@ export default function BetaWorkspace() {
       <ul className="beta-campaign-list">
         {visible.map((campaign) => {
           const project = typeof campaign.devProject === 'object' ? campaign.devProject : null
+          const expired = campaign.status === 'RUNNING' && !!campaign.endsAt && Date.parse(campaign.endsAt) <= asOf
+          const counts = campaign.counts
+          const url = `/admin/beta/campaigns/${campaign._id}`
+          const action = nextAction(campaign, expired, canManage)
+          const label =
+            action === 'findings'
+              ? t('beta.admin.openCount', { count: counts?.openFindings ?? 0 })
+              : t(`beta.next.${action}`)
           return (
-            <li key={campaign._id}>
-              <Link to={`/admin/beta/campaigns/${campaign._id}`} className="beta-campaign-card">
-                <div className="beta-campaign-main">
-                  <span className={`beta-status beta-status-${campaign.status.toLowerCase()}`}>
-                    {t(STATUS_LABEL_KEY[campaign.status])}
+            <li key={campaign._id} className="beta-campaign-card">
+              <div className="beta-campaign-main">
+                <div className="beta-list-meta">
+                  {project && <strong>{project.key}</strong>}
+                  <span
+                    className={
+                      expired ? 'beta-chip beta-chip-warn' : `beta-status beta-status-${campaign.status.toLowerCase()}`
+                    }
+                  >
+                    {expired ? t('beta.recipe.expired') : t(STATUS_LABEL_KEY[campaign.status])}
                   </span>
-                  {campaign.status === 'RUNNING' && campaign.endsAt && Date.parse(campaign.endsAt) <= asOf && (
-                    <span className="beta-chip beta-chip-warn">{t('beta.recipe.expired')}</span>
-                  )}
-                  <h2>{campaign.name}</h2>
-                  {campaign.description && <p className="beta-muted">{campaign.description}</p>}
+                  <span>{formatRelative(campaign.updatedAt)}</span>
                 </div>
-                <div className="beta-campaign-meta">
-                  {project && <span className="beta-chip">{project.key}</span>}
-                  <span className="beta-muted">
-                    <Users size={12} aria-hidden /> {campaign.counts?.testers ?? 0}
-                  </span>
-                  <span className="beta-muted">
-                    {t('beta.admin.scenarioCount', { count: campaign.counts?.scenarios ?? 0 })}
-                  </span>
-                  {(campaign.counts?.openFindings ?? 0) > 0 && (
-                    <span className="beta-chip beta-chip-fail">
-                      <AlertTriangle size={12} aria-hidden />{' '}
-                      {t('beta.admin.openCount', { count: campaign.counts?.openFindings ?? 0 })}
+                <h3>
+                  <Link to={url} state={listState}>
+                    {campaign.name}
+                  </Link>
+                </h3>
+                {campaign.description && <p className="beta-muted">{campaign.description}</p>}
+              </div>
+              <div className="beta-campaign-meta">
+                {counts && (
+                  <>
+                    <span>
+                      <ListChecks size={16} aria-hidden />
+                      {t('beta.admin.scenarioCount', { count: counts.scenarios })}
                     </span>
-                  )}
-                  <span className="beta-muted">{formatRelative(campaign.updatedAt)}</span>
-                </div>
+                    <span>
+                      <Users size={15} aria-hidden />
+                      {t('beta.admin.testerCount', { count: counts.testers })}
+                    </span>
+                  </>
+                )}
+              </div>
+              <Link
+                className={`beta-next beta-next-${action}`}
+                to={url}
+                state={{ ...listState, recipeAction: action }}
+                aria-label={label + ' · ' + campaign.name}
+              >
+                {label}
+                <ArrowRight size={16} aria-hidden />
               </Link>
             </li>
           )
