@@ -54,20 +54,26 @@ const ClientChangeRequestDetail = () => {
 
   const load = useCallback(() => {
     getChangeRequest(id)
-      .then((data) => setChangeRequest(data.changeRequest))
+      .then((data) => {
+        setError('')
+        setChangeRequest(data.changeRequest)
+      })
       .catch((err: Error) => setError(err.message || t('client.crDetail.loadError')))
   }, [id, t])
 
   useEffect(load, [load])
 
-  const handleReply = async (event: FormEvent) => {
+  const handleReply = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!message.trim()) return
+    const form = event.currentTarget
     setBusy(true)
+    setError('')
     try {
       await replyToChangeRequest(id, message.trim(), files)
       setMessage('')
       setFiles([])
+      form.reset()
       load()
     } catch (err) {
       setError((err as Error).message || t('client.crNew.sendError'))
@@ -82,6 +88,8 @@ const ClientChangeRequestDetail = () => {
     try {
       const result = await action()
       setChangeRequest(result.changeRequest)
+      setCorrection('')
+      setShowCorrection(false)
       load()
     } catch (err) {
       setError((err as Error).message || t('client.crDetail.actionError'))
@@ -93,7 +101,13 @@ const ClientChangeRequestDetail = () => {
   if (error && !changeRequest)
     return (
       <div className="portal-container">
+        <Link to="/espace-client/demandes" className="client-inline-link">
+          {t('client.crNew.backToList')}
+        </Link>
         <p role="alert">{error}</p>
+        <button type="button" className="portal-button" onClick={load}>
+          {t('shell.error.retry')}
+        </button>
       </div>
     )
   if (!changeRequest)
@@ -119,7 +133,7 @@ const ClientChangeRequestDetail = () => {
       <Link to="/espace-client/demandes" className="portal-link">
         {t('client.crNew.backToList')}
       </Link>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 16 }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 16 }}>
         <h1 style={{ margin: 0 }}>{changeRequest.title}</h1>
         <span className={`client-project-card-badge ${status.className}`}>{t(status.labelKey)}</span>
       </div>
@@ -167,7 +181,13 @@ const ClientChangeRequestDetail = () => {
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: '0.85rem' }}>
           <span>
             <strong>{t('client.crDetail.projectLabel')}</strong> —{' '}
-            {changeRequest.project ? changeRequest.project.name : t('client.crDetail.noProject')}
+            {changeRequest.project ? (
+              <Link className="portal-link" to={`/espace-client/projets/${changeRequest.project._id}`}>
+                {changeRequest.project.name}
+              </Link>
+            ) : (
+              t('client.crDetail.noProject')
+            )}
           </span>
           <span>
             <strong>{t('client.crDetail.priorityLabel')}</strong> — {t(PRIORITY_LABELS[changeRequest.priority])}
@@ -224,7 +244,7 @@ const ClientChangeRequestDetail = () => {
             {isAccountOwner && (
               <button
                 type="button"
-                className="portal-badge"
+                className="portal-button"
                 disabled={busy}
                 style={{ padding: '10px 18px' }}
                 onClick={() => runAction(() => validateChangeRequest(id))}
@@ -234,7 +254,9 @@ const ClientChangeRequestDetail = () => {
             )}
             <button
               type="button"
-              className="portal-badge"
+              className="portal-button secondary"
+              aria-expanded={showCorrection}
+              disabled={busy}
               style={{ padding: '10px 18px' }}
               onClick={() => setShowCorrection((previous) => !previous)}
             >
@@ -248,20 +270,16 @@ const ClientChangeRequestDetail = () => {
                 id="correction-comment"
                 className="portal-input"
                 rows={3}
+                disabled={busy}
                 value={correction}
                 onChange={(event) => setCorrection(event.target.value)}
               />
               <button
                 type="button"
-                className="portal-badge"
+                className="portal-button"
                 disabled={busy || !correction.trim()}
                 style={{ padding: '10px 18px', justifySelf: 'start' }}
-                onClick={() =>
-                  runAction(() => requestChangeRequestCorrection(id, correction.trim())).then(() => {
-                    setCorrection('')
-                    setShowCorrection(false)
-                  })
-                }
+                onClick={() => runAction(() => requestChangeRequestCorrection(id, correction.trim()))}
               >
                 {t('client.crDetail.sendCorrection')}
               </button>
@@ -298,26 +316,28 @@ const ClientChangeRequestDetail = () => {
           ))}
         </div>
 
-        <form onSubmit={handleReply} style={{ display: 'grid', gap: 8, marginTop: 16, maxWidth: 720 }}>
+        <form onSubmit={handleReply} className="client-reply">
           <label htmlFor="reply-message">{t('client.crDetail.writeMessage')}</label>
           <textarea
             id="reply-message"
             className="portal-input"
             rows={3}
+            disabled={busy}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
           />
           <input
             className="portal-input"
             type="file"
+            disabled={busy}
             multiple
             aria-label={t('client.crDetail.attachmentsAria')}
             onChange={(event) => setFiles(Array.from(event.target.files || []))}
           />
           <button
             type="submit"
-            className="portal-badge"
-            disabled={busy}
+            className="portal-button"
+            disabled={busy || !message.trim()}
             style={{ padding: '10px 18px', justifySelf: 'start' }}
           >
             {t('client.crDetail.send')}

@@ -114,3 +114,52 @@ describe('section « Vos demandes en cours »', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
+
+it('permet de filtrer puis de retrouver tous les projets, avec les raccourcis autorisés', async () => {
+  mockList([])
+  vi.mocked(api.apiFetch).mockImplementation(async (path) =>
+    path === '/api/projects'
+      ? {
+          projects: [
+            {
+              _id: 'p1',
+              name: 'Boutique',
+              status: 'EN_COURS',
+              clientProgress: 45,
+              capabilities: { canViewBilling: true },
+            },
+            {
+              _id: 'p2',
+              name: 'Logo',
+              status: 'TERMINE',
+              clientProgress: 100,
+              capabilities: { canViewBilling: false },
+            },
+          ],
+        }
+      : { items: [] },
+  )
+  render(
+    <MemoryRouter>
+      <ClientDashboard />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText('Boutique')).toBeInTheDocument()
+  expect(screen.getByText('Aucune action attendue de votre part.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Devis et factures' })).toHaveAttribute(
+    'href',
+    '/espace-client/projets/p1/facturation',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer et trier' }))
+  fireEvent.change(screen.getByDisplayValue(/Tous les statuts/), { target: { value: 'TERMINE' } })
+  expect(screen.queryByText('Boutique')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute(
+    'href',
+    '/espace-client/projets/p2?tab=messages',
+  )
+  expect(screen.queryByRole('link', { name: 'Devis et factures' })).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Boutique' } })
+  expect(screen.getByText('Aucun résultat')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Réinitialiser les filtres'))
+  expect(screen.getAllByRole('article')).toHaveLength(2)
+})

@@ -21,7 +21,7 @@ describe('guide de l’espace client', () => {
       'Vos demandes',
       'Devis, signature et factures',
       'Mes documents',
-      'Vos fichiers',
+      'Envoyer des fichiers',
       'Messages et collaborateurs',
       'Votre compte et votre sécurité',
     ]) {

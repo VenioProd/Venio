@@ -110,7 +110,7 @@ const ClientProjectPhases: React.FC<ClientProjectPhasesProps> = ({
         const result = feedback[phase._id]
 
         return (
-          <div key={phase._id} id={`phase-${phase._id}`} className="client-phase-row">
+          <div key={phase._id} tabIndex={-1} id={`phase-${phase._id}`} className="client-phase-row">
             <div className="client-phase-marker">
               <span className={`client-phase-dot ${PHASE_STATUS_MODIFIERS[phase.status]}`} />
               {index < phases.length - 1 && <span className="client-phase-line" />}

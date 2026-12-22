@@ -20,7 +20,7 @@
   z-index: var(--z-dropdown);
   height: calc(48px + env(safe-area-inset-top, 0px));
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px;
   padding: 0 clamp(16px, 3vw, 32px) 0;
   padding-top: env(safe-area-inset-top, 0px);
@@ -31,21 +31,13 @@
 
 .client-shell-kicker {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 
-.client-shell-burger {
+.client-shell-brand {
   display: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
+  font-weight: 800;
 }
 
 .client-shell-main {
@@ -57,18 +49,10 @@
   /* Les halos du conteneur sont masqués dans le shell : pas de contexte isolé. */
   isolation: auto;
   width: 100%;
-  max-width: 1440px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 0 !important;
   min-height: auto;
-}
-
-.client-shell .client-dashboard {
-  max-width: none;
-}
-
-.client-shell .client-project-detail {
-  max-width: 1320px;
 }
 
 .client-shell .portal-container::before,
@@ -81,7 +65,7 @@
     margin-left: 0;
   }
 
-  .client-shell-burger {
+  .client-shell-brand {
     display: inline-flex;
   }
 
@@ -114,11 +98,11 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 10px 4px;
+  padding: 10px 1px;
   min-height: 54px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 9px;
+  font-size: clamp(10px, 2.8vw, 12px);
   font-weight: 600;
   transition: color 0.2s ease;
   background: transparent;
@@ -152,11 +136,6 @@
   /* Dégagement bas pour que le contenu ne passe pas sous la nav */
   .client-shell-main {
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Le burger topbar est remplacé par la bottom nav */
-  .client-shell-burger {
-    display: none;
   }
 }
 

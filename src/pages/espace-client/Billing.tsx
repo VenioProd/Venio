@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate, formatMoney } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
@@ -46,7 +46,12 @@ const Billing = ({ projectId }: { projectId: string }) => {
 
   return (
     <div className="portal-container">
-      <h1>{t('client.billing.title')}</h1>
+      <Link to={`/espace-client/projets/${projectId}`} className="client-inline-link">
+        ← {t('client.nav.backProject')}
+      </Link>
+      <header className="client-page-heading">
+        <h1>{t('client.billing.title')}</h1>
+      </header>
       {billing.status !== 'ready' ? (
         <ClientBlockState resource={billing} error="client.billing.loadError" />
       ) : documents.length === 0 ? (
@@ -59,7 +64,7 @@ const Billing = ({ projectId }: { projectId: string }) => {
               {[...totalsByCurrency].map(([currency, cents]) => formatMoney(cents / 100, currency)).join(' · ')}
             </p>
           )}
-          <ul className="portal-list">
+          <ul className="portal-list client-billing-list">
             {documents.map((document) => {
               const { dueAt, remainingTtcCents } = document
               const overdue =
@@ -68,14 +73,38 @@ const Billing = ({ projectId }: { projectId: string }) => {
                 remainingTtcCents > 0 &&
                 new Date(dueAt).getTime() < checkedAt
               return (
-                <li key={document._id}>
-                  <strong>{document.number}</strong> — {t(TYPE_LABEL_KEYS[document.type])} —{' '}
-                  {formatMoney(document.total, document.currency)}
-                  {document.issuedAt && ` — ${t('client.billing.issuedOn', { date: formatDate(document.issuedAt) })}`}
-                  {dueAt && ` — ${t('client.billing.dueOn', { date: formatDate(dueAt) })}`}
-                  {remainingTtcCents !== null && ` — ${t(invoiceStatus(document, overdue))}`}
-                  {overdue && document.status === 'PARTIALLY_PAID' && ` — ${t('client.billing.overdue')}`}{' '}
-                  <a href={billingPdfUrl(projectId, document._id)}>{t('client.billing.download')}</a>
+                <li key={document._id} className="portal-card client-file-row">
+                  <div>
+                    <h3>
+                      <strong>{document.number}</strong> — {t(TYPE_LABEL_KEYS[document.type])} —{' '}
+                      {formatMoney(document.total, document.currency)}
+                    </h3>
+                    <p>
+                      {document.issuedAt && `${t('client.billing.issuedOn', { date: formatDate(document.issuedAt) })}`}
+                      {dueAt &&
+                        (document.issuedAt ? ' · ' : '') + t('client.billing.dueOn', { date: formatDate(dueAt) })}
+                    </p>
+                    {remainingTtcCents !== null && (
+                      <span
+                        className={`client-project-card-badge ${remainingTtcCents === 0 ? 'client-status-done' : 'client-status-pending'}`}
+                      >
+                        {t(invoiceStatus(document, overdue))}
+                      </span>
+                    )}
+                    {overdue && document.status === 'PARTIALLY_PAID' && ` — ${t('client.billing.overdue')}`}{' '}
+                    {remainingTtcCents !== null && remainingTtcCents > 0 && (
+                      <p>
+                        {t('client.billing.balance')} · {formatMoney(remainingTtcCents / 100, document.currency)}
+                      </p>
+                    )}
+                  </div>
+                  <a
+                    className="portal-button secondary"
+                    aria-label={t('client.billing.download') + ' · ' + document.number}
+                    href={billingPdfUrl(projectId, document._id)}
+                  >
+                    {t('client.billing.download')}
+                  </a>
                 </li>
               )
             })}

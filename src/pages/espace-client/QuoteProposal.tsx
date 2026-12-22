@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { formatDate, formatMoney } from '../../i18n/format'
@@ -26,6 +26,9 @@ const ClientQuoteProposal = () => {
   const [signerName, setSignerName] = useState('')
   const [consent, setConsent] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pendingSave = useRef(Promise.resolve())
+  const savedAnswers = useRef<Record<string, string>>({})
   const [signedNumber, setSignedNumber] = useState('')
 
   useEffect(() => {
@@ -33,12 +36,15 @@ const ClientQuoteProposal = () => {
       .then(({ proposal: loaded, totals: loadedTotals }) => {
         setProposal(loaded)
         setTotals(loadedTotals)
-        setAnswers(Object.fromEntries(loaded.answers.map((a) => [a.question, a.value])))
+        savedAnswers.current = Object.fromEntries(loaded.answers.map((a) => [a.question, a.value]))
+        setAnswers(savedAnswers.current)
       })
       .catch((err: Error) => setError(err.message || t('client.quote.unavailable')))
   }, [projectId, proposalId, t])
 
-  const readOnly = proposal?.status !== 'SENT'
+  const readOnly = proposal?.status !== 'SENT' || Boolean(signedNumber)
+  const steps = readOnly ? STEPS.slice(0, -1) : STEPS
+  const index = steps.findIndex((entry) => entry.key === step)
 
   const missingRequired = useMemo(() => {
     if (!proposal) return []
@@ -48,9 +54,16 @@ const ClientQuoteProposal = () => {
   const persistAnswers = useCallback(async () => {
     if (!proposal || readOnly) return
     const payload = proposal.questions.map((q) => ({ question: q._id, value: answers[q._id] ?? '' }))
-    const result = await saveAnswers(projectId, proposalId, payload)
-    setProposal(result.proposal)
-    setTotals(result.totals)
+    // Sérialiser les sauvegardes au changement de champ et à la navigation.
+    const save = pendingSave.current.then(async () => {
+      if (payload.every((answer) => answer.value === (savedAnswers.current[answer.question] ?? ''))) return
+      const result = await saveAnswers(projectId, proposalId, payload)
+      savedAnswers.current = answers
+      setProposal(result.proposal)
+      setTotals(result.totals)
+    })
+    pendingSave.current = save.catch(() => undefined)
+    return save
   }, [proposal, readOnly, answers, projectId, proposalId])
 
   const toggleOption = async (lineId: string) => {
@@ -58,9 +71,18 @@ const ClientQuoteProposal = () => {
     const current = new Set(proposal.selectedOptionalLineIds)
     if (current.has(lineId)) current.delete(lineId)
     else current.add(lineId)
-    const result = await saveSelection(projectId, proposalId, [...current])
-    setProposal(result.proposal)
-    setTotals(result.totals)
+    setBusy(true)
+    setError('')
+    try {
+      const result = await saveSelection(projectId, proposalId, [...current])
+      setProposal(result.proposal)
+      setTotals(result.totals)
+      setConsent(false)
+    } catch {
+      setError(t('client.quote.saveError'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const goTo = async (next: Step) => {
@@ -70,20 +92,34 @@ const ClientQuoteProposal = () => {
       setError(t('client.quote.missingAnswers'))
       return
     }
-    if (step === 'cadrage' && !readOnly) await persistAnswers().catch(() => {})
-    setStep(next)
+    setBusy(true)
+    try {
+      if (step === 'cadrage' && !readOnly) await persistAnswers()
+      setError('')
+      setStep(next)
+    } catch {
+      setError(t('client.quote.saveError'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleSign = async () => {
+    if (busy || readOnly) return
+    setBusy(true)
     setError('')
     try {
       const { billingDocument } = await signProposal(projectId, proposalId, signerName.trim())
       setSignedNumber(billingDocument.number)
-      const refreshed = await getProposal(projectId, proposalId)
+      setStep('recapitulatif')
+      const refreshed = await getProposal(projectId, proposalId).catch(() => null)
+      if (!refreshed) return
       setProposal(refreshed.proposal)
       setTotals(refreshed.totals)
     } catch (err) {
       setError((err as Error).message || t('client.quote.signError'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -101,8 +137,19 @@ const ClientQuoteProposal = () => {
     )
 
   return (
-    <div className="portal-container">
-      <h1>{proposal.title}</h1>
+    <div className="portal-container client-quote">
+      <Link to={`/espace-client/projets/${projectId}`} className="client-inline-link">
+        ← {t('client.nav.backProject')}
+      </Link>
+      <header className="client-page-heading">
+        <h1>{proposal.title}</h1>
+        <strong data-testid="quote-total">
+          {t('client.quote.total', { amount: totals ? formatMoney(totals.total) : '—' })}
+        </strong>
+      </header>
+      {signedNumber && proposal.status !== 'SIGNED' && (
+        <p role="status">{t('client.quote.quoteNumber', { number: signedNumber })}</p>
+      )}
 
       {proposal.status === 'SIGNED' && (
         <p role="status">
@@ -115,28 +162,45 @@ const ClientQuoteProposal = () => {
       )}
       {proposal.status === 'EXPIRED' && <p role="status">{t('client.quote.expired')}</p>}
 
-      <nav className="portal-list">
-        {STEPS.map((entry) => (
-          <button key={entry.key} type="button" onClick={() => goTo(entry.key)} aria-current={step === entry.key}>
-            {t(entry.labelKey)}
+      <nav className="client-choices">
+        {steps.map((entry, i) => (
+          <button
+            disabled={busy}
+            key={entry.key}
+            type="button"
+            onClick={() => goTo(entry.key)}
+            aria-current={step === entry.key}
+          >
+            {i + 1} · {t(entry.labelKey)}
           </button>
         ))}
       </nav>
 
-      {error && <p style={{ color: '#ef4444' }}>{error}</p>}
+      {error && (
+        <p role="alert" className="portal-form-error">
+          {error}
+        </p>
+      )}
 
       {step === 'cadrage' && (
         <section>
+          {proposal.intro && <p>{proposal.intro}</p>}
+          {!proposal.questions.length && <p>{t('client.quote.noQuestions')}</p>}
           {proposal.questions.map((question) => (
             <label key={question._id} className="portal-list">
               {question.label}
               {question.required && ' *'}
+              {question.help && <small>{question.help}</small>}
               <input
+                aria-required={question.required}
                 className="portal-input"
                 value={answers[question._id] ?? ''}
-                disabled={readOnly}
-                onChange={(e) => setAnswers((prev) => ({ ...prev, [question._id]: e.target.value }))}
-                onBlur={() => persistAnswers().catch(() => {})}
+                disabled={readOnly || busy}
+                onChange={(e) => {
+                  setConsent(false)
+                  setAnswers((prev) => ({ ...prev, [question._id]: e.target.value }))
+                }}
+                onBlur={() => void persistAnswers().catch(() => setError(t('client.quote.saveError')))}
               />
             </label>
           ))}
@@ -152,7 +216,7 @@ const ClientQuoteProposal = () => {
                 <label>
                   <input
                     type="checkbox"
-                    disabled={readOnly}
+                    disabled={readOnly || busy}
                     checked={proposal.selectedOptionalLineIds.includes(line._id)}
                     onChange={() => toggleOption(line._id)}
                   />
@@ -173,7 +237,15 @@ const ClientQuoteProposal = () => {
 
       {step === 'recapitulatif' && (
         <section>
-          <pre>{proposal.specification.content}</pre>
+          <h2>{t('client.quote.summary')}</h2>
+          {proposal.lines
+            .filter((line) => !line.isOptional || proposal.selectedOptionalLineIds.includes(line._id))
+            .map((line) => (
+              <p key={line._id}>
+                {line.description} · {line.quantity} × {formatMoney(line.unitPrice)}
+              </p>
+            ))}
+          {proposal.specification.content && <pre>{proposal.specification.content}</pre>}
         </section>
       )}
 
@@ -181,16 +253,21 @@ const ClientQuoteProposal = () => {
         <section>
           <label>
             {t('client.quote.signerName')}
-            <input className="portal-input" value={signerName} onChange={(e) => setSignerName(e.target.value)} />
+            <input
+              className="portal-input"
+              disabled={busy}
+              value={signerName}
+              onChange={(e) => setSignerName(e.target.value)}
+            />
           </label>
           <label>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" disabled={busy} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             {t('client.quote.consent')}
           </label>
           <button
             className="portal-button"
             type="button"
-            disabled={!consent || signerName.trim().length < 2}
+            disabled={busy || !consent || signerName.trim().length < 2}
             onClick={handleSign}
           >
             {t('client.quote.sign')}
@@ -198,7 +275,23 @@ const ClientQuoteProposal = () => {
         </section>
       )}
 
-      <p data-testid="quote-total">{t('client.quote.total', { amount: totals ? formatMoney(totals.total) : '—' })}</p>
+      <div className="client-line client-quote-footer">
+        {index > 0 && (
+          <button
+            className="portal-button secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => goTo(steps[index - 1].key)}
+          >
+            {t('common.previous')}
+          </button>
+        )}
+        {index < steps.length - 1 && (
+          <button className="portal-button" type="button" disabled={busy} onClick={() => goTo(steps[index + 1].key)}>
+            {t('common.next')} →
+          </button>
+        )}
+      </div>
     </div>
   )
 }
