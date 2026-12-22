@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import BetaTesterSpace from './index'
 import { writeChecked } from './progress'
@@ -38,14 +38,21 @@ it('reprend, change de page et garde le guidage quand le filtre masque le verdic
     </MemoryRouter>,
   )
   expect(await screen.findByRole('heading', { name: 'Cas 25' })).toBeInTheDocument()
-  fireEvent.click(screen.getByText('Continuer avec « Cas 26 »'))
-  expect(await screen.findByRole('button', { name: 'Cas 26' })).toHaveFocus()
-  fireEvent.click(screen.getByText('Continuer avec « Cas 25 »'))
-  fireEvent.click(screen.getByRole('button', { name: /À traiter/ }))
+  fireEvent.click(screen.getByText('Passer pour l’instant'))
+  expect(await screen.findByRole('heading', { name: 'Cas 26' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Démarches' }))
+  expect(screen.getByRole('button', { name: 'Cas 26' })).toHaveAttribute('aria-current', 'step')
+  fireEvent.click(screen.getByRole('button', { name: /À tester ou revérifier/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cas 25' }))
   fireEvent.click(screen.getByText('Ça fonctionne'))
-  fireEvent.click(screen.getByText('Envoyer mon retour'))
-  await waitFor(() => expect(screen.queryByText('Cas 25')).not.toBeInTheDocument())
-  expect(screen.getByText('Parcours guidé').parentElement).toHaveFocus()
-  fireEvent.click(screen.getByText('Continuer avec « Cas 1 »'))
+  fireEvent.click(screen.getByText('Envoyer et continuer'))
+  await screen.findByText('Retour envoyé pour « Cas 25 »')
+  const active = screen.getByRole('heading', { name: 'Cas 26' })
+  expect(document.activeElement).toContainElement(active)
+  fireEvent.click(screen.getByRole('button', { name: 'Démarches' }))
+  expect(screen.getByText('26 sur 27 démarches')).toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Page précédente'))
+  expect(screen.queryByRole('button', { name: 'Cas 25' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cas 1' }))
   expect(await screen.findByRole('heading', { name: 'Cas 1' })).toBeInTheDocument()
 })

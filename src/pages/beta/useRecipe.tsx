@@ -40,9 +40,10 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
     selectedCount++
     const state = personal ? personalStatus(personal(item)) : item.summaryStatus
     counts.set(group, (counts.get(group) ?? 0) + 1)
-    if (state !== 'OK') pending++
+    const needsTest = personal ? state === 'NOT_TESTED' || state === 'TO_RETEST' : state !== 'OK'
+    if (needsTest) pending++
     if (feature !== null && group !== feature) continue
-    if (status === 'pending' ? state === 'OK' : status && state !== status) continue
+    if (status === 'pending' ? !needsTest : status && state !== status) continue
     if (terms.every((term) => text.includes(term))) filtered.push(item)
   }
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -64,7 +65,7 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
   if (feature !== null && !counts.has(feature)) counts.set(feature, 0)
   const groups = [...counts.keys()].sort((a, b) => a.localeCompare(b))
   const top = useRef<HTMLDivElement>(null)
-  const footer = !personal && pages > 1 && (
+  const footer = pages > 1 && (
     <div className="recipe-tools recipe-footer">
       <RecipePager
         footer
@@ -94,7 +95,7 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
             setPage(0)
           }}
         >
-          {t('beta.recipe.pending')} · {pending}
+          {t(personal ? 'beta.tester.pending' : 'beta.recipe.pending')} · {pending}
         </button>
         <input
           type="search"
@@ -115,7 +116,7 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
           }}
         >
           <option value="">{t('beta.recipe.verdict')}</option>
-          <option value="pending">{t('beta.recipe.pending')}</option>
+          <option value="pending">{t(personal ? 'beta.tester.pending' : 'beta.recipe.pending')}</option>
           {Object.entries(SCENARIO_STATUS_LABEL_KEY).map(([id, key]) => (
             <option key={id} value={id}>
               {t(personal && id === 'BLOCKED' ? 'beta.verdict.blocked' : key)}
@@ -149,5 +150,12 @@ export function useRecipe<T extends RecipeItem>(items: T[], { personal, focusId,
       </div>
     </div>
   )
-  return { controls, footer, rows: filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE), filtered }
+  return {
+    reset,
+    isFiltered: !!(query.trim() || status || feature !== null || selection),
+    controls,
+    footer,
+    rows: filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE),
+    filtered,
+  }
 }

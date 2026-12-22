@@ -2,7 +2,8 @@
    utilisable au pouce sur mobile. Scope: .bt-* */
 
 .bt-shell {
-  max-width: 720px;
+  max-width: 1176px;
+  overflow-wrap: anywhere;
   margin: 0 auto;
   padding: 28px 18px 64px;
   color: var(--text-primary);
@@ -11,9 +12,9 @@
 }
 
 .bt-header {
-  margin-bottom: 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border-color);
+  display: grid;
+  gap: 20px;
+  min-width: 0;
 }
 
 .bt-hello {
@@ -24,7 +25,7 @@
 
 .bt-header h1 {
   margin: 2px 0 8px;
-  font-size: 25px;
+  font: 600 24px/1.2 var(--font-heading);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -40,42 +41,250 @@
   font-size: 13px;
 }
 
-.bt-header-row {
+.bt-workspace {
+  display: grid;
+  grid-template-columns: minmax(245px, 30%) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: start;
+}
+.bt-main {
+  min-width: 0;
+}
+.bt-nav,
+.bt-actions,
+.bt-confirmation,
+.bt-file,
+.bt-scope,
+.bt-steps-heading {
   display: flex;
   align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-top: 14px;
+  gap: 10px;
+  justify-content: space-between;
 }
-
+.bt-panel {
+  scroll-margin-block-start: 72px;
+  outline: none;
+}
+.bt-nav {
+  justify-content: flex-start;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.bt-nav button,
+.bt-confirmation button,
+.bt-thread-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 500 14px var(--font-body);
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.bt-nav button {
+  border-bottom: 2px solid transparent;
+}
+.bt-nav button[aria-pressed='true'] {
+  color: var(--primary);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.bt-nav button span {
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+.bt-nav button:hover,
+.bt-thread-link,
+.bt-confirmation button {
+  color: var(--primary);
+}
+.bt-thread-link {
+  text-align: left;
+  padding-inline: 0;
+}
+.bt-thread-link svg,
+.bt-confirmation svg,
+.bt-btn svg,
+.bt-verdict svg,
+.bt-col-title svg {
+  flex: none;
+}
+.bt-confirmation,
+.bt-scope {
+  margin-bottom: 14px;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+.bt-confirmation svg {
+  color: var(--good);
+}
+.bt-confirmation span {
+  margin-right: auto;
+}
+.bt-resources {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.bt-resources summary,
+.bt-extra summary {
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  padding: 9px 0;
+}
+.bt-accounts summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.bt-instructions .bt-desc {
+  font-size: 14px;
+  white-space: pre-wrap;
+  max-height: 40vh;
+  overflow: auto;
+}
 .bt-progress {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px 10px;
   flex-wrap: wrap;
-}
-
-.bt-progress-count {
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', monospace);
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
-
-.bt-progress-bar {
-  border-radius: var(--r-pill, 999px);
-  flex-basis: 100%;
-  height: 4px;
+.bt-progress-count {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 18px;
+}
+.bt-progress progress {
+  width: 100%;
+  height: 7px;
+  appearance: none;
   background: var(--border-color);
+  border: none;
+  border-radius: var(--r-pill);
+  overflow: hidden;
 }
-
-.bt-progress-bar span {
-  display: block;
-  height: 100%;
+.bt-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.bt-progress progress::-webkit-progress-value {
   background: var(--primary);
-  transition: width 0.25s ease;
 }
-
+.bt-progress progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.bt-shell :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.bt-shell [hidden] {
+  display: none;
+}
+.bt-library .recipe-tools select,
+.bt-library .recipe-tools input {
+  width: auto;
+  min-width: 0;
+}
+.bt-library .recipe-fields select {
+  flex: 1 1 190px;
+}
+.bt-library .recipe-footer {
+  display: flex;
+}
+.bt-card .bt-steps-heading h3 {
+  margin: 0;
+}
+.bt-steps-heading {
+  margin-top: 14px;
+  margin-bottom: 4px;
+}
+.bt-steps-heading span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.bt-inputs {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.bt-detail .bt-extra > * + * {
+  margin-top: 14px;
+}
+.bt-file {
+  margin-top: 8px;
+  text-align: left;
+  font-size: 13px;
+}
+.bt-steps label:has(input:checked) strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.bt-steps input {
+  accent-color: var(--primary);
+}
+.bt-steps label {
+  min-height: 44px;
+}
+.bt-steps .bt-step-text strong {
+  font-weight: 550;
+}
+.bt-card .bt-card-head {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bt-task .bt-card-head h2 {
+  font: 600 22px/1.25 var(--font-heading);
+}
+.bt-task .bt-card-head {
+  margin-bottom: 8px;
+}
+.bt-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.bt-actions .bt-btn:first-child:not(.bt-send) {
+  margin-right: auto;
+}
+.bt-choices .bt-choice {
+  min-height: 44px;
+}
+.bt-shots img {
+  max-width: 100%;
+}
+.bt-table .bt-col-title button {
+  min-height: 44px;
+}
+.bt-table .bt-col-title button:hover {
+  color: var(--primary);
+}
+.bt-table .bt-col-title span {
+  min-width: 0;
+}
+.bt-card .bt-thread header {
+  flex-wrap: wrap;
+}
+.bt-thread textarea {
+  min-width: 0;
+}
+.bt-card .bt-thread form {
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: center;
+}
+.bt-card .bt-thread textarea {
+  flex: 1 1 200px;
+}
 .bt-gate {
   padding: 48px 0;
   text-align: center;
@@ -145,7 +354,7 @@
 
 .bt-steps li {
   counter-increment: bt-step;
-  padding: 7px 0;
+  padding: 12px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
 }
 
@@ -179,12 +388,17 @@
 
 .bt-verdicts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 16px;
 }
 
 .bt-verdict {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  min-height: 54px;
   border-radius: var(--r-md, 10px);
   padding: 13px 12px;
   border: 1.5px solid var(--border-color);
@@ -254,7 +468,7 @@
 
 .bt-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -310,10 +524,8 @@
 }
 
 .bt-send {
-  width: 100%;
   justify-content: center;
-  margin-top: 16px;
-  padding: 12px;
+  padding: 12px 20px;
   font-size: 15px;
 }
 
@@ -397,6 +609,8 @@
 /* ── Contrôles ── */
 
 .bt-btn {
+  justify-content: center;
+  min-height: 44px;
   border-radius: var(--r-md, 10px);
   display: inline-flex;
   align-items: center;
@@ -423,7 +637,8 @@
 
 .bt-btn-primary {
   border-color: var(--primary);
-  color: var(--primary);
+  background: var(--primary);
+  color: var(--bg-primary);
 }
 
 .bt-btn-small {
@@ -455,10 +670,6 @@
 @media (max-width: 560px) {
   .bt-shell {
     padding: 20px 14px 48px;
-  }
-
-  .bt-verdicts {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -739,4 +950,178 @@
 .bt-pill-blocked {
   border-color: var(--ink-faint);
   color: var(--ink-dim);
+}
+
+@media (max-width: 850px) {
+  .bt-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .bt-header {
+    gap: 10px;
+  }
+  .bt-resources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .bt-resources details[open] {
+    flex-basis: 100%;
+  }
+  .bt-hello,
+  .bt-hint {
+    font-size: 13px;
+  }
+  .bt-header h1 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .bt-account {
+    padding: 10px;
+  }
+  .bt-progress progress {
+    order: 1;
+  }
+}
+@media (max-width: 600px) {
+  .bt-shell {
+    padding: 14px 12px 36px;
+  }
+  .bt-card {
+    padding: 14px;
+  }
+  .bt-nav {
+    gap: 2px;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .bt-nav button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 4px;
+    justify-content: center;
+    flex: auto;
+  }
+  .bt-nav button svg {
+    display: none;
+  }
+  .bt-resources .bt-btn,
+  .bt-resources summary {
+    font-size: 13px;
+    padding: 8px 6px;
+  }
+  .bt-resources .bt-btn {
+    width: 100%;
+  }
+  .bt-resources {
+    gap: 2px 8px;
+    justify-content: space-between;
+  }
+  .bt-actions .bt-btn {
+    width: 100%;
+  }
+  .bt-actions .bt-send {
+    order: -1;
+  }
+  .bt-verdict {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 4px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .bt-task .bt-card-head h2 {
+    font-size: 19px;
+  }
+  .bt-steps label {
+    gap: 5px;
+  }
+  .bt-steps label::before {
+    min-width: 13px;
+  }
+  .bt-step-text {
+    min-width: 0;
+  }
+  .bt-shell :is(textarea, input:not([type='checkbox'])) {
+    font-size: 16px;
+  }
+  .bt-library .recipe-tools :is(input, button, select) {
+    min-height: 44px;
+  }
+  .bt-library .recipe-fields select {
+    flex: 1 1 44%;
+    font-size: 13px;
+  }
+  .bt-library .recipe-pages {
+    font-size: 13px;
+  }
+  .bt-table .bt-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 6px;
+  }
+  .bt-table .bt-col-verdict {
+    grid-area: 2/2;
+    width: auto;
+    white-space: normal;
+  }
+  .bt-table .bt-col-steps {
+    grid-area: 3/2;
+    width: auto;
+    text-align: left;
+    font: 13px var(--font-body);
+  }
+  .bt-table .bt-col-steps,
+  .bt-table .bt-col-verdict {
+    padding: 2px 0;
+  }
+  .bt-table .bt-col-rank {
+    width: auto;
+    line-height: 44px;
+  }
+  .bt-confirmation {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .bt-confirmation span {
+    flex: 1 1 150px;
+  }
+  .bt-confirmation button {
+    padding-inline: 0;
+  }
+  .bt-choices-inline {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 440px) {
+  .bt-library .recipe-fields select {
+    flex-basis: 100%;
+  }
+  .bt-library .recipe-fields button {
+    width: 100%;
+  }
+}
+@media (min-width: 851px) {
+  .bt-header {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    padding: 4px;
+  }
+}
+
+.bt-start {
+  color: var(--text-secondary);
+  margin: 0 0 6px;
+}
+.bt-header .bt-progress progress {
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  .bt-resources .bt-start {
+    flex-basis: 100%;
+  }
 }

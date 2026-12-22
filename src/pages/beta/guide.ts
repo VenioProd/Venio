@@ -29,6 +29,9 @@ export function suggestScenario<T extends Scenario>(
   const pending = [...scenarios.slice(offset + 1), ...scenarios.slice(0, Math.max(offset, 0))].filter((s) =>
     ['NOT_TESTED', 'TO_RETEST'].includes(personalStatus(mine[s._id])),
   )
+  // Pendant le parcours, avancer dans l’ordre pour ne pas revenir en boucle
+  // sur une revalidation que le testeur vient de passer.
+  if (currentId && offset >= 0) return pending[0]
   const started = pending.filter((s) => checked[s._id]?.length)
   if (started.length) {
     const id = pickScenarioToResume(started, new Set(), checked)

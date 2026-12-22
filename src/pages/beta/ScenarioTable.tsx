@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useI18n } from '../../context/I18nContext'
 import type { MessageKey } from '../../i18n'
 import type { TesterRun, TesterScenario } from '../../services/betaTester'
@@ -28,7 +28,7 @@ interface Props {
   checkedByScenario: Record<string, number[] | undefined>
   openId: string | null
   onToggle: (scenarioId: string) => void
-  renderDetail: (scenario: TesterScenario) => ReactNode
+  renderDetail?: (scenario: TesterScenario) => ReactNode
 }
 
 /**
@@ -86,17 +86,26 @@ export default function ScenarioTable({
                     id={'bt-toggle-' + scenario._id}
                     type="button"
                     onClick={() => onToggle(scenario._id)}
-                    aria-expanded={isOpen}
+                    aria-expanded={renderDetail ? isOpen : undefined}
+                    aria-current={!renderDetail && isOpen ? 'step' : undefined}
                   >
-                    <ChevronDown size={14} aria-hidden className="bt-chevron" />
+                    {renderDetail ? (
+                      <ChevronDown size={14} aria-hidden className="bt-chevron" />
+                    ) : (
+                      <ChevronRight size={16} aria-hidden />
+                    )}
                     <span>{scenario.title}</span>
                   </button>
                 </th>
                 <td className="bt-col-steps">
                   {total > 0 ? (
-                    <span className={checked.length === total ? 'bt-steps-done' : undefined}>
-                      {checked.length} / {total}
-                    </span>
+                    checked.length ? (
+                      <span className={checked.length === total ? 'bt-steps-done' : undefined}>
+                        {checked.length} / {total}
+                      </span>
+                    ) : (
+                      <span>{t('beta.table.stepCount', { count: total })}</span>
+                    )
                   ) : (
                     <span className="bt-sr">{t('beta.table.noSteps')}</span>
                   )}
@@ -113,7 +122,7 @@ export default function ScenarioTable({
                   )}
                 </td>
               </tr>
-              {isOpen && (
+              {isOpen && renderDetail && (
                 <tr className="bt-row-detail">
                   <td colSpan={4}>{renderDetail(scenario)}</td>
                 </tr>

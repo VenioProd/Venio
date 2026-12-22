@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import BetaTesterSpace from './index'
 import { writeDraft } from './progress'
@@ -57,10 +57,12 @@ function show() {
   )
 }
 function roundTrip() {
+  fireEvent.click(screen.getByRole('button', { name: 'Démarches' }))
+  expect(screen.getByRole('button', { name: 'Cas 26' })).toHaveAttribute('aria-current', 'step')
   fireEvent.click(screen.getByLabelText('Page précédente'))
-  expect(screen.queryByRole('heading', { name: 'Cas 26' })).toBeNull()
-  fireEvent.click(screen.getByText('Continuer avec « Cas 26 »'))
-  expect(screen.getByRole('button', { name: 'Cas 26' })).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'Cas 26' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Tester' }))
+  expect(document.activeElement).toContainElement(screen.getByRole('heading', { name: 'Cas 26' }))
 }
 it('propose de reprendre la seule démarche ouverte hors page et restaure le brouillon complet', async () => {
   show()
@@ -98,10 +100,10 @@ it.each(['FIXED', 'REJECTED'])('reprend %s sans ancien verdict et conserve captu
   roundTrip()
   expect(screen.getByText('Ça fonctionne')).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByText('Envoyer mon retour'))
-  await screen.findByText('Voir la discussion')
+  await screen.findByText('Merci, vous avez terminé la recette !')
   expect(screen.getByText('26 / 26')).toBeInTheDocument()
-  const card = within(screen.getByRole('cell', { name: /Cas 26/ }))
-  fireEvent.click(card.getByText('Voir la discussion'))
-  expect(await card.findByText('Réponse visible')).toBeInTheDocument()
-  expect(card.getByAltText('capture.png')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Modifier'))
+  fireEvent.click(screen.getByText('Voir la discussion'))
+  expect(await screen.findByText('Réponse visible')).toBeInTheDocument()
+  expect(screen.getByAltText('capture.png')).toBeInTheDocument()
 })

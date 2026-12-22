@@ -53,25 +53,6 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.bt-shell .recipe-tools + .bt-card {
-  background: var(--accent-soft);
-  color: var(--ink-body, var(--text-primary));
-  padding: 16px;
-  margin-block: 16px;
-}
-.bt-shell .recipe-tools + .bt-card h2 {
-  font-size: 16px;
-  margin: 0 0 6px;
-}
-.bt-shell .recipe-tools + .bt-card button {
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  padding: 8px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 @media (max-width: 520px) {
   .recipe-pages span:first-child {
     flex-basis: 100%;

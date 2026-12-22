@@ -31,3 +31,9 @@ it('ignore les verdicts rejetés dans les compteurs et les propose à nouveau', 
   expect(personalProgress(rows, mine)).toEqual({ executed: 0, blocked: 0 })
   expect(suggestScenario(rows, mine, {})?._id).toBe('a')
 })
+
+it('passe une revalidation sans y revenir immédiatement après chaque démarche', () => {
+  const mine = { a: fixed }
+  expect(suggestScenario(rows, mine, { a: [1] }, 'b')?._id).toBe('c')
+  expect(suggestScenario(rows, mine, { a: [1] }, 'd')?._id).toBe('a')
+})
