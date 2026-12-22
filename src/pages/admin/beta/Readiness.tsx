@@ -27,7 +27,7 @@ function References({ label, ids, onInspect }: { onInspect?: Inspect; label: str
           aria-label={t('beta.recipe.view') + ' · ' + label}
           onClick={() => onInspect(label, values)}
         >
-          <ArrowRight size={17} aria-hidden />
+          {t('beta.recipe.view')} <ArrowRight size={15} aria-hidden />
         </button>
       )}
     </div>
@@ -62,20 +62,22 @@ export default function Readiness({
       </div>
     )
   const model = readinessModel(scenarios, runs)
-  const remaining = scenarios.length - model.validated
+  const remaining = model.remaining.length
   const metrics = {
     executed: model.executed,
     blocked: model.blockedOnly,
-    remaining,
   }
-  const risks = [
+  const priorities = [
     { label: t('beta.ready.critical'), ids: [...model.critical] },
     { label: t('beta.ready.major'), ids: [...model.major] },
-    ...(['KO', 'TO_RETEST', 'TO_OPTIMIZE', 'NOT_TESTED'] as const).map((status) => ({
-      label: t(SCENARIO_STATUS_LABEL_KEY[status]),
-      ids: scenarios.filter((s) => s.summaryStatus === status).map((s) => s.identifier),
-    })),
   ].filter((group) => group.ids.length)
+  const pending = new Set(model.remaining)
+  const groups = (['BLOCKED', 'KO', 'TO_RETEST', 'TO_OPTIMIZE', 'NOT_TESTED', 'OK'] as const)
+    .map((status) => ({
+      label: status === 'OK' ? t('beta.ready.unconfirmed') : t(SCENARIO_STATUS_LABEL_KEY[status]),
+      ids: scenarios.filter((s) => pending.has(s.identifier) && s.summaryStatus === status).map((s) => s.identifier),
+    }))
+    .filter((group) => group.ids.length)
   return (
     <section className="beta-ready">
       <div className="beta-progress">
@@ -84,7 +86,7 @@ export default function Readiness({
             {remaining || openFindings ? <ListChecks size={20} aria-hidden /> : <CircleCheck size={20} aria-hidden />}
             {t('beta.ready.progress', {
               validated: formatNumber(model.validated),
-              total: formatNumber(scenarios.length),
+              total: scenarios.length,
             })}
           </h2>
           <div className="beta-meter">
@@ -102,27 +104,49 @@ export default function Readiness({
             </div>
           ))}
         </dl>
-        {openFindings > 0 && onFindings ? (
-          <button type="button" className="beta-btn beta-btn-primary" onClick={onFindings}>
-            {t('beta.ready.triage', { count: openFindings })}
-            <ArrowRight size={16} aria-hidden />
-          </button>
-        ) : (
-          onScenarios && (
-            <button type="button" className="beta-btn" onClick={onScenarios}>
-              {t('beta.recipe.view')} <ArrowRight size={16} aria-hidden />
+        <div className="beta-ready-actions">
+          {openFindings > 0 && onFindings && (
+            <button type="button" className="beta-btn beta-btn-primary" onClick={onFindings}>
+              {t('beta.ready.triage', { count: openFindings })}
+              <ArrowRight size={16} aria-hidden />
             </button>
-          )
-        )}
+          )}
+          {remaining > 0 && onInspect ? (
+            <button
+              type="button"
+              className={openFindings ? 'beta-btn' : 'beta-btn beta-btn-primary'}
+              onClick={() => onInspect(t('beta.ready.remaining'), model.remaining)}
+            >
+              {t('beta.ready.viewRemaining', { count: remaining })} <ArrowRight size={16} aria-hidden />
+            </button>
+          ) : (
+            onScenarios && (
+              <button type="button" className="beta-btn" onClick={onScenarios}>
+                {t('beta.recipe.view')} <ArrowRight size={16} aria-hidden />
+              </button>
+            )
+          )}
+        </div>
       </div>
-      <p className="beta-muted">{t('beta.ready.definition')}</p>
-      {(risks.length > 0 || model.causes.length > 0) && (
+      <details className="beta-instructions">
+        <summary>{t('beta.ready.help')}</summary>
+        <p className="beta-muted">{t('beta.ready.definition')}</p>
+      </details>
+      {(groups.length > 0 || priorities.length > 0 || model.causes.length > 0) && (
         <div className="beta-ready-columns">
-          {risks.length > 0 && (
+          {groups.length > 0 && (
             <section>
               <h3>{t('beta.ready.risks')}</h3>
+              {groups.map((group) => (
+                <References key={group.label} onInspect={onInspect} {...group} />
+              ))}
+            </section>
+          )}
+          {priorities.length > 0 && (
+            <section>
+              <h3>{t('beta.ready.priorities')}</h3>
               <p className="beta-muted">{t('beta.ready.open')}</p>
-              {risks.map((group) => (
+              {priorities.map((group) => (
                 <References key={group.label} onInspect={onInspect} {...group} />
               ))}
             </section>

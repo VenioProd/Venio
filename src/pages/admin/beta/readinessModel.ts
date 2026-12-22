@@ -52,7 +52,7 @@ export function readinessModel(scenarios: BetaScenario[], runs: BetaRun[]) {
   }
 
   const features = new Map<string, { total: number; executed: number; validated: number; blocked: number }>()
-  let validated = 0
+  const remaining: string[] = []
   let blockedOnly = 0
   for (const scenario of scenarios) {
     const feature = featureOf(scenario)
@@ -62,16 +62,19 @@ export function readinessModel(scenarios: BetaScenario[], runs: BetaRun[]) {
       counts.executed++
       if (scenario.summaryStatus === 'OK' && !unresolved.has(scenario._id)) {
         counts.validated++
-        validated++
+      } else remaining.push(scenario.identifier)
+    } else {
+      remaining.push(scenario.identifier)
+      if (blocked.has(scenario._id)) {
+        counts.blocked++
+        blockedOnly++
       }
-    } else if (blocked.has(scenario._id)) {
-      counts.blocked++
-      blockedOnly++
     }
     features.set(feature, counts)
   }
   return {
-    validated,
+    validated: scenarios.length - remaining.length,
+    remaining,
     executed: executed.size,
     blockedOnly,
     critical,

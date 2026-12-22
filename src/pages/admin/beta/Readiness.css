@@ -82,7 +82,12 @@
 .beta-progress dd {
   font: 600 22px/1.4 var(--font-heading);
 }
+.beta-ready-actions {
+  display: grid;
+  gap: 6px;
+}
 .beta-progress .beta-btn {
+  justify-content: space-between;
   min-height: 40px;
 }
 .beta-ready-columns {
@@ -142,6 +147,10 @@
   min-height: 40px;
   min-width: 40px;
 }
+.beta-reference button {
+  gap: 6px;
+  font-size: 12px;
+}
 .beta-reference button:hover,
 .beta-feature-link:hover {
   background: var(--accent-soft);
@@ -174,12 +183,15 @@
   }
   .beta-progress dl {
     display: grid;
-    grid-template-columns: 1fr 1.4fr 1fr;
+    grid-template-columns: 1fr 1.4fr;
     gap: 8px;
     width: 100%;
   }
   .beta-progress dt {
     font-size: 12px;
+  }
+  .beta-ready-actions {
+    width: 100%;
   }
   .beta-progress .beta-btn {
     width: 100%;
@@ -198,5 +210,21 @@
     background: var(--bg-primary);
     max-width: 150px;
     overflow-wrap: anywhere;
+  }
+}
+
+.beta-reference summary {
+  overflow-wrap: anywhere;
+}
+.beta-reference button {
+  flex: none;
+}
+@media (max-width: 520px) {
+  .beta-reference button {
+    max-width: 42%;
+    text-align: right;
+  }
+  .beta-reference button svg {
+    flex: none;
   }
 }

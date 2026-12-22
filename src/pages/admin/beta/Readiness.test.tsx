@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { BetaRun, BetaScenario } from '../../../services/beta'
 import Readiness from './Readiness'
 import { readinessModel } from './readinessModel'
@@ -90,4 +90,26 @@ it('ne valide pas une synthèse OK contredite par un retour plus récent', () =>
   )
   expect(model.validated).toBe(0)
   expect(model.critical.size).toBe(1)
+})
+
+it('ouvre uniquement les démarches encore à valider, y compris les blocages et les résultats contradictoires', () => {
+  const inspect = vi.fn()
+  render(
+    <Readiness
+      onInspect={inspect}
+      scenarios={[
+        scenario('1', 'OK'),
+        scenario('2', 'NOT_TESTED'),
+        scenario('3', 'BLOCKED'),
+        scenario('4', 'OK'),
+        scenario('5', 'TO_RETEST'),
+      ]}
+      runs={[run('1', 'WORKS'), run('3', 'BLOCKED'), run('4', 'BROKEN'), run('5', 'BROKEN', { status: 'FIXED' })]}
+    />,
+  )
+  expect(screen.getByText('Personne n’a pu la dérouler · 1')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Voir les démarches · Résultat à confirmer' }))
+  expect(inspect).toHaveBeenCalledWith('Résultat à confirmer', ['B-4'])
+  fireEvent.click(screen.getByRole('button', { name: 'Voir les 4 démarches restantes' }))
+  expect(inspect).toHaveBeenCalledWith('Non validées', ['B-2', 'B-3', 'B-4', 'B-5'])
 })
