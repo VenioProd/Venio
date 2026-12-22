@@ -4,8 +4,10 @@ import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from 'vites
 import express, { type Express } from 'express'
 import request from 'supertest'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import betaTesterRoutes from '../routes/beta/index.js'
+import DevIssue from '../models/DevIssue.js'
+import { applyIssueResolutionToBetaRuns, promoteFeedback, recordBetaVerdict } from '../lib/beta/promote.js'
 import DevProject from '../models/DevProject.js'
 import BetaCampaign from '../models/BetaCampaign.js'
 import BetaScenario from '../models/BetaScenario.js'
@@ -38,7 +40,7 @@ async function invite(name: string, email: string) {
 }
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = express()
   app.use(express.json())
   app.use('/api/beta', betaTesterRoutes)
@@ -74,6 +76,131 @@ beforeEach(async () => {
 function postVerdict(token: string, body: Record<string, unknown>, scenario = scenarioId) {
   return request(app).post(`/api/beta/${token}/scenarios/${scenario}/runs`).send(body)
 }
+
+describe('tickets automatiques de recette', () => {
+  it.each([
+    ['BROKEN', 'BUG'],
+    ['TO_OPTIMIZE', 'FEATURE'],
+    ['BLOCKED', 'TASK'],
+  ])('relie %s au projet de la campagne sans exposer le ticket', async (verdict, type) => {
+    const other = await DevProject.create({ key: 'EXT', name: 'Autre', createdBy: actor })
+    const response = await postVerdict(leaToken, {
+      verdict,
+      project: other._id,
+      devIssue: other._id,
+      severity: 'MAJOR',
+    }).expect(201)
+    const issue = await DevIssue.findOne().orFail()
+    expect(issue).toMatchObject({ identifier: 'VNO-1', type, status: 'TODO', priority: 'HIGH' })
+    expect(issue.project.equals(other._id)).toBe(false)
+    expect(issue.description).not.toContain('lea@example.test')
+    expect(issue.description).not.toContain(leaToken)
+    expect(response.body.run).not.toHaveProperty('devIssue')
+    const run = await BetaRun.findOne().orFail()
+    expect(run.devIssue?.equals(issue._id)).toBe(true)
+    expect(run.status).toBe('ACKNOWLEDGED')
+    const manual = await promoteFeedback({ runId: String(run._id), actorId: String(actor) })
+    expect(manual.created).toBe(false)
+    expect(manual.issue._id.equals(issue._id)).toBe(true)
+  })
+
+  it('ne crée aucun ticket quand la démarche fonctionne', async () => {
+    await postVerdict(leaToken, { verdict: 'WORKS' }).expect(201)
+    expect(await DevIssue.countDocuments()).toBe(0)
+  })
+
+  it('regroupe les envois simultanés et les confirmations de deux testeurs', async () => {
+    const report = { verdict: 'BROKEN', title: 'Écran figé !', failedStep: 1 }
+    const responses = await Promise.all([
+      postVerdict(leaToken, report),
+      postVerdict(leaToken, report),
+      postVerdict(maxToken, { ...report, title: ' ecran   FIGE ' }),
+    ])
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 201, 201])
+    expect(await BetaRun.countDocuments()).toBe(2)
+    expect(await DevIssue.countDocuments()).toBe(1)
+    const issue = await DevIssue.findOne().orFail()
+    expect(await BetaRun.countDocuments({ devIssue: issue._id })).toBe(2)
+    expect((await DevProject.findOne().orFail()).issueCounter).toBe(1)
+    await postVerdict(leaToken, { verdict: 'WORKS' }).expect(200)
+    expect(await applyIssueResolutionToBetaRuns(String(issue._id))).toBe(1)
+    expect((await BetaRun.findOne({ tester: leaId }).orFail()).status).toBe('OPEN')
+  })
+
+  it('sépare les sujets, étapes, verdicts et démarches et retrouve un ticket renommé après un retest', async () => {
+    const report = { verdict: 'BROKEN', title: 'Écran figé', failedStep: 1 }
+    await postVerdict(leaToken, report).expect(201)
+    const original = await DevIssue.findOne().orFail()
+    await postVerdict(maxToken, { ...report, title: 'Autre panne' }).expect(201)
+    await postVerdict(maxToken, { ...report, failedStep: 2 }).expect(200)
+    await postVerdict(maxToken, { ...report, verdict: 'BLOCKED' }).expect(200)
+    const second = await BetaScenario.create({
+      campaign: campaignId,
+      number: 2,
+      identifier: 'BETA-2',
+      title: 'Autre démarche',
+    })
+    await postVerdict(leaToken, report, second._id).expect(201)
+    expect(await DevIssue.countDocuments()).toBe(5)
+    await DevIssue.updateOne(
+      { _id: original._id },
+      { $set: { title: 'Diagnostic de l’équipe', status: 'DONE', completedAt: new Date() } },
+    )
+    await applyIssueResolutionToBetaRuns(String(original._id))
+    await postVerdict(leaToken, { verdict: 'WORKS' }).expect(200)
+    await postVerdict(leaToken, { ...report, body: 'Toujours présent' }).expect(200)
+    expect(await DevIssue.countDocuments()).toBe(5)
+    expect(await DevIssue.findById(original._id)).toMatchObject({
+      title: 'Diagnostic de l’équipe',
+      status: 'TODO',
+      completedAt: null,
+    })
+  })
+
+  it('retrouve une promotion manuelle antérieure et ne confond pas deux textes sans titre', async () => {
+    const report = { verdict: 'BLOCKED', body: 'Accès manquant' }
+    await postVerdict(leaToken, report).expect(201)
+    const issue = await DevIssue.findOne().orFail()
+    await DevIssue.updateOne({ _id: issue._id }, { $unset: { betaFeedbackKey: 1 } })
+    await postVerdict(maxToken, { ...report, body: 'Acces   manquant.' }).expect(201)
+    expect(await BetaRun.countDocuments({ devIssue: issue._id })).toBe(2)
+    await postVerdict(maxToken, { ...report, body: 'Appareil indisponible' }).expect(200)
+    expect(await DevIssue.countDocuments()).toBe(2)
+  })
+
+  it('sérialise la promotion manuelle et le dépôt simultané du même problème', async () => {
+    const report = { verdict: 'BROKEN', title: 'Envoi impossible' }
+    const old = await BetaRun.create({ campaign: campaignId, scenario: scenarioId, tester: leaId, ...report })
+    const [manual] = await Promise.all([
+      promoteFeedback({ runId: String(old._id), actorId: String(actor) }),
+      postVerdict(maxToken, report).expect(201),
+    ])
+    expect(await DevIssue.countDocuments()).toBe(1)
+    expect(await BetaRun.countDocuments({ devIssue: manual.issue._id })).toBe(2)
+  })
+
+  it('annule aussi le ticket et le numéro réservé si le verdict est invalide', async () => {
+    await expect(
+      recordBetaVerdict(
+        scenarioId,
+        campaignId,
+        { tester: leaId },
+        {
+          verdict: 'BLOCKED',
+          title: 'Accès',
+          body: '',
+          failedStep: -1,
+          context: null,
+          severity: null,
+          reproducibility: null,
+        },
+      ),
+    ).rejects.toThrow(/failedStep/)
+    expect(await DevIssue.countDocuments()).toBe(0)
+    expect(await BetaRun.countDocuments()).toBe(0)
+    expect((await DevProject.findOne().orFail()).issueCounter).toBe(0)
+  })
+})
 
 describe('porte d entree', () => {
   it('accueille un testeur invite', async () => {

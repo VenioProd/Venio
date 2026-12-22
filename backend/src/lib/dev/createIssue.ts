@@ -11,6 +11,7 @@ import { applyStatusTimestamps } from './issueMutations.js'
 export interface CreateIssueInput {
   project: mongoose.Types.ObjectId
   projectKey: string
+  betaFeedbackKey?: string
   title: string
   description?: string
   type: DevIssueType
@@ -59,8 +60,15 @@ function isDuplicateNumberError(err: unknown): boolean {
  * `issueCounter = 0` — we backfill once from `max(DevIssue.number)` so the
  * counter aligns with already-allocated numbers.
  */
-async function allocateNextNumber(projectId: mongoose.Types.ObjectId): Promise<number> {
-  const updated = await DevProject.findOneAndUpdate({ _id: projectId }, { $inc: { issueCounter: 1 } }, { new: true })
+async function allocateNextNumber(
+  projectId: mongoose.Types.ObjectId,
+  session?: mongoose.ClientSession,
+): Promise<number> {
+  const updated = await DevProject.findOneAndUpdate(
+    { _id: projectId },
+    { $inc: { issueCounter: 1 } },
+    { returnDocument: 'after', session },
+  )
     .select('issueCounter')
     .lean()
   if (!updated) throw new Error('Projet introuvable')
@@ -68,24 +76,34 @@ async function allocateNextNumber(projectId: mongoose.Types.ObjectId): Promise<n
   // If issueCounter <= max existing number, we collided with legacy data.
   // Backfill the counter once from the current max and re-allocate.
   if (updated.issueCounter <= 0) {
-    return await backfillAndAllocate(projectId)
+    return await backfillAndAllocate(projectId, session)
   }
-  const existing = await DevIssue.findOne({ project: projectId, number: updated.issueCounter }).select('_id').lean()
+  const existing = await DevIssue.findOne({ project: projectId, number: updated.issueCounter })
+    .session(session ?? null)
+    .select('_id')
+    .lean()
   if (existing) {
-    return await backfillAndAllocate(projectId)
+    return await backfillAndAllocate(projectId, session)
   }
   return updated.issueCounter
 }
 
-async function backfillAndAllocate(projectId: mongoose.Types.ObjectId): Promise<number> {
-  const last = await DevIssue.findOne({ project: projectId }).sort({ number: -1 }).select('number').lean()
+async function backfillAndAllocate(
+  projectId: mongoose.Types.ObjectId,
+  session?: mongoose.ClientSession,
+): Promise<number> {
+  const last = await DevIssue.findOne({ project: projectId })
+    .session(session ?? null)
+    .sort({ number: -1 })
+    .select('number')
+    .lean()
   const base = last?.number ?? 0
   // Atomically reset counter to base, then $inc again to allocate.
-  await DevProject.updateOne({ _id: projectId }, { $set: { issueCounter: base } })
+  await DevProject.updateOne({ _id: projectId }, { $set: { issueCounter: base } }, { session })
   const reAllocated = await DevProject.findOneAndUpdate(
     { _id: projectId },
     { $inc: { issueCounter: 1 } },
-    { new: true },
+    { returnDocument: 'after', session },
   )
     .select('issueCounter')
     .lean()
@@ -100,7 +118,10 @@ async function backfillAndAllocate(projectId: mongoose.Types.ObjectId): Promise<
  * legacy data not yet backfilled, or external writer), retry by
  * re-allocating a fresh number.
  */
-export async function createIssueWithRetry(input: CreateIssueInput): Promise<IDevIssue> {
+export async function createIssueWithRetry(
+  input: CreateIssueInput,
+  session?: mongoose.ClientSession,
+): Promise<IDevIssue> {
   const {
     project,
     projectKey,
@@ -129,11 +150,12 @@ export async function createIssueWithRetry(input: CreateIssueInput): Promise<IDe
 
   let lastErr: unknown = null
   for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
-    const number = await allocateNextNumber(project)
+    const number = await allocateNextNumber(project, session)
     const identifier = `${projectKey}-${number}`
     try {
       const issue = new DevIssue({
         project,
+        betaFeedbackKey: input.betaFeedbackKey,
         number,
         identifier,
         title,
@@ -159,10 +181,10 @@ export async function createIssueWithRetry(input: CreateIssueInput): Promise<IDe
         duplicateOf,
       })
       applyStatusTimestamps(issue, status)
-      await issue.save()
+      await issue.save({ session })
       return issue
     } catch (err) {
-      if (isDuplicateNumberError(err)) {
+      if (!session && isDuplicateNumberError(err)) {
         lastErr = err
         continue
       }

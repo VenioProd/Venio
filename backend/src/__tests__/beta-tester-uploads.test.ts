@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import betaTesterRoutes from '../routes/beta/index.js'
 import DevProject from '../models/DevProject.js'
 import BetaCampaign from '../models/BetaCampaign.js'
@@ -41,7 +41,7 @@ async function invite(name: string, email: string) {
 }
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = express()
   app.use(express.json())
   app.use('/api/beta', betaTesterRoutes)

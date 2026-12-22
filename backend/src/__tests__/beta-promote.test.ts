@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import DevProject from '../models/DevProject.js'
 import DevIssue from '../models/DevIssue.js'
 import BetaCampaign from '../models/BetaCampaign.js'
@@ -57,7 +57,7 @@ async function seed(runOver: Record<string, unknown> = {}) {
   return { project, campaign, scenario, tester, run }
 }
 
-beforeAll(setupMongo)
+beforeAll(setupMongoReplSet)
 afterAll(teardownMongo)
 beforeEach(clearDb)
 
@@ -106,7 +106,7 @@ describe('promoteRunToIssue', () => {
   it('classe une demande d optimisation autrement qu un bug', async () => {
     const { run } = await seed({ verdict: 'TO_OPTIMIZE', severity: 'MINOR' })
     const issue = await promoteRunToIssue({ runId: String(run._id), actorId: String(actor) })
-    expect(issue.type).toBe('CHORE')
+    expect(issue.type).toBe('FEATURE')
   })
 
   it('lie le retour a son issue et le marque comme pris en compte', async () => {

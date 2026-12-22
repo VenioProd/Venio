@@ -24,7 +24,7 @@ import BetaRun, {
 import BetaComment from '../../models/BetaComment.js'
 import { createBetaTesterToken, hashBetaTesterToken } from '../../lib/beta/tokens.js'
 import { createScenarioWithRetry, normalizeSteps } from '../../lib/beta/scenarios.js'
-import { promoteRunToIssue, refreshScenarioSummary } from '../../lib/beta/promote.js'
+import { recordBetaVerdict, promoteFeedback, refreshScenarioSummary } from '../../lib/beta/promote.js'
 import { buildCampaignReportData, renderCampaignReportPdf } from '../../lib/beta/report.js'
 import { sanitizeReportedUrl } from '../../lib/beta/sanitizeUrl.js'
 import {
@@ -501,25 +501,15 @@ router.post(
         },
       }
 
-      // Un auteur ne détient qu'un verdict courant par démarche : l'agent
-      // révise le sien, il n'en empile pas.
-      const existing = await BetaRun.findOne({ scenario: scenario._id, user: author })
-      let run = existing
-      if (run) {
-        Object.assign(run, payload)
-        run.status = 'OPEN'
-        await run.save()
-      } else {
-        run = await BetaRun.create({
-          campaign: scenario.campaign,
-          scenario: scenario._id,
-          user: author,
-          ...payload,
-        })
-      }
-
-      await refreshScenarioSummary(scenario._id)
-      res.status(existing ? 200 : 201).json(run.toObject())
+      const result = await recordBetaVerdict(
+        scenario._id,
+        scenario.campaign,
+        { user: author },
+        payload,
+        parseCreatorModel(req),
+      )
+      if (!result) return respondError(res, 404, 'NOT_FOUND', 'Démarche introuvable')
+      res.status(result.created ? 201 : 200).json(result.run.toObject())
     } catch (err) {
       next(err)
     }
@@ -560,14 +550,13 @@ router.post(
       const actorId = await resolveSystemUserId()
       if (!actorId) return respondError(res, 500, 'NO_SYSTEM_USER', 'Aucun compte système disponible')
 
-      const alreadyLinked = Boolean(run.devIssue)
       try {
-        const issue = await promoteRunToIssue({
+        const { issue, created } = await promoteFeedback({
           createdByModel: parseCreatorModel(req),
           runId: String(run._id),
           actorId: String(actorId),
         })
-        res.status(alreadyLinked ? 200 : 201).json(issue.toObject())
+        res.status(created ? 201 : 200).json(issue.toObject())
       } catch (err) {
         if (err instanceof Error && /favorable/i.test(err.message)) {
           return respondError(res, 400, 'INVALID_STATE', err.message)

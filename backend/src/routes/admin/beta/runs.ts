@@ -4,7 +4,7 @@ import { requirePermission } from '../../../middleware/role.js'
 import { PERMISSIONS } from '../../../lib/permissions.js'
 import BetaRun, { BETA_RUN_STATUSES, type BetaSeverity } from '../../../models/BetaRun.js'
 import BetaComment from '../../../models/BetaComment.js'
-import { promoteRunToIssue, refreshScenarioSummary } from '../../../lib/beta/promote.js'
+import { promoteFeedback, refreshScenarioSummary } from '../../../lib/beta/promote.js'
 import { isObjectId, loadCampaign, readString } from './shared.js'
 
 const router = express.Router()
@@ -125,10 +125,9 @@ router.post(
       const run = await loadRun(req, res)
       if (!run) return undefined
 
-      const alreadyLinked = Boolean(run.devIssue)
       try {
-        const issue = await promoteRunToIssue({ runId: String(run._id), actorId: req.user!.id })
-        return res.status(alreadyLinked ? 200 : 201).json({ issue })
+        const { issue, created } = await promoteFeedback({ runId: String(run._id), actorId: req.user!.id })
+        return res.status(created ? 201 : 200).json({ issue })
       } catch (err) {
         // Seul le refus métier se traduit en 400 ; le reste reste une erreur
         // serveur, qu'on ne veut pas maquiller.

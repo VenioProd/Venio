@@ -319,6 +319,14 @@ La prospection des établissements Arrow utilise désormais les leads du CRM
 principal (`/leads`, `project: "ARROW"`), avec `read:crm` / `write:crm`.
 Les scopes Arrow restent réservés au pilotage.
 
+### Recette et tickets du Dev Tracker
+
+Chaque dépôt via `POST /beta/scenarios/:id/runs` ou l’espace testeur associe le retour à un ticket du projet de la campagne. `BROKEN` ouvre un bug, `TO_OPTIMIZE` une amélioration et `BLOCKED` une tâche de déblocage. `WORKS` ne crée aucun ticket et ne clôt pas celui des autres testeurs.
+
+Pour une même démarche, le verdict, l’étape et le titre identiques permettent de partager le ticket. Le rapprochement ignore la casse, les accents et les espaces superflus. Sans titre, le texte du retour sert de référence. Si le problème revient après résolution, le ticket repasse à `TODO`. Les tickets archivés ou annulés restent en l’état.
+
+La promotion manuelle `POST /beta/runs/:id/promote` reste disponible pour les anciens retours. Elle renvoie 200 quand un ticket existe déjà et 201 à la création.
+
 ### Projets du Dev Tracker : archivage
 
 | Méthode + chemin | Scope | Rôle |

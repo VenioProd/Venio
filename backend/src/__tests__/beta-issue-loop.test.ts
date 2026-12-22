@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import bcrypt from 'bcryptjs'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import { createSession } from '../lib/session.js'
 import devRoutes from '../routes/admin/dev/index.js'
 import User from '../models/User.js'
@@ -21,7 +21,7 @@ let runId: string
 let issueId: string
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = express()
   app.use(express.json())
   app.use('/api/admin/dev', devRoutes)

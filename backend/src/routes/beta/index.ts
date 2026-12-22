@@ -13,7 +13,7 @@ import BetaRun, {
 } from '../../models/BetaRun.js'
 import BetaComment from '../../models/BetaComment.js'
 import { requireBetaTester } from '../../lib/beta/testerAuth.js'
-import { refreshScenarioSummary } from '../../lib/beta/promote.js'
+import { recordBetaVerdict } from '../../lib/beta/promote.js'
 import { notifyBlockingFeedback } from '../../lib/beta/notify.js'
 import { sanitizeReportedUrl } from '../../lib/beta/sanitizeUrl.js'
 import { serializeCommentsForTester, serializeRunsForTester } from '../../lib/beta/serialize.js'
@@ -133,28 +133,13 @@ router.post('/:token/scenarios/:scenarioId/runs', async (req: Request, res: Resp
       context: captureContext(req),
     }
 
-    const existing = await BetaRun.findOne({ scenario: scenario._id, tester: tester._id })
-    let run = existing
-    if (run) {
-      Object.assign(run, payload)
-      // Une révision rouvre le retour : le statut précédent parlait d'un
-      // état que le testeur vient de contredire.
-      run.status = 'OPEN'
-      await run.save()
-    } else {
-      run = await BetaRun.create({
-        campaign: campaign._id,
-        scenario: scenario._id,
-        tester: tester._id,
-        ...payload,
-      })
-    }
-
-    await refreshScenarioSummary(scenario._id)
+    const result = await recordBetaVerdict(scenario._id, campaign._id, { tester: tester._id }, payload)
+    if (!result) return res.status(404).json({ error: 'Démarche introuvable' })
+    const { run, created } = result
     await notifyBlockingFeedback(run, campaign, tester.name)
 
     const [view] = serializeRunsForTester([run.toObject() as never], String(tester._id))
-    return res.status(existing ? 200 : 201).json({ run: view })
+    return res.status(created ? 201 : 200).json({ run: view })
   } catch (err) {
     return next(err)
   }

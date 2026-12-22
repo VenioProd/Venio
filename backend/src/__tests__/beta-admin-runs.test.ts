@@ -3,7 +3,7 @@ import express, { type Express } from 'express'
 import request from 'supertest'
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import { createSession } from '../lib/session.js'
 import betaRoutes from '../routes/admin/beta/index.js'
 import User from '../models/User.js'
@@ -23,7 +23,7 @@ let scenarioId: mongoose.Types.ObjectId
 let runId: mongoose.Types.ObjectId
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = express()
   app.use(express.json())
   app.use('/api/admin/beta', betaRoutes)

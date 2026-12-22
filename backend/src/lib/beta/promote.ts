@@ -1,8 +1,11 @@
-import mongoose from 'mongoose'
+import { createHash } from 'node:crypto'
+import mongoose, { type ClientSession } from 'mongoose'
+import { runInTransaction } from '../transaction.js'
+import { applyStatusTimestamps } from '../dev/issueMutations.js'
 import DevProject from '../../models/DevProject.js'
-import type { DevIssuePriority, DevIssueType, IDevIssue } from '../../models/DevIssue.js'
+import DevIssue, { type DevIssuePriority, type IDevIssue } from '../../models/DevIssue.js'
 import BetaCampaign from '../../models/BetaCampaign.js'
-import BetaScenario from '../../models/BetaScenario.js'
+import BetaScenario, { type IBetaScenario } from '../../models/BetaScenario.js'
 import BetaTester from '../../models/BetaTester.js'
 import BetaRun, { type BetaSeverity, type IBetaRun } from '../../models/BetaRun.js'
 import { createIssueWithRetry } from '../dev/createIssue.js'
@@ -25,9 +28,19 @@ const REPRODUCIBILITY_LABELS = {
  * Recalcule et persiste le statut affiché d'une démarche à partir de ses
  * verdicts. Appelé après toute écriture qui peut le changer.
  */
-export async function refreshScenarioSummary(scenarioId: mongoose.Types.ObjectId | string): Promise<void> {
-  const runs = await BetaRun.find({ scenario: scenarioId }).select('verdict status').lean()
-  await BetaScenario.updateOne({ _id: scenarioId }, { $set: { summaryStatus: computeScenarioSummary(runs) } })
+export async function refreshScenarioSummary(
+  scenarioId: mongoose.Types.ObjectId | string,
+  session?: ClientSession,
+): Promise<void> {
+  const runs = await BetaRun.find({ scenario: scenarioId })
+    .select('verdict status')
+    .session(session ?? null)
+    .lean()
+  await BetaScenario.updateOne(
+    { _id: scenarioId },
+    { $set: { summaryStatus: computeScenarioSummary(runs) } },
+    { session },
+  )
 }
 
 /**
@@ -63,6 +76,7 @@ function buildIssueDescription(run: IBetaRun, scenario: { title: string; identif
     lines.push('', `**Captures** — ${run.attachments.length} jointe(s) au retour dans l'espace beta.`)
   }
 
+  lines.push('', `[Consulter la recette et les captures](/admin/beta/campaigns/${run.campaign})`)
   return lines.join('\n')
 }
 
@@ -72,59 +86,162 @@ export interface PromoteInput {
   actorId: string
 }
 
-/**
- * Transforme un retour de testeur en issue du dev tracker.
- *
- * L'opération est idempotente : un retour déjà promu renvoie son issue plutôt
- * que d'en ouvrir une seconde. C'est ce qui permet de câbler le bouton sans
- * craindre le double-clic ni le rejeu réseau.
- */
-export async function promoteRunToIssue({ runId, actorId, createdByModel }: PromoteInput): Promise<IDevIssue> {
-  const run = await BetaRun.findById(runId)
-  if (!run) throw new Error('Retour introuvable')
+type VerdictFields = Pick<
+  IBetaRun,
+  'verdict' | 'severity' | 'reproducibility' | 'failedStep' | 'title' | 'body' | 'context'
+>
+type ObjectId = mongoose.Types.ObjectId
+type Author = { tester: ObjectId } | { user: ObjectId }
 
-  if (run.devIssue) {
-    const { default: DevIssue } = await import('../../models/DevIssue.js')
-    const existing = await DevIssue.findById(run.devIssue)
-    if (existing) return existing
+const reports = {
+  BROKEN: { type: 'BUG', label: 'Anomalie' },
+  TO_OPTIMIZE: { type: 'FEATURE', label: 'Amélioration' },
+  BLOCKED: { type: 'TASK', label: 'Test à débloquer' },
+} as const
+
+// Une démarche appartient à une seule campagne. Le texte du ticket peut ensuite
+// être modifié dans le tracker sans casser le rapprochement avec le signalement.
+function feedbackKey(run: Pick<IBetaRun, 'scenario' | 'verdict' | 'failedStep' | 'title' | 'body'>) {
+  const subject = (run.title.trim() || run.body)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/gu, ' ')
+    .replace(/[.!?]+$/u, '')
+    .trim()
+  return createHash('sha256')
+    .update(JSON.stringify([run.scenario, run.verdict, run.failedStep, subject]))
+    .digest('hex')
+}
+
+// La première écriture sérialise les dépôts et les promotions concurrentes sur
+// cette démarche. En cas de conflit Mongo rejoue toute la transaction.
+function lockScenario(scenario: ObjectId, campaign: ObjectId, session: ClientSession) {
+  return BetaScenario.findOneAndUpdate(
+    { _id: scenario, campaign, archivedAt: null },
+    { $inc: { __v: 1 } },
+    { session, returnDocument: 'after', timestamps: false },
+  ).select('title identifier')
+}
+
+async function findMatchingIssue(run: IBetaRun, project: ObjectId, key: string, session: ClientSession) {
+  const scope = { project, archivedAt: null, status: { $ne: 'CANCELLED' } } as const
+  let issue = await DevIssue.findOne({ ...scope, betaFeedbackKey: key })
+    .sort({ number: -1 })
+    .session(session)
+  if (!issue) {
+    // Les promotions manuelles antérieures au déploiement n'ont pas de clé.
+    const linked = await BetaRun.find({ scenario: run.scenario, verdict: run.verdict, devIssue: { $ne: null } })
+      .select('scenario verdict failedStep title body devIssue')
+      .session(session)
+      .lean()
+    const ids = linked.filter((other) => feedbackKey(other) === key).flatMap((other) => other.devIssue ?? [])
+    if (ids.length) {
+      issue = await DevIssue.findOne({ ...scope, _id: { $in: ids }, betaFeedbackKey: { $exists: false } }).session(
+        session,
+      )
+      if (issue) issue.betaFeedbackKey = key
+    }
   }
-
-  if (run.verdict === 'WORKS') {
-    throw new Error('Un retour favorable n’a pas à ouvrir une issue')
+  if (issue?.status === 'DUPLICATE') {
+    return DevIssue.findOne({ ...scope, _id: issue.duplicateOf, status: { $nin: ['DUPLICATE', 'CANCELLED'] } }).session(
+      session,
+    )
   }
+  return issue
+}
 
-  const [campaign, scenario] = await Promise.all([
-    BetaCampaign.findById(run.campaign).select('devProject name'),
-    BetaScenario.findById(run.scenario).select('title identifier'),
-  ])
-  if (!campaign || !scenario) throw new Error('Campagne ou démarche introuvable')
-
-  const project = await DevProject.findById(campaign.devProject).select('key')
-  if (!project) throw new Error('Projet dev introuvable')
-
-  const tester = run.tester ? await BetaTester.findById(run.tester).select('name') : null
-  const testerName = tester?.name ?? 'un membre de l’équipe'
-
-  const issue = await createIssueWithRetry({
-    createdByModel,
-    project: campaign.devProject,
-    projectKey: project.key,
-    title: run.title || `Retour de beta test — ${scenario.title}`,
-    description: buildIssueDescription(run, scenario, testerName),
-    type: (run.verdict === 'BROKEN' ? 'BUG' : 'CHORE') as DevIssueType,
-    status: 'TODO',
-    priority: run.severity ? PRIORITY_BY_SEVERITY[run.severity] : 'MEDIUM',
-    reporter: new mongoose.Types.ObjectId(actorId),
-    labels: ['beta-test'],
-    source: { kind: 'manual', name: `Beta test — ${campaign.name}` },
-  })
-
+async function linkFeedback(
+  run: IBetaRun,
+  scenario: IBetaScenario,
+  session: ClientSession,
+  actor?: ObjectId,
+  createdByModel?: string | null,
+) {
+  if (run.verdict === 'WORKS') throw new Error('Un retour favorable n’a pas à ouvrir une issue')
+  const campaign = await BetaCampaign.findById(run.campaign).select('devProject name createdBy').session(session)
+  if (!campaign) throw new Error('Campagne introuvable')
+  const key = feedbackKey(run)
+  let issue: IDevIssue | null = await findMatchingIssue(run, campaign.devProject, key, session)
+  const created = !issue
+  if (issue) {
+    if (issue.status === 'DONE') applyStatusTimestamps(issue, 'TODO')
+    if (issue.isModified()) await issue.save({ session })
+  } else {
+    const project = await DevProject.findById(campaign.devProject).select('key').session(session)
+    if (!project) throw new Error('Projet dev introuvable')
+    const tester = run.tester ? await BetaTester.findById(run.tester).select('name').session(session) : null
+    const report = reports[run.verdict]
+    issue = await createIssueWithRetry(
+      {
+        createdByModel,
+        betaFeedbackKey: key,
+        project: campaign.devProject,
+        projectKey: project.key,
+        title: (run.title || `${report.label} — ${scenario.title}`).slice(0, 200),
+        description: buildIssueDescription(run, scenario, tester?.name ?? 'un membre de l’équipe'),
+        type: report.type,
+        status: 'TODO',
+        priority: run.severity ? PRIORITY_BY_SEVERITY[run.severity] : 'MEDIUM',
+        reporter: actor ?? run.user ?? campaign.createdBy,
+        labels: ['beta-test'],
+        source: { kind: 'manual', name: `Beta test — ${campaign.name}`.slice(0, 120) },
+      },
+      session,
+    )
+  }
   run.devIssue = issue._id
   run.status = 'ACKNOWLEDGED'
-  await run.save()
-  await refreshScenarioSummary(run.scenario)
+  return { issue, created }
+}
 
-  return issue
+export async function recordBetaVerdict(
+  scenarioId: ObjectId,
+  campaignId: ObjectId,
+  author: Author,
+  payload: VerdictFields,
+  createdByModel?: string | null,
+) {
+  return runInTransaction(async (session) => {
+    const scenario = await lockScenario(scenarioId, campaignId, session)
+    if (!scenario) return null
+    const identity = { campaign: campaignId, scenario: scenarioId, ...author }
+    const existing = await BetaRun.findOne(identity).session(session)
+    const run = existing ?? new BetaRun(identity)
+    Object.assign(run, payload)
+    if (run.verdict === 'WORKS') {
+      // Un succès ne clôt pas le ticket des autres testeurs.
+      run.devIssue = null
+      run.status = 'OPEN'
+    } else {
+      await linkFeedback(run, scenario, session, undefined, createdByModel)
+    }
+    await run.save({ session })
+    await refreshScenarioSummary(scenarioId, session)
+    return { run, created: !existing }
+  })
+}
+
+export async function promoteFeedback({ runId, actorId, createdByModel }: PromoteInput) {
+  return runInTransaction(async (session) => {
+    const run = await BetaRun.findById(runId).session(session)
+    if (!run) throw new Error('Retour introuvable')
+    if (run.devIssue) {
+      const issue = await DevIssue.findById(run.devIssue).session(session)
+      if (issue) return { issue, created: false }
+    }
+    const scenario = await lockScenario(run.scenario, run.campaign, session)
+    if (!scenario) throw new Error('Démarche introuvable')
+    const result = await linkFeedback(run, scenario, session, new mongoose.Types.ObjectId(actorId), createdByModel)
+    await run.save({ session })
+    await refreshScenarioSummary(run.scenario, session)
+    return result
+  })
+}
+
+export async function promoteRunToIssue(input: PromoteInput): Promise<IDevIssue> {
+  return (await promoteFeedback(input)).issue
 }
 
 /**
@@ -133,17 +250,22 @@ export async function promoteRunToIssue({ runId, actorId, createdByModel }: Prom
  * retour classé sans suite reste où il est — quelqu'un a déjà tranché.
  */
 export async function applyIssueResolutionToBetaRuns(issueId: string): Promise<number> {
-  const runs = await BetaRun.find({
+  const filter: mongoose.QueryFilter<IBetaRun> = {
     devIssue: issueId,
+    verdict: { $ne: 'WORKS' },
     status: { $in: ['OPEN', 'ACKNOWLEDGED'] },
-  }).select('_id scenario')
+  }
+  const runs = await BetaRun.find(filter).select('_id scenario')
 
   if (runs.length === 0) return 0
 
-  await BetaRun.updateMany({ _id: { $in: runs.map((run) => run._id) } }, { $set: { status: 'FIXED' } })
+  const result = await BetaRun.updateMany(
+    { ...filter, _id: { $in: runs.map((run) => run._id) } },
+    { $set: { status: 'FIXED' } },
+  )
 
   const scenarioIds = [...new Set(runs.map((run) => String(run.scenario)))]
   await Promise.all(scenarioIds.map((scenarioId) => refreshScenarioSummary(scenarioId)))
 
-  return runs.length
+  return result.modifiedCount
 }

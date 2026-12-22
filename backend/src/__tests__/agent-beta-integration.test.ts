@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import request from 'supertest'
 import type { Express } from 'express'
 import bcrypt from 'bcryptjs'
-import { setupMongo, teardownMongo, clearDb } from './helpers/mongoTestEnv.js'
+import { setupMongoReplSet, teardownMongo, clearDb } from './helpers/mongoTestEnv.js'
 import { createTestApp, createAgentTokenInDb, authHeaders, uniqueIdempotencyKey } from './helpers/agentTestApp.js'
 import User from '../models/User.js'
 import DevProject from '../models/DevProject.js'
@@ -26,7 +26,7 @@ const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 )
 
 beforeAll(async () => {
-  await setupMongo()
+  await setupMongoReplSet()
   app = await createTestApp()
 })
 afterAll(teardownMongo)
@@ -208,6 +208,7 @@ describe('Agent / beta — verdicts', () => {
     const run = await BetaRun.findById(res.body._id)
     // L'agent n'a pas de compte : son verdict est porté par l'utilisateur système.
     expect(run!.user).toBeTruthy()
+    expect((await DevIssue.findById(run!.devIssue))?.identifier).toBe('VNO-1')
     expect(run!.tester).toBeNull()
     expect((await BetaScenario.findById(scenarioId))!.summaryStatus).toBe('KO')
   })

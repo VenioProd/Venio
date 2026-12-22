@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import express, { type Express } from 'express'
 import request from 'supertest'
 import bcrypt from 'bcryptjs'
-import { clearDb, setupMongo, teardownMongo } from './helpers/mongoTestEnv.js'
+import { clearDb, setupMongoReplSet, teardownMongo } from './helpers/mongoTestEnv.js'
 import betaTesterRoutes from '../routes/beta/index.js'
 import Notification from '../models/Notification.js'
 import { NOTIFICATION_TYPES } from '../models/NotificationPreferences.js'
@@ -35,7 +35,7 @@ describe('registres de notification', () => {
 
 describe('alerte sur retour bloquant', () => {
   beforeAll(async () => {
-    await setupMongo()
+    await setupMongoReplSet()
     app = express()
     app.use(express.json())
     app.use('/api/beta', betaTesterRoutes)
