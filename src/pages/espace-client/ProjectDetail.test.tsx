@@ -8,7 +8,11 @@ vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
   apiFetch: vi.fn(),
 }))
-vi.mock('../../components/ClientProjectChat', () => ({ default: () => null }))
+vi.mock('../../components/ClientProjectChat', () => ({
+  default: ({ canComment = true }: { canComment?: boolean }) => (
+    <textarea aria-label="Message" disabled={!canComment} />
+  ),
+}))
 vi.mock('../../components/ProjectCollaborators', () => ({ default: () => null }))
 vi.mock('../../components/ProjectInvitations', () => ({ default: () => null }))
 
@@ -95,4 +99,32 @@ describe('Fiche projet client', () => {
     fireEvent.keyDown(collaborators, { key: 'ArrowRight' })
     expect(screen.getByRole('tab', { name: 'Contenu', selected: true })).toHaveFocus()
   })
+})
+
+it('ouvre directement les documents sans repousser les fichiers sous le résumé', async () => {
+  renderProject('?tab=documents')
+  const panel = await screen.findByRole('tabpanel', { name: 'Documents' })
+  expect(screen.queryByText('42%')).toBeNull()
+  expect(within(panel).getByRole('link', { name: 'Envoyer des fichiers' })).toHaveAttribute(
+    'href',
+    '/espace-client/fichiers?projectId=p1',
+  )
+  expect(within(panel).getByText('Tous les documents du projet')).toHaveAttribute(
+    'href',
+    '/espace-client/documents?projectId=p1',
+  )
+})
+
+it('ignore un onglet réservé aux gestionnaires et masque la facturation pour un lecteur', async () => {
+  vi.mocked(apiFetch).mockImplementation(async (path) =>
+    path === url + '?summary=1'
+      ? { project: { _id: 'p1', name: 'Lecture seule', status: 'EN_COURS', capabilities: {}, clientProgress: null } }
+      : responses[path],
+  )
+  renderProject('?tab=collaborators')
+  expect(await screen.findByRole('tab', { name: 'Contenu', selected: true })).toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: 'Collaborateurs' })).toBeNull()
+  expect(screen.queryByText('Devis et factures')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Messages' }))
+  expect(screen.getByRole('textbox', { name: 'Message' })).toBeDisabled()
 })

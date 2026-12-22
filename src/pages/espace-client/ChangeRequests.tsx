@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useClientResource } from './useClientResource'
+import { useMemo, useState } from 'react'
 import LoadError from '../../components/ui/LoadError'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
@@ -12,25 +13,14 @@ import {
 } from './changeRequestStatus'
 import './ClientPortal.css'
 
+const EMPTY_REQUESTS: ClientChangeRequest[] = []
 const ClientChangeRequests = () => {
   const { t } = useI18n()
-  const [changeRequests, setChangeRequests] = useState<ClientChangeRequest[]>([])
   const [group, setGroup] = useState('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const load = useCallback(() => {
-    setError('')
-    return listChangeRequests()
-      .then((data) => setChangeRequests(data.changeRequests || []))
-      .catch((err: Error) => setError(err.message || t('client.crList.loadError')))
-      .finally(() => setLoading(false))
-  }, [t])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
+  const { status, data, reload } = useClientResource(listChangeRequests)
+  const changeRequests = data?.changeRequests ?? EMPTY_REQUESTS
+  const loading = status === 'loading'
+  const error = status === 'error'
   const counts = useMemo(() => {
     const result: Record<string, number> = {}
     for (const entry of CLIENT_STATUS_GROUPS) {
@@ -49,31 +39,20 @@ const ClientChangeRequests = () => {
 
   return (
     <div className="portal-container">
-      <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}
-      >
+      <header className="client-page-heading">
         <div>
-          <span
-            style={{
-              color: 'var(--text-muted)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              fontSize: '0.7rem',
-            }}
-          >
-            {t('client.crList.eyebrow')}
-          </span>
-          <h1 style={{ margin: '6px 0 0' }}>{t('client.crList.heading')}</h1>
+          <h1>{t('client.crList.heading')}</h1>
+          <p>{t('client.crList.intro')}</p>
         </div>
         <Link to="/espace-client/demandes/nouvelle" className="portal-button">
           {t('client.crList.newRequest')}
         </Link>
-      </div>
+      </header>
 
-      {error && <LoadError message={error} onRetry={load} showContact />}
+      {error && <LoadError message={t('client.crList.loadError')} onRetry={reload} showContact />}
       {loading && <div className="portal-spinner" />}
 
-      {!loading && changeRequests.length === 0 && (
+      {!loading && !error && changeRequests.length === 0 && (
         <div className="client-dashboard-empty" style={{ marginTop: 32 }}>
           <div className="client-dashboard-empty-icon">✳</div>
           <h3>{t('client.crList.emptyTitle')}</h3>
@@ -81,20 +60,15 @@ const ClientChangeRequests = () => {
         </div>
       )}
 
-      {!loading && changeRequests.length > 0 && (
+      {!loading && !error && changeRequests.length > 0 && (
         <>
-          <nav
-            aria-label={t('client.crList.filterAria')}
-            style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '24px 0' }}
-          >
+          <nav aria-label={t('client.crList.filterAria')} className="client-choices">
             {CLIENT_STATUS_GROUPS.map((entry) => (
               <button
                 key={entry.key}
                 type="button"
-                className="portal-badge"
                 aria-pressed={group === entry.key}
                 onClick={() => setGroup(entry.key)}
-                style={{ padding: '8px 14px', opacity: group === entry.key ? 1 : 0.6 }}
               >
                 {t(entry.labelKey)} · {counts[entry.key] ?? 0}
               </button>
@@ -102,14 +76,14 @@ const ClientChangeRequests = () => {
           </nav>
 
           <div className="portal-list">
+            {visible.length === 0 && <p role="status">{t('client.crList.noMatch')}</p>}
             {visible.map((request) => {
               const status = CLIENT_STATUS_CONFIG[request.status]
               return (
                 <Link
                   key={request._id}
                   to={`/espace-client/demandes/${request._id}`}
-                  className="portal-card"
-                  style={{ display: 'flex', gap: 16, alignItems: 'center', textDecoration: 'none' }}
+                  className="portal-card client-request-row"
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700 }}>{request.title}</div>
@@ -123,8 +97,10 @@ const ClientChangeRequests = () => {
                       {request.replyCount ? ` · ${t('client.crList.messageCount', { count: request.replyCount })}` : ''}
                     </div>
                   </div>
-                  <span className="portal-badge">{t(PRIORITY_LABELS[request.priority])}</span>
-                  <span className={`client-project-card-badge ${status.className}`}>{t(status.labelKey)}</span>
+                  <div className="client-meta">
+                    <span className="portal-badge">{t(PRIORITY_LABELS[request.priority])}</span>
+                    <span className={`client-project-card-badge ${status.className}`}>{t(status.labelKey)}</span>
+                  </div>
                 </Link>
               )
             })}

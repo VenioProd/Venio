@@ -110,3 +110,22 @@ describe('wizard de proposition', () => {
     expect(screen.queryByRole('button', { name: /signer/i })).not.toBeInTheDocument()
   })
 })
+
+it('conserve les réponses si la sauvegarde échoue et permet de réessayer avant de signer', async () => {
+  vi.mocked(quotes.saveAnswers)
+    .mockRejectedValueOnce(new Error('panne'))
+    .mockResolvedValueOnce({
+      proposal: { ...proposal, answers: [{ question: 'question-1', value: 'Mai' }] },
+      totals: { subtotal: 2000, taxTotal: 400, total: 2400 },
+    })
+  renderPage()
+  const input = await screen.findByLabelText(/Délai/)
+  fireEvent.change(input, { target: { value: 'Mai' } })
+  fireEvent.click(screen.getByRole('button', { name: /Suivant/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enregistrement impossible')
+  expect(input).toHaveValue('Mai')
+  expect(quotes.signProposal).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: /Suivant/ }))
+  expect(await screen.findByLabelText(/Rédaction/)).toBeInTheDocument()
+  expect(quotes.saveAnswers).toHaveBeenCalledTimes(2)
+})

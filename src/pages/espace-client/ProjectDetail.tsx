@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, type KeyboardEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { formatDate } from '../../i18n/format'
 import type { MessageKey } from '../../i18n'
@@ -117,6 +117,7 @@ const ClientProjectDetail = () => {
 const ProjectDetail = ({ id }: { id: string }) => {
   const { t } = useI18n()
   const { hash } = useLocation()
+  const navigate = useNavigate()
   const url = `/api/projects/${id}`
   const projectResource = useClientResource(
     useCallback(() => apiFetch<{ project: ClientProject }>(`${url}?summary=1`), [url]),
@@ -176,7 +177,9 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
   useEffect(() => {
     if (projectLoaded && phasesLoaded && activeTab === 'progress' && hash.startsWith('#phase-')) {
-      document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'nearest' })
+      const target = document.getElementById(hash.slice(1))
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView?.({ block: 'start' })
     }
   }, [activeTab, hash, phasesLoaded, projectLoaded])
 
@@ -267,6 +270,8 @@ const ProjectDetail = ({ id }: { id: string }) => {
         return t('client.projectStatus.inProgress')
       case 'EN_ATTENTE':
         return t('client.projectStatus.pending')
+      case 'ANNULE':
+        return t('client.projectStatus.cancelled')
       case 'TERMINE':
         return t('client.projectStatus.done')
       default:
@@ -350,11 +355,7 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
   return (
     <div className="portal-container client-project-detail">
-      {/* Header avec breadcrumb */}
-      <div
-        className="client-project-breadcrumb"
-        style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
-      >
+      <div className="client-line client-project-breadcrumb">
         <Link to="/espace-client" className="client-project-back">
           <svg
             viewBox="0 0 24 24"
@@ -368,12 +369,12 @@ const ProjectDetail = ({ id }: { id: string }) => {
           </svg>
           <span>{t('client.dashboard.projectsTitle')}</span>
         </Link>
-        <span style={{ color: 'var(--text-muted)', fontSize: '14px' }}>/</span>
-        <span style={{ color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600 }}>
-          {project?.name || '...'}
-        </span>
+        {project?.capabilities.canViewBilling && (
+          <Link className="client-inline-link" to={`/espace-client/projets/${id}/facturation`}>
+            {t('client.dashboard.billingLink')}
+          </Link>
+        )}
       </div>
-
       {(!project || projectResource.status === 'error') && (
         <ClientBlockState resource={projectResource} error="client.project.loadError" />
       )}
@@ -387,30 +388,12 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
       {project && (
         <>
-          {/* Hero du projet */}
-          <div className="client-project-hero">
-            <div className="client-project-hero-content">
-              <div className="client-project-hero-header">
-                <span className="client-project-hero-icon">◈</span>
-                <span className={`client-project-hero-badge ${statusClass[project.status] || 'client-status-pending'}`}>
-                  {getStatusLabel(project.status)}
-                </span>
-              </div>
-              <h1 className="client-project-hero-title">{project.name}</h1>
-              {project.description && <p className="client-project-hero-description">{project.description}</p>}
-            </div>
-          </div>
-
-          <ClientProjectOverview
-            project={project}
-            phases={phases}
-            taskProgress={taskProgress}
-            onOpenTab={setActiveTab}
-          />
-
-          {activeTab !== 'progress' && (
-            <ClientBlockState resource={phasesResource} error="client.project.phasesError" />
-          )}
+          <header className="client-page-heading">
+            <h1>{project.name}</h1>
+            <span className={`client-project-card-badge ${statusClass[project.status] || 'client-status-pending'}`}>
+              {getStatusLabel(project.status)}
+            </span>
+          </header>
 
           <div
             className="client-project-tabs"
@@ -456,6 +439,24 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
       {project && activeTab === 'content' && (
         <div className="client-project-content" {...tabPanel('content')}>
+          {project.description && <p className="client-project-description">{project.description}</p>}
+          <ClientProjectOverview
+            project={project}
+            phases={phases}
+            taskProgress={taskProgress}
+            onOpenTab={(tab) => {
+              const waiting = phases?.find(
+                (phase) => phase.requiresClientValidation && phase.status === 'EN_ATTENTE_VALIDATION',
+              )
+              if (tab === 'progress' && waiting) {
+                navigate({ search: '?tab=progress', hash: '#phase-' + waiting._id }, { replace: true })
+              } else {
+                setActiveTab(tab)
+                document.getElementById('client-tab-' + tab)?.focus()
+              }
+            }}
+          />
+          <ClientBlockState resource={phasesResource} error="client.project.phasesError" />
           <ClientBlockState resource={sectionsResource} error="client.project.sectionsError" />
           <ClientBlockState resource={itemsResource} error="client.project.itemsError" />
           {getItemsWithoutSection().length > 0 && (
@@ -537,6 +538,16 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
       {project && activeTab === 'progress' && (
         <div className="client-project-content" {...tabPanel('progress')}>
+          {project.clientProgress != null && (
+            <div className="client-progress-line">
+              <span>{t('client.dashboard.progress')}</span>
+              <div className="client-project-card-progress-bar">
+                <div className="client-project-card-progress-fill" style={{ width: `${project.clientProgress}%` }} />
+              </div>
+              <strong>{project.clientProgress}%</strong>
+            </div>
+          )}
+
           {phasesResource.status === 'ready' && phases ? (
             <ClientProjectPhases
               phases={phases}
@@ -550,7 +561,7 @@ const ProjectDetail = ({ id }: { id: string }) => {
           )}
 
           {/* Project Info */}
-          {project && (
+          {(project.priority || project.startDate || project.endDate || project.deliveredAt) && (
             <div className="client-progress-info">
               <h2 className="client-progress-section-title">{t('client.project.infoTitle')}</h2>
               <div className="client-progress-info-grid">
@@ -670,6 +681,15 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
       {project && activeTab === 'documents' && (
         <div className="client-project-content" {...tabPanel('documents')}>
+          <div className="client-line">
+            <Link className="client-inline-link" to={`/espace-client/documents?projectId=${id}`}>
+              {t('client.documents.projectVault')}
+            </Link>
+            <Link className="portal-button secondary" to={`/espace-client/fichiers?projectId=${id}`}>
+              {t('client.nav.sendFiles')}
+            </Link>
+          </div>
+
           {documentsResource.status !== 'ready' ? (
             <ClientBlockState resource={documentsResource} error="client.project.documentsError" />
           ) : documents.length === 0 ? (
@@ -704,6 +724,7 @@ const ProjectDetail = ({ id }: { id: string }) => {
                   </div>
                   <button
                     className="client-project-document-button"
+                    aria-label={t('client.billing.download') + ' · ' + doc.originalName}
                     type="button"
                     onClick={() => downloadDocument(doc)}
                   >
@@ -730,7 +751,7 @@ const ProjectDetail = ({ id }: { id: string }) => {
 
       {project && activeTab === 'messages' && (
         <div className="client-project-content" {...tabPanel('messages')}>
-          <ClientProjectChat projectId={id} canComment={project.capabilities.canSendMessage} />
+          <ClientProjectChat projectId={id} canComment={project.capabilities.canSendMessage === true} />
         </div>
       )}
 

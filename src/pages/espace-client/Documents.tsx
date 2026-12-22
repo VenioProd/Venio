@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { useClientResource } from './useClientResource'
 import LoadError from '../../components/ui/LoadError'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
 import { translate, type MessageKey } from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import { apiFetch } from '../../lib/api'
 import { listClientDocuments } from '../../services/clientVault'
 import { SkeletonGrid } from '../../components/Skeleton'
-import type { ClientVaultDocument } from '../../types/clientVault.types'
 import type { Project } from '../../types/project.types'
 import './ClientPortal.css'
 
@@ -26,58 +26,74 @@ function formatSize(size: number | null): string {
   return translate('client.documents.sizeMb', { value: (size / (1024 * 1024)).toFixed(1) })
 }
 
+async function loadData() {
+  const [data, { projects }] = await Promise.all([
+    listClientDocuments(),
+    apiFetch<{ projects: Project[] }>('/api/projects'),
+  ])
+  return { ...data, projects }
+}
 const ClientDocuments = () => {
   const { t } = useI18n()
-  const [documents, setDocuments] = useState<ClientVaultDocument[]>([])
-  const [projects, setProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const resource = useClientResource(loadData)
+  const loading = resource.status === 'loading'
+  const error = resource.status === 'error'
+  const projects = resource.data?.projects ?? []
+  const documents = resource.data?.documents
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('ALL')
-  const [projectFilter, setProjectFilter] = useState('ALL')
-
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const [documentsData, projectsData] = await Promise.all([
-        listClientDocuments(),
-        apiFetch<{ projects: Project[] }>('/api/projects'),
-      ])
-      setDocuments(documentsData.documents)
-      setProjects(projectsData.projects || [])
-    } catch (err: unknown) {
-      setError((err as Error).message || t('client.documents.loadError'))
-    } finally {
-      setLoading(false)
-    }
-  }, [t])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const [params, setParams] = useSearchParams()
+  const projectFilter = params.get('projectId') || 'ALL'
+  const setProjectFilter = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value === 'ALL') next.delete('projectId')
+    else next.set('projectId', value)
+    setParams(next, { replace: true })
+  }
+  const filtersActive = Boolean(search.trim() || typeFilter !== 'ALL' || projectFilter !== 'ALL')
+  const reset = () => {
+    setSearch('')
+    setTypeFilter('ALL')
+    setProjectFilter('ALL')
+  }
 
   const filtered = useMemo(() => {
-    let result = [...documents]
+    let result = documents ?? []
     if (typeFilter !== 'ALL') result = result.filter((d) => d.type === typeFilter)
     if (projectFilter !== 'ALL') result = result.filter((d) => d.project.id === projectFilter)
     if (search.trim()) {
-      const needle = search.toLowerCase()
-      result = result.filter((d) => d.title.toLowerCase().includes(needle))
+      const needle = search.trim().toLowerCase()
+      result = result.filter((d) => [d.title, d.project.name].some((value) => value.toLowerCase().includes(needle)))
     }
     return result
   }, [documents, typeFilter, projectFilter, search])
 
   return (
     <div className="portal-container">
-      <h1>{t('client.documents.title')}</h1>
+      <header className="client-page-heading">
+        <div>
+          <h1>{t('client.documents.title')}</h1>
+          <p>{t('client.documents.description')}</p>
+        </div>
+        <Link
+          to={
+            projectFilter !== 'ALL'
+              ? '/espace-client/fichiers?projectId=' + encodeURIComponent(projectFilter)
+              : '/espace-client/fichiers'
+          }
+          className="portal-button secondary"
+        >
+          {t('client.nav.sendFiles')}
+        </Link>
+      </header>
 
       {loading && <SkeletonGrid count={4} className="client-dashboard-grid" />}
 
-      {error && <LoadError message={error} onRetry={load} showContact />}
+      {error && <LoadError message={t('client.documents.loadError')} onRetry={resource.reload} showContact />}
 
       {!loading && !error && (
         <>
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
+          <div className="client-filters">
             <input
               className="portal-input"
               type="text"
@@ -85,14 +101,12 @@ const ClientDocuments = () => {
               aria-label={t('client.filters.documentSearch')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ flex: '1 1 200px', minWidth: '200px' }}
             />
             <select
               className="portal-input"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               aria-label={t('client.filters.type')}
-              style={{ flex: '0 0 auto', width: 'auto', minWidth: '160px' }}
             >
               <option value="ALL">{t('client.documents.allTypes')}</option>
               {Object.entries(TYPE_LABEL_KEYS).map(([value, labelKey]) => (
@@ -106,7 +120,6 @@ const ClientDocuments = () => {
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
               aria-label={t('client.filters.project')}
-              style={{ flex: '0 0 auto', width: 'auto', minWidth: '160px' }}
             >
               <option value="ALL">{t('client.documents.allProjects')}</option>
               {projects.map((project) => (
@@ -117,20 +130,22 @@ const ClientDocuments = () => {
             </select>
           </div>
 
-          {filtered.length === 0 ? (
+          {filtersActive && (
+            <button className="client-inline-link" type="button" onClick={reset}>
+              {t('client.dashboard.reset')}
+            </button>
+          )}
+          {filtered.length === 0 && filtersActive ? (
+            <p role="status">{t('client.documents.noMatch')}</p>
+          ) : filtered.length === 0 ? (
             <div className="client-dashboard-empty">
-              <div className="client-dashboard-empty-icon">📄</div>
               <h3>{t('client.documents.emptyTitle')}</h3>
               <p>{t('client.documents.emptyBody')}</p>
             </div>
           ) : (
             <div className="portal-list">
               {filtered.map((doc) => (
-                <div
-                  key={`${doc.source}-${doc.id}`}
-                  className="portal-card"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
-                >
+                <div key={`${doc.source}-${doc.id}`} className="portal-card client-file-row">
                   <div>
                     <span className="portal-badge">
                       {TYPE_LABEL_KEYS[doc.type] ? t(TYPE_LABEL_KEYS[doc.type]) : doc.type}
@@ -142,11 +157,14 @@ const ClientDocuments = () => {
                       </Link>
                       {' · '}
                       {formatDate(doc.date)}
-                      {' · '}
-                      {formatSize(doc.size)}
+                      {doc.size !== null && ' · ' + formatSize(doc.size)}
                     </p>
                   </div>
-                  <a className="portal-button" href={doc.downloadUrl}>
+                  <a
+                    className="portal-button secondary"
+                    aria-label={t('client.billing.download') + ' · ' + doc.title}
+                    href={doc.downloadUrl}
+                  >
                     {t('client.billing.download')}
                   </a>
                 </div>

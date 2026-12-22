@@ -43,7 +43,7 @@ const NAV_ITEMS: ClientNavItem[] = [
     activePrefixes: ['/espace-client/demandes'],
   },
   { to: '/espace-client/documents', labelKey: 'shell.client.myDocuments', icon: FileText },
-  { to: '/espace-client/fichiers', labelKey: 'shell.client.yourFiles', icon: UploadCloud },
+  { to: '/espace-client/fichiers', labelKey: 'client.nav.sendFiles', icon: UploadCloud },
   { to: '/espace-client/guide', labelKey: 'shell.client.guide', icon: BookOpen },
   { to: '/espace-client/profil', labelKey: 'shell.client.profile', icon: User },
 ]
@@ -91,6 +91,7 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
           return (
             <NavLink
               key={item.to}
+              onClick={onDrawerClose}
               to={item.to}
               end={item.end}
               className={({ isActive }) => {
@@ -138,7 +139,14 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
   return (
     <>
       <aside className="client-sidebar" aria-label={t('shell.client.navAria')}>
-        <button type="button" className="client-sb-brand" onClick={() => navigate('/espace-client')}>
+        <button
+          type="button"
+          className="client-sb-brand"
+          onClick={() => {
+            onDrawerClose?.()
+            navigate('/espace-client')
+          }}
+        >
           <span className="client-sb-logo">V</span>
           <span className="client-sb-brand-name">Venio</span>
         </button>
@@ -161,7 +169,14 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
               tabIndex={-1}
             >
               <div className="client-sb-drawer-header">
-                <button type="button" className="client-sb-brand" onClick={() => navigate('/espace-client')}>
+                <button
+                  type="button"
+                  className="client-sb-brand"
+                  onClick={() => {
+                    onDrawerClose?.()
+                    navigate('/espace-client')
+                  }}
+                >
                   <span className="client-sb-logo">V</span>
                   <span className="client-sb-brand-name">Venio</span>
                 </button>

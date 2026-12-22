@@ -69,20 +69,19 @@ const ChangeRequestNew = () => {
       <Link to="/espace-client/demandes" className="portal-link">
         {t('client.crNew.backToList')}
       </Link>
-      <h1 style={{ marginTop: 16 }}>{t('client.crNew.heading')}</h1>
-      <p style={{ color: 'var(--text-secondary)', maxWidth: 640 }}>{t('client.crNew.intro')}</p>
+      <header className="client-page-heading">
+        <div>
+          <h1 style={{ marginTop: 16 }}>{t('client.crNew.heading')}</h1>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 640 }}>{t('client.crNew.intro')}</p>
+        </div>
+      </header>
 
-      {error && (
-        <p role="alert" style={{ color: 'var(--mono-danger, #ff5c5c)' }}>
-          {error}
-        </p>
-      )}
-
-      <form onSubmit={handleSubmit} className="portal-card" style={{ display: 'grid', gap: 20, maxWidth: 720 }}>
+      <form onSubmit={handleSubmit} className="portal-card client-request-form">
         <label style={{ display: 'grid', gap: 8 }}>
           <span>{t('client.crNew.titleLabel')}</span>
           <input
             className="portal-input"
+            aria-required="true"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t('client.crNew.titlePlaceholder')}
@@ -94,6 +93,7 @@ const ChangeRequestNew = () => {
           <textarea
             className="portal-input"
             rows={6}
+            aria-required="true"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={t('client.crNew.descriptionPlaceholder')}
@@ -151,6 +151,11 @@ const ChangeRequestNew = () => {
           )}
         </label>
 
+        {error && (
+          <p role="alert" className="portal-form-error">
+            {error}
+          </p>
+        )}
         <button type="submit" className="portal-button" disabled={submitting}>
           {submitting ? t('client.crNew.sending') : t('client.crNew.submit')}
         </button>

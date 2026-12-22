@@ -103,3 +103,21 @@ describe('Documents (Mes documents)', () => {
     await waitFor(() => expect(screen.getByText('Aucun document pour le moment')).toBeInTheDocument())
   })
 })
+
+it('distingue un filtre sans résultat d’un compte sans documents et garde le projet pour le dépôt', async () => {
+  render(
+    <MemoryRouter initialEntries={['/espace-client/documents?projectId=p1']}>
+      <ClientDocuments />
+    </MemoryRouter>,
+  )
+  await screen.findByText('FAC-001')
+  expect(screen.getByRole('link', { name: 'Envoyer des fichiers' })).toHaveAttribute(
+    'href',
+    '/espace-client/fichiers?projectId=p1',
+  )
+  fireEvent.change(screen.getByDisplayValue('Tous les types'), { target: { value: 'CONTRAT' } })
+  expect(screen.getByRole('status')).toHaveTextContent('Aucun document ne correspond')
+  fireEvent.click(screen.getByText('Réinitialiser les filtres'))
+  expect(screen.getByDisplayValue('Tous les projets')).toBeInTheDocument()
+  expect(screen.getByText('FAC-001')).toBeInTheDocument()
+})
