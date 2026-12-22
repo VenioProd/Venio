@@ -169,7 +169,7 @@ describe('tickets automatiques de recette', () => {
   })
 
   it('sérialise la promotion manuelle et le dépôt simultané du même problème', async () => {
-    const report = { verdict: 'BROKEN', title: 'Envoi impossible' }
+    const report = { verdict: 'BROKEN', title: 'Envoi impossible' } as const
     const old = await BetaRun.create({ campaign: campaignId, scenario: scenarioId, tester: leaId, ...report })
     const [manual] = await Promise.all([
       promoteFeedback({ runId: String(old._id), actorId: String(actor) }),
