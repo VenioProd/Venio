@@ -108,6 +108,7 @@ export interface IDevIssue extends Document {
   blockedReason: string | null
   blockedBy: mongoose.Types.ObjectId[]
   betaFeedbackKey?: string
+  betaFeedbackAliases?: string[]
   duplicateOf: mongoose.Types.ObjectId | null
   dueDate: Date | null
   startedAt: Date | null
@@ -215,6 +216,7 @@ const devIssueSchema = new Schema<IDevIssue>(
     blockedReason: { type: String, default: null, maxlength: 2000 },
     blockedBy: { type: [{ type: Schema.Types.ObjectId, ref: 'DevIssue' }], default: [] },
     // Identité stable du signalement, même si le ticket est renommé ou le verdict révisé.
+    betaFeedbackAliases: { type: [String], default: undefined, select: false, index: true, sparse: true },
     betaFeedbackKey: { type: String, select: false, index: true, sparse: true },
     duplicateOf: { type: Schema.Types.ObjectId, ref: 'DevIssue', default: null },
     dueDate: { type: Date, default: null },

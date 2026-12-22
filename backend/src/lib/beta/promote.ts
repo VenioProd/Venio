@@ -127,7 +127,7 @@ function lockScenario(scenario: ObjectId, campaign: ObjectId, session: ClientSes
 
 async function findMatchingIssue(run: IBetaRun, project: ObjectId, key: string, session: ClientSession) {
   const scope = { project, archivedAt: null, status: { $ne: 'CANCELLED' } } as const
-  let issue = await DevIssue.findOne({ ...scope, betaFeedbackKey: key })
+  let issue = await DevIssue.findOne({ ...scope, $or: [{ betaFeedbackKey: key }, { betaFeedbackAliases: key }] })
     .sort({ number: -1 })
     .session(session)
   if (!issue) {
@@ -220,6 +220,53 @@ export async function recordBetaVerdict(
     await run.save({ session })
     await refreshScenarioSummary(scenarioId, session)
     return { run, created: !existing }
+  })
+}
+
+/**
+ * Rattachement explicite après rapprochement humain. Un ticket commun peut
+ * couvrir plusieurs démarches. Les clés supplémentaires restent utilisables
+ * si un testeur valide la correction puis retrouve le problème.
+ */
+export async function linkRunToExistingIssue(runId: string, issueId: string, expectedUpdatedAt: Date) {
+  return runInTransaction(async (session) => {
+    const run = await BetaRun.findById(runId).session(session)
+    if (!run) return 'NOT_FOUND'
+    if (run.devIssue?.equals(issueId)) return 'LINKED'
+    if (
+      run.devIssue ||
+      run.verdict === 'WORKS' ||
+      !['OPEN', 'ACKNOWLEDGED'].includes(run.status) ||
+      run.updatedAt.getTime() !== expectedUpdatedAt.getTime()
+    )
+      return 'CONFLICT'
+
+    const campaign = await BetaCampaign.findById(run.campaign).select('devProject').session(session)
+    if (!campaign) return 'NOT_FOUND'
+    const scenario = await lockScenario(run.scenario, run.campaign, session)
+    if (!scenario) return 'NOT_FOUND'
+
+    const key = feedbackKey(run)
+    const matching = await findMatchingIssue(run, campaign.devProject, key, session)
+    if (matching && !matching._id.equals(issueId)) return 'CONFLICT'
+
+    const issue = await DevIssue.findOneAndUpdate(
+      {
+        _id: issueId,
+        project: campaign.devProject,
+        archivedAt: null,
+        status: { $nin: ['DONE', 'CANCELLED', 'DUPLICATE'] },
+      },
+      { $addToSet: { betaFeedbackAliases: key } },
+      { session },
+    ).select('_id')
+    if (!issue) return 'INVALID_REFERENCE'
+
+    run.devIssue = issue._id
+    run.status = 'ACKNOWLEDGED'
+    await run.save({ session })
+    await refreshScenarioSummary(run.scenario, session)
+    return 'LINKED'
   })
 }
 

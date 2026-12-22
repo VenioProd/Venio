@@ -327,6 +327,8 @@ Pour une même démarche, le verdict, l’étape et le titre identiques permette
 
 La promotion manuelle `POST /beta/runs/:id/promote` reste disponible pour les anciens retours. Elle renvoie 200 quand un ticket existe déjà et 201 à la création.
 
+Pour rattacher un retour à un ticket déjà identifié, utilisez `POST /beta/runs/:id/link-issue` avec `issueId` et `expectedUpdatedAt` (valeur `updatedAt` du retour lu). Cette opération exige les quatre scopes `read:beta`, `write:beta`, `read:dev` et `write:dev`. Elle ne crée aucun ticket. Le ticket doit être ouvert dans le même projet. Un rejeu vers le même ticket renvoie 200. Un retour modifié, favorable, traité ou lié ailleurs renvoie 409. Les autres démarches rattachées au même ticket restent identifiables lors d’un nouveau signalement.
+
 ### Projets du Dev Tracker : archivage
 
 | Méthode + chemin | Scope | Rôle |

@@ -24,7 +24,12 @@ import BetaRun, {
 import BetaComment from '../../models/BetaComment.js'
 import { createBetaTesterToken, hashBetaTesterToken } from '../../lib/beta/tokens.js'
 import { createScenarioWithRetry, normalizeSteps } from '../../lib/beta/scenarios.js'
-import { recordBetaVerdict, promoteFeedback, refreshScenarioSummary } from '../../lib/beta/promote.js'
+import {
+  linkRunToExistingIssue,
+  recordBetaVerdict,
+  promoteFeedback,
+  refreshScenarioSummary,
+} from '../../lib/beta/promote.js'
 import { buildCampaignReportData, renderCampaignReportPdf } from '../../lib/beta/report.js'
 import { sanitizeReportedUrl } from '../../lib/beta/sanitizeUrl.js'
 import {
@@ -531,6 +536,31 @@ router.patch(
       await run.save()
       await refreshScenarioSummary(run.scenario)
       res.json(run.toObject())
+    } catch (err) {
+      next(err)
+    }
+  },
+)
+
+router.post(
+  '/beta/runs/:id/link-issue',
+  requireScope('read:beta', 'write:beta', 'read:dev', 'write:dev'),
+  param('id').isMongoId(),
+  body('issueId').isString().isMongoId(),
+  body('expectedUpdatedAt').isString().isISO8601({ strict: true, strictSeparator: true }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    if (emit(req, res)) return
+    try {
+      const runId = String(req.params.id)
+      const issueId = String(req.body.issueId)
+      const result = await linkRunToExistingIssue(runId, issueId, new Date(req.body.expectedUpdatedAt))
+      if (result === 'NOT_FOUND') return respondError(res, 404, result, 'Retour ou démarche introuvable')
+      if (result === 'CONFLICT')
+        return respondError(res, 409, result, 'Retour modifié, déjà traité ou déjà associé à un autre ticket')
+      if (result === 'INVALID_REFERENCE')
+        return respondError(res, 400, result, 'Choisissez un ticket ouvert du projet de la campagne')
+      res.locals.audit = { entityType: 'BetaRun', entityId: runId, after: { devIssue: issueId } }
+      res.json({ _id: runId, devIssue: issueId })
     } catch (err) {
       next(err)
     }

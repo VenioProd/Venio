@@ -196,6 +196,81 @@ describe('Agent / beta — verdicts', () => {
     return { campaignId: campaign._id as string, scenarioId: String(scenario._id) }
   }
 
+  describe('rattachement à un ticket existant', () => {
+    async function setupLink() {
+      const { campaignId, scenarioId } = await seedScenario()
+      const run = await BetaRun.create({
+        campaign: campaignId,
+        scenario: scenarioId,
+        user: adminId,
+        verdict: 'BLOCKED',
+        title: 'Accès manquant',
+      })
+      const issue = await DevIssue.create({
+        project: projectId,
+        number: 1,
+        identifier: 'VNO-1',
+        title: 'Débloquer la recette',
+        reporter: adminId,
+        type: 'TASK',
+        status: 'TODO',
+      })
+      const { plainSecret } = await createAgentTokenInDb(['read:beta', 'write:beta', 'read:dev', 'write:dev'])
+      function link(
+        issueId = String(issue._id),
+        secret = plainSecret,
+        expectedUpdatedAt = run.updatedAt.toISOString(),
+      ) {
+        return request(app)
+          .post(`/api/v1/agent/beta/runs/${run._id}/link-issue`)
+          .set(authHeaders(secret, { idempotencyKey: uniqueIdempotencyKey() }))
+          .send({ issueId, expectedUpdatedAt })
+      }
+      return { run, issue, link, scenarioId }
+    }
+
+    it('rattache une seule fois et retrouve le ticket après un succès puis une rechute', async () => {
+      const { run, issue, link, scenarioId } = await setupLink()
+      await link().expect(200)
+      await link().expect(200)
+      expect((await BetaRun.findById(run._id))?.devIssue?.equals(issue._id)).toBe(true)
+      const post = (verdict: string) =>
+        request(app)
+          .post(`/api/v1/agent/beta/scenarios/${scenarioId}/runs`)
+          .set(authHeaders(writeSecret, { idempotencyKey: uniqueIdempotencyKey() }))
+          .send({ verdict, title: 'Accès manquant' })
+      await post('WORKS').expect(200)
+      await post('BLOCKED').expect(200)
+      expect(await DevIssue.countDocuments()).toBe(1)
+      expect((await BetaRun.findById(run._id))?.devIssue?.equals(issue._id)).toBe(true)
+    })
+
+    it('refuse sans droit dev, sur un autre projet, ou sur un ticket terminé', async () => {
+      const { run, issue, link } = await setupLink()
+      await link(undefined, writeSecret).expect(403)
+      const other = await DevProject.create({ key: 'EXT', name: 'Autre', createdBy: adminId })
+      await DevIssue.updateOne({ _id: issue._id }, { $set: { project: other._id } })
+      await link().expect(400)
+      await DevIssue.updateOne({ _id: issue._id }, { $set: { project: projectId, status: 'DONE' } })
+      await link().expect(400)
+      expect((await BetaRun.findById(run._id))?.devIssue).toBeNull()
+    })
+
+    it('préserve les verdicts favorables, révisés, rejetés ou déjà liés', async () => {
+      const { run, link } = await setupLink()
+      await link(undefined, undefined, new Date(0).toISOString()).expect(409)
+      for (const change of [{ verdict: 'WORKS' }, { verdict: 'BLOCKED', status: 'REJECTED' }, { status: 'FIXED' }]) {
+        Object.assign(run, change)
+        await run.save()
+        await link().expect(409)
+      }
+      run.status = 'OPEN'
+      await run.save()
+      await link().expect(200)
+      await link(projectId).expect(409)
+    })
+  })
+
   it('laisse un agent deposer son propre verdict', async () => {
     const { scenarioId } = await seedScenario()
     const res = await request(app)
