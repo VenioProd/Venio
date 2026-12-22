@@ -276,3 +276,73 @@ it('passe du bilan aux retours ouverts et permet de retrouver les retours corrig
   fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
   expect(screen.getByText('Anomalie 26')).toBeInTheDocument()
 })
+
+it('recherche un ticket dans les retours, croise verdict et gravité et conserve la réponse après un échec', async () => {
+  const { listRuns, addRunComment } = await import('../../../services/beta')
+  const base = {
+    campaign: campaign._id,
+    tester: null,
+    user: null,
+    body: '',
+    status: 'OPEN' as const,
+    attachments: [],
+    confirmationCount: 0,
+    createdAt: campaign.createdAt,
+    updatedAt: campaign.updatedAt,
+    context: null,
+    failedStep: null,
+    reproducibility: null,
+  }
+  vi.mocked(listRuns).mockResolvedValueOnce({
+    runs: [
+      {
+        ...base,
+        _id: 'a',
+        title: 'Affichage',
+        scenario: { _id: 's', identifier: 'BETA-10', title: 'Dépôt' },
+        devIssue: { _id: 'i', identifier: 'VNO-99', title: 'Document', status: 'TODO' },
+        severity: 'MAJOR',
+        verdict: 'BROKEN',
+      },
+      { ...base, _id: 'b', title: 'Accès', scenario: 's', verdict: 'BLOCKED', severity: null, devIssue: null },
+    ],
+  })
+  vi.mocked(addRunComment).mockRejectedValueOnce(new Error('Hors ligne'))
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: 'Retours 2' }))
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'vno-99 depot' } })
+  expect(screen.getByText('1 sur 2 retours')).toBeInTheDocument()
+  expect(screen.queryByText('Accès')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Toutes les gravités'), { target: { value: 'MAJOR' } })
+  fireEvent.change(screen.getByLabelText('Tous les verdicts'), { target: { value: 'BLOCKED' } })
+  expect(screen.getByText('Aucun retour ne correspond à ces critères.')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Réinitialiser'))
+  fireEvent.click(screen.getByText('Affichage'))
+  fireEvent.click(screen.getByText('Voir le fil'))
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Réponse en cours' } })
+  fireEvent.click(screen.getByText('Envoyer'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hors ligne')
+  fireEvent.change(search, { target: { value: 'autre' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Rester sur la page' }))
+  expect(screen.getByDisplayValue('Réponse en cours')).toBeInTheDocument()
+  expect(search).toHaveValue('')
+})
+
+it('conserve le lien de participation si le rechargement échoue puis réussit', async () => {
+  renderCockpit()
+  fireEvent.click(await screen.findByRole('button', { name: /Testeurs/ }))
+  vi.mocked(getCampaign)
+    .mockRejectedValueOnce(new Error('Hors ligne'))
+    .mockResolvedValueOnce({
+      campaign,
+      scenarios: [],
+      testers: [{ ...tester, isCurrentUser: true }],
+      coverage: emptyCoverage,
+    })
+  fireEvent.click(screen.getByRole('button', { name: /Je participe/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hors ligne')
+  fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText(`https://venio.paris/beta/${'a'.repeat(43)}`)).toBeInTheDocument()
+  expect(joinCampaignAsTester).toHaveBeenCalledOnce()
+})

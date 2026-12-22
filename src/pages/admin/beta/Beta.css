@@ -284,6 +284,28 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
 
 /* ── Liste des campagnes ── */
 
+/* L'onglet actif et le titre de la liste suffisent à situer la recette. */
+.admin-hub:has(.beta-list-heading) > .admin-page-header :is(.admin-page-header__eyebrow, .admin-page-header__subtitle) {
+  display: none;
+}
+html.theme-portail .admin-hub:has(.beta-list-heading) > .admin-page-header {
+  margin-bottom: 16px;
+  padding-bottom: 0;
+}
+.admin-hub:has(.beta-list-heading) > .admin-page-header .admin-page-header__row {
+  padding-bottom: 4px;
+}
+@media (min-width: 721px) {
+  html.theme-portail .admin-hub:has(.beta-list-heading) > .admin-page-header {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    flex-wrap: nowrap;
+  }
+  .admin-hub:has(.beta-list-heading) > .admin-page-header .admin-hub-tabs-frame {
+    flex: 1;
+  }
+}
 .beta-list-heading,
 .beta-list-meta,
 .beta-campaign-meta,
@@ -324,7 +346,7 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
 .beta-campaign-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px 212px;
+  grid-template-columns: minmax(0, 1fr) 304px 212px;
   gap: 16px;
   padding: 16px 20px;
   align-items: center;
@@ -355,7 +377,8 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
 }
 .beta-campaign-meta {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: minmax(0, 1fr) 111px;
+  gap: 20px;
   color: var(--text-secondary);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -395,6 +418,7 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
   }
   .beta-campaign-meta {
     display: flex;
+    justify-content: flex-start;
     gap: 16px;
     flex-wrap: wrap;
   }
@@ -404,6 +428,220 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
   }
 }
 
+.beta-campaign-main .beta-muted {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text-secondary);
+}
+.beta-campaign-list .beta-campaign-card:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+.beta-campaign-list .beta-campaign-card:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+.beta-list-deadline,
+.beta-search-row,
+.beta-filters,
+.beta-list-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.beta-list-deadline {
+  gap: 5px;
+}
+.beta-list-progress {
+  display: grid;
+  gap: 6px;
+  min-width: 128px;
+  font-variant-numeric: tabular-nums;
+}
+.beta-list-progress span {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+.beta-list-progress progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: none;
+  background: var(--line-strong);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.beta-list-progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.beta-list-progress progress::-webkit-progress-value {
+  background: var(--primary);
+}
+.beta-list-progress progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.beta-instructions {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.beta-instructions summary {
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--text-secondary);
+  padding-block: 6px;
+}
+.beta-instructions p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  max-width: 85ch;
+}
+.beta-search {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 250px;
+}
+.beta-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+.beta-workspace .beta-controls.recipe-tools {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  margin: 0;
+}
+.beta-workspace .beta-search input {
+  width: 100%;
+  padding-left: 36px;
+}
+.beta-controls .beta-filters select {
+  min-width: 154px;
+  flex: 1 1 172px;
+  max-width: 225px;
+  text-overflow: ellipsis;
+}
+.beta-filters button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.beta-list-nav {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.beta-controls .beta-tabs .beta-tab:not(.active) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.beta-controls .beta-tabs .beta-tab:hover {
+  color: var(--primary);
+}
+.beta-controls .beta-tab:not(.active) .beta-tab-count {
+  color: var(--text-secondary);
+  background: var(--bg-card-hover);
+}
+.beta-toggle-filters {
+  display: none;
+}
+@media (max-width: 960px) {
+  .beta-search-row {
+    flex-wrap: wrap;
+  }
+  .beta-search {
+    flex-basis: 130px;
+  }
+  .beta-toggle-filters {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .beta-filters {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .beta-filters[data-expanded='false'] {
+    display: none;
+  }
+  .beta-controls .beta-filters select {
+    max-width: 100%;
+  }
+}
+@media (max-width: 720px) {
+  .beta-list-progress {
+    flex: 1;
+  }
+  .beta-campaign-list .beta-campaign-meta {
+    justify-content: space-between;
+    margin-block: 4px;
+  }
+  .beta-controls .beta-list-nav .beta-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .beta-controls .beta-list-nav .beta-tabs .beta-tab {
+    flex-direction: column-reverse;
+    justify-content: center;
+    font-size: 12px;
+    gap: 1px;
+    padding: 5px 1px;
+    border-radius: var(--r-md);
+    overflow-wrap: anywhere;
+  }
+  .beta-controls .beta-list-nav .beta-tab .beta-tab-count {
+    font-size: 14px;
+    background: none;
+    color: inherit;
+  }
+  .beta-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .beta-controls .beta-filters select {
+    min-width: 0;
+    width: 100%;
+  }
+  .beta-filters button:only-of-type {
+    grid-column: 1/-1;
+  }
+  .beta-filters button {
+    white-space: normal;
+  }
+  .beta-workspace .beta-panel .beta-finding-tools .recipe-fields input {
+    flex-basis: 100%;
+  }
+  .beta-workspace .beta-panel .beta-finding-tools .recipe-fields select {
+    flex-basis: 45%;
+  }
+  .beta-workspace .beta-panel .beta-finding-tools .recipe-pages span {
+    flex-basis: 100%;
+  }
+  .beta-search-row .beta-search input {
+    font-size: 16px;
+  }
+  .beta-search input::placeholder {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .beta-controls .beta-list-nav .beta-tabs .beta-tab {
+    font-size: 11px;
+  }
+  .beta-controls .beta-toggle-filters {
+    padding-inline: 8px;
+  }
+  .beta-list-heading .beta-btn svg {
+    display: none;
+  }
+}
 /* ── Grille de couverture ── */
 
 .beta-coverage-head {
@@ -752,6 +990,29 @@ html.theme-portail .beta-workspace.production-page .admin-page-header {
   gap: 4px;
   font-size: 12px;
   color: var(--ink-dim);
+}
+
+.beta-modal-form :is(input:not([type='checkbox']), select, textarea) {
+  min-height: 40px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: 14px/1.4 var(--font-body);
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+.beta-modal-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  .beta-modal-form :is(input:not([type='checkbox']), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 
 .beta-steps-editor {

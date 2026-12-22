@@ -1,6 +1,7 @@
+import { normalizeSearch } from '../../beta/recipe'
 import RecipePager from '../../beta/RecipePager'
 import '../../beta/Recipe.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CheckCheck, ExternalLink, MessageSquare, Ticket, X } from 'lucide-react'
 import {
   addRunComment,
@@ -39,13 +40,51 @@ interface Props {
 export default function FindingsQueue({ trackDraft, leaveDraft, canManage, runs, onChanged }: Props) {
   const { t } = useI18n()
   const [openId, setOpenId] = useState<string | null>(null)
-  const findings = runs.filter((run) => run.verdict !== 'WORKS')
+  const [filters, setFilters] = useState({ query: '', verdict: '', severity: '' })
+  const { query, verdict, severity } = filters
+  const findings = useMemo(() => runs.filter((run) => run.verdict !== 'WORKS'), [runs])
+  const index = useMemo(
+    () =>
+      new Map(
+        findings.map((run) => {
+          const scenario = typeof run.scenario === 'object' ? run.scenario : null
+          return [
+            run._id,
+            normalizeSearch(
+              [
+                run.title,
+                run.body,
+                scenario?.identifier,
+                scenario?.title,
+                run.devIssue?.identifier,
+                run.devIssue?.title,
+              ].join(' '),
+            ),
+          ]
+        }),
+      ),
+    [findings],
+  )
 
   const open = findings.filter((run) => run.status === 'OPEN' || run.status === 'ACKNOWLEDGED')
   const [onlyOpen, setOnlyOpen] = useState(open.length > 0)
   const [page, setPage] = useState(0)
   const showOpen = onlyOpen && open.length > 0
-  const filtered = showOpen ? open : findings
+  const scope = showOpen ? open : findings
+  const terms = normalizeSearch(query).split(/\s+/)
+  const filtered = scope.filter(
+    (run) =>
+      (!verdict || run.verdict === verdict) &&
+      (!severity || run.severity === severity) &&
+      terms.every((term) => index.get(run._id)!.includes(term)),
+  )
+  function changeFilters(changes: Partial<typeof filters>) {
+    leaveDraft(() => {
+      setOpenId(null)
+      setFilters({ ...filters, ...changes })
+      setPage(0)
+    })
+  }
   const pages = Math.max(1, Math.ceil(filtered.length / 25))
   const current = Math.min(page, pages - 1)
   const rows = filtered.slice(current * 25, current * 25 + 25)
@@ -62,8 +101,47 @@ export default function FindingsQueue({ trackDraft, leaveDraft, canManage, runs,
 
   return (
     <>
-      <div className="recipe-tools">
+      <div className="recipe-tools beta-finding-tools">
+        <div className="recipe-fields">
+          <input
+            type="search"
+            aria-label={t('beta.findings.search')}
+            placeholder={t('beta.findings.search')}
+            value={query}
+            onChange={(event) => changeFilters({ query: event.target.value })}
+          />
+          <select
+            aria-label={t('beta.recipe.verdict')}
+            value={verdict}
+            onChange={(event) => changeFilters({ verdict: event.target.value })}
+          >
+            <option value="">{t('beta.recipe.verdict')}</option>
+            {(['BROKEN', 'BLOCKED', 'TO_OPTIMIZE'] as const).map((value) => (
+              <option key={value} value={value}>
+                {t(VERDICT_LABEL_KEY[value])}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={t('beta.findings.severity')}
+            value={severity}
+            onChange={(event) => changeFilters({ severity: event.target.value })}
+          >
+            <option value="">{t('beta.findings.severity')}</option>
+            {(['BLOCKER', 'MAJOR', 'MINOR', 'COSMETIC'] as const).map((value) => (
+              <option key={value} value={value}>
+                {t(SEVERITY_LABEL_KEY[value])}
+              </option>
+            ))}
+          </select>
+          {(query || severity || verdict) && (
+            <button type="button" onClick={() => changeFilters({ query: '', verdict: '', severity: '' })}>
+              {t('beta.recipe.clear')}
+            </button>
+          )}
+        </div>
         <div className="recipe-pages">
+          <span role="status">{t('beta.findings.results', { count: filtered.length, total: scope.length })}</span>
           <button type="button" disabled={!open.length} aria-pressed={showOpen} onClick={() => changePage(0, true)}>
             {t('beta.admin.openCount', { count: open.length })}
           </button>
@@ -73,6 +151,7 @@ export default function FindingsQueue({ trackDraft, leaveDraft, canManage, runs,
           <RecipePager current={current} pages={pages} onChange={changePage} />
         </div>
       </div>
+      {!filtered.length && <p className="beta-empty">{t('beta.findings.none')}</p>}
       <ul className="beta-findings">
         {rows.map((run) => (
           <li key={run._id} className={`beta-finding beta-finding-${verdictTone(run.verdict)}`}>
@@ -89,6 +168,11 @@ export default function FindingsQueue({ trackDraft, leaveDraft, canManage, runs,
                 {run.title || t(VERDICT_LABEL_KEY[run.verdict])}
               </span>
               <span className="beta-finding-tags">
+                {run.title && (
+                  <span className={`beta-chip beta-chip-${verdictTone(run.verdict)}`}>
+                    {t(VERDICT_LABEL_KEY[run.verdict])}
+                  </span>
+                )}
                 {run.severity && <span className="beta-chip">{t(SEVERITY_LABEL_KEY[run.severity])}</span>}
                 <span className={`beta-chip beta-chip-${run.status === 'OPEN' ? 'warn' : 'neutral'}`}>
                   {t(RUN_STATUS_LABEL_KEY[run.status])}
@@ -131,8 +215,16 @@ function FindingDetail({
   }, [trackDraft, run._id, dirty])
 
   async function loadComments() {
-    const { comments: loaded } = await listRunComments(run._id)
-    setComments(loaded)
+    setBusy(true)
+    setError(null)
+    try {
+      const { comments: loaded } = await listRunComments(run._id)
+      setComments(loaded)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('beta.admin.loadFailed'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function act(action: () => Promise<unknown>) {
@@ -205,7 +297,11 @@ function FindingDetail({
         </div>
       )}
 
-      {error && <p className="beta-error">{error}</p>}
+      {error && (
+        <p role="alert" className="beta-error">
+          {error}
+        </p>
+      )}
 
       <div className="beta-finding-actions">
         {canManage && !run.devIssue && (
@@ -239,7 +335,7 @@ function FindingDetail({
           </button>
         )}
         {comments === null && (
-          <button type="button" className="beta-btn" onClick={() => void loadComments()}>
+          <button type="button" className="beta-btn" disabled={busy} onClick={() => void loadComments()}>
             <MessageSquare size={14} aria-hidden /> {t('beta.findings.seeThread')}
           </button>
         )}
@@ -263,25 +359,41 @@ function FindingDetail({
             <form
               onSubmit={async (event) => {
                 event.preventDefault()
-                if (!draft.trim()) return
-                await addRunComment(run._id, draft, !internal)
-                setDraft('')
-                await loadComments()
+                if (busy || !draft.trim()) return
+                setBusy(true)
+                setError(null)
+                try {
+                  const { comment } = await addRunComment(run._id, draft, !internal)
+                  setComments([...comments, comment])
+                  setDraft('')
+                  await loadComments()
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : t('beta.shared.sendFailed'))
+                } finally {
+                  setBusy(false)
+                }
               }}
             >
               <textarea
                 aria-label={t('beta.findings.replyPlaceholder')}
+                disabled={busy}
+                maxLength={10000}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 rows={2}
                 placeholder={t('beta.findings.replyPlaceholder')}
               />
               <label className="beta-checkbox">
-                <input type="checkbox" checked={internal} onChange={(event) => setInternal(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={internal}
+                  onChange={(event) => setInternal(event.target.checked)}
+                />
                 {t('beta.findings.internalCheckbox')}
               </label>
-              <button type="submit" className="beta-btn beta-btn-primary" disabled={!draft.trim()}>
-                {t('beta.shared.send')}
+              <button type="submit" className="beta-btn beta-btn-primary" disabled={busy || !draft.trim()}>
+                {busy ? t('beta.shared.sending') : t('beta.shared.send')}
               </button>
             </form>
           )}

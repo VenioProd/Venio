@@ -1,14 +1,15 @@
 import { useAuth } from '../../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Plus, Users, ListChecks } from 'lucide-react'
-import { listDevProjects, type DevProject } from '../../../services/dev'
-import { createCampaign, listCampaigns, type BetaCampaign, type BetaCampaignStatus } from '../../../services/beta'
+import { ArrowRight, CalendarClock, Plus, Search, SlidersHorizontal, Users } from 'lucide-react'
+import { listCampaigns, type CampaignListing, type BetaCampaign, type BetaCampaignStatus } from '../../../services/beta'
 import { useI18n } from '../../../context/I18nContext'
 import { translate, type MessageKey } from '../../../i18n'
 import { formatRelative, STATUS_LABEL_KEY } from './helpers'
-import Modal from '../../../components/ui/Modal'
+import { formatDateTime, formatNumber } from '../../../i18n/format'
+import RecipePager from '../../beta/RecipePager'
+import CampaignCreateModal from './CampaignCreateModal'
 import './Beta.css'
 import '../../beta/Recipe.css'
 import '../Production.css'
@@ -29,50 +30,101 @@ function nextAction(campaign: BetaCampaign, expired: boolean, canManage: boolean
   return 'review'
 }
 
+interface Options {
+  query: string
+  project: string
+  sort: 'recent' | 'oldest' | 'name'
+  open: boolean
+}
+
+const defaults: Options = { query: '', project: '', sort: 'recent', open: false }
+
 export default function BetaWorkspace() {
   const { t } = useI18n()
   const { user } = useAuth()
   const canManage = hasPermission(user, PERMISSIONS.MANAGE_BETA)
   const canCreate = canManage && hasPermission(user, PERMISSIONS.VIEW_DEV)
-  const [campaigns, setCampaigns] = useState<BetaCampaign[]>([])
   const location = useLocation()
   const { state } = location
   const navigate = useNavigate()
-  const filter = FILTERS.find(({ id }) => id === state?.recipeFilter)?.id ?? 'all'
-  const page: number = Number.isSafeInteger(state?.recipePage) && state.recipePage > 0 ? state.recipePage : 1
-  const listState = { recipeFilter: filter, recipePage: page }
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // L'état local suit immédiatement les saisies, y compris si une navigation
+  // précédente est encore en cours de rendu.
+  const [listState, setListState] = useState(() => ({
+    recipeFilter: FILTERS.find(({ id }) => id === state?.recipeFilter)?.id ?? 'all',
+    recipePage: Number.isSafeInteger(state?.recipePage) && state.recipePage > 0 ? Number(state.recipePage) : 1,
+    recipeOptions: (state?.recipeOptions ?? defaults) as Options,
+  }))
+  const { recipeFilter: filter, recipePage: page, recipeOptions: options } = listState
+  const { query, project, sort, open } = options
+  const [input, setInput] = useState(query)
+  const [expanded, setExpanded] = useState(false)
+  const [listing, setListing] = useState<CampaignListing>({ campaigns: [], hasNext: false })
+  const [completed, setCompleted] = useState<{ request: typeof listState; error?: string }>()
   const [creating, setCreating] = useState(false)
-
-  const [hasNext, setHasNext] = useState(false)
   const [asOf, setAsOf] = useState(Date.now)
+  const controls = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
     let active = true
-    listCampaigns({ status: filter === 'all' ? undefined : filter, page: String(page) })
+    listCampaigns({
+      status: filter === 'all' ? undefined : filter,
+      page: String(page),
+      q: query || undefined,
+      devProject: project || undefined,
+      sort: sort === 'recent' ? undefined : sort,
+      open: open ? '1' : undefined,
+    })
       .then((result) => {
         if (!active) return
         setAsOf(Date.now())
-        setCampaigns(result.campaigns)
-        setHasNext(result.hasNext)
+        setListing(result)
+        setCompleted({ request: listState })
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : translate('beta.admin.loadFailed'))
-      })
-      .finally(() => {
-        if (active) setLoading(false)
+        if (active)
+          setCompleted({
+            request: listState,
+            error: err instanceof Error ? err.message : translate('beta.admin.loadFailed'),
+          })
       })
     return () => {
       active = false
     }
-  }, [filter, page, location.key])
-  function navigatePage(next: number, scope = filter) {
-    setHasNext(false)
-    navigate(location, { replace: true, state: { recipeFilter: scope, recipePage: next } })
-    setLoading(true)
-    setError(null)
+  }, [filter, page, listState, query, project, sort, open])
+
+  // Conserver les filtres dans l'historique, sans mettre les termes saisis dans les liens.
+  const navigatePage = useCallback(
+    (next: number, scope = filter, changes: Partial<Options> = {}) => {
+      const nextOptions = { ...options, query: input.trim(), ...changes }
+      const view = { recipeFilter: scope, recipePage: next, recipeOptions: nextOptions }
+      if (changes.query !== undefined) setInput(changes.query)
+      setListState(view)
+      navigate(location, { replace: true, state: view })
+    },
+    [filter, input, options, navigate, location],
+  )
+  useEffect(() => {
+    if (input.trim() === query) return
+    const timer = window.setTimeout(() => navigatePage(1), 250)
+    return () => window.clearTimeout(timer)
+  }, [input, query, navigatePage])
+
+  const { totals, pageSize, projects = [] } = listing
+  const pages = totals && pageSize ? Math.ceil(totals[filter] / pageSize) : page + Number(listing.hasNext)
+  const busy = completed?.request !== listState || input.trim() !== query
+  const error = !busy && completed?.error
+  const visible = busy || error ? [] : listing.campaigns
+  const activeFilters = Number(!!project) + Number(open) + Number(sort !== 'recent')
+  const filtered = !!input || filter !== 'all' || !!activeFilters
+  function goToPage(index: number) {
+    navigatePage(index + 1)
+    controls.current?.scrollIntoView?.({ block: 'start' })
   }
-  const visible = loading || error ? [] : campaigns
+  const reset = (
+    <button type="button" className="beta-btn" onClick={() => navigatePage(1, 'all', defaults)}>
+      {t('beta.recipe.clear')}
+    </button>
+  )
 
   return (
     <div className="beta-workspace production-page production-list">
@@ -84,22 +136,81 @@ export default function BetaWorkspace() {
           </button>
         )}
       </header>
-      <nav className="beta-tabs" aria-label={t('beta.admin.filterAria')}>
-        {FILTERS.map((entry) => (
+      <div className="beta-controls recipe-tools" ref={controls}>
+        <div className="beta-search-row">
+          <label className="beta-search">
+            <Search size={16} aria-hidden />
+            <input
+              type="search"
+              aria-label={t('beta.admin.search')}
+              placeholder={t('beta.admin.search')}
+              maxLength={120}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+          </label>
           <button
-            key={entry.id}
             type="button"
-            className={`beta-tab${filter === entry.id ? ' active' : ''}`}
-            onClick={() => {
-              navigatePage(1, entry.id)
-            }}
-            aria-pressed={filter === entry.id}
+            className="beta-toggle-filters"
+            aria-expanded={expanded}
+            aria-controls="beta-filters"
+            onClick={() => setExpanded(!expanded)}
           >
-            {t(entry.labelKey)}
+            <SlidersHorizontal size={15} aria-hidden /> {t('beta.admin.filters')}
+            {activeFilters > 0 && ' · ' + activeFilters}
           </button>
-        ))}
-      </nav>
-
+          <div className="beta-filters" id="beta-filters" data-expanded={expanded}>
+            <select
+              aria-label={t('beta.admin.project')}
+              value={project}
+              onChange={(event) => navigatePage(1, filter, { project: event.target.value })}
+            >
+              <option value="">{t('beta.admin.allProjects')}</option>
+              {projects.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.key} · {p.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t('beta.admin.sort')}
+              value={sort}
+              onChange={(event) => navigatePage(1, filter, { sort: event.target.value as Options['sort'] })}
+            >
+              <option value="recent">{t('beta.admin.recent')}</option>
+              <option value="oldest">{t('beta.admin.oldest')}</option>
+              <option value="name">{t('beta.admin.byName')}</option>
+            </select>
+            <button type="button" aria-pressed={open} onClick={() => navigatePage(1, filter, { open: !open })}>
+              {t('beta.admin.withFindings')}
+            </button>
+            {filtered && reset}
+          </div>
+        </div>
+        <div className="beta-list-nav">
+          <nav className="beta-tabs" aria-label={t('beta.admin.filterAria')}>
+            {FILTERS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className={`beta-tab${filter === entry.id ? ' active' : ''}`}
+                onClick={() => navigatePage(1, entry.id)}
+                aria-label={!error && totals ? t(entry.labelKey) + ' ' + formatNumber(totals[entry.id]) : undefined}
+                aria-pressed={filter === entry.id}
+              >
+                {t(entry.labelKey)}
+                {!error && totals && <span className="beta-tab-count">{formatNumber(totals[entry.id])}</span>}
+              </button>
+            ))}
+          </nav>
+          <RecipePager
+            current={page - 1}
+            pages={Math.max(page, pages)}
+            disabled={busy || !!error}
+            onChange={goToPage}
+          />
+        </div>
+      </div>
       {error && (
         <div role="alert" className="beta-error">
           {error}{' '}
@@ -108,22 +219,28 @@ export default function BetaWorkspace() {
           </button>
         </div>
       )}
-      {loading && <p className="beta-muted">{t('beta.shared.loading')}</p>}
-
-      {!loading && !error && visible.length === 0 && (
+      <div role="status" className={busy ? 'beta-muted' : 'sr-only'}>
+        {busy
+          ? t('beta.shared.loading')
+          : !error && totals
+            ? t('beta.admin.resultCount', { count: totals[filter] })
+            : ''}
+      </div>
+      {!busy && !error && visible.length === 0 && (
         <div className="beta-empty">
-          <p>
-            {filter === 'all'
-              ? t('beta.admin.emptyAll')
-              : t('beta.admin.emptyFiltered', { status: t(STATUS_LABEL_KEY[filter]).toLowerCase() })}
-          </p>
-          <p className="beta-muted">{t('beta.admin.emptyHint')}</p>
+          <p>{filtered || page > 1 ? t('beta.admin.noMatch') : t('beta.admin.emptyAll')}</p>
+          {filtered || page > 1 ? (
+            <button type="button" className="beta-btn" onClick={() => navigatePage(1, 'all', defaults)}>
+              {t('beta.admin.showAll')}
+            </button>
+          ) : (
+            <p className="beta-muted">{t('beta.admin.emptyHint')}</p>
+          )}
         </div>
       )}
-
-      <ul className="beta-campaign-list">
+      <ul className="beta-campaign-list" aria-busy={busy}>
         {visible.map((campaign) => {
-          const project = typeof campaign.devProject === 'object' ? campaign.devProject : null
+          const linked = typeof campaign.devProject === 'object' ? campaign.devProject : null
           const expired = campaign.status === 'RUNNING' && !!campaign.endsAt && Date.parse(campaign.endsAt) <= asOf
           const counts = campaign.counts
           const url = `/admin/beta/campaigns/${campaign._id}`
@@ -136,7 +253,7 @@ export default function BetaWorkspace() {
             <li key={campaign._id} className="beta-campaign-card">
               <div className="beta-campaign-main">
                 <div className="beta-list-meta">
-                  {project && <strong>{project.key}</strong>}
+                  {linked && <strong title={linked.name}>{linked.key}</strong>}
                   <span
                     className={
                       expired ? 'beta-chip beta-chip-warn' : `beta-status beta-status-${campaign.status.toLowerCase()}`
@@ -144,7 +261,15 @@ export default function BetaWorkspace() {
                   >
                     {expired ? t('beta.recipe.expired') : t(STATUS_LABEL_KEY[campaign.status])}
                   </span>
-                  <span>{formatRelative(campaign.updatedAt)}</span>
+                  <time dateTime={campaign.updatedAt} title={formatDateTime(campaign.updatedAt)}>
+                    {formatRelative(campaign.updatedAt)}
+                  </time>
+                  {campaign.endsAt && campaign.status !== 'CLOSED' && (
+                    <time className="beta-list-deadline" dateTime={campaign.endsAt}>
+                      <CalendarClock size={13} aria-hidden />
+                      {t('beta.admin.deadline', { date: formatDateTime(campaign.endsAt) })}
+                    </time>
+                  )}
                 </div>
                 <h3>
                   <Link to={url} state={listState}>
@@ -156,10 +281,25 @@ export default function BetaWorkspace() {
               <div className="beta-campaign-meta">
                 {counts && (
                   <>
-                    <span>
-                      <ListChecks size={16} aria-hidden />
-                      {t('beta.admin.scenarioCount', { count: counts.scenarios })}
-                    </span>
+                    <div className="beta-list-progress">
+                      {counts.scenarios > 0 && counts.validated !== undefined ? (
+                        <>
+                          <span>
+                            {t('beta.ready.progress', {
+                              validated: formatNumber(counts.validated),
+                              total: formatNumber(counts.scenarios),
+                            })}
+                          </span>
+                          <progress
+                            value={counts.validated}
+                            max={counts.scenarios}
+                            aria-label={t('beta.ready.validated') + ' · ' + campaign.name}
+                          />
+                        </>
+                      ) : (
+                        t('beta.admin.scenarioCount', { count: counts.scenarios })
+                      )}
+                    </div>
                     <span>
                       <Users size={15} aria-hidden />
                       {t('beta.admin.testerCount', { count: counts.testers })}
@@ -180,156 +320,28 @@ export default function BetaWorkspace() {
           )
         })}
       </ul>
-
-      {(page > 1 || hasNext) && (
-        <div className="recipe-tools">
-          <div className="recipe-pages">
-            <button type="button" disabled={loading || page === 1} onClick={() => navigatePage(page - 1)}>
-              {t('beta.recipe.previous')}
-            </button>
-            <span>{page}</span>
-            <button type="button" disabled={loading || !hasNext} onClick={() => navigatePage(page + 1)}>
-              {t('beta.recipe.next')}
-            </button>
-          </div>
+      {visible.length > 0 && pages > 1 && (
+        <div className="recipe-tools recipe-footer">
+          <RecipePager
+            footer
+            current={page - 1}
+            pages={pages}
+            onChange={(index) => {
+              goToPage(index)
+              controls.current?.querySelector<HTMLSelectElement>('.recipe-pager select')?.focus({ preventScroll: true })
+            }}
+          />
         </div>
       )}
       {creating && canCreate && (
         <CampaignCreateModal
+          initialProject={project}
           onClose={() => setCreating(false)}
-          onCreated={() => {
-            navigatePage(1, 'all')
-            setCreating(false)
-          }}
+          onCreated={(campaign) =>
+            navigate(`/admin/beta/campaigns/${campaign._id}`, { state: { ...listState, recipeAction: 'scenarios' } })
+          }
         />
       )}
     </div>
-  )
-}
-
-interface ModalProps {
-  onClose: () => void
-  onCreated: (campaign: BetaCampaign) => void
-}
-
-function CampaignCreateModal({ onClose, onCreated }: ModalProps) {
-  const { t } = useI18n()
-  const [name, setName] = useState('')
-  const [projects, setProjects] = useState<DevProject[]>([])
-  const [devProject, setDevProject] = useState('')
-  const [targetUrl, setTargetUrl] = useState('')
-  const [description, setDescription] = useState('')
-  const [endsAt, setEndsAt] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    listDevProjects()
-      .then(({ projects }) => {
-        if (!active) return
-        setProjects(projects)
-        setDevProject(projects[0]?._id ?? '')
-        if (!projects.length) setError(translate('beta.admin.noProjects'))
-      })
-      .catch(() => {
-        if (active) setError(translate('beta.admin.projectsFailed'))
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  async function submit() {
-    setSaving(true)
-    setError(null)
-    try {
-      const { campaign } = await createCampaign({
-        devProject,
-        name,
-        description,
-        targetUrl: targetUrl || undefined,
-        endsAt: endsAt || undefined,
-      })
-      onCreated(campaign)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('beta.admin.createFailed'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <Modal
-      open
-      onClose={() => {
-        if (!saving) onClose()
-      }}
-      title={t('beta.admin.createTitle')}
-      closeOnBackdrop={false}
-      bodyClassName="beta-modal-form"
-      onSubmit={() => void submit()}
-      footer={
-        <>
-          <button type="button" className="beta-btn" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button type="submit" className="beta-btn beta-btn-primary" disabled={saving || !devProject || !name}>
-            {saving ? t('beta.admin.creating') : t('beta.admin.create')}
-          </button>
-        </>
-      }
-    >
-      <label>
-        {t('beta.admin.devProject')}
-        <select value={devProject} onChange={(event) => setDevProject(event.target.value)} required>
-          <option value="">{t('beta.admin.choose')}</option>
-          {projects.map((project) => (
-            <option key={project._id} value={project._id}>
-              {project.key} — {project.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {t('beta.admin.name')}
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder={t('beta.admin.namePlaceholder')}
-          required
-        />
-      </label>
-      <label>
-        {t('beta.admin.targetUrl')}
-        <input
-          value={targetUrl}
-          onChange={(event) => setTargetUrl(event.target.value)}
-          placeholder={t('beta.admin.targetUrlPlaceholder')}
-        />
-      </label>
-      <label>
-        {t('beta.admin.testersShouldKnow')}
-        <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
-      </label>
-      <label>
-        {t('beta.admin.endsAt')}
-        <input
-          type="date"
-          value={endsAt}
-          onChange={(event) => setEndsAt(event.target.value)}
-          aria-describedby="beta-ends-at-hint"
-        />
-      </label>
-      <p id="beta-ends-at-hint" className="beta-muted beta-hint">
-        {t('beta.admin.endsAtHint')}
-      </p>
-
-      {error && (
-        <p className="beta-error" role="alert">
-          {error}
-        </p>
-      )}
-    </Modal>
   )
 }

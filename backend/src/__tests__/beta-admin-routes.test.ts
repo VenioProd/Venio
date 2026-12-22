@@ -96,6 +96,98 @@ describe('campagnes', () => {
     await list('page=-1').expect(400)
   })
 
+  it('recherche sur toutes les pages et renvoie seulement les projets des campagnes', async () => {
+    const { default: BetaCampaign } = await import('../models/BetaCampaign.js')
+    const { body } = await createCampaign(adminCookie, { name: '[CRM] Échéance 10' }).expect(201)
+    const createdBy = body.campaign.createdBy
+    const [other] = await DevProject.create([
+      { key: 'ALT', name: 'École', createdBy },
+      { key: 'HID', name: 'Sans campagne', createdBy },
+    ])
+    await BetaCampaign.insertMany([
+      { name: '[CRM] Échéance 2', devProject: projectId, status: 'CLOSED', createdBy },
+      ...Array.from({ length: 25 }, (_, i) => ({ name: 'Autre ' + i, devProject: other._id, createdBy })),
+    ])
+    const list = (query: Record<string, string>) =>
+      request(app)
+        .get('/api/admin/beta/campaigns')
+        .query({ page: 1, ...query })
+        .set('Cookie', viewerCookie)
+        .expect(200)
+    const result = await list({ q: '[crm] echeance', sort: 'name' })
+    expect(result.body.projects.map((p: { key: string }) => p.key)).toEqual(['ALT', 'VNO'])
+    expect(result.body.campaigns.map((c: { name: string }) => c.name)).toEqual([
+      '[CRM] Échéance 2',
+      '[CRM] Échéance 10',
+    ])
+    expect(result.body.totals).toEqual({ all: 2, DRAFT: 1, CLOSED: 1, RUNNING: 0 })
+    expect((await list({ q: '.*' })).body.totals.all).toBe(0)
+    expect((await list({ q: 'ecole' })).body.totals.all).toBe(25)
+    expect((await list({ q: 'ALT', devProject: projectId })).body.totals.all).toBe(0)
+    const scoped = await list({ devProject: projectId, status: 'CLOSED' })
+    expect(scoped.body.totals).toEqual(result.body.totals)
+    expect(scoped.body.campaigns).toHaveLength(1)
+    expect((await list({ sort: 'oldest' })).body.campaigns[0]._id).toBe(body.campaign._id)
+  })
+
+  it('compte chaque démarche validée une seule fois et filtre les retours ouverts avant pagination', async () => {
+    const { default: BetaScenario } = await import('../models/BetaScenario.js')
+    const { default: BetaRun } = await import('../models/BetaRun.js')
+    const { default: BetaCampaign } = await import('../models/BetaCampaign.js')
+    const { body } = await createCampaign().expect(201)
+    const campaign = body.campaign._id
+    const user = body.campaign.createdBy
+    const tester = (await BetaTester.create({ campaign, name: 'A', email: 'a@example.test', tokenHash: 'fake' }))._id
+    const scenarios = await BetaScenario.insertMany(
+      ['OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'TO_RETEST'].map((summaryStatus, i) => ({
+        campaign,
+        number: i + 1,
+        identifier: 'BETA-' + (i + 1),
+        title: 'Démarche ' + i,
+        summaryStatus,
+        archivedAt: i === 5 ? new Date() : null,
+      })),
+    )
+    const vote = (index: number, verdict: string, status = 'OPEN', second = false) => ({
+      campaign,
+      scenario: scenarios[index]._id,
+      verdict,
+      status,
+      ...(second ? { tester } : { user }),
+    })
+    await BetaRun.insertMany([
+      vote(0, 'WORKS'),
+      vote(0, 'WORKS', 'OPEN', true),
+      vote(1, 'BLOCKED'),
+      vote(2, 'WORKS', 'REJECTED'),
+      vote(3, 'BROKEN', 'FIXED'),
+      vote(4, 'WORKS'),
+      vote(4, 'TO_OPTIMIZE', 'ACKNOWLEDGED', true),
+      vote(5, 'WORKS'),
+      vote(6, 'WORKS'),
+      vote(6, 'BROKEN', 'REJECTED', true),
+      vote(7, 'WORKS'),
+    ])
+    await BetaCampaign.insertMany(
+      Array.from({ length: 25 }, (_, i) => ({
+        devProject: projectId,
+        name: 'Brouillon ' + i,
+        createdBy: user,
+      })),
+    )
+    const res = await request(app)
+      .get('/api/admin/beta/campaigns?page=1&open=1')
+      .set('Cookie', viewerCookie)
+      .expect(200)
+    expect(res.body.totals.all).toBe(1)
+    expect(res.body.campaigns[0].counts).toEqual({ scenarios: 7, validated: 2, openFindings: 2, testers: 1 })
+    expect(res.body.hasNext).toBe(false)
+    const legacy = await request(app).get('/api/admin/beta/campaigns').set('Cookie', viewerCookie).expect(200)
+    expect(legacy.body.campaigns).toHaveLength(26)
+    expect(legacy.body).not.toHaveProperty('projects')
+    expect(legacy.body.campaigns[0].counts).not.toHaveProperty('validated')
+  })
+
   it('ouvre une campagne rattachee a un projet dev', async () => {
     const res = await createCampaign().expect(201)
     expect(res.body.campaign.name).toBe('Recette du site')

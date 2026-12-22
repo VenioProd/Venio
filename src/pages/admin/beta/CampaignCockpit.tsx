@@ -25,6 +25,7 @@ import FindingsQueue from './FindingsQueue'
 import ScenarioPanel from './ScenarioPanel'
 import TesterPanel from './TesterPanel'
 import NewTabHint from '../../../components/ui/NewTabHint'
+import { formatDateTime } from '../../../i18n/format'
 import { STATUS_LABEL_KEY } from './helpers'
 import './Beta.css'
 import '../Production.css'
@@ -98,7 +99,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
   }
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [renewing, setRenewing] = useState(false)
+  const [renewing, setRenewing] = useState(state?.recipeAction === 'deadline')
   const [end, setEnd] = useState('')
   const [saving, setSaving] = useState(false)
   const [statusError, setStatusError] = useState('')
@@ -167,7 +168,11 @@ function CampaignView({ campaignId }: { campaignId: string }) {
     }
   }
 
-  const backState = { recipeFilter: state?.recipeFilter, recipePage: state?.recipePage }
+  const backState = {
+    recipeFilter: state?.recipeFilter,
+    recipePage: state?.recipePage,
+    recipeOptions: state?.recipeOptions,
+  }
   const back = (
     <Link
       to="/admin/dev/recette"
@@ -193,7 +198,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
       </button>
     </div>
   )
-  if (error)
+  if (error && !detail)
     return (
       <div className="beta-workspace">
         {back}
@@ -213,12 +218,20 @@ function CampaignView({ campaignId }: { campaignId: string }) {
         eyebrow={
           <>
             {back}
+            {typeof campaign.devProject === 'object' && campaign.devProject && (
+              <strong>{campaign.devProject.key}</strong>
+            )}
             {expired && campaign.status === 'RUNNING' ? (
               <span className="beta-chip beta-chip-warn">{t('beta.recipe.expired')}</span>
             ) : (
               <span className={`beta-status beta-status-${campaign.status.toLowerCase()}`}>
                 {t(STATUS_LABEL_KEY[campaign.status])}
               </span>
+            )}
+            {campaign.endsAt && campaign.status !== 'CLOSED' && (
+              <time dateTime={campaign.endsAt}>
+                {t('beta.admin.deadline', { date: formatDateTime(campaign.endsAt) })}
+              </time>
             )}
           </>
         }
@@ -271,7 +284,15 @@ function CampaignView({ campaignId }: { campaignId: string }) {
         }
       />
 
-      {renewing && canManage && (
+      {failure}
+      {campaign.description && (
+        <details className="beta-instructions">
+          <summary>{t('beta.admin.testersShouldKnow')}</summary>
+          <p>{campaign.description}</p>
+        </details>
+      )}
+
+      {renewing && expired && canManage && (
         <Modal
           open
           title={t('beta.cockpit.renew')}
@@ -314,7 +335,7 @@ function CampaignView({ campaignId }: { campaignId: string }) {
           )}
         </Modal>
       )}
-      {!renewing && statusError && (
+      {(!renewing || !expired) && statusError && (
         <p role="alert" className="beta-error">
           {statusError}
         </p>
@@ -333,6 +354,9 @@ function CampaignView({ campaignId }: { campaignId: string }) {
             type="button"
             className={`beta-tab${tab === entry.id ? ' active' : ''}`}
             onClick={() => void switchTab(entry.id)}
+            aria-label={
+              entry.id === 'findings' && openFindings > 0 ? t(entry.labelKey) + ' ' + openFindings : undefined
+            }
             aria-pressed={tab === entry.id}
           >
             {t(entry.labelKey)}

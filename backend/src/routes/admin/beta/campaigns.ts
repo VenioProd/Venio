@@ -6,6 +6,7 @@ import BetaCampaign, { BETA_CAMPAIGN_STATUSES } from '../../../models/BetaCampai
 import BetaScenario from '../../../models/BetaScenario.js'
 import BetaTester from '../../../models/BetaTester.js'
 import BetaRun from '../../../models/BetaRun.js'
+import { campaignPage, openFindings, validatedCounts } from '../../../lib/beta/campaignList.js'
 import { computeCoverage } from '../../../lib/beta/summary.js'
 import { buildCampaignReportData, renderCampaignReportPdf } from '../../../lib/beta/report.js'
 import { isObjectId, loadCampaign, parseDate, readString } from './shared.js'
@@ -19,56 +20,70 @@ router.get(
   requirePermission(PERMISSIONS.VIEW_BETA),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const filter: Record<string, unknown> = {}
-      const { devProject, status } = req.query
-      if (isObjectId(devProject)) filter.devProject = devProject
-      if (typeof status === 'string' && (BETA_CAMPAIGN_STATUSES as readonly string[]).includes(status)) {
-        filter.status = status
-      }
-
+      const { devProject, status, sort } = req.query
+      const project = isObjectId(devProject) ? devProject : undefined
+      const selectedStatus = BETA_CAMPAIGN_STATUSES.find((value) => value === status)
       // Preserve the original single response for clients without a page.
       const paged = req.query.page !== undefined
       const page = Number(req.query.page ?? 1)
       if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
         return res.status(400).json({ error: 'Invalid page' })
       const pageSize = paged ? 25 : 200
-      const results = await BetaCampaign.find(filter)
-        .populate('devProject', 'key name color')
-        .sort({ updatedAt: -1, _id: -1 })
-        .skip((page - 1) * pageSize)
-        .limit(pageSize + 1)
-        .lean()
-
+      const listing = paged
+        ? await campaignPage({
+            project,
+            status: selectedStatus,
+            page,
+            pageSize,
+            search: readString(req.query.q, 120),
+            onlyOpen: req.query.open === '1',
+            sort: sort === 'name' || sort === 'oldest' ? sort : 'recent',
+          })
+        : null
+      const results =
+        listing?.results ??
+        (await BetaCampaign.find({
+          ...(project && { devProject: project }),
+          ...(selectedStatus && { status: selectedStatus }),
+        })
+          .populate('devProject', 'key name color')
+          .sort({ updatedAt: -1, _id: -1 })
+          .limit(pageSize + 1)
+          .lean())
       const campaigns = results.slice(0, pageSize)
 
       // Un compteur par campagne évite d'ouvrir chaque fiche pour savoir où
       // elles en sont.
       const ids = campaigns.map((campaign) => campaign._id)
-      const [scenarioCounts, runCounts, testerCounts] = await Promise.all([
+      const [scenarioCounts, runCounts, testerCounts, validated] = await Promise.all([
         BetaScenario.aggregate([
           { $match: { campaign: { $in: ids }, archivedAt: null } },
           { $group: { _id: '$campaign', total: { $sum: 1 } } },
         ]),
         BetaRun.aggregate([
-          { $match: { campaign: { $in: ids }, verdict: { $ne: 'WORKS' }, status: { $in: ['OPEN', 'ACKNOWLEDGED'] } } },
+          { $match: { campaign: { $in: ids }, ...openFindings } },
           { $group: { _id: '$campaign', total: { $sum: 1 } } },
         ]),
         BetaTester.aggregate([
           { $match: { campaign: { $in: ids }, revokedAt: null } },
           { $group: { _id: '$campaign', total: { $sum: 1 } } },
         ]),
+        paged && ids.length ? validatedCounts(ids) : [],
       ])
       const byId = (rows: Array<{ _id: unknown; total: number }>) =>
         new Map(rows.map((row) => [String(row._id), row.total]))
       const scenarios = byId(scenarioCounts)
       const openIssues = byId(runCounts)
       const testers = byId(testerCounts)
+      const validations = byId(validated)
 
       return res.json({
+        ...(listing && { totals: listing.totals, projects: listing.projects, pageSize }),
         hasNext: results.length > pageSize,
         campaigns: campaigns.map((campaign) => ({
           ...campaign,
           counts: {
+            ...(paged && { validated: validations.get(String(campaign._id)) ?? 0 }),
             scenarios: scenarios.get(String(campaign._id)) ?? 0,
             openFindings: openIssues.get(String(campaign._id)) ?? 0,
             testers: testers.get(String(campaign._id)) ?? 0,

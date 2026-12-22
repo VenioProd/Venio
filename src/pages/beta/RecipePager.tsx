@@ -6,8 +6,10 @@ export default function RecipePager({
   pages,
   onChange,
   footer,
+  disabled = false,
 }: {
   footer?: boolean
+  disabled?: boolean
   current: number
   pages: number
   onChange: (page: number) => void
@@ -19,7 +21,7 @@ export default function RecipePager({
     <div className="recipe-pager">
       <button
         type="button"
-        disabled={!current}
+        disabled={disabled || !current}
         aria-label={t('beta.recipe.previous') + suffix}
         onClick={() => onChange(current - 1)}
       >
@@ -27,6 +29,7 @@ export default function RecipePager({
       </button>
       <select
         aria-label={t('beta.recipe.page') + suffix}
+        disabled={disabled}
         value={current}
         onChange={(event) => onChange(Number(event.target.value))}
       >
@@ -38,7 +41,7 @@ export default function RecipePager({
       </select>
       <button
         type="button"
-        disabled={current === pages - 1}
+        disabled={disabled || current === pages - 1}
         aria-label={t('beta.recipe.next') + suffix}
         onClick={() => onChange(current + 1)}
       >

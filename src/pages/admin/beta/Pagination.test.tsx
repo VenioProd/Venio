@@ -92,3 +92,64 @@ it('atteint directement la page 58 et retrouve une démarche hors de la page cou
   fireEvent.click(screen.getByText('Réinitialiser'))
   expect(screen.getByLabelText('Aller à la page')).toHaveValue('0')
 })
+
+it('combine les critères sur toutes les pages et écarte les réponses obsolètes', async () => {
+  const campaign = {
+    _id: 'c',
+    name: 'Échéance',
+    status: 'RUNNING',
+    updatedAt: new Date().toISOString(),
+    counts: { validated: 3, scenarios: 8, testers: 2, openFindings: 1 },
+  } as BetaCampaign
+  const listing = {
+    campaigns: [campaign],
+    hasNext: true,
+    pageSize: 25,
+    projects: [{ _id: 'p', key: 'VNO', name: 'Venio' }],
+    totals: { all: 56, RUNNING: 41, DRAFT: 10, CLOSED: 5 },
+  }
+  let resolvePending!: (response: typeof listing) => void
+  const pending = new Promise<typeof listing>((resolve) => {
+    resolvePending = resolve
+  })
+  vi.mocked(listCampaigns).mockReset().mockResolvedValue(listing)
+  render(
+    <MemoryRouter>
+      <BetaWorkspace />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText('3 sur 8 validées')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Aller à la page'), { target: { value: '2' } })
+  await waitFor(() => expect(listCampaigns).toHaveBeenLastCalledWith(expect.objectContaining({ page: '3' })))
+  fireEvent.click(screen.getByRole('button', { name: 'En cours 41' }))
+  fireEvent.change(screen.getByLabelText('Filtrer par projet'), { target: { value: 'p' } })
+  fireEvent.change(screen.getByLabelText('Trier les campagnes'), { target: { value: 'name' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Retours ouverts' }))
+  vi.mocked(listCampaigns).mockReturnValueOnce(pending)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'echeance' } })
+  await waitFor(() =>
+    expect(listCampaigns).toHaveBeenLastCalledWith({
+      page: '1',
+      status: 'RUNNING',
+      devProject: 'p',
+      sort: 'name',
+      open: '1',
+      q: 'echeance',
+    }),
+  )
+  vi.mocked(listCampaigns).mockResolvedValueOnce({
+    ...listing,
+    campaigns: [],
+    hasNext: false,
+    totals: { all: 0, RUNNING: 0, DRAFT: 0, CLOSED: 0 },
+  })
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'inconnu' } })
+  const reset = await screen.findByRole('button', { name: 'Afficher toutes les campagnes' })
+  resolvePending(listing)
+  await pending
+  expect(screen.queryByText('Échéance')).not.toBeInTheDocument()
+  fireEvent.click(reset)
+  expect(await screen.findByText('Échéance')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox')).toHaveValue('')
+  expect(listCampaigns).toHaveBeenLastCalledWith({ page: '1' })
+})

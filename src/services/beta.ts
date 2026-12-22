@@ -27,7 +27,7 @@ export interface BetaCampaign {
   endsAt: string | null
   createdAt: string
   updatedAt: string
-  counts?: { scenarios: number; openFindings: number; testers: number }
+  counts?: { validated?: number; scenarios: number; openFindings: number; testers: number }
 }
 
 export interface BetaScenario {
@@ -137,8 +137,18 @@ function qs(params: Record<string, string | undefined>): string {
 
 // ─── Campagnes ───
 
-export function listCampaigns(filters: { devProject?: string; status?: string; page?: string } = {}) {
-  return apiFetch<{ campaigns: BetaCampaign[]; hasNext: boolean }>(`${BASE}/campaigns${qs(filters)}`)
+export interface CampaignListing {
+  campaigns: BetaCampaign[]
+  hasNext: boolean
+  projects?: { _id: string; key: string; name: string }[]
+  totals?: Record<BetaCampaignStatus | 'all', number>
+  pageSize?: number
+}
+
+export function listCampaigns(
+  filters: { devProject?: string; status?: string; page?: string; q?: string; sort?: string; open?: string } = {},
+) {
+  return apiFetch<CampaignListing>(`${BASE}/campaigns${qs(filters)}`)
 }
 
 export function getCampaign(id: string) {

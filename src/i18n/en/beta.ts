@@ -1,6 +1,24 @@
 import type fr from '../fr/beta'
 
 const en: Record<keyof typeof fr, string> = {
+  'beta.admin.search': 'Campaign or project',
+  'beta.admin.filters': 'Filters',
+  'beta.admin.project': 'Filter by project',
+  'beta.admin.allProjects': 'All projects',
+  'beta.admin.sort': 'Sort campaigns',
+  'beta.admin.recent': 'Newest first',
+  'beta.admin.oldest': 'Oldest first',
+  'beta.admin.byName': 'Name A to Z',
+  'beta.admin.withFindings': 'Open reports',
+  'beta.admin.noMatch': 'No campaigns match these filters.',
+  'beta.admin.showAll': 'Show all campaigns',
+  'beta.admin.resultCount': '{count, plural, one {# campaign} other {# campaigns}}',
+  'beta.admin.deadline': 'Ends {date}',
+  'beta.admin.urlHint': 'Enter an address starting with https:// or http://.',
+  'beta.findings.search': 'Report, scenario or issue',
+  'beta.findings.severity': 'All severities',
+  'beta.findings.none': 'No reports match these filters.',
+  'beta.findings.results': '{count} of {total} reports',
   'beta.admin.testerCount': '{count, plural, one {# tester} other {# testers}}',
   'beta.next.review': 'View overview',
   'beta.next.deadline': 'Review deadline',
@@ -150,7 +168,7 @@ const en: Record<keyof typeof fr, string> = {
   'beta.cockpit.futureEnd': 'Choose a future date.',
   'beta.cockpit.statusFailed': 'Could not update the campaign. Reload the page and try again.',
   'beta.admin.endsAt': 'Campaign end',
-  'beta.admin.endsAtHint': 'On the end date, tester links stop working.',
+  'beta.admin.endsAtHint': 'Optional. Tester links expire at this local date and time.',
   'beta.admin.creating': 'Creating…',
   'beta.admin.create': 'Create',
 
