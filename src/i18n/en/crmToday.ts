@@ -5,7 +5,7 @@ const crmToday = {
   'crmToday.greeting': 'Hello {name}',
   'crmToday.greetingAnon': 'Hello',
   'crmToday.lede':
-    '{count, plural, =0 {Nothing to handle today yet.} one {1 item to handle today.} other {# items to handle today.}} In order: what is overdue, call analyses to approve, then the day hour by hour.',
+    '{count, plural, =0 {Nothing to handle today yet.} one {1 item to handle today.} other {# items to handle today.}}',
   'crmToday.startSession': 'Start the call session',
   'crmToday.newLead': 'New lead',
   'crmToday.loading': 'Loading your day…',

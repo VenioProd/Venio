@@ -1,5 +1,19 @@
 // Moment « Suivre » du CRM (lot 3 de la refonte) : pipeline, comptes clients, partenaires.
 const crmSuivre = {
+  'crmSuivre.moreViews': 'Autres vues',
+  'crmSuivre.lessViews': 'Réduire',
+  'crmSuivre.signedOne': 'client signé',
+  'crmSuivre.signedMany': 'clients signés',
+  'crmSuivre.allSigned': 'Tous les clients signés',
+  'crmSuivre.searchSigned': 'Rechercher un client signé',
+  'crmSuivre.callColumns': 'Colonnes de prospection',
+  'crmSuivre.stat.oneLate': 'relance en retard',
+  'crmSuivre.stat.oneOpen': 'lead ouvert',
+  'crmSuivre.results': '{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}',
+  'crmSuivre.exportOptions': 'Exporter · {count, plural, one {# compte sélectionné} other {# comptes sélectionnés}}',
+  'crmSuivre.exports': 'Exporter',
+  'crmSuivre.noAccounts': 'Aucun compte ne correspond à ces critères',
+  'crmSuivre.contactDetails': 'Coordonnées',
   'crmSuivre.pipeline.lede':
     '{count, plural, =0 {Aucun lead ouvert} one {# lead ouvert} other {# leads ouverts}} pour {open}, dont {weighted} une fois pondérés par l’avancement de chaque lead.',
   'crmSuivre.pipeline.viewAria': 'Affichage du pipeline',
@@ -17,8 +31,7 @@ const crmSuivre = {
   'crmSuivre.stat.idle': 'sans activité depuis 7 j',
   'crmSuivre.stat.late': 'relances en retard',
   'crmSuivre.stat.lateNone': 'tout est à jour',
-  'crmSuivre.kanban.hint':
-    'Glissez une carte dans une autre colonne pour changer le statut du lead. Les montants et la pondération se recalculent.',
+  'crmSuivre.kanban.hint': 'Pour changer d’étape, déplacez la carte ou choisissez un statut dans son menu.',
   'crmSuivre.kanban.columnsAria': 'Colonnes du pipeline',
   'crmSuivre.kanban.columnAria': '{status}, {count, plural, =0 {aucun lead} one {# lead} other {# leads}}',
   'crmSuivre.kanban.weighting': 'Pondération {percent} %',

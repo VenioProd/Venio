@@ -5,7 +5,7 @@ const crmToday = {
   'crmToday.greeting': 'Bonjour {name}',
   'crmToday.greetingAnon': 'Bonjour',
   'crmToday.lede':
-    '{count, plural, =0 {Rien à traiter aujourd’hui pour l’instant.} one {1 élément à traiter aujourd’hui.} other {# éléments à traiter aujourd’hui.}} Dans l’ordre : ce qui est en retard, les analyses d’appel à valider, puis la journée heure par heure.',
+    '{count, plural, =0 {Rien à traiter aujourd’hui pour l’instant.} one {1 élément à traiter aujourd’hui.} other {# éléments à traiter aujourd’hui.}}',
   'crmToday.startSession': 'Démarrer la séance d’appels',
   'crmToday.newLead': 'Nouveau lead',
   'crmToday.loading': 'Chargement de votre journée…',

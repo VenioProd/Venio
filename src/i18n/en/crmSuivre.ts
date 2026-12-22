@@ -1,6 +1,20 @@
 import type fr from '../fr/crmSuivre'
 
 const en: Record<keyof typeof fr, string> = {
+  'crmSuivre.moreViews': 'More views',
+  'crmSuivre.lessViews': 'Show less',
+  'crmSuivre.signedOne': 'signed client',
+  'crmSuivre.signedMany': 'signed clients',
+  'crmSuivre.allSigned': 'All signed clients',
+  'crmSuivre.searchSigned': 'Search signed clients',
+  'crmSuivre.callColumns': 'Calling columns',
+  'crmSuivre.stat.oneLate': 'late follow-up',
+  'crmSuivre.stat.oneOpen': 'open lead',
+  'crmSuivre.results': '{count, plural, one {# result} other {# results}}',
+  'crmSuivre.exportOptions': 'Export · {count, plural, one {# selected account} other {# selected accounts}}',
+  'crmSuivre.exports': 'Export',
+  'crmSuivre.noAccounts': 'No matching accounts',
+  'crmSuivre.contactDetails': 'Contact details',
   'crmSuivre.pipeline.lede':
     '{count, plural, =0 {No open leads} one {# open lead} other {# open leads}} worth {open}, of which {weighted} once weighted by how far each lead has progressed.',
   'crmSuivre.pipeline.viewAria': 'Pipeline display',
@@ -18,8 +32,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmSuivre.stat.idle': 'no activity for 7 days',
   'crmSuivre.stat.late': 'late follow-ups',
   'crmSuivre.stat.lateNone': 'all up to date',
-  'crmSuivre.kanban.hint':
-    'Drag a card into another column to change the lead’s status. Amounts and weighting are recalculated.',
+  'crmSuivre.kanban.hint': 'To change stages, drag a card or choose a status in its menu.',
   'crmSuivre.kanban.columnsAria': 'Pipeline columns',
   'crmSuivre.kanban.columnAria': '{status}, {count, plural, =0 {no leads} one {# lead} other {# leads}}',
   'crmSuivre.kanban.weighting': 'Weighting {percent}%',

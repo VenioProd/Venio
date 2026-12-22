@@ -28,7 +28,8 @@ interface DayViewProps extends WorklistListProps {
   clearFilters: ReactNode
 }
 
-const callable = (lead: Lead) => Boolean(lead.contactPhone && !lead.callHold)
+const callable = (lead: Lead) =>
+  Boolean(lead.contactPhone && !lead.callHold && !lead.phoneInvalid && !lead.doNotContact && !lead.doNotCall)
 /** Une prochaine action de type rendez-vous. */
 const isMeeting = (lead: Lead) => lead.nextActionType === 'MEETING'
 /** Au-delà, la carte « À venir » renvoie à « Cette semaine ». */
@@ -83,6 +84,7 @@ export default function DayView({
   // Bandeau : l'analyse la plus récente d'abord (l'appel est frais), puis le plus gros retard.
   let banner: ReactNode
   const nextLate = late[0]
+  const nextToday = groups.today[0]
   if (analyses[0]) {
     banner = (
       <CrmNowBanner
@@ -108,21 +110,42 @@ export default function DayView({
         title={t('crmToday.now.lateTitle', { company: nextLate.company })}
         text={`${nextLate.nextActionLabel || describeDue(nextLate, rowProps.thresholds)}. ${t('crmToday.chip.late', { days })}.`}
         action={
-          canManage && rowProps.onCall && callable(nextLate) ? (
-            <button
-              type="button"
-              className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
-              aria-label={t('crm.worklist.callAria', { company: nextLate.company })}
-              onClick={() => rowProps.onCall?.(nextLate)}
-            >
-              <Phone aria-hidden="true" />
-              {t('crmToday.now.call')}
-            </button>
-          ) : (
-            <Link className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big" to={leadHref(nextLate._id)}>
+          <div className="crm-today-actions">
+            <Link className="crm-ui-btn crm-ui-btn--big" to={leadHref(nextLate._id)}>
               {t('crmToday.now.openLead')}
             </Link>
-          )
+            {canManage && rowProps.onCall && callable(nextLate) && (
+              <button
+                type="button"
+                className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
+                aria-label={t('crm.worklist.callAria', { company: nextLate.company })}
+                onClick={() => rowProps.onCall?.(nextLate)}
+              >
+                <Phone aria-hidden="true" />
+                {t('crmToday.now.call')}
+              </button>
+            )}
+          </div>
+        }
+      />
+    )
+  } else if (nextToday) {
+    banner = (
+      <CrmNowBanner
+        kicker={t('crmToday.now.kicker')}
+        icon={<Clock />}
+        titleId="crm-today-now"
+        title={nextToday.company}
+        text={[
+          nextToday.nextActionAt && clockLabel(new Date(nextToday.nextActionAt)),
+          nextToday.nextActionLabel || describeDue(nextToday, rowProps.thresholds),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        action={
+          <Link className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big" to={leadHref(nextToday._id)}>
+            {t('crmToday.now.openLead')}
+          </Link>
         }
       />
     )

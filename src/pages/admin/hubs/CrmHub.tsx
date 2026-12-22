@@ -31,6 +31,7 @@ import { CRM_PROJECTS } from '../crm-board/constants'
 import { CrmTitleSlot } from '../../../components/admin/crm-ui/crmTitleSlot'
 import '../../../components/admin/ui/AdminHub.css'
 import '../crm-board/crm.css'
+import '../crm-board/suivre.css'
 import { fetchRuns } from '../crm-board/automations/api'
 import CrmCallProvider from '../crm-board/call-dock/CrmCallProvider'
 import { TEAM_CALL_DESK_PREFIX } from '../crm-board/teamDeskApi'
@@ -60,6 +61,7 @@ const QUEUE_GROUPS: Partial<Record<CrmTabId, WorklistGroupKey[]>> = {
   filer: ['drifting'],
 }
 
+const SEARCH_TABS: readonly CrmTabId[] = ['pipeline', 'signes', 'comptes']
 const NAV_KEY = 'crm.navOpen'
 function readNavChoice(): boolean | undefined {
   try {
@@ -235,7 +237,7 @@ function CrmHubScreen() {
     }
   }
 
-  const isTable = tab?.id === 'pipeline' || tab?.id === 'signes'
+  const isTable = tab && SEARCH_TABS.includes(tab.id)
   const navOpen = navChoice ?? !isTable
   const toggleNav = () => {
     const next = !navOpen
@@ -247,9 +249,27 @@ function CrmHubScreen() {
     }
   }
   const projectOption = CRM_PROJECTS.find((option) => option.key === project)
+  // Seuls le projet et la recherche sont communs aux trois listes.
+  const search =
+    !isLead && tab && SEARCH_TABS.includes(tab.id) ? new URLSearchParams(location.search).get('q')?.trim() : ''
+  const tabLink = (entry: (typeof visible)[number]) => ({
+    id: entry.id,
+    label: t(entry.labelKey),
+    to: withCrmProject(
+      search && SEARCH_TABS.includes(entry.id) && entry.id !== tab?.id
+        ? entry.to + '?' + new URLSearchParams({ q: search })
+        : entry.id === tab?.id && !isLead
+          ? path + suffix
+          : entry.to,
+      project,
+    ),
+    count: tabCount(entry.id),
+    current: entry.id === tab?.id,
+  })
+  const shortcuts = visible.filter((entry) => entry.id === 'jour' || SEARCH_TABS.includes(entry.id)).map(tabLink)
   const navSummary = [
     projectOption ? t(projectOption.labelKey) : t('crmContacts.project.all'),
-    moments.find((moment) => moment.current)?.label,
+    tab?.id !== 'jour' && moments.find((moment) => moment.current)?.label,
     tab ? t(tab.labelKey) : undefined,
   ]
     .filter(Boolean)
@@ -257,16 +277,21 @@ function CrmHubScreen() {
   const loadingFallback = <p role="status">{t('shell.hub.loading')}</p>
   return (
     <div className="admin-hub crm-hub crm-ui-shell">
-      <button
-        type="button"
-        className="crm-hub-navtoggle"
-        aria-expanded={navOpen}
-        aria-controls="crm-hub-nav"
-        onClick={toggleNav}
-      >
-        <span>{navSummary}</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
+      <div className="crm-hub-strip">
+        <button
+          type="button"
+          className="crm-hub-navtoggle"
+          aria-expanded={navOpen}
+          aria-controls="crm-hub-nav"
+          onClick={toggleNav}
+        >
+          <span>{navSummary}</span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+        {!navOpen && !isLead && shortcuts.length > 1 && (
+          <CrmSubtabs label={t('crmSuivre.pipeline.quickViewsAria')} tabs={shortcuts} />
+        )}
+      </div>
       <div id="crm-hub-nav" className="crm-hub-nav" hidden={!navOpen}>
         <CrmProjectSwitch
           label={t('crmContacts.project.label')}
@@ -285,13 +310,7 @@ function CrmHubScreen() {
             label={t('shell.crm.subtabsAria', {
               moment: t(CRM_MOMENTS.find((moment) => moment.id === currentMoment)!.labelKey),
             })}
-            tabs={crmTabsOf(currentMoment, visible).map((entry) => ({
-              id: entry.id,
-              label: t(entry.labelKey),
-              to: withCrmProject(entry.to, project),
-              count: tabCount(entry.id),
-              current: entry.id === tab.id,
-            }))}
+            tabs={crmTabsOf(currentMoment, visible).map(tabLink)}
             extra={{ label: t('shell.crm.plan'), to: withCrmProject(CRM_PLAN_PATH, project) }}
           />
         ) : (

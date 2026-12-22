@@ -306,3 +306,9 @@
     flex: 1 1 auto;
   }
 }
+
+.crm-today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

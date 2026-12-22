@@ -252,9 +252,13 @@ const LeadCard: React.FC<LeadCardProps> = ({
           </span>
         )}
       </div>
-      {lead.nextActionAt && (
+      {(lead.nextActionAt || lead.nextActionLabel) && (
         <p className="crm-card-meta crm-card-next">
-          {t('crm.card.nextAction', { date: formatDate(lead.nextActionAt) })}
+          {lead.nextActionLabel && <strong>{lead.nextActionLabel}</strong>}
+          {lead.nextActionAt &&
+            (lead.nextActionLabel
+              ? formatDate(lead.nextActionAt)
+              : t('crm.card.nextAction', { date: formatDate(lead.nextActionAt) }))}
         </p>
       )}
       {lead.status === 'WON' && !lead.clientAccountId && canManageCrm && (

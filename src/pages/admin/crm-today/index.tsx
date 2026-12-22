@@ -239,7 +239,7 @@ export default function CrmToday({
           )}
         </select>
       </label>
-      <label>
+      <label className="crm-today-project">
         {t('crm.col.project')}
         <select value={filterProject} onChange={(event) => setParam('project', event.target.value)}>
           <option value="">{t('crm.filters.allProjects')}</option>

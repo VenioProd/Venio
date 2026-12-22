@@ -202,7 +202,7 @@ describe('<RichLeadTable />', () => {
           : { items: [] },
       ),
     )
-    const props = setup()
+    setup()
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer cette vue/ }))
     fireEvent.change(screen.getByLabelText('Nom de la vue'), { target: { value: 'Arrow' } })
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -240,7 +240,9 @@ it('charge les archivés et restaure une ligne sans exposer les leads actifs', a
 it('exporte les lignes filtrées et les colonnes affichées depuis le bouton de l’en-tête', async () => {
   const exportRef = { current: null as (() => void) | null }
   setup({ project: 'ARROW', exportRef })
+  expect(screen.getAllByRole('columnheader')).toHaveLength(9) // Sélection et huit colonnes
   fireEvent.click(screen.getByRole('button', { name: /Colonnes/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Colonnes de prospection' }))
   fireEvent.click(screen.getByLabelText(/Secteur/))
   exportRef.current?.()
   await waitFor(() => expect(exportToCsv).toHaveBeenCalled())
@@ -249,7 +251,7 @@ it('exporte les lignes filtrées et les colonnes affichées depuis le bouton de 
   ])
   const calls = vi.mocked(exportToCsv).mock.calls
   const [, headers, rows] = calls[calls.length - 1]
-  // Colonnes par défaut, plus Secteur.
+  // Colonnes de prospection, plus Secteur.
   expect(headers).toHaveLength(14)
   expect(rows[0]).toHaveLength(14)
 })
@@ -286,4 +288,35 @@ it('signale des archives plafonnées par le serveur', async () => {
   await waitFor(() =>
     expect(props.onError).toHaveBeenCalledWith('Seules les 1 fiches archivées les plus récentes sont affichées.'),
   )
+})
+
+it('explique une correspondance sur un autre contact et retire la sélection précédente', async () => {
+  setup({
+    leads: [
+      ...leads,
+      {
+        _id: 'd',
+        company: 'Studio Nacre',
+        status: 'LEAD',
+        contacts: [{ name: 'Lina Perret', email: 'lina@example.test', role: 'Direction', phone: '' }],
+      },
+    ],
+  })
+  fireEvent.click(screen.getByLabelText('Tout sélectionner'))
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'lina@' } })
+  expect(screen.queryByRole('region', { name: 'Actions groupées' })).toBeNull()
+  await waitFor(() => expect(screen.queryByText('Cèdres')).toBeNull())
+  expect(screen.getByRole('button', { name: /Studio Nacre.*Lina Perret/ })).toBeInTheDocument()
+})
+
+it('referme le volet avec un filtre actif et réinitialise aussi le projet', () => {
+  setup({ project: 'ARROW' })
+  const toggle = screen.getByRole('button', { name: 'Filtres' })
+  fireEvent.click(toggle)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Commercial' }), { target: { value: 'none' } })
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByTestId('url')).toHaveTextContent('owner=none')
+  fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }))
+  expect(screen.getByTestId('url').textContent).toBe('?mode=liste')
 })

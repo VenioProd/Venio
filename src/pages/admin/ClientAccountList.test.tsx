@@ -106,6 +106,7 @@ describe('<ClientAccountList />', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /Boulangerie Fournil/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Léa Marchand/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Exporter / }))
     fireEvent.click(screen.getByRole('button', { name: /Exporter la sélection/ }))
     expect(apiDownload).toHaveBeenLastCalledWith(expect.stringContaining('/export.csv'), {
       method: 'POST',
@@ -129,4 +130,12 @@ describe('<ClientAccountList />', () => {
     setup()
     expect(await screen.findByText('Aucun compte client')).toBeInTheDocument()
   })
+})
+
+it('distingue une recherche vide et efface les critères en conservant le tri', async () => {
+  listAdminClients.mockResolvedValue({ clients: [], meta: { page: 1, totalPages: 1, total: 0 } })
+  setup('/?q=introuvable&status=ACTIF&health=BON&sort=name_asc&page=2')
+  expect(await screen.findByText('Aucun compte ne correspond à ces critères')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+  expect(screen.getByTestId('search-params').textContent).toBe('?sort=name_asc')
 })

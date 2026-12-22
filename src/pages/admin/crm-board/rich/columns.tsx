@@ -26,6 +26,7 @@ export interface ColumnContext {
   now: Date
   /** Signaux d'appel des fiches affichées, lus après la liste. */
   signals?: LeadSignals
+  search?: string
   /** Résultats d'appel configurés (libellés et effets) ; vide si le poste n'est pas ouvert à l'utilisateur. */
   outcomes?: CallOutcome[]
   /** Ajout d'un commentaire depuis la ligne ; absent = colonne en lecture seule. */
@@ -138,6 +139,21 @@ function telHref(phone: string): string | null {
   return digits.replace(/\D/g, '').length >= 6 ? `tel:${digits}` : null
 }
 
+// Un autre interlocuteur peut expliquer pourquoi cette entreprise apparaît dans la recherche.
+function contactLine(lead: Lead, search?: string) {
+  if (search && !lead.company.toLowerCase().includes(search)) {
+    const primary = [lead.contactName, lead.contactEmail, lead.contactPhone].find((value) =>
+      value?.toLowerCase().includes(search),
+    )
+    if (primary) return primary
+    const contact = lead.contacts?.find((person) =>
+      [person.name, person.email].some((value) => value?.toLowerCase().includes(search)),
+    )
+    if (contact) return [contact.name, contact.email].filter(Boolean).join(' · ')
+  }
+  return lead.contactName || lead.contactEmail || '—'
+}
+
 export const RICH_COLUMNS: RichColumn[] = [
   {
     key: 'company',
@@ -145,10 +161,10 @@ export const RICH_COLUMNS: RichColumn[] = [
     group: 'identity',
     locked: true,
     sortValue: (l) => l.company.toLowerCase(),
-    render: (l, { signals }) => (
+    render: (l, { signals, search }) => (
       <span className="rich-co">
         <b>{l.company}</b>
-        <span>{l.contactName || l.contactEmail || '—'}</span>
+        <span>{contactLine(l, search)}</span>
         {l.closingHandoff && <HandoffChip />}
         {signals?.analysisReady.has(l._id) && <AnalysisChip />}
         {signals?.voicemail.has(l._id) && <VoicemailChip />}
@@ -627,6 +643,16 @@ export const RICH_COLUMNS: RichColumn[] = [
 
 export const COLUMN_MAP: Record<string, RichColumn> = Object.fromEntries(RICH_COLUMNS.map((c) => [c.key, c]))
 export const DEFAULT_COLUMNS = [
+  'company',
+  'status',
+  'nextAction',
+  'assignedTo',
+  'budget',
+  'phone',
+  'lastCall',
+  'weighted',
+]
+export const CALL_COLUMNS = [
   'company',
   'contact1',
   'contact2',

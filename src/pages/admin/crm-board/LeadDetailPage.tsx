@@ -252,7 +252,8 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
 
   const nextState = nextActionState(lead.nextActionAt)
   const externalHeld = Boolean(lead.externalRep && !lead.closingHandoff)
-  const callable = canManageCrm && Boolean(lead.contactPhone)
+  const callable =
+    canManageCrm && Boolean(lead.contactPhone) && !lead.doNotCall && !lead.doNotContact && !lead.phoneInvalid
   const toValidate = leadCalls.calls.some((call) => call.analysisStatus === 'READY')
   const callCheck = useLeadCallCheck(lead._id, lead.contactPhone)
 
@@ -284,12 +285,13 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                 </span>
               )}
               {lead.contactPhone && <span className="crm-lead-mono">{lead.contactPhone}</span>}
-              {!lead.contactName && !lead.contactPhone && <span>—</span>}
+              {lead.contactEmail && <span>{lead.contactEmail}</span>}
+              {!lead.contactName && !lead.contactPhone && !lead.contactEmail && <span>—</span>}
             </p>
           </div>
         </div>
         <div className="crm-lead-actions">
-          {callable && (
+          {callable && !lead.callHold && !lead.archivedAt && !lead.anonymizedAt && (
             <button type="button" className="crm-ui-btn crm-ui-btn--primary" onClick={focusCallBar}>
               <Phone aria-hidden="true" /> {t('crmLead.call')}
             </button>
@@ -384,6 +386,7 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             <input
               className="portal-input"
               aria-label={t('crm.detail.nextActionLabel')}
+              placeholder={t('crm.detail.nextActionLabel')}
               key={`${lead._id}:${lead.nextActionLabel ?? ''}`}
               defaultValue={lead.nextActionLabel ?? ''}
               maxLength={200}
@@ -392,24 +395,22 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                   void onUpdateLead(lead._id, { nextActionLabel: event.target.value })
               }}
             />
-            <input
-              type="datetime-local"
-              className="portal-input"
-              aria-label={t('crm.detail.nextActionDate')}
-              value={toDateTimeLocal(lead.nextActionAt) || ''}
-              onChange={(event) =>
-                onLeadChange((prev) =>
-                  prev
-                    ? { ...prev, nextActionAt: event.target.value ? fromDateTimeLocal(event.target.value) : null }
-                    : prev,
-                )
-              }
-              onBlur={(event) =>
-                void onUpdateLead(lead._id, {
-                  nextActionAt: event.target.value ? fromDateTimeLocal(event.target.value) : null,
-                })
-              }
-            />
+            <div className="crm-lead-next__date">
+              <input
+                type="datetime-local"
+                className="portal-input"
+                aria-label={t('crm.detail.nextActionDate')}
+                key={`${lead._id}:${lead.nextActionAt ?? ''}`}
+                defaultValue={toDateTimeLocal(lead.nextActionAt)}
+                onBlur={({ currentTarget }) => {
+                  if (!currentTarget.validity.valid || currentTarget.value === toDateTimeLocal(lead.nextActionAt))
+                    return
+                  void onUpdateLead(lead._id, {
+                    nextActionAt: currentTarget.value ? fromDateTimeLocal(currentTarget.value) : null,
+                  })
+                }}
+              />
+            </div>
           </div>
         ) : (
           <b className="crm-lead-next__value">

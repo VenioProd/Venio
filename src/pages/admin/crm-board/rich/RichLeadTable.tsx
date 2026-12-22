@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +34,7 @@ import {
   parseEntityParam,
 } from '../constants'
 import {
+  CALL_COLUMNS,
   COLUMN_GROUPS,
   COLUMN_MAP,
   DEFAULT_COLUMNS,
@@ -61,6 +63,7 @@ import {
 import './rich.css'
 import { useCallOutcomes } from '../useCallOutcomes'
 import { callColorOf } from '../callColor'
+import { storeCrmProject } from '../../../../lib/crmProject'
 import { clearLeadPageSizes, type LeadPageState } from '../leadPages'
 import type { CallOutcome } from '../../../../services/externalSales'
 
@@ -84,8 +87,8 @@ interface Props {
   renderBoard?: (leads: Lead[]) => ReactNode
   /** Actions de l'en-tête de page (bascule Tableau / Kanban, « Nouveau lead »). Sans elles, pas d'en-tête. */
   headActions?: ReactNode
-  /** Titre de l'en-tête de page ; « Pipeline » par défaut. */
-  headTitle?: string
+  /** Onglet des clients signés, avec ses indicateurs et filtres propres. */
+  signed?: boolean
   /** Fond des lignes selon le dernier résultat d'appel (`callColor.ts`). */
   callColors?: boolean
   /** Partage pipeline / Clients signés, réappliqué aux archives chargées à part. */
@@ -138,7 +141,17 @@ function loadStoredColumns(): string[] {
 function matches(lead: Lead, f: RichFilters, now: Date): boolean {
   if (f.q) {
     const q = f.q.toLowerCase()
-    const hay = [lead.company, lead.contactName, lead.contactEmail, lead.source, ...(lead.tags ?? [])]
+    const hay = [
+      lead.company,
+      lead.contactName,
+      lead.contactEmail,
+      lead.contactPhone,
+      ...(lead.contacts ?? []).flatMap((contact) => [contact.name, contact.email]),
+      lead.city,
+      lead.schoolGroup,
+      lead.source,
+      ...(lead.tags ?? []),
+    ]
       .join(' ')
       .toLowerCase()
     if (!hay.includes(q)) return false
@@ -178,7 +191,7 @@ export default function RichLeadTable({
   onUpdateLead,
   renderBoard,
   headActions,
-  headTitle,
+  signed = false,
   callColors = false,
   leadScope,
   wonLeads,
@@ -193,19 +206,21 @@ export default function RichLeadTable({
   const onAddComment = useCallback(async (lead: Lead, body: string) => {
     await logInteraction('LEAD', lead._id, { kind: 'NOTE', body })
   }, [])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const search = searchParams.get('q')?.trim().toLowerCase()
   const ctx: ColumnContext = useMemo(
     () => ({
       t: t as ColumnContext['t'],
+      search,
       adminsById,
       now,
       signals,
       outcomes,
       onAddComment: canManageCrm ? onAddComment : undefined,
     }),
-    [t, adminsById, now, signals, outcomes, canManageCrm, onAddComment],
+    [t, search, adminsById, now, signals, outcomes, canManageCrm, onAddComment],
   )
 
-  const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => {
     const parsed: RichFilters = {}
     for (const key of ['q', 'status', 'priority', 'owner', 'source', 'temperature', 'tag'] as const) {
@@ -215,41 +230,47 @@ export default function RichLeadTable({
     for (const key of ['late', 'big'] as const) if (searchParams.get(key) === '1') parsed[key] = true
     return parsed
   }, [searchParams])
-  const setFilters = (next: RichFilters, nextSort?: Sort | null, archive?: boolean) =>
-    setSearchParams(
-      (params) => {
-        clearLeadPageSizes(params)
-        for (const key of [
-          'q',
-          'status',
-          'priority',
-          'owner',
-          'source',
-          'temperature',
-          'tag',
-          'late',
-          'big',
-        ] as const) {
-          const value = next[key]
-          if (value) params.set(key, value === true ? '1' : String(value))
-          else params.delete(key)
-        }
-        if ('project' in next) {
-          if (next.project) params.set('project', next.project)
-          else params.delete('project')
-        }
-        if (archive !== undefined) {
-          if (archive) params.set('archived', '1')
-          else params.delete('archived')
-        }
-        if (nextSort) {
-          params.set('sort', nextSort.key)
-          params.set('dir', nextSort.dir === 1 ? 'asc' : 'desc')
-        }
-        return params
-      },
-      { replace: true },
-    )
+  // Un clic sur une vue peut être suivi d’une frappe avant que le routeur ait rendu
+  // la nouvelle URL. Appliquer les changements successifs à la dernière requête demandée.
+  const requestedParams = useRef(searchParams)
+  useLayoutEffect(() => {
+    requestedParams.current = searchParams
+  }, [searchParams])
+  const setFilters = (
+    next: RichFilters,
+    options: { patch?: boolean; sort?: Sort | null; archived?: boolean; resetEntity?: boolean } = {},
+  ) => {
+    const params = new URLSearchParams(requestedParams.current)
+    clearLeadPageSizes(params)
+    for (const key of [
+      'q',
+      'status',
+      'priority',
+      'owner',
+      'source',
+      'temperature',
+      'tag',
+      'late',
+      'big',
+      'project',
+    ] as const) {
+      if (options.patch && !(key in next)) continue
+      const value = next[key]
+      if (value) params.set(key, value === true ? '1' : String(value))
+      else params.delete(key)
+    }
+    if (options.resetEntity) params.delete('entity')
+    if (options.archived !== undefined) {
+      if (options.archived) params.set('archived', '1')
+      else params.delete('archived')
+    }
+    if (options.sort) {
+      params.set('sort', options.sort.key)
+      params.set('dir', options.sort.dir === 1 ? 'asc' : 'desc')
+    }
+    requestedParams.current = params
+    setSearchParams(params, { replace: true })
+  }
   const archived = searchParams.get('archived') === '1'
   const [archivedLeads, setArchivedLeads] = useState<Lead[]>([])
   useEffect(() => {
@@ -286,7 +307,6 @@ export default function RichLeadTable({
   const rowLimit = Math.max(100, parseInt(searchParams.get('rows') || '', 10) || 100)
   const wrapRef = useRef<HTMLDivElement>(null)
   const restoredScroll = useRef(false)
-  const [builtin, setBuiltin] = useState('all')
   const [activeView, setActiveView] = useState<string | null>(null)
   const [views, setViews] = useState<CrmView[]>([])
   const [columns, setColumns] = useState<string[]>(loadStoredColumns)
@@ -310,16 +330,17 @@ export default function RichLeadTable({
       { replace: true },
     )
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  // Changer de projet vide la sélection : une action groupée ne touche jamais des lignes qu'on ne voit plus.
-  const [selectedFor, setSelectedFor] = useState(project)
-  if (selectedFor !== project) {
-    setSelectedFor(project)
+  // Une sélection ne doit pas revenir après une recherche ou un changement de périmètre.
+  const selectionKey = JSON.stringify([project, searchParams.get('entity'), filters, archived])
+  const [selectedFor, setSelectedFor] = useState(selectionKey)
+  if (selectedFor !== selectionKey) {
+    setSelectedFor(selectionKey)
     setSelected(new Set())
   }
-  useEffect(() => setSelected(new Set()), [archived])
   const [colsOpen, setColsOpen] = useState(false)
-  // Filtres repliés par défaut : le tableau garde la hauteur de l'écran. Ouverts d'office si l'un est actif.
+  // Une vue rapide peut poser des filtres sans imposer l’ouverture du volet.
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [allViews, setAllViews] = useState(false)
   const [saving, setSaving] = useState(false)
   const [viewName, setViewName] = useState('')
   const [viewScope, setViewScope] = useState<'PRIVATE' | 'TEAM'>('PRIVATE')
@@ -531,7 +552,7 @@ export default function RichLeadTable({
         else next.delete(id)
         return next
       }),
-    [],
+    [setSelected],
   )
   const toggleExpanded = useCallback(
     (id: string) =>
@@ -588,30 +609,44 @@ export default function RichLeadTable({
     .filter((source): source is string => Boolean(source))
     .sort()
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id))
-  const filterCount = Object.entries(effective).filter(([, v]) => v).length
+  const filterCount =
+    Object.values(filters).filter(Boolean).length +
+    Number(Boolean(project)) +
+    Number(Boolean(entity)) +
+    Number(archived)
   // Filtres du volet seulement : la recherche et le projet actif du CRM ont leur propre place.
-  const panelFilterCount = Object.entries(effective).filter(([key, v]) => v && key !== 'q' && key !== 'project').length
-  const currentView = archived ? 'archived' : (activeView ?? (builtin === 'archived' ? 'all' : builtin))
+  const criteria = Object.entries(filters).filter(([key, value]) => value && key !== 'q')
+  const panelFilterCount = criteria.length + Number(Boolean(entity))
+  const builtin = builtinViews.find(
+    (view) =>
+      Object.keys(view.filters).length === criteria.length &&
+      criteria.every(([key, value]) => view.filters[key as keyof RichFilters] === value),
+  )
+  const currentView = archived ? 'archived' : (activeView ?? builtin?.id)
+
+  const resetFilters = () => {
+    storeCrmProject('')
+    setActiveView(null)
+    setSelected(new Set())
+    setFilters({}, { archived: false, resetEntity: true })
+  }
 
   const patchFilters = (patch: RichFilters) => {
     if ('project' in patch) onProjectChange(patch.project ?? '')
-    else setFilters({ ...filters, ...patch })
+    else setFilters(patch, { patch: true })
     if (!('q' in patch)) {
-      setBuiltin('')
       setActiveView(null)
     }
   }
   const applyBuiltin = (id: string) => {
     const v = builtinViews.find((x) => x.id === id)
-    setBuiltin(id)
     setActiveView(null)
-    setFilters({ ...(v?.filters ?? {}), project: v?.filters.project || project }, undefined, id === 'archived')
+    setFilters({ ...(v?.filters ?? {}), project: v?.filters.project || project }, { archived: id === 'archived' })
     setSelected(new Set())
   }
   const applySaved = (view: CrmView) => {
     setActiveView(view._id)
-    setBuiltin('')
-    setFilters({ ...view.filters, project: view.filters.project || project }, view.sort, false)
+    setFilters({ ...view.filters, project: view.filters.project || project }, { sort: view.sort, archived: false })
     if (view.columns?.length) setColumns(view.columns.filter((k) => COLUMN_MAP[k]))
   }
   const toggleSort = (key: string) =>
@@ -630,7 +665,6 @@ export default function RichLeadTable({
       const created = await createView({ name, scope: viewScope, filters: effective, columns, sort, mode: 'table' })
       setViews((v) => [...v, created])
       setActiveView(created._id)
-      setBuiltin('')
       setSaving(false)
       setViewName('')
     } catch (err) {
@@ -687,7 +721,7 @@ export default function RichLeadTable({
         setPending(null)
       }
     },
-    [selected, rows, onReload, onError, t, archived, page],
+    [selected, setSelected, rows, onReload, onError, t, archived, page],
   )
 
   // Le CSV couvre des lignes dont les compteurs d'appels n'ont pas encore été lus : il les demande d'abord.
@@ -769,7 +803,7 @@ export default function RichLeadTable({
     .sort()
   const listLoading = page ? page.loading : archiveLoading
   const totalRows = page?.summary
-    ? (headTitle && !renderBoard ? page.summary : page.summary.filter((row) => row._id !== 'WON')).reduce(
+    ? (signed && !renderBoard ? page.summary : page.summary.filter((row) => row._id !== 'WON')).reduce(
         (n, row) => n + row.count,
         0,
       )
@@ -777,7 +811,7 @@ export default function RichLeadTable({
 
   // Chiffres de l'écran ; les montants ne s'affichent que s'il y en a (un projet sans budget n'a que des 0 €).
   const stats: Array<[string, string]> = [
-    [String(openCount), t('crmSuivre.stat.count')],
+    [String(openCount), t(openCount === 1 ? 'crmSuivre.stat.oneOpen' : 'crmSuivre.stat.count')],
     ...(totals.open || totals.weighted
       ? ([
           [formatEuro(totals.open), t('crmSuivre.stat.open')],
@@ -794,17 +828,32 @@ export default function RichLeadTable({
       }),
     ],
     [String(totals.idle), t('crmSuivre.stat.idle')],
-    [String(totals.late), totals.late ? t('crmSuivre.stat.late') : t('crmSuivre.stat.lateNone')],
+    [
+      totals.late ? String(totals.late) : '',
+      totals.late
+        ? t(totals.late === 1 ? 'crmSuivre.stat.oneLate' : 'crmSuivre.stat.late')
+        : t('crmSuivre.stat.lateNone'),
+    ],
   ]
+
+  const displayedStats = signed
+    ? [
+        [String(totalRows), t(totalRows === 1 ? 'crmSuivre.signedOne' : 'crmSuivre.signedMany')],
+        [
+          formatEuro(wonSummary?.budget ?? visible.reduce((sum, lead) => sum + (lead.budget ?? 0), 0)),
+          t('crmSuivre.stat.open'),
+        ],
+      ]
+    : stats
 
   return (
     <div className="rich-wrap" ref={wrapRef}>
       {headActions !== undefined ? (
         <PipelineHead
-          title={headTitle}
+          title={signed ? t('shell.crm.tab.signes') : undefined}
           summary={
             <span className="crm-suivre-summary" aria-label={t('crmRich.kpi.aria')}>
-              {stats.map(([value, label]) => (
+              {displayedStats.map(([value, label]) => (
                 <span key={label}>
                   <b>{value}</b> {label}
                 </span>
@@ -815,7 +864,7 @@ export default function RichLeadTable({
         />
       ) : (
         <section className="crm-suivre-stats" aria-label={t('crmRich.kpi.aria')}>
-          {stats.map(([value, label]) => (
+          {displayedStats.map(([value, label]) => (
             <div key={label}>
               <b>{value}</b>
               <span>{label}</span>
@@ -828,7 +877,7 @@ export default function RichLeadTable({
         <div className="crm-suivre-toolbar" role="search">
           <label className="crm-suivre-search">
             <Search aria-hidden="true" />
-            <span className="rich-sr">{t('crmRich.filter.searchLabel')}</span>
+            <span className="rich-sr">{t(signed ? 'crmSuivre.searchSigned' : 'crmRich.filter.searchLabel')}</span>
             <input
               type="search"
               placeholder={t('crmRich.filter.searchPlaceholder')}
@@ -836,21 +885,28 @@ export default function RichLeadTable({
               onChange={(e) => patchFilters({ q: e.target.value })}
             />
           </label>
-          <div className="crm-suivre-pills" role="group" aria-label={t('crmRich.views.aria')}>
+          {filters.q?.trim() && (
+            <span className="crm-result-count" role="status">
+              {listLoading ? t('shell.hub.loading') : page?.error ? '' : t('crmSuivre.results', { count: totalRows })}
+            </span>
+          )}
+          <div className="crm-suivre-pills" role="group" aria-label={t('crmRich.views.aria')} data-expanded={allViews}>
             {[
-              ...builtinViews.map((view) => ({
-                id: view.id,
-                label: t(view.nameKey),
-                count: countOf(view.filters),
-                apply: () => applyBuiltin(view.id),
-              })),
+              ...builtinViews
+                .filter((view) => !signed || view.id !== 'late')
+                .map((view) => ({
+                  id: view.id,
+                  label: t(signed && view.id === 'all' ? 'crmSuivre.allSigned' : view.nameKey),
+                  count: countOf(view.filters),
+                  saved: null,
+                })),
               // Les fiches archivées ne sont lues qu'à l'ouverture de leur vue : pas de compte ici.
-              { id: 'archived', label: t('crmRich.view.archived'), count: null, apply: () => applyBuiltin('archived') },
+              { id: 'archived', label: t('crmRich.view.archived'), count: null, saved: null },
               ...views.map((view) => ({
                 id: view._id,
                 label: view.name,
                 count: countOf(view.filters),
-                apply: () => applySaved(view),
+                saved: view,
               })),
             ]
               // Une vue vide n'encombre pas la barre, sauf si c'est celle qu'on regarde.
@@ -861,12 +917,26 @@ export default function RichLeadTable({
                   type="button"
                   className="crm-suivre-pill"
                   aria-pressed={currentView === view.id}
-                  onClick={view.apply}
+                  data-quick={['all', 'mine', 'late'].includes(view.id)}
+                  data-view={view.id}
+                  onClick={() => {
+                    if (view.saved) applySaved(view.saved)
+                    else applyBuiltin(view.id)
+                    setAllViews(false)
+                  }}
                 >
                   {view.label}
                   {view.count !== null && <span className="crm-suivre-pill__n">{view.count}</span>}
                 </button>
               ))}
+            <button
+              type="button"
+              className="crm-suivre-pill crm-view-toggle"
+              aria-expanded={allViews}
+              onClick={() => setAllViews(!allViews)}
+            >
+              {t(allViews ? 'crmSuivre.lessViews' : 'crmSuivre.moreViews')}
+            </button>
             <button
               type="button"
               className="crm-suivre-pill crm-suivre-pill--dashed"
@@ -875,7 +945,7 @@ export default function RichLeadTable({
               aria-label={t('crmRich.views.saveThis')}
               title={t('crmRich.views.saveThis')}
             >
-              +
+              {t('crmRich.views.saveThis')}
             </button>
             {activeView &&
               canManageCrm &&
@@ -897,7 +967,7 @@ export default function RichLeadTable({
           <button
             type="button"
             className="crm-ui-btn"
-            aria-expanded={filtersOpen || panelFilterCount > 0}
+            aria-expanded={filtersOpen}
             aria-controls="rich-filters"
             onClick={() => setFiltersOpen((open) => !open)}
           >
@@ -905,78 +975,87 @@ export default function RichLeadTable({
             {t('crmRich.filter.toggle')}
             {panelFilterCount > 0 && <span className="crm-suivre-pill__n">{panelFilterCount}</span>}
           </button>
-          <div className="rich-cols" ref={colsRef}>
-            <button
-              type="button"
-              className="crm-ui-btn"
-              aria-haspopup="dialog"
-              aria-expanded={colsOpen}
-              onClick={() => setColsOpen((o) => !o)}
-            >
-              <Columns3 aria-hidden="true" />
-              {t('crmRich.cols.button')}
-            </button>
-            {colsOpen &&
-              createPortal(
-                <div
-                  ref={colsPanelRef}
-                  style={colsPosition}
-                  className="rich-colpn"
-                  role="dialog"
-                  aria-label={t('crmRich.cols.dialogAria')}
+          {!renderBoard && (
+            <>
+              <div className="rich-cols" ref={colsRef}>
+                <button
+                  type="button"
+                  className="crm-ui-btn"
+                  aria-label={t('crmRich.cols.button')}
+                  title={t('crmRich.cols.button')}
+                  aria-haspopup="dialog"
+                  aria-expanded={colsOpen}
+                  onClick={() => setColsOpen((o) => !o)}
                 >
-                  <header>
-                    <h3>{t('crmRich.cols.title')}</h3>
-                    <button type="button" className="rich-link-btn" onClick={() => setColumns(DEFAULT_COLUMNS)}>
-                      {t('crmRich.cols.default')}
-                    </button>
-                  </header>
-                  <div className="rich-cl">
-                    {COLUMN_GROUPS.map((g) => (
-                      <fieldset key={g}>
-                        <legend>{t(`crmRich.group.${g}`)}</legend>
-                        {RICH_COLUMNS.filter((c) => c.group === g).map((c) => (
-                          <label key={c.key} className={c.locked ? 'is-locked' : ''}>
-                            <input
-                              type="checkbox"
-                              checked={columns.includes(c.key)}
-                              disabled={c.locked}
-                              onChange={() => toggleColumn(c.key)}
-                            />
-                            {t(c.labelKey)}
-                          </label>
-                        ))}
-                      </fieldset>
-                    ))}
-                  </div>
-                  <footer>
-                    {activeView && (
-                      <button type="button" className="crm-ui-btn crm-ui-btn--sm" onClick={saveColumnsInView}>
-                        {t('crmRich.cols.saveInView')}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="crm-ui-btn crm-ui-btn--sm crm-ui-btn--primary"
-                      onClick={() => setColsOpen(false)}
+                  <Columns3 aria-hidden="true" />
+                  <span>{t('crmRich.cols.button')}</span>
+                </button>
+                {colsOpen &&
+                  createPortal(
+                    <div
+                      ref={colsPanelRef}
+                      style={colsPosition}
+                      className="rich-colpn"
+                      role="dialog"
+                      aria-label={t('crmRich.cols.dialogAria')}
                     >
-                      {t('crmRich.cols.done')}
-                    </button>
-                  </footer>
-                </div>,
-                document.body,
-              )}
-          </div>
-          <button
-            type="button"
-            className="crm-ui-btn"
-            title={t('crm.page.exportCsv')}
-            onClick={() => void exportAll()}
-            disabled={Boolean(renderBoard)}
-          >
-            <Download aria-hidden="true" />
-            {t('crm.page.exportCsv')}
-          </button>
+                      <header>
+                        <h3>{t('crmRich.cols.title')}</h3>
+                        <button type="button" className="rich-link-btn" onClick={() => setColumns(DEFAULT_COLUMNS)}>
+                          {t('crmRich.cols.default')}
+                        </button>
+                      </header>
+                      <button type="button" className="rich-link-btn" onClick={() => setColumns(CALL_COLUMNS)}>
+                        {t('crmSuivre.callColumns')}
+                      </button>
+                      <div className="rich-cl">
+                        {COLUMN_GROUPS.map((g) => (
+                          <fieldset key={g}>
+                            <legend>{t(`crmRich.group.${g}`)}</legend>
+                            {RICH_COLUMNS.filter((c) => c.group === g).map((c) => (
+                              <label key={c.key} className={c.locked ? 'is-locked' : ''}>
+                                <input
+                                  type="checkbox"
+                                  checked={columns.includes(c.key)}
+                                  disabled={c.locked}
+                                  onChange={() => toggleColumn(c.key)}
+                                />
+                                {t(c.labelKey)}
+                              </label>
+                            ))}
+                          </fieldset>
+                        ))}
+                      </div>
+                      <footer>
+                        {activeView && (
+                          <button type="button" className="crm-ui-btn crm-ui-btn--sm" onClick={saveColumnsInView}>
+                            {t('crmRich.cols.saveInView')}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="crm-ui-btn crm-ui-btn--sm crm-ui-btn--primary"
+                          onClick={() => setColsOpen(false)}
+                        >
+                          {t('crmRich.cols.done')}
+                        </button>
+                      </footer>
+                    </div>,
+                    document.body,
+                  )}
+              </div>
+              <button
+                type="button"
+                className="crm-ui-btn"
+                aria-label={t('crm.page.exportCsv')}
+                title={t('crm.page.exportCsv')}
+                onClick={() => void exportAll()}
+              >
+                <Download aria-hidden="true" />
+                <span>{t('crm.page.exportCsv')}</span>
+              </button>
+            </>
+          )}
         </div>
 
         <div
@@ -984,7 +1063,7 @@ export default function RichLeadTable({
           className="rich-filters"
           role="group"
           aria-label={t('crmSuivre.pipeline.filtersAria')}
-          hidden={!filtersOpen && panelFilterCount === 0}
+          hidden={!filtersOpen}
         >
           {entityFilter}
           <select
@@ -999,18 +1078,20 @@ export default function RichLeadTable({
               </option>
             ))}
           </select>
-          <select
-            aria-label={t('crmRich.col.status')}
-            value={filters.status ?? ''}
-            onChange={(e) => patchFilters({ status: e.target.value })}
-          >
-            <option value="">{t('crm.filters.allStatuses')}</option>
-            {CRM_STATUSES.map((s) => (
-              <option key={s.key} value={s.key}>
-                {t(s.labelKey)}
-              </option>
-            ))}
-          </select>
+          {!signed && (
+            <select
+              aria-label={t('crmRich.col.status')}
+              value={filters.status ?? ''}
+              onChange={(e) => patchFilters({ status: e.target.value })}
+            >
+              <option value="">{t('crm.filters.allStatuses')}</option>
+              {CRM_STATUSES.filter((s) => s.key !== 'WON').map((s) => (
+                <option key={s.key} value={s.key}>
+                  {t(s.labelKey)}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             aria-label={t('crm.col.priority')}
             value={filters.priority ?? ''}
@@ -1076,7 +1157,7 @@ export default function RichLeadTable({
             </select>
           )}
           {filterCount > 0 && (
-            <button type="button" className="rich-link-btn" onClick={() => applyBuiltin('all')}>
+            <button type="button" className="rich-link-btn" onClick={resetFilters}>
               {t('crmRich.filter.reset')}
             </button>
           )}
@@ -1201,7 +1282,7 @@ export default function RichLeadTable({
               title={t('crmRich.table.empty')}
               action={
                 filterCount > 0 ? (
-                  <button type="button" className="crm-ui-btn" onClick={() => applyBuiltin('all')}>
+                  <button type="button" className="crm-ui-btn" onClick={resetFilters}>
                     {t('crmSuivre.table.empty.action')}
                   </button>
                 ) : undefined
@@ -1211,10 +1292,19 @@ export default function RichLeadTable({
             </CrmEmpty>
           )}
           <div className="rich-foot">
-            <span>{t('crmRich.table.footCount', { leads: totalRows, columns: shown.length })}</span>
             <span>
-              {t('crmRich.table.footTotals', { open: formatEuro(totals.open), weighted: formatEuro(totals.weighted) })}
+              {signed
+                ? t('crmSuivre.results', { count: totalRows })
+                : t('crmRich.table.footCount', { leads: totalRows, columns: shown.length })}
             </span>
+            {!signed && (
+              <span>
+                {t('crmRich.table.footTotals', {
+                  open: formatEuro(totals.open),
+                  weighted: formatEuro(totals.weighted),
+                })}
+              </span>
+            )}
           </div>
         </div>
       )}

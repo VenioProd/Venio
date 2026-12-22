@@ -39,7 +39,7 @@ const SORT_OPTIONS: { value: string; labelKey: MessageKey }[] = [
 
 const TABLE_COLUMN_KEYS: MessageKey[] = [
   'adminAccess.clients.colClient',
-  'adminAccess.clients.colEmail',
+  'crmSuivre.contactDetails',
   'adminAccess.clients.colStatus',
   'adminAccess.clients.colHealth',
   'adminAccess.clients.colService',
@@ -116,7 +116,16 @@ const ClientAccountList = () => {
   const selected = selection.ids
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
-  const [viewMode, setViewMode] = useState<'cards' | 'liste'>('liste')
+  const [showExports, setShowExports] = useState(false)
+  const [viewMode, setViewMode] = useState<'cards' | 'liste'>(() =>
+    window.matchMedia?.('(max-width: 720px)').matches ? 'cards' : 'liste',
+  )
+  const filtered = Boolean(q || status || health)
+  const resetFilters = () => {
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['page', 'q', 'status', 'health']) next.delete(key)
+    setSearchParams(next)
+  }
   const current = result?.key === requestKey ? result : undefined
   const { clients, meta } = current?.data ?? EMPTY_RESULT
 
@@ -211,33 +220,29 @@ const ClientAccountList = () => {
     <div className="crm-suivre-stack client-accounts-page">
       <CrmPageHead
         title={t('adminAccess.clients.breadcrumb')}
-        lede={t('crmSuivre.accounts.lede')}
+        lede={
+          <span role="status">
+            {current?.data
+              ? t('crmSuivre.results', { count: meta.total })
+              : current?.error
+                ? null
+                : t('shell.hub.loading')}
+          </span>
+        }
         actions={
           <>
             <button
-              className="crm-ui-btn"
               type="button"
-              disabled={exporting || !selected.size}
-              onClick={() => exportClients([...selected])}
-            >
-              <Download aria-hidden="true" />
-              {t('adminAccess.clients.exportSelection', { count: selected.size })}
-            </button>
-            <button
               className="crm-ui-btn"
-              type="button"
-              disabled={exporting || !clients.length}
-              onClick={() => exportClients(clients.map((client) => client._id))}
+              aria-label={
+                selected.size ? t('crmSuivre.exportOptions', { count: selected.size }) : t('crmSuivre.exports')
+              }
+              aria-expanded={showExports}
+              aria-controls="crm-account-exports"
+              onClick={() => setShowExports(!showExports)}
             >
-              {t('adminAccess.clients.exportPage')}
-            </button>
-            <button
-              className="crm-ui-btn"
-              type="button"
-              disabled={exporting || !meta.total}
-              onClick={() => exportClients()}
-            >
-              {t('adminAccess.clients.exportFiltered', { count: meta.total })}
+              <Download aria-hidden="true" /> {t('crmSuivre.exports')}
+              {selected.size > 0 && <span className="crm-suivre-pill__n">{` (${selected.size})`}</span>}
             </button>
             <Link
               className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
@@ -251,6 +256,32 @@ const ClientAccountList = () => {
         }
       />
 
+      <div id="crm-account-exports" hidden={!showExports} className="crm-account-exports">
+        <button
+          className="crm-ui-btn"
+          type="button"
+          disabled={exporting || !selected.size}
+          onClick={() => exportClients([...selected])}
+        >
+          {t('adminAccess.clients.exportSelection', { count: selected.size })}
+        </button>
+        <button
+          className="crm-ui-btn"
+          type="button"
+          disabled={exporting || !clients.length}
+          onClick={() => exportClients(clients.map((client) => client._id))}
+        >
+          {t('adminAccess.clients.exportPage')}
+        </button>
+        <button
+          className="crm-ui-btn"
+          type="button"
+          disabled={exporting || !meta.total}
+          onClick={() => exportClients()}
+        >
+          {t('adminAccess.clients.exportFiltered', { count: meta.total })}
+        </button>
+      </div>
       <div className="crm-suivre-toolbar" role="group" aria-label={t('crmSuivre.accounts.filtersAria')}>
         <label className="crm-suivre-search">
           <Search aria-hidden="true" />
@@ -280,6 +311,11 @@ const ClientAccountList = () => {
           onChange={(v) => updateFilter('sort', v)}
           options={sortOptions}
         />
+        {filtered && (
+          <button type="button" className="crm-ui-btn" onClick={resetFilters}>
+            {t('crmRich.filter.reset')}
+          </button>
+        )}
         <span className="rich-grow" />
         <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.accounts.viewAria')}>
           {(['liste', 'cards'] as const).map((v) => (
@@ -304,7 +340,12 @@ const ClientAccountList = () => {
             ))}
           </div>
         ) : clients.length === 0 ? (
-          <CrmEmpty icon={<Users size={28} />} title={t('adminAccess.clients.empty')} />
+          !current.error && (
+            <CrmEmpty
+              icon={<Users size={28} />}
+              title={t(filtered ? 'crmSuivre.noAccounts' : 'adminAccess.clients.empty')}
+            />
+          )
         ) : (
           <>
             {viewMode === 'cards' ? (
@@ -320,6 +361,7 @@ const ClientAccountList = () => {
                       <h3>{client.companyName || client.name}</h3>
                       {client.companyName && client.companyName !== client.name && <p>{client.name}</p>}
                       <p>{client.email}</p>
+                      {client.phone && <p>{client.phone}</p>}
                       <div className="crm-suivre-account__tags">
                         {statusChip(client)}
                         {client.healthStatus && (
@@ -370,7 +412,10 @@ const ClientAccountList = () => {
                             <div className="crm-suivre-sub">{client.name}</div>
                           )}
                         </td>
-                        <td className="crm-suivre-dim">{client.email}</td>
+                        <td className="crm-suivre-dim">
+                          {client.email}
+                          {client.phone && <div className="crm-suivre-sub">{client.phone}</div>}
+                        </td>
                         <td>{statusChip(client)}</td>
                         <td>
                           {client.healthStatus ? (
@@ -390,27 +435,29 @@ const ClientAccountList = () => {
               </div>
             )}
 
-            <div className="crm-suivre-pager">
-              <p>{t('adminAccess.clients.accountCount', { count: meta.total || 0 })}</p>
-              <div>
-                <button
-                  type="button"
-                  className="crm-ui-btn"
-                  disabled={(meta.page || 1) <= 1}
-                  onClick={() => updateFilter('page', (meta.page || 1) - 1)}
-                >
-                  {t('adminAccess.clients.previous')}
-                </button>
-                <button
-                  type="button"
-                  className="crm-ui-btn"
-                  disabled={(meta.page || 1) >= (meta.totalPages || 1)}
-                  onClick={() => updateFilter('page', (meta.page || 1) + 1)}
-                >
-                  {t('adminAccess.clients.next')}
-                </button>
+            {meta.totalPages > 1 && (
+              <div className="crm-suivre-pager">
+                <p>{t('crmSuivre.results', { count: meta.total || 0 })}</p>
+                <div>
+                  <button
+                    type="button"
+                    className="crm-ui-btn"
+                    disabled={(meta.page || 1) <= 1}
+                    onClick={() => updateFilter('page', (meta.page || 1) - 1)}
+                  >
+                    {t('adminAccess.clients.previous')}
+                  </button>
+                  <button
+                    type="button"
+                    className="crm-ui-btn"
+                    disabled={(meta.page || 1) >= (meta.totalPages || 1)}
+                    onClick={() => updateFilter('page', (meta.page || 1) + 1)}
+                  >
+                    {t('adminAccess.clients.next')}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </section>

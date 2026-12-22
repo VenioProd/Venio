@@ -703,26 +703,14 @@
     margin-top: 8px;
     margin-bottom: 8px;
   }
-  /* Recherche, vues rapides et boutons sur une seule ligne ; les vues défilent de côté plutôt que de passer à la ligne. */
   .pipeline-page.crm-table-page .crm-suivre-toolbar {
-    flex-wrap: nowrap;
     gap: 8px;
   }
   .pipeline-page.crm-table-page .crm-suivre-search {
-    flex: 0 0 clamp(180px, 18vw, 260px);
+    flex: 1 1 230px;
   }
   .pipeline-page.crm-table-page .crm-suivre-pills {
     flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  .pipeline-page.crm-table-page .crm-suivre-pills > * {
-    flex: none;
-  }
-  .pipeline-page.crm-table-page .crm-suivre-toolbar > .rich-grow {
-    display: none;
   }
   /* Bande de chiffres et barre d'outils gardent leur hauteur : seul le tableau se partage la place restante. */
   .pipeline-page.crm-table-page .crm-suivre-stats,
@@ -829,4 +817,187 @@
 .crm-hub-nav .crm-ui-subtabs a {
   padding: 6px 10px;
   font-size: 13px;
+}
+
+.crm-hub-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+.crm-hub-strip .crm-hub-navtoggle,
+.crm-hub-strip .crm-ui-subtabs {
+  margin: 0;
+}
+.crm-hub-strip .crm-ui-subtabs {
+  flex-wrap: wrap;
+  border: none;
+}
+.crm-hub-strip .crm-ui-subtabs a {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.crm-hub-strip .crm-ui-subtabs__count {
+  color: var(--primary-light);
+}
+.crm-result-count {
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pipeline-page .crm-card-next strong {
+  display: block;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.crm-account-exports:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.client-accounts-page .crm-ui-page-head {
+  margin-bottom: 0;
+}
+.client-accounts-page .crm-suivre-accounts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  padding: 12px;
+}
+.crm-suivre-accounts > div {
+  position: relative;
+  min-width: 0;
+}
+.crm-suivre-accounts > div > input {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+}
+.crm-suivre-account h3 {
+  padding-right: 28px;
+}
+
+@media (max-width: 767px) {
+  .crm-hub .crm-ui-moments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crm-hub-nav .crm-ui-moment {
+    flex-direction: row;
+    align-items: center;
+    min-height: 40px;
+  }
+  .crm-hub-nav .crm-ui-subtabs {
+    flex-wrap: wrap;
+  }
+  .crm-hub-strip .crm-ui-subtabs a,
+  .crm-hub-nav .crm-ui-subtabs a {
+    padding: 8px 6px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .crm-hub-strip .crm-hub-navtoggle {
+    min-height: 36px;
+    max-width: 100%;
+    text-align: left;
+  }
+  .pipeline-page .rich-controls .crm-suivre-search,
+  .client-accounts-page .crm-suivre-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .crm-hub .crm-suivre-search input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .pipeline-page .rich-controls .crm-suivre-pills {
+    order: 2;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 5px;
+  }
+
+  .pipeline-page .crm-ui-page-head,
+  .client-accounts-page .crm-ui-page-head {
+    gap: 10px;
+  }
+  .pipeline-page .crm-ui-page-head {
+    margin-bottom: 4px;
+  }
+}
+
+.pipeline-page
+  .crm-suivre-pills[data-expanded='false']
+  > :is([data-quick='false'][aria-pressed='false'], .crm-suivre-pill--dashed) {
+  display: none;
+}
+.pipeline-page .crm-suivre-pills[data-expanded='true'] {
+  flex: 1 1 100%;
+  order: 2;
+}
+.pipeline-page .crm-view-toggle {
+  order: 1;
+  border-style: dashed;
+}
+.pipeline-page .crm-suivre-pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.crm-hub-nav:not([hidden]) + .admin-hub-panel .crm-today-project {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .crm-hub-strip .crm-ui-subtabs [aria-current='page'] {
+    display: none;
+  }
+  .pipeline-page .crm-ui-page-head__actions {
+    gap: 6px;
+  }
+  .pipeline-page .crm-suivre-seg button {
+    padding-inline: 8px;
+  }
+  .pipeline-page .crm-ui-page-head__actions > button[aria-pressed] span,
+  .pipeline-page .rich-cols > button span,
+  .pipeline-page .crm-suivre-toolbar button[title] > span {
+    display: none;
+  }
+  .pipeline-page .crm-ui-page-head__actions > button[aria-pressed],
+  .pipeline-page .rich-cols > button,
+  .pipeline-page .crm-suivre-toolbar button[title] {
+    min-width: 40px;
+  }
+  .pipeline-page .crm-ui-page-head__actions > button[aria-pressed='true'] {
+    color: var(--primary-light);
+  }
+
+  .pipeline-page .rich-controls .crm-suivre-pill {
+    min-height: 38px;
+    flex-shrink: 0;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .pipeline-page .rich-controls .crm-suivre-pills[data-expanded='false'] > [data-view='mine'][aria-pressed='false'] {
+    display: none;
+  }
+
+  .rich-table .rich-co .crm-ui-chip {
+    white-space: normal;
+    border-radius: var(--r-md);
+    line-height: 1.3;
+  }
+}
+
+@media (768px <= width <= 1180px) {
+  .pipeline-page.crm-table-page .crm-ui-page-head > div:first-child {
+    flex-basis: 100%;
+  }
+  .pipeline-page.crm-table-page .crm-suivre-pills {
+    order: 2;
+    flex-basis: 100%;
+  }
 }

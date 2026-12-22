@@ -595,11 +595,13 @@ const CrmBoard = ({
       <button
         type="button"
         className="crm-ui-btn"
+        aria-label={t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}
         aria-pressed={callColors}
         title={t('crmSuivre.pipeline.colorsHint')}
         onClick={() => setCallColors(!callColors)}
       >
-        <Palette aria-hidden="true" /> {t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}
+        <Palette aria-hidden="true" />{' '}
+        <span>{t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}</span>
       </button>
       {canManageCrm && !signed && (
         <button
@@ -715,7 +717,7 @@ const CrmBoard = ({
                   project={filterProject}
                   onProjectChange={setFilterProject}
                   headActions={headActions}
-                  headTitle={signed ? t('shell.crm.tab.signes') : undefined}
+                  signed={signed}
                   callColors={callColors}
                   renderBoard={
                     viewMode === 'kanban' && !signed

@@ -237,3 +237,21 @@ describe('Palette de commandes du CRM', () => {
     expect(viewerItems).not.toContain('crm-reglages')
   })
 })
+
+it('transmet la recherche entre listes sans appliquer les filtres du pipeline aux comptes', async () => {
+  localStorage.setItem('crm.navOpen', '0')
+  mount('/admin/crm/suivre/pipeline?q=Jardin+%26+Art&late=1&project=ARROW')
+  const nav = within(await screen.findByRole('navigation', { name: 'Vues rapides' }))
+  expect(nav.getByRole('link', { name: 'Comptes clients' })).toHaveAttribute(
+    'href',
+    '/admin/crm/suivre/comptes?q=Jardin+%26+Art&project=ARROW',
+  )
+  expect(nav.getByRole('link', { name: 'Aujourd’hui' })).toHaveAttribute('href', '/admin/crm/aujourdhui?project=ARROW')
+})
+it('masque aussi le raccourci des comptes sans le droit correspondant', async () => {
+  localStorage.setItem('crm.navOpen', '0')
+  session.user = viewer(['view_crm'], ['manage_clients'])
+  mount('/admin/crm/suivre/pipeline')
+  const nav = within(await screen.findByRole('navigation', { name: 'Vues rapides' }))
+  expect(nav.queryByRole('link', { name: 'Comptes clients' })).toBeNull()
+})

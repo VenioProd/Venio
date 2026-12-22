@@ -365,3 +365,21 @@ describe('Séance et rendez-vous', () => {
     expect(vi.mocked(apiFetch)).not.toHaveBeenCalledWith('/api/admin/call-desk/session')
   })
 })
+
+it('propose la prochaine fiche du jour quand les retards et analyses sont traités', async () => {
+  groups = {
+    ...empty,
+    today: [
+      lead('alpha', { company: 'Studio Nacre', nextActionAt: daysFromNow(0, 16), nextActionLabel: 'Valider le devis' }),
+    ],
+  }
+  pending = { analyses: [], analysesTotal: 0, holds: [], holdsTotal: 0 }
+  mount(DAY)
+  const banner = await screen.findByRole('region', { name: 'Studio Nacre' })
+  expect(banner).toHaveTextContent('Valider le devis')
+  expect(within(banner).getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute(
+    'href',
+    '/admin/crm/leads/alpha?from=queue',
+  )
+  expect(screen.queryByText('Plus rien en retard')).toBeNull()
+})
