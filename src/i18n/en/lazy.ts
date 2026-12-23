@@ -43,6 +43,7 @@ import crmPilot from './crmPilot'
 import crmLead from './crmLead'
 import crmToday from './crmToday'
 import crmProspect from './crmProspect'
+import prospecting from './prospecting'
 import crmSuivre from './crmSuivre'
 import crmScripts from './crmScripts'
 import crmCallDock from './crmCallDock'
@@ -99,6 +100,7 @@ const messages = {
   ...crmLead,
   ...crmToday,
   ...crmProspect,
+  ...prospecting,
   ...crmSuivre,
   ...crmScripts,
   ...crmCallDock,

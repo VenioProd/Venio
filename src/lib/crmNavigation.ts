@@ -3,12 +3,13 @@ import type { User } from '../types/auth.types'
 import { ADMIN_HUBS, canAccessHubTab } from './adminHubs'
 
 /**
- * Navigation du CRM en quatre moments du travail (refonte « Journée », nov. 2026).
+ * Navigation du CRM par moments du travail (refonte « Journée », nov. 2026 ; « Prospection » ajoutée en déc. 2026).
  * Les sous-onglets vivent dans `ADMIN_HUBS.crm.tabs` (champ `moment`) pour que
  * la palette, le fil d'Ariane et le routage les lisent au même endroit.
  */
 export const CRM_MOMENTS = [
   { id: 'aujourdhui', labelKey: 'shell.crm.moment.aujourdhui', to: '/admin/crm/aujourdhui' },
+  { id: 'prospection', labelKey: 'shell.crm.moment.prospection', to: '/admin/crm/prospection' },
   { id: 'prospecter', labelKey: 'shell.crm.moment.prospecter', to: '/admin/crm/prospecter' },
   { id: 'suivre', labelKey: 'shell.crm.moment.suivre', to: '/admin/crm/suivre' },
   { id: 'piloter', labelKey: 'shell.crm.moment.piloter', to: '/admin/crm/piloter' },

@@ -151,6 +151,7 @@ Réponse :
 | Scope                      | Sens                                   | Notes                  |
 |----------------------------|----------------------------------------|------------------------|
 | `read:crm` / `write:crm`   | clients, leads, contacts, notes, activities | —                |
+| `read:prospecting` / `write:prospecting` | niches, prospects et lots d'agents ; n'approuve et n'envoie aucun message | poste d'agents, voir `docs/PROSPECTION.md` |
 | `read:projects` / `write:projects` | projects, sections, items, updates, briefs, templates, internalProjects | — |
 | `read:billing` / `write:billing` | devis, factures, avoirs            | —                |
 | `read:accounting`          | toute la comptabilité                  | **lecture seule V1**   |

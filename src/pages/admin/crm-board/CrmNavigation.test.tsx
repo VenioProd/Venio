@@ -90,11 +90,11 @@ beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
 
-describe('Navigation du CRM en quatre moments', () => {
-  it('montre les quatre moments, les sous-onglets du moment courant et le lien « Où est quoi ? »', async () => {
+describe('Navigation du CRM par moments', () => {
+  it('montre les moments, les sous-onglets du moment courant et le lien « Où est quoi ? »', async () => {
     mount('/admin/crm/aujourdhui')
     expect(await screen.findByText(/File overdue\+today/)).toBeInTheDocument()
-    expect(momentNames()).toEqual(['Aujourd’hui', 'Prospecter', 'Suivre', 'Piloter'])
+    expect(momentNames()).toEqual(['Aujourd’hui', 'Prospection', 'Appeler', 'Suivre', 'Piloter'])
     const moments = screen.getByRole('navigation', { name: 'Moments du travail' })
     expect(within(moments).getByRole('link', { current: 'page' })).toHaveTextContent('Aujourd’hui')
     const tabs = within(subtabs('Aujourd’hui')).getAllByRole('link')
@@ -112,7 +112,7 @@ describe('Navigation du CRM en quatre moments', () => {
     for (const [path, moment, tab, screenText] of [
       ['/admin/crm/aujourdhui/semaine', 'Aujourd’hui', 'Cette semaine', /File upcoming/],
       ['/admin/crm/aujourdhui/filer', 'Aujourd’hui', 'À ne pas laisser filer', /File drifting/],
-      ['/admin/crm/prospecter/poste', 'Prospecter', 'Poste d’appel', /File d’appels chargée/],
+      ['/admin/crm/prospecter/poste', 'Appeler', 'Poste d’appel', /File d’appels chargée/],
       ['/admin/crm/suivre/pipeline', 'Suivre', 'Pipeline', /Pipeline des leads/],
       ['/admin/crm/piloter/automatisations', 'Piloter', 'Automatisations', /Automatisations chargées/],
       ['/admin/crm/piloter/reglages', 'Piloter', 'Réglages', /Réglages chargés/],
@@ -177,7 +177,7 @@ describe('Navigation du CRM en quatre moments', () => {
     )
   })
 
-  it('réserve Prospecter et Réglages à qui peut gérer le CRM, et redirige un accès direct', async () => {
+  it('réserve Prospection, Appeler et Réglages à qui peut gérer le CRM, et redirige un accès direct', async () => {
     session.user = viewer(['view_crm'])
     const first = mount('/admin/crm/aujourdhui')
     await screen.findByText(/File overdue/)
@@ -214,7 +214,7 @@ describe('Navigation du CRM en quatre moments', () => {
     const table = screen.getByRole('table')
     // Une ligne par fonction d'avant (onglets et leurs fonctions), plus l'en-tête.
     expect(within(table).getAllByRole('row')).toHaveLength(13)
-    expect(within(table).getByRole('link', { name: 'Prospecter, Poste d’appel' })).toHaveAttribute(
+    expect(within(table).getByRole('link', { name: 'Appeler, Poste d’appel' })).toHaveAttribute(
       'href',
       '/admin/crm/prospecter/poste',
     )
@@ -225,7 +225,7 @@ describe('Palette de commandes du CRM', () => {
   it('nomme chaque sous-onglet avec son moment et respecte sa permission', () => {
     const items = getCommandPaletteItems(SUPER_ADMIN)
     expect(items.find((item) => item.id === 'crm-poste')).toMatchObject({
-      label: 'CRM · Prospecter · Poste d’appel',
+      label: 'CRM · Appeler · Poste d’appel',
       to: '/admin/crm/prospecter/poste',
     })
     expect(items.find((item) => item.id === 'crm-plan')?.to).toBe('/admin/crm/plan')

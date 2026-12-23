@@ -141,6 +141,7 @@ export const AUDIT_ACTION_META: Record<AuditAction, { label: string; family: Aud
   CLIENT_PERSONAL_DATA_EXPORT: { label: 'Export des données personnelles d’un client', family: 'crm' },
   CLIENT_ANONYMIZE: { label: 'Client anonymisé (effacement RGPD)', family: 'crm' },
   CRM_LEAD_UNSUBSCRIBE: { label: 'Lead désabonné', family: 'crm' },
+  PROSPECTING_EMAILS_APPROVE: { label: 'E-mails de prospection approuvés', family: 'crm' },
   CRM_SUPPRESSION_ADD: { label: 'Ajout à la liste d’opposition', family: 'crm' },
   CRM_SUPPRESSION_REMOVE: { label: 'Retrait de la liste d’opposition', family: 'crm' },
 

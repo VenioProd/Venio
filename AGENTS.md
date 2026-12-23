@@ -78,6 +78,7 @@ Common scopes:
 - `read:internal-messaging`, `write:internal-messaging`
 - `read:dev`, `write:dev` (Venio's internal dev tracker — most likely what Codex needs)
 - `read:beta`, `write:beta` (beta-test campaigns — see below)
+- `read:prospecting`, `write:prospecting` (prospecting worker only: niches, prospects, agent jobs; cannot approve or send messages — see `docs/PROSPECTION.md`)
 - `admin:*` (full access, master tokens only — avoid)
 
 ## Beta-test campaigns (`/beta/*`)

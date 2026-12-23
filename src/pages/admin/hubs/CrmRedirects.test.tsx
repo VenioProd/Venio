@@ -49,8 +49,8 @@ function Location() {
 
 const SCREENS: Record<string, [moment: string, tab: string, screen: string]> = {
   '/admin/crm/aujourdhui': ['Aujourd’hui', 'Aujourd’hui', 'Écran file overdue+today'],
-  '/admin/crm/prospecter/poste': ['Prospecter', 'Poste d’appel', 'Écran poste d’appel'],
-  '/admin/crm/prospecter/scripts': ['Prospecter', 'Scripts et rapport', 'Écran scripts'],
+  '/admin/crm/prospecter/poste': ['Appeler', 'Poste d’appel', 'Écran poste d’appel'],
+  '/admin/crm/prospecter/scripts': ['Appeler', 'Scripts et rapport', 'Écran scripts'],
   '/admin/crm/suivre/pipeline': ['Suivre', 'Pipeline', 'Écran pipeline'],
   '/admin/crm/suivre/comptes': ['Suivre', 'Comptes clients', 'Écran comptes clients'],
   '/admin/crm/suivre/partenaires': ['Suivre', 'Partenaires', 'Écran partenaires'],

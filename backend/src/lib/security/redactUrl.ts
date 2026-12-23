@@ -14,6 +14,8 @@ const PATH_TOKEN_PATTERNS: RegExp[] = [
   /^(\/payer|\/api\/public\/pay)\/[^/?#]+/i,
   // Espace testeur beta : /beta/<jeton>, /api/beta/<jeton>/… (pas /api/admin/beta).
   /^(\/beta|\/api\/beta)\/[^/?#]+/i,
+  // Maquettes de prospection : /api/public/maquettes/<jeton>.
+  /^(\/api\/public\/maquettes)\/[^/?#]+/i,
   // Questionnaires publics : création (/creer côté SPA, /create côté API) et réponse.
   /^(\/questionnaire\/creer|\/questionnaire|\/api\/questionnaire\/create|\/api\/questionnaire)\/[^/?#]+/i,
 ]

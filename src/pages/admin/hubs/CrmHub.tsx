@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ChartLine, ChevronDown, Phone, SquareKanban, Sun } from 'lucide-react'
+import { ChartLine, ChevronDown, Phone, Radar, SquareKanban, Sun } from 'lucide-react'
 import { lazyWithRetry as lazy } from '../../../lib/lazyWithRetry'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import {
@@ -45,10 +45,14 @@ const CrmAutomations = lazy(() => import('../crm-board/automations'))
 const CrmSettings = lazy(() => import('../crm-settings'))
 const PilotageSection = lazy(() => import('../analytics/crm'))
 const ForecastSection = lazy(() => import('../analytics/crm/ForecastSection'))
+const ProspectsView = lazy(() => import('../prospecting/ProspectsView'))
+const ProspectMessagesView = lazy(() => import('../prospecting/MessagesView'))
+const ProspectNichesView = lazy(() => import('../prospecting/NichesView'))
 const CrmPlan = lazy(() => import('../crm-plan/CrmPlan'))
 
 const MOMENT_ICONS: Record<CrmMomentId, ReactNode> = {
   aujourdhui: <Sun size={16} />,
+  prospection: <Radar size={16} />,
   prospecter: <Phone size={16} />,
   suivre: <SquareKanban size={16} />,
   piloter: <ChartLine size={16} />,
@@ -211,6 +215,12 @@ function CrmHubScreen() {
       case 'semaine':
       case 'filer':
         return <CrmBoard queue worklistGroups={QUEUE_GROUPS[id]} onWorklistCounts={onWorklistCounts} />
+      case 'prospects':
+        return <ProspectsView />
+      case 'messages':
+        return <ProspectMessagesView />
+      case 'niches':
+        return <ProspectNichesView />
       case 'poste':
         return <TeamCallDesk />
       case 'scripts':

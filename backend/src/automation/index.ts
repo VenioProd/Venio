@@ -40,6 +40,7 @@ import { register as registerCrmAutoArchiveLost } from './jobs/crmAutoArchiveLos
 import { register as registerCrmConversionDropAlert } from './jobs/crmConversionDropAlert.js'
 import { register as registerCrmRetentionPurge } from './jobs/crmRetentionPurge.js'
 import { register as registerCrmSequences } from './jobs/crmSequences.js'
+import { register as registerProspectingSend } from './jobs/prospectingSend.js'
 
 // V2.1 — Security & foundations
 import { register as registerSecurityBruteForce } from './jobs/securityBruteForce.js'
@@ -121,6 +122,7 @@ export function initAutomationEngine(): void {
   registerCrmConversionDropAlert()
   registerCrmRetentionPurge()
   registerCrmSequences()
+  registerProspectingSend()
 
   // ── V2.1 — Security & foundations ─────────────────────────
   registerSecurityBruteForce()

@@ -121,6 +121,7 @@ const auditLogSchema = new mongoose.Schema<IAuditLog>(
         'CLIENT_PERSONAL_DATA_EXPORT',
         'CLIENT_ANONYMIZE',
         'CRM_LEAD_UNSUBSCRIBE',
+        'PROSPECTING_EMAILS_APPROVE',
         'CRM_SUPPRESSION_ADD',
         'CRM_SUPPRESSION_REMOVE',
         // ── Fiches projets ──

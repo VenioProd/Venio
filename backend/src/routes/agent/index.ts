@@ -34,6 +34,7 @@ import devRoutes from './dev.js'
 import betaRoutes from './beta.js'
 import subsidiariesRoutes from './subsidiaries.js'
 import homeRoutes from './home.js'
+import prospectingRoutes from './prospecting.js'
 
 /**
  * Router racine de l'API agent — monté sur /api/v1/agent.
@@ -147,6 +148,7 @@ router.use('/', devRoutes)
 router.use('/', betaRoutes)
 router.use('/', subsidiariesRoutes)
 router.use('/', homeRoutes)
+router.use('/', prospectingRoutes)
 
 // 404 dans le scope agent (avant l'error handler) — sinon Express le passe
 // au handler global de index.ts, qui formate différemment.

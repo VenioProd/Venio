@@ -26,6 +26,8 @@ export interface SendBulkEmailInput {
    * en pied de message et dans les en-têtes List-Unsubscribe (RFC 8058).
    */
   unsubscribeUrl?: string
+  /** Prospection : objet et expéditeur tels quels, sans préfixe « [Venio] ». */
+  personal?: boolean
 }
 
 export interface SendBulkEmailResult {
@@ -92,7 +94,8 @@ export async function sendBulkEmail(input: SendBulkEmailInput): Promise<SendBulk
     ctaUrl: input.ctaUrl || undefined,
     ctaLabel: input.ctaLabel || undefined,
   })
-  const plainText = `${input.body}\n\n— ${senderName}, ${appName}${input.unsubscribeUrl ? `\n\nSe désinscrire : ${input.unsubscribeUrl}` : ''}`
+  const signedBody = input.personal ? input.body : `${input.body}\n\n— ${senderName}, ${appName}`
+  const plainText = `${signedBody}${input.unsubscribeUrl ? `\n\nSe désinscrire : ${input.unsubscribeUrl}` : ''}`
   const headers = input.unsubscribeUrl
     ? { 'List-Unsubscribe': `<${input.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
     : undefined
@@ -101,9 +104,9 @@ export async function sendBulkEmail(input: SendBulkEmailInput): Promise<SendBulk
   for (const recipient of unique.values()) {
     try {
       await transporter.sendMail({
-        from: `"${appName}" <${from}>`,
+        from: input.personal ? { name: senderName, address: from } : `"${appName}" <${from}>`,
         to: recipient.email,
-        subject: `[${appName}] ${input.subject}`,
+        subject: input.personal ? input.subject : `[${appName}] ${input.subject}`,
         text: plainText,
         html,
         ...(headers ? { headers } : {}),

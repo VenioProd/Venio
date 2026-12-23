@@ -89,6 +89,11 @@ export const AGENT_SCOPES = [
   'read:beta',
   'write:beta',
 
+  // Prospection : jeton du poste d'agents (Mac mini). Donne accès aux lots de
+  // prospection seulement, jamais aux leads du CRM ni à l'envoi des messages.
+  'read:prospecting',
+  'write:prospecting',
+
   // Filiales (business internes — contexte, dossier, liens, infos, contacts)
   'read:subsidiaries',
   'write:subsidiaries',

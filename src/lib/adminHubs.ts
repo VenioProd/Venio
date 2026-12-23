@@ -94,7 +94,7 @@ export const ADMIN_HUBS = {
     titleKey: 'shell.hub.crm.title',
     eyebrowKey: 'shell.hub.crm.eyebrow',
     subtitleKey: 'shell.hub.crm.subtitle',
-    // Quatre moments du travail (voir CRM_MOMENTS), chacun avec ses sous-onglets.
+    // Moments du travail (voir CRM_MOMENTS), chacun avec ses sous-onglets.
     // Les permissions et modules sont ceux de l'onglet que chaque écran remplace.
     tabs: [
       {
@@ -117,6 +117,30 @@ export const ADMIN_HUBS = {
         labelKey: 'shell.crm.tab.filer',
         to: '/admin/crm/aujourdhui/filer',
         modules: ['crm'],
+      },
+      {
+        id: 'prospects',
+        moment: 'prospection',
+        labelKey: 'shell.crm.tab.prospects',
+        to: '/admin/crm/prospection',
+        modules: ['crm'],
+        permission: 'manage_crm',
+      },
+      {
+        id: 'messages',
+        moment: 'prospection',
+        labelKey: 'shell.crm.tab.messages',
+        to: '/admin/crm/prospection/messages',
+        modules: ['crm'],
+        permission: 'manage_crm',
+      },
+      {
+        id: 'niches',
+        moment: 'prospection',
+        labelKey: 'shell.crm.tab.niches',
+        to: '/admin/crm/prospection/niches',
+        modules: ['crm'],
+        permission: 'manage_crm',
       },
       {
         id: 'poste',

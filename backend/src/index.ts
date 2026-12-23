@@ -46,6 +46,8 @@ import adminCrmRoutes from './routes/admin/crm.js'
 import adminCrmExtrasRoutes from './routes/admin/crmExtras.js'
 import adminCrmSettingsAuditRoutes from './routes/admin/crmSettingsAudit.js'
 import adminCrmSuppressionRoutes from './routes/admin/crmSuppression.js'
+import adminProspectingRoutes from './routes/admin/prospecting.js'
+import publicProspectMockupRoutes from './routes/public/prospectMockups.js'
 import adminCallScriptReportRoutes from './routes/admin/callScriptReports.js'
 import adminCallDeskRoutes from './routes/admin/callDesk.js'
 import adminInteractionRoutes from './routes/admin/interactions.js'
@@ -403,6 +405,7 @@ app.use('/api/mobile/interactions', mobileInteractionRoutes)
 app.use('/api/mobile/sales-targets', mobileSalesTargetRoutes)
 app.use('/api/admin/sales-targets', adminSalesTargetRoutes)
 app.use('/api/admin/crm/suppression', adminCrmSuppressionRoutes)
+app.use('/api/admin/prospecting', adminProspectingRoutes)
 // Rapports hebdomadaires des scripts d'appel (vague 4, lot K).
 app.use('/api/admin/crm/script-reports', adminCallScriptReportRoutes)
 // Validation complémentaire et journal d'audit des réglages CRM, avant la route qui les écrit.
@@ -437,6 +440,8 @@ app.use('/api/questionnaire', publicQuestionnaireRoutes)
 app.use('/api/contact', publicContactRoutes)
 // Lien de désinscription des e-mails de prospection du CRM (RGPD).
 app.use('/api/public/unsubscribe', publicUnsubscribeRoutes)
+// Maquettes de site montrées aux prospects (page isolée, sans script).
+app.use('/api/public/maquettes', publicProspectMockupRoutes)
 app.use('/api/public/analytics', publicAnalyticsRoutes)
 app.use('/api/admin/tickets', adminTicketRoutes)
 app.use('/api/admin/change-requests', adminChangeRequestRoutes)

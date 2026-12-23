@@ -1,0 +1,326 @@
+/* Prospection (moment du CRM). Composants communs : crm-ui.css ; tout est préfixé `prospecting-`. */
+
+.prospecting-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.prospecting-help,
+.prospecting-help p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.prospecting-help p {
+  margin-top: 6px;
+}
+.prospecting-error {
+  margin: 0;
+  color: var(--critical);
+}
+
+/* ── Étapes et filtres ────────────────────────────────────────────── */
+.prospecting-stages {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.prospecting-stages button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 12px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-pill);
+}
+.prospecting-stages button:hover {
+  background: var(--bg-card-hover);
+}
+.prospecting-stages button[aria-pressed='true'] {
+  color: var(--text-primary);
+  background: var(--accent-surface);
+  border-color: var(--accent-border);
+}
+.prospecting-stages button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: -2px;
+}
+.prospecting-stages span {
+  color: var(--text-muted);
+  font: 12px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.prospecting-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.prospecting-filters > :is(input, select) {
+  flex: 1 1 150px;
+  max-width: 340px;
+}
+
+/* ── Champs ───────────────────────────────────────────────────────── */
+.prospecting-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.prospecting-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.prospecting-field--wide {
+  grid-column: 1 / -1;
+}
+.prospecting-field label {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.prospecting-field small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+:is(.prospecting-field, .prospecting-filters) :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+:is(.prospecting-field, .prospecting-filters) :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 1px;
+}
+.prospecting-field textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.prospecting-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.prospecting-stack input[type='checkbox'],
+.prospecting-check input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* ── Tableau des prospects ────────────────────────────────────────── */
+.prospecting-table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+.prospecting-table-wrap {
+  overflow-x: auto;
+}
+.prospecting-table th {
+  padding: 10px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.prospecting-table td {
+  padding: 11px 12px;
+  color: var(--text-secondary);
+  vertical-align: middle;
+  border-top: 1px solid var(--border-color);
+}
+.prospecting-table tbody tr:hover,
+.prospecting-table tbody tr[data-selected='true'] {
+  background: var(--bg-card-hover);
+}
+.prospecting-table a {
+  color: var(--primary-light);
+}
+.prospecting-table small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.prospecting-table td:nth-child(2) {
+  min-width: 180px;
+}
+.prospecting-name {
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.prospecting-name:hover {
+  color: var(--primary-light);
+}
+.prospecting-name:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+.prospecting-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.prospecting-pager > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Fiche, messages, niches ──────────────────────────────────────── */
+.prospecting-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.prospecting-detail {
+  display: grid;
+  gap: 22px;
+}
+.prospecting-detail h3 {
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.prospecting-detail p {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+}
+.prospecting-detail ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+}
+.prospecting-detail a {
+  color: var(--primary-light);
+  overflow-wrap: anywhere;
+}
+.prospecting-message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.prospecting-message > div {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.prospecting-message > input {
+  margin-top: 2px;
+}
+.prospecting-message__body {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.prospecting-message__subject {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.prospecting-niches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.prospecting-niche {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prospecting-niche h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.prospecting-niche p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.prospecting-niche .prospecting-chips {
+  margin-top: auto;
+}
+
+@media (max-width: 760px) {
+  .prospecting-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* iOS zoome sur une saisie de moins de 16 px. */
+  :is(.prospecting-field, .prospecting-filters) :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  /* Une carte par prospect : la case à cocher à gauche, chaque donnée sous son intitulé. */
+  .prospecting-table thead {
+    display: none;
+  }
+  .prospecting-table tr {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 14px;
+    border-top: 1px solid var(--border-color);
+  }
+  .prospecting-table tbody tr:first-child {
+    border-top: 0;
+  }
+  .prospecting-table td {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+  .prospecting-table td:nth-child(2) {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+  .prospecting-table td:nth-child(odd):not(:first-child) {
+    grid-column: 2;
+  }
+  .prospecting-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+}

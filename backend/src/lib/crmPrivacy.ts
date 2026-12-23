@@ -335,6 +335,12 @@ export async function applyUnsubscribe(
     createdBy: null,
     leadId: isObjectIdLike(leadId) ? leadId : null,
   }))
+  // Même adresse dans la base de prospection : la fiche sort de la liste.
+  const { default: Prospect } = await import('../models/Prospect.js')
+  await Prospect.updateMany(
+    { email: normalizeEmail(email), stage: { $ne: 'CONVERTED' } },
+    { $set: { doNotContact: true, stage: 'DISCARDED', discardReason: 'Désinscription', nextFollowUpAt: null } },
+  )
   const lead = isObjectIdLike(leadId) ? await Lead.findById(leadId) : null
   if (lead && !lead.doNotContact) {
     const { applyLeadChange } = await import('./crmLeadService.js')
