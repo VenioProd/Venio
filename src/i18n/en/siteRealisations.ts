@@ -16,7 +16,7 @@ const en = {
     '{titre}. {resume} Fictional company, demonstration designed by Venio.',
   'siteRealisations.filDAriane': 'Breadcrumb',
   'siteRealisations.lesSeizePlateformes': 'The sixteen platforms',
-  'siteRealisations.estUneEntrepriseFictive': 'is a fictional company.',
+  'siteRealisations.estUneEntrepriseFictive': 'is a fictional company. The demonstration itself is in French.',
   'siteRealisations.ceQueLOutilResout': 'What the tool solves',
   'siteRealisations.essayerCetteVue': 'Try this view',
   'siteRealisations.captureVueNom': 'Screenshot: {vue}, {nom}',

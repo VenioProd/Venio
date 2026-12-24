@@ -17,6 +17,7 @@ import type { MessageKey } from '../i18n'
 import Appel from '../site/commun/Appel'
 import Icone from '../site/commun/Icone'
 import { useScene } from '../site/moteur/useScene'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/portfolio.css'
 import '../styles/assemblage/plateforme.css'
 
@@ -33,6 +34,7 @@ const OUVRIR: Record<Face, MessageKey> = {
 
 /** Page d'une plateforme de démonstration. Montée avec `key={slug}` : chaque plateforme repart du début. */
 const Plateforme = ({ slug }: { slug: string }) => {
+  useStylesDePage('realisations', 'plateforme')
   const { t } = useI18n()
   const scene = useScene<HTMLDivElement>(
     async () => (await import('../site/portfolio/assemblage.anim')).monterAssemblage,

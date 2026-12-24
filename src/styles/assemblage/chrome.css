@@ -17,7 +17,8 @@ html.theme-assemblage {
     --font-heading: Geist, system-ui, sans-serif;
     --font-body: Geist, system-ui, sans-serif;
   }
-  .app-main:focus {
+  .app-main:focus,
+  .app-main section[tabindex='-1']:focus {
     outline: none;
   }
 

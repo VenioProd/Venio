@@ -1,5 +1,5 @@
 /* Page Plateformes et sites. */
-html.theme-assemblage {
+html[data-page~='sites'] {
   section[id] {
     scroll-margin-top: var(--nav);
   }
@@ -78,22 +78,6 @@ html.theme-assemblage {
     opacity: calc(var(--d) * 0.27);
     transition: opacity 0.8s;
     pointer-events: none;
-  }
-  .ec:nth-child(1) {
-    --d: 0;
-    z-index: 4;
-  }
-  .ec:nth-child(2) {
-    --d: 1;
-    z-index: 3;
-  }
-  .ec:nth-child(3) {
-    --d: 2;
-    z-index: 2;
-  }
-  .ec:nth-child(4) {
-    --d: 3;
-    z-index: 1;
   }
   .ec-tete {
     display: flex;

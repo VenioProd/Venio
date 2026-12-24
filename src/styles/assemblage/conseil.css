@@ -5,7 +5,7 @@
   }
 }
 
-html.theme-assemblage {
+html[data-page~='conseil'] {
   .conseil-tete {
     display: grid;
     grid-template-columns: 8fr 4fr;

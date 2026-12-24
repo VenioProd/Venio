@@ -1,12 +1,20 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
+const lireAncre = (hash: string) => {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return '' // adresse mal formée, « #% » par exemple
+  }
+}
+
 /** Une page chargée à la demande n'existe pas encore quand l'adresse porte une ancre : on l'attend. */
 export function useAncre(actif: boolean) {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
   useEffect(() => {
-    const id = decodeURIComponent(hash.slice(1))
-    if (!actif || !id) return
+    const id = actif ? lireAncre(hash) : ''
+    if (!id) return
     let essais = 0
     let minuterie = 0
     const chercher = () => {
@@ -16,10 +24,17 @@ export function useAncre(actif: boolean) {
       if (essais++ < 40 && !cible) minuterie = window.setTimeout(chercher, 75)
       else if (cible && essais < 41) {
         essais = 41
+        // Le clavier et les lecteurs d'écran repartent de la section visée, comme avec une ancre ordinaire
+        // (sauf si le visiteur a déjà ouvert le menu : le focus y reste).
+        if (!document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')) {
+          if (cible.tabIndex < 0) cible.tabIndex = -1
+          cible.focus({ preventScroll: true })
+        }
         minuterie = window.setTimeout(chercher, 250)
       }
     }
     chercher()
     return () => window.clearTimeout(minuterie)
-  }, [actif, pathname, hash])
+    // `key` : suivre deux fois le même lien ramène deux fois à la section
+  }, [actif, pathname, hash, key])
 }

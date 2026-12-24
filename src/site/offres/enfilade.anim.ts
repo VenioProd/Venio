@@ -1,11 +1,16 @@
-/** Enfilade : l'écran choisi vient devant, les autres reculent d'un cran. */
+/** Enfilade : l'écran choisi vient devant, les autres reculent d'un cran. Le composant tient le choix, la scène l'anime. */
+import type { MutableRefObject } from 'react'
 import { gsap } from '../moteur/gsap'
 import { cibler, creerVie, reduit } from '../moteur/outils'
 import type { Demonter } from '../moteur/outils'
 
 const DETAILS = '.donnees > div, .fil-temps li, .ec-sem span, .ec-tb div, .ec-barres li, .ec-pas span, .ec-dessin'
 
-export function monterEnfilade(section: HTMLElement): Demonter {
+export function monterEnfilade(
+  section: HTMLElement,
+  choisir: (ecran: number) => void,
+  touche: MutableRefObject<boolean>,
+): Demonter {
   const vie = creerVie()
   const calme = reduit()
   const { $, $$ } = cibler(section)
@@ -13,7 +18,6 @@ export function monterEnfilade(section: HTMLElement): Demonter {
   const boutons = $$<HTMLButtonElement>('.onglets button')
   const pile = $('.pile')
   const n = ecrans.length
-  let touche = false
 
   const montrer = (choix: number) => {
     ecrans.forEach((ecran, j) => {
@@ -21,10 +25,8 @@ export function monterEnfilade(section: HTMLElement): Demonter {
       // L'écran qui repart au fond passe sous les autres sans les traverser
       const recule = Number(getComputedStyle(ecran).getPropertyValue('--d')) < d
       if (recule && !calme) gsap.fromTo(ecran, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 0.25 })
-      ecran.style.setProperty('--d', String(d))
-      ecran.style.zIndex = String(n - d)
     })
-    boutons.forEach((bouton, j) => bouton.setAttribute('aria-pressed', String(j === choix)))
+    choisir(choix)
     if (calme) return
     const ecran = ecrans[choix]
     gsap.from($$(DETAILS, ecran), {
@@ -52,7 +54,7 @@ export function monterEnfilade(section: HTMLElement): Demonter {
 
   boutons.forEach((bouton, i) =>
     vie.ecouter(bouton, 'click', () => {
-      touche = true
+      touche.current = true
       montrer(i)
     }),
   )
@@ -66,7 +68,7 @@ export function monterEnfilade(section: HTMLElement): Demonter {
   void (async () => {
     for (const i of [1, 2, 3]) {
       await vie.attendre(i === 1 ? 2.8 : 2.4)
-      if (touche) return
+      if (touche.current) return
       montrer(i)
     }
   })()

@@ -3,7 +3,7 @@
     "slug": "avocats",
     "nom": "Maréval Avocats",
     "vue": "#/gestion/dossiers/d1",
-    "octets": 2265068,
+    "octets": 2270749,
     "captures": {
       "site": {
         "720": "/portfolio/demos/avocats-site-720-1543a46381.webp",
@@ -30,7 +30,7 @@
     "slug": "photographe",
     "nom": "Atelier Orsane",
     "vue": "#/gestion/table/p-musee",
-    "octets": 20102608,
+    "octets": 20109287,
     "captures": {
       "site": {
         "720": "/portfolio/demos/photographe-site-720-cb84177079.webp",
@@ -57,7 +57,7 @@
     "slug": "architecte",
     "nom": "Halden Architectes",
     "vue": "#/gestion/reserves",
-    "octets": 1719261,
+    "octets": 1726819,
     "captures": {
       "site": {
         "720": "/portfolio/demos/architecte-site-720-b2c26405f8.webp",
@@ -84,7 +84,7 @@
     "slug": "orthodontiste",
     "nom": "Clinique Aravel",
     "vue": "#/gestion/traitements/t1",
-    "octets": 1159949,
+    "octets": 1166866,
     "captures": {
       "site": {
         "720": "/portfolio/demos/orthodontiste-site-720-bae0ec19a5.webp",
@@ -111,7 +111,7 @@
     "slug": "voiliers",
     "nom": "Cap Noroît",
     "vue": "#/gestion/planning",
-    "octets": 2601865,
+    "octets": 2608404,
     "captures": {
       "site": {
         "720": "/portfolio/demos/voiliers-site-720-8fa6efb3e8.webp",
@@ -138,7 +138,7 @@
     "slug": "joaillier",
     "nom": "Maison Ysandre",
     "vue": "#/gestion/etabli",
-    "octets": 1170859,
+    "octets": 1176783,
     "captures": {
       "site": {
         "720": "/portfolio/demos/joaillier-site-720-008996e5fb.webp",
@@ -165,7 +165,7 @@
     "slug": "expert-comptable",
     "nom": "Cabinet Delorge",
     "vue": "#/gestion/tresorerie",
-    "octets": 1238776,
+    "octets": 1244159,
     "captures": {
       "site": {
         "720": "/portfolio/demos/expert-comptable-site-720-8664c94805.webp",
@@ -192,7 +192,7 @@
     "slug": "vigneron",
     "nom": "Domaine de Vaurelle",
     "vue": "#/gestion/parcelles",
-    "octets": 1523492,
+    "octets": 1527707,
     "captures": {
       "site": {
         "720": "/portfolio/demos/vigneron-site-720-731e76474c.webp",
@@ -219,7 +219,7 @@
     "slug": "coach-sportif",
     "nom": "Studio Kadran",
     "vue": "#/gestion/programmes",
-    "octets": 1004879,
+    "octets": 1008638,
     "captures": {
       "site": {
         "720": "/portfolio/demos/coach-sportif-site-720-a406fa1367.webp",
@@ -246,7 +246,7 @@
     "slug": "kinesitherapeute",
     "nom": "Cabinet Lioren",
     "vue": "#/gestion/bilans",
-    "octets": 1370200,
+    "octets": 1375527,
     "captures": {
       "site": {
         "720": "/portfolio/demos/kinesitherapeute-site-720-eb4aa18064.webp",
@@ -273,7 +273,7 @@
     "slug": "architecte-interieur",
     "nom": "Studio Vesperal",
     "vue": "#/gestion/planche",
-    "octets": 998626,
+    "octets": 1002949,
     "captures": {
       "site": {
         "720": "/portfolio/demos/architecte-interieur-site-720-68da121cd0.webp",
@@ -300,7 +300,7 @@
     "slug": "mariages",
     "nom": "Maison Célandre",
     "vue": "#/gestion/plan",
-    "octets": 1054370,
+    "octets": 1057918,
     "captures": {
       "site": {
         "720": "/portfolio/demos/mariages-site-720-09c845959b.webp",
@@ -327,7 +327,7 @@
     "slug": "torrefacteur",
     "nom": "Brûlerie Marsac",
     "vue": "#/gestion/torrefaction",
-    "octets": 1013721,
+    "octets": 1018102,
     "captures": {
       "site": {
         "720": "/portfolio/demos/torrefacteur-site-720-10d2113739.webp",
@@ -354,7 +354,7 @@
     "slug": "tatoueur",
     "nom": "Encre Sévane",
     "vue": "#/essai",
-    "octets": 1204310,
+    "octets": 1209914,
     "captures": {
       "site": {
         "720": "/portfolio/demos/tatoueur-site-720-e1f7d429d6.webp",
@@ -381,7 +381,7 @@
     "slug": "psychologue",
     "nom": "Cabinet Amarelle",
     "vue": "#/gestion/semaine",
-    "octets": 356489,
+    "octets": 360095,
     "captures": {
       "site": {
         "720": "/portfolio/demos/psychologue-site-720-26a532e7bd.webp",
@@ -408,7 +408,7 @@
     "slug": "immobilier",
     "nom": "Agence Solvène",
     "vue": "#/gestion/rapprochement",
-    "octets": 1118644,
+    "octets": 1125544,
     "captures": {
       "site": {
         "720": "/portfolio/demos/immobilier-site-720-e1fa4a7288.webp",

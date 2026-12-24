@@ -1,5 +1,5 @@
 /* Méthode : une pile de cinq plaques qui se lèvent une à une pendant la lecture. */
-html.theme-assemblage {
+html[data-page~='methode'] {
   .methode-tete {
     display: grid;
     grid-template-columns: 8fr 4fr;

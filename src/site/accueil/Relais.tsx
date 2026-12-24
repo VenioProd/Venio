@@ -38,7 +38,8 @@ const Relais = () => {
             </div>
             <p className="site-titre">{t('siteHome.desMeublesALaMesureDe')}</p>
             <Icone n="biblio" className="site-image" />
-            <form className="demande" autoComplete="off">
+            {/* Illustration : l'envoi reste sur la page, même si le module de la scène n'est pas (encore) chargé. */}
+            <form className="demande" autoComplete="off" onSubmit={(event) => event.preventDefault()}>
               <label>
                 {t('siteHome.votreNom')}
                 <input name="nom" maxLength={28} required defaultValue="Inès Marchal" />

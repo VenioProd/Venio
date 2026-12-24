@@ -1,5 +1,5 @@
 /* Accueil, sections sous la scène. Chaque offre a sa composition et son mécanisme. */
-html.theme-assemblage {
+html[data-page~='accueil'] {
   section[id] {
     scroll-margin-top: var(--nav);
   }

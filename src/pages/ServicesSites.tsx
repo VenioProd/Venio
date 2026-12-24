@@ -11,10 +11,12 @@ import Enfilade from '../site/offres/Enfilade'
 import Formules from '../site/offres/Formules'
 import Operations from '../site/offres/Operations'
 import Tableurs from '../site/offres/Tableurs'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/plateformes.css'
 import '../styles/assemblage/formules.css'
 
 const ServicesSites = () => {
+  useStylesDePage('sites')
   const { t } = useI18n()
   return (
     <>

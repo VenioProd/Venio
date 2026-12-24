@@ -4,9 +4,11 @@ import { useI18n } from '../context/I18nContext'
 import Appel from '../site/commun/Appel'
 import Demonstrations from '../site/portfolio/Demonstrations'
 import Projets from '../site/portfolio/Projets'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/portfolio.css'
 
 const Realisations = () => {
+  useStylesDePage('realisations')
   const { t } = useI18n()
   return (
     <>

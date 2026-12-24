@@ -9,6 +9,7 @@ import { parLangue } from '../site/moteur/parLangue'
 import GrandV from '../site/apropos/GrandV'
 import Appel from '../site/commun/Appel'
 import Icone from '../site/commun/Icone'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/apropos.css'
 
 const CONVICTIONS = [
@@ -51,6 +52,7 @@ const POLES = [
 const LOGICIELS = PORTFOLIO_PROJECTS.filter(({ slug }) => slug === 'yumi' || slug === 'jiraya')
 
 const APropos = () => {
+  useStylesDePage('apropos')
   const { t } = useI18n()
   return (
     <>

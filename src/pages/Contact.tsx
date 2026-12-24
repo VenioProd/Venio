@@ -3,9 +3,11 @@ import SEO from '../components/SEO'
 import StructuredData from '../components/StructuredData'
 import QualificationForm from '../components/qualification/QualificationForm'
 import { useI18n } from '../context/I18nContext'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/contact.css'
 
 const Contact = () => {
+  useStylesDePage('contact')
   const location = useLocation()
   const { t } = useI18n()
   return (

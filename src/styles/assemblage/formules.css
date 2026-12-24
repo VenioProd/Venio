@@ -1,5 +1,5 @@
 /* Les cinq formules : la liste commande l’écran. */
-html.theme-assemblage {
+html[data-page~='sites'] {
   /* ————— Formules ————— */
   .formules-in {
     display: grid;

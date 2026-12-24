@@ -150,7 +150,7 @@ async function assembler({ dossier, slug }) {
   const { outputFiles } = await build({
     // La mémoire partagée se règle avant que la plateforme ne lise ou n'écrive quoi que ce soit.
     stdin: {
-      contents: `import ${JSON.stringify(join(MODELES, 'memoire.js'))}\nimport ${JSON.stringify(join(src, entree))}`,
+      contents: `import ${JSON.stringify(join(MODELES, 'compat.js'))}\nimport ${JSON.stringify(join(MODELES, 'memoire.js'))}\nimport ${JSON.stringify(join(src, entree))}`,
       resolveDir: src,
     },
     define: { DEMO: JSON.stringify(dossier) },
@@ -158,7 +158,12 @@ async function assembler({ dossier, slug }) {
     bundle: true,
     format: 'esm',
     minify: true,
-    target: 'es2022',
+    // La même cible que le site (vite.config.ts) ; les fonctions manquantes viennent de compat.js.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    // esbuild écarte la déstructuration de Safari 14 pour un défaut marginal, sans savoir la convertir.
+    supported: { destructuring: true },
+    // Le résultat ne doit pas dépendre du tsconfig du dossier où se trouve la source.
+    tsconfigRaw: '{}',
     charset: 'utf8',
     legalComments: 'none',
     logLevel: 'silent',
@@ -229,7 +234,7 @@ async function ecrireCoque({ slug, nom }, coque) {
 <body>
 <header class="barre">
   <a class="retour" href="/realisations/plateformes/${slug}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m5-5-5 5 5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-en="Back to Venio">Retour à Venio</span></a>
-  <p class="quoi"><b>${n}</b><span data-en="Fictional business, demonstration by Venio">Entreprise fictive, démonstration de Venio</span></p>
+  <p class="quoi"><b>${n}</b><span data-en="Fictional demo by Venio, in French">Entreprise fictive, démonstration de Venio</span></p>
   <a class="besoin" href="/contact?besoin=outil" data-en="Describe my need">Décrire mon besoin</a>
 </header>
 <iframe data-src="${app}" title="Plateforme de démonstration ${n}" data-titre-en="Demonstration platform ${n}" allow="fullscreen"></iframe>

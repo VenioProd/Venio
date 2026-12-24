@@ -6,7 +6,7 @@
   }
 }
 
-html.theme-assemblage {
+html[data-page~='accueil'] {
   .seize {
     padding: clamp(100px, 11vw, 180px) 0 clamp(90px, 9vw, 150px);
     overflow: hidden;

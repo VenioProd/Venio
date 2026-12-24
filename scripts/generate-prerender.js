@@ -11,6 +11,11 @@ if (!existsSync(templatePath)) {
   throw new Error('Build frontend missing: run vite build before generating prerendered pages.')
 }
 
+// Une fiche de démonstration se partage avec sa propre capture, comme dans la page React.
+const demos = JSON.parse(readFileSync(join(root, 'src/content/demos.generated.json'), 'utf8'))
+const imageDe = ({ path }) =>
+  demos.find(({ slug }) => path === `/realisations/plateformes/${slug}`)?.captures.signature[1440] ?? '/og-image.png'
+
 const template = readFileSync(templatePath, 'utf8')
 const escapeHtml = (value) =>
   value.replace(
@@ -41,6 +46,7 @@ function renderPage(route) {
   const description = escapeHtml(route.description)
   const h1 = escapeHtml(route.h1)
   const content = escapeHtml(route.content)
+  const image = `${SITE_URL}${imageDe(route)}`
   // Keep this as JSON, rather than HTML-escaping it: search engines parse the
   // script body as JSON-LD. Escaping `<` prevents a closing script injection.
   const structuredData = JSON.stringify({
@@ -61,12 +67,12 @@ function renderPage(route) {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${canonical}" />
-    <meta property="og:image" content="${SITE_URL}/og-image.png" />
+    <meta property="og:image" content="${image}" />
     <meta property="og:locale" content="fr_FR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
-    <meta name="twitter:image" content="${SITE_URL}/og-image.png" />
+    <meta name="twitter:image" content="${image}" />
     <script type="application/ld+json">${structuredData}</script>`
   const body = `<main id="prerendered-public-content"><h1>${h1}</h1><p>${content}</p><p><a href="/contact">Parlons de votre projet</a></p></main>`
 

@@ -1,5 +1,5 @@
 /* Méthode : les cinq états du même écran. */
-html.theme-assemblage {
+html[data-page~='methode'] {
   /* ————— Méthode ————— */
   .methode {
     padding: clamp(100px, 12vw, 190px) 0 clamp(80px, 9vw, 140px);

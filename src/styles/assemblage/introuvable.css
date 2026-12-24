@@ -7,7 +7,7 @@
     transform: translate3d(-3%, -124%, 0) rotate(-3deg);
   }
 }
-html.theme-assemblage {
+html[data-page~='introuvable'] {
   .introuvable {
     display: grid;
     grid-template-columns: 5fr 7fr;

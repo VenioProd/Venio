@@ -1,5 +1,5 @@
 /* Réalisations : un mur d'écrans qui se redresse, puis seize démonstrations clairement à part. */
-html.theme-assemblage {
+html[data-page~='realisations'] {
   .rea-ouverture {
     display: grid;
     grid-template-columns: 8fr 4fr;
@@ -181,7 +181,8 @@ html.theme-assemblage {
     grid-column: span 2;
   }
   /* Seize plateformes : deux grandes, douze moyennes, deux grandes */
-  .demos-liste.complet li:is(:nth-child(-n + 2), :nth-last-child(-n + 2)) {
+  .demos-liste.complet li:nth-child(-n + 2),
+  .demos-liste.complet li:nth-last-child(-n + 2) {
     grid-column: span 3;
   }
   .demos-liste a {
@@ -261,7 +262,8 @@ html.theme-assemblage {
   }
   @media (max-width: 640px) {
     .demos-liste li:nth-child(n),
-    .demos-liste.complet li:is(:nth-child(-n + 2), :nth-last-child(-n + 2)) {
+    .demos-liste.complet li:nth-child(-n + 2),
+    .demos-liste.complet li:nth-last-child(-n + 2) {
       grid-column: 1 / -1;
     }
     .demos .filtres {

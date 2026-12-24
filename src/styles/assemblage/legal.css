@@ -1,5 +1,5 @@
 /* Documents légaux : un texte long, sa table des documents, rien d'autre. */
-html.theme-assemblage {
+html[data-page~='legal'] {
   .legal {
     display: grid;
     grid-template-columns: 3.4fr 8.6fr;

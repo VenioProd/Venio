@@ -8,10 +8,12 @@ import Appel from '../site/commun/Appel'
 import Calendrier from '../site/methode/Calendrier'
 import Etapes from '../site/methode/Etapes'
 import Point from '../site/methode/Point'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/methode-etats.css'
 import '../styles/assemblage/methode.css'
 
 const Methode = () => {
+  useStylesDePage('methode')
   const { t } = useI18n()
   return (
     <>

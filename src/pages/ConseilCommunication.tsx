@@ -10,9 +10,11 @@ import Icone from '../site/commun/Icone'
 import Budget from '../site/conseil/Budget'
 import Classeur from '../site/conseil/Classeur'
 import Coupes from '../site/conseil/Coupes'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/conseil.css'
 
 const ConseilCommunication = () => {
+  useStylesDePage('conseil')
   const { t } = useI18n()
   return (
     <>

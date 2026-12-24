@@ -21,7 +21,12 @@ export function trackPublicEvent(event: PublicAnalyticsEvent, cta?: string): voi
   )
     return
 
-  const payload = JSON.stringify({ event, path: window.location.pathname, ...(cta ? { cta } : {}) })
+  // Le serveur n'accepte que des lettres, chiffres et soulignés : « demo_expert-comptable_site » y passe en soulignés.
+  const payload = JSON.stringify({
+    event,
+    path: window.location.pathname.replace(/(.)\/+$/, '$1'),
+    ...(cta ? { cta: cta.replace(/-/g, '_') } : {}),
+  })
 
   // keepalive lets the browser finish a short request during navigation while
   // credentials: omit ensures a signed-in session cookie is never attached.

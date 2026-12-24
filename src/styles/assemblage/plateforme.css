@@ -1,5 +1,5 @@
 /* Page d'une plateforme de démonstration : trois faces qui se rejoignent. */
-html.theme-assemblage {
+html[data-page~='plateforme'] {
   .pf-tete {
     display: grid;
     grid-template-columns: 7fr 5fr;

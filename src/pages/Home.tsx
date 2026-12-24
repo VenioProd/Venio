@@ -1,3 +1,4 @@
+import { Navigate, useLocation } from 'react-router-dom'
 import SEO from '../components/SEO'
 import StructuredData from '../components/StructuredData'
 import Faq from '../components/conversion/Faq'
@@ -12,11 +13,18 @@ import Relais from '../site/accueil/Relais'
 import SeizePlateformes from '../site/accueil/SeizePlateformes'
 import Strategie from '../site/accueil/Strategie'
 import Appel from '../site/commun/Appel'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/scene.css'
 import '../styles/assemblage/accueil.css'
 
+/** Sections de l'ancien accueil, encore visées par des liens déjà partagés. */
+const ANCIENNES_ANCRES: Record<string, string> = { '#methode': '/methode', '#plateformes-offre': '/#plateformes' }
+
 const Home = () => {
+  useStylesDePage('accueil')
   const { t } = useI18n()
+  const nouvelle = ANCIENNES_ANCRES[useLocation().hash]
+  if (nouvelle) return <Navigate to={nouvelle} replace />
   return (
     <>
       <SEO

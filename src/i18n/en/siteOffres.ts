@@ -1,7 +1,7 @@
 const en = {
   'siteOffres.unSiteARefaireOuA': 'A website to rebuild or maintain',
   'siteOffres.nousRefaisonsUnSiteExistantEn':
-    'We rebuild an existing website while keeping its addresses and search ranking. We can also take care of hosting, backups and everyday changes.',
+    'We rebuild an existing website and keep its addresses, so your old links still work. We can also take care of hosting, backups and everyday changes.',
   'siteOffres.vousPouvezArreterCeServiceA': 'You can stop this service at any time and keep your website.',
   'siteOffres.quandUnLogicielDuMarcheSuffit': 'When off-the-shelf software is enough',
   'siteOffres.siUnLogicielExistantSaitGerer':
@@ -105,7 +105,7 @@ const en = {
   'siteOffres.garderLaMainSurVosPages': 'Stay in charge of your pages.',
   'siteOffres.editionDesPages': 'Page editing',
   'siteOffres.blogEtActualites': 'Blog and news',
-  'siteOffres.referencement': 'Search ranking',
+  'siteOffres.referencement': 'Search engine basics',
   'siteOffres.business': 'Business',
   'siteOffres.suivreVosClientsEnLigne': 'Follow your clients online.',
   'siteOffres.espaceClient2': 'Client space',

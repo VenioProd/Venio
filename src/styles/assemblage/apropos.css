@@ -1,5 +1,5 @@
 /* À propos : le V du logo, assemblé de ses propres pièces. */
-html.theme-assemblage {
+html[data-page~='apropos'] {
   .apropos-tete {
     padding: calc(var(--nav) + clamp(20px, 3vw, 50px)) 0 clamp(50px, 6vw, 90px);
     overflow: clip;

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../context/I18nContext'
 import { ADMIN_ROLES } from '../lib/permissions'
+import { useStylesDePage } from '../site/moteur/useStylesDePage'
 import '../styles/assemblage/introuvable.css'
 
 /** Sert aussi aux espaces privés : la mise en page du site public ne s'applique que sous son thème. */
@@ -11,6 +12,7 @@ export default function NotFound() {
   const { user } = useAuth()
   const { t } = useI18n()
   const prive = /^\/(admin|espace-client|commercial)(\/|$)/.test(pathname)
+  useStylesDePage(...(prive ? [] : (['introuvable'] as const)))
   const contenu = (
     <>
       <Helmet>

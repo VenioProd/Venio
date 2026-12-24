@@ -1,6 +1,6 @@
 /* Premier écran de l'accueil et scène d'assemblage.
    Avec .pose (mouvement réduit, écran très bas), la plateforme est posée, assemblée, dans son état final. */
-html.theme-assemblage {
+html[data-page~='accueil'] {
   .ouverture {
     position: relative;
     padding-top: var(--nav);

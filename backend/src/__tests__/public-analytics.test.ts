@@ -39,6 +39,19 @@ afterAll(teardownMongo)
 beforeEach(clearDb)
 
 describe('public aggregate analytics', () => {
+  it('compte chaque page publique du site et refuse une plateforme inventée', async () => {
+    const { publicRoutes } = await import('../../../scripts/public-routes.js')
+    for (const { path } of publicRoutes)
+      await request(app)
+        .post('/api/public/analytics/event')
+        .send({ event: 'page_view', path: path || '/' })
+        .expect(204)
+    await request(app)
+      .post('/api/public/analytics/event')
+      .send({ event: 'page_view', path: '/realisations/plateformes/inventee' })
+      .expect(400)
+  })
+
   it('increments an aggregate daily counter without accepting private paths', async () => {
     await request(app)
       .post('/api/public/analytics/event')

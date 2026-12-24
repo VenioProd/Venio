@@ -1,12 +1,31 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useScene } from '../moteur/useScene'
 import Icone from '../commun/Icone'
 import { vars } from '../commun/vars'
 import { useI18n } from '../../context/I18nContext'
 
+const ONGLETS = [
+  'siteOffres.ficheClient',
+  'siteOffres.dossier',
+  'siteOffres.planning2',
+  'siteOffres.tableauDeBord',
+] as const
+
 const Enfilade = () => {
   const { t } = useI18n()
-  const section = useScene<HTMLElement>(async () => (await import('./enfilade.anim')).monterEnfilade)
+  const [choix, setChoix] = useState(0)
+  // Le visiteur peut choisir avant l'arrivée du module : la visite guidée ne doit pas défaire son choix
+  const touche = useRef(false)
+  const section = useScene<HTMLElement>(async () => {
+    const { monterEnfilade } = await import('./enfilade.anim')
+    return (racine) => monterEnfilade(racine, setChoix, touche)
+  })
+  // Rang de chaque écran dans la pile : 0 devant, 3 au fond
+  const rang = (ecran: number) => {
+    const d = (ecran - choix + ONGLETS.length) % ONGLETS.length
+    return { ...vars({ d }), zIndex: ONGLETS.length - d }
+  }
   return (
     <section ref={section} className="tete sombre" id="haut" data-nuit aria-labelledby="titre">
       <div className="tete-texte">
@@ -18,7 +37,7 @@ const Enfilade = () => {
       </div>
       <div className="enfilade">
         <div className="pile ui" role="img" aria-label={t('siteOffres.quatreEcransDIllustrationPourUn')}>
-          <div className="ec panneau">
+          <div className="ec panneau" style={rang(0)}>
             <div className="ec-tete">
               <span className="av b">CV</span>
               <b>Claire Vasseur</b>
@@ -63,7 +82,7 @@ const Enfilade = () => {
               </ol>
             </div>
           </div>
-          <div className="ec panneau">
+          <div className="ec panneau" style={rang(1)}>
             <div className="ec-tete">
               <b>{t('siteOffres.d118BibliothequeSurMesure')}</b>
               <span className="puce b">{t('siteOffres.pose')}</span>
@@ -96,7 +115,7 @@ const Enfilade = () => {
               </dl>
             </div>
           </div>
-          <div className="ec panneau">
+          <div className="ec panneau" style={rang(2)}>
             <div className="ec-tete">
               <b>{t('siteOffres.semaineDu11Janvier')}</b>
               <span className="puce">{t('siteOffres.n2Poses')}</span>
@@ -140,7 +159,7 @@ const Enfilade = () => {
               </div>
             </div>
           </div>
-          <div className="ec panneau">
+          <div className="ec panneau" style={rang(3)}>
             <div className="ec-tete">
               <b>{t('siteOffres.tableauDeBord')}</b>
               <span className="puce">{t('siteOffres.mardi12Janvier')}</span>
@@ -189,18 +208,19 @@ const Enfilade = () => {
           </div>
         </div>
         <div className="onglets" role="group" aria-label={t('siteOffres.choisirUnEcran')}>
-          <button type="button" aria-pressed="true">
-            {t('siteOffres.ficheClient')}
-          </button>
-          <button type="button" aria-pressed="false">
-            {t('siteOffres.dossier')}
-          </button>
-          <button type="button" aria-pressed="false">
-            {t('siteOffres.planning2')}
-          </button>
-          <button type="button" aria-pressed="false">
-            {t('siteOffres.tableauDeBord')}
-          </button>
+          {ONGLETS.map((nom, i) => (
+            <button
+              key={nom}
+              type="button"
+              aria-pressed={i === choix}
+              onClick={() => {
+                touche.current = true
+                setChoix(i)
+              }}
+            >
+              {t(nom)}
+            </button>
+          ))}
         </div>
         <small className="mention">{t('siteOffres.donneesDIllustration')}</small>
       </div>

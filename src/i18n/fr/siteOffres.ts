@@ -1,7 +1,7 @@
 const fr = {
   'siteOffres.unSiteARefaireOuA': 'Un site à refaire ou à entretenir',
   'siteOffres.nousRefaisonsUnSiteExistantEn':
-    'Nous refaisons un site existant en gardant ses adresses et son référencement. Nous pouvons aussi assurer l’hébergement, les sauvegardes et les modifications courantes.',
+    'Nous refaisons un site existant en gardant ses adresses, pour que vos anciens liens fonctionnent toujours. Nous pouvons aussi assurer l’hébergement, les sauvegardes et les modifications courantes.',
   'siteOffres.vousPouvezArreterCeServiceA': 'Vous pouvez arrêter ce service à tout moment et conserver votre site.',
   'siteOffres.quandUnLogicielDuMarcheSuffit': 'Quand un logiciel du marché suffit',
   'siteOffres.siUnLogicielExistantSaitGerer':
