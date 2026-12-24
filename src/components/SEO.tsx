@@ -66,7 +66,6 @@ const SEO = ({
 
       {/* Additional meta tags */}
       <meta name="author" content="Venio" />
-      <meta name="theme-color" content="#0a0a0a" />
     </Helmet>
   )
 }

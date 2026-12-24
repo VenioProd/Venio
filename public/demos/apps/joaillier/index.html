@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Maison Ysandre, joaillier sur commande</title>
+<meta name="description" content="Composez votre bague, choisissez sa pierre dans le coffre de la maison et suivez sa fabrication étape par étape.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-0ded4bac9d.css">
+<script type="module" src="app-61ae926f5f.js"></script>
+</head>
+<body data-face="site">
+<nav class="faces" aria-label="Faces de la démonstration">
+  <p>Démonstration Venio</p>
+  <a href="#/" data-face="site" aria-current="page">Site</a>
+  <a href="#/client" data-face="client">Espace client</a>
+  <a href="#/gestion" data-face="gestion">Gestion</a>
+  <button type="button" id="reinit" aria-label="Réinitialiser la démonstration">Réinitialiser <span>la démonstration</span></button>
+</nav>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div id="site">
+  <header class="entete">
+    <a class="marque" href="#composer">Maison Ysandre</a>
+    <nav aria-label="Maison Ysandre">
+      <a href="#pierres">Le coffre</a>
+      <a href="#atelier">L’atelier</a>
+      <a href="#bagues">Les bagues</a>
+      <a href="#reparations">Réparations</a>
+      <a class="entete-rdv" href="#rendez-vous">Rendez-vous</a>
+    </nav>
+  </header>
+  <main>
+    <section id="composer" data-pose="accueil">
+      <h1><span>Votre bague</span> <span>n’existe pas encore.</span></h1>
+      <div id="composeur"><p class="attente">Une pierre, un métal, un anneau : composez-la ici, puis l’atelier la fabrique.</p></div>
+    </section>
+    <section id="pierres" data-pose="coffre">
+      <div class="bloc" id="coffre"><h2>Le coffre</h2></div>
+    </section>
+    <section id="atelier" data-pose="atelier">
+      <div id="etapes"><h2>Huit semaines à l’établi</h2></div>
+    </section>
+    <section id="bagues" data-pose="bagues">
+      <div id="modeles"><h2>Quatre bagues déjà nées</h2></div>
+    </section>
+    <section id="reparations" data-pose="gravure">
+      <div class="bloc" id="travaux"><h2>Vos bijoux, remis en état</h2></div>
+    </section>
+    <section id="rendez-vous" data-pose="demande">
+      <div class="bloc" id="demande"><h2>Parlons de votre bague</h2></div>
+    </section>
+  </main>
+  <footer class="pied">
+    <div>
+      <p class="marque">Maison Ysandre</p>
+      <p>11, passage du Cadran, Paris<br>Du mardi au vendredi, 10 h à 18 h 30<br>Le samedi, 10 h à 18 h</p>
+      <p><a href="tel:+33199002604">01 99 00 26 04</a><br><a href="mailto:bonjour@maison-ysandre.example">bonjour@maison-ysandre.example</a></p>
+      <p><a href="#/client">Suivre ma bague</a><br><a href="#rendez-vous">Prendre rendez-vous</a></p>
+    </div>
+    <p class="mention">Projet de démonstration conçu par Venio. Entreprise et données fictives.</p>
+  </footer>
+</div>
+<div id="espace" hidden></div>
+<div id="avis" role="status" aria-live="polite"></div>
+<noscript><p class="sansjs">La composition de la bague, l’espace client et la gestion ont besoin de JavaScript. Pour joindre la maison : 01 99 00 26 04.</p></noscript>
+</body>
+</html>

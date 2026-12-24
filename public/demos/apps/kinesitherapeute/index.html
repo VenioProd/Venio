@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f2f6f6">
+  <title>Cabinet Lioren, kinésithérapie à Paris 12e</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a3b40'/%3E%3Cpath d='M8 24h17M8 24 20 8' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M19 24a11 11 0 0 0-3.6-8.1' stroke='%23ff8763' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../commun/fonts.css">
+  <link rel="stylesheet" href="css/tout-864fe9816d.css">
+</head>
+<body data-face="site">
+  <header class="barre">
+    <a class="marque" href="#/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26h23M5 26 21 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 26a15 15 0 0 0-5-11.2" fill="none" stroke="#d8482a" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span>Cabinet <b>Lioren</b></span>
+    </a>
+    <nav class="menu" aria-label="Le cabinet">
+      <a href="#/soin">Le soin</a>
+      <a href="#/equipe">L’équipe</a>
+      <a href="#/tarifs">Tarifs</a>
+      <a href="#/rendez-vous">Rendez-vous</a>
+    </nav>
+    <nav class="faces" aria-label="Faces de la démonstration">
+      <a href="#/" data-face="site">Site</a>
+      <a href="#/client" data-face="client"><span class="long">Espace </span>patient</a>
+      <a href="#/gestion" data-face="gestion">Gestion</a>
+    </nav>
+  </header>
+
+  <div id="scene" class="scene-fixe"></div>
+
+  <main id="site">
+    <section class="heros" id="accueil" data-scene="accueil">
+      <div class="heros-texte">
+        <h1><span>Montrez-nous</span> <span>où ça coince.</span></h1>
+        <p>Touchez une articulation&nbsp;: son amplitude, le parcours de soin et le prochain créneau s’affichent.</p>
+      </div>
+      <div id="heros-fiche" class="heros-fiche" aria-live="polite"></div>
+      <div id="heros-zones" class="heros-zones" role="group" aria-label="Choisir une zone"></div>
+    </section>
+
+    <section class="soin" id="soin" data-scene="soin">
+      <div class="soin-fixe">
+        <div class="soin-texte">
+          <h2>Une épaule, de la première séance à la dernière</h2>
+          <p class="soin-intro">Un exemple de suivi. Faites défiler&nbsp;: la mesure avance avec les semaines.</p>
+          <ol id="soin-etapes"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="equipe" id="equipe" data-scene="equipe">
+      <div class="equipe-texte">
+        <h2>Cinq praticiens, chacun ses articulations</h2>
+        <ul id="equipe-liste"></ul>
+      </div>
+    </section>
+
+    <section class="tarifs" id="tarifs" data-scene="tarifs">
+      <div class="tarifs-texte">
+        <h2>Ce que coûte une séance</h2>
+        <div id="tarifs-table"></div>
+      </div>
+    </section>
+
+    <section class="reserver" id="rendez-vous" data-scene="rendez-vous">
+      <div class="reserver-texte">
+        <h2>Prenez rendez-vous</h2>
+        <div id="formulaire"></div>
+      </div>
+    </section>
+
+    <footer class="pied">
+      <div>
+        <b>Cabinet Lioren</b>
+        <span>14, passage des Tilleuls, 75012 Paris</span>
+        <span><a href="tel:+33199001420">01&nbsp;99&nbsp;00&nbsp;14&nbsp;20</a></span>
+        <span><a href="mailto:bonjour@cabinet-lioren.example">bonjour@cabinet-lioren.example</a></span>
+      </div>
+      <div>
+        <span>Du lundi au vendredi, 8&nbsp;h à 19&nbsp;h. Samedi matin.</span>
+        <button type="button" class="lien" data-reinit>Réinitialiser la démonstration</button>
+        <span class="mention">Projet de démonstration conçu par Venio. Entreprise et données fictives.</span>
+      </div>
+    </footer>
+  </main>
+
+  <main id="appli" hidden></main>
+  <div id="calques"></div>
+  <noscript><p class="sans-js">Activez JavaScript pour voir le corps en trois dimensions et réserver.</p></noscript>
+  <script type="module" src="app-314752860a.js"></script>
+</body>
+</html>

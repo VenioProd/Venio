@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Halden Architectes</title>
+<meta name="description" content="Halden Architectes dessine des maisons et de petits équipements, du premier trait à la remise des clés.">
+<meta name="theme-color" content="#0c131b">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-96850d9145.css">
+<script type="module" src="app-d68bfcbfcf.js"></script>
+</head>
+<body class="face-site">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<div id="site">
+  <div class="decor" aria-hidden="true">
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="img/crepuscule-portrait.jpg"><img src="img/crepuscule.jpg" alt="" width="1600" height="1000" decoding="async"></picture>
+    <canvas id="scene"></canvas>
+    <i class="voile v-accueil"></i><i class="voile v-bas"></i><i class="voile v-cote"></i><i class="voile v-droite"></i>
+  </div>
+
+  <header class="entete">
+    <a class="marque" href="#/">Halden<span> Architectes</span></a>
+    <nav class="menu" aria-label="Site">
+      <a href="#/maison">La maison</a><a href="#/methode">La méthode</a><a href="#/realisations">Réalisations</a><a href="#/projet">Votre projet</a>
+    </nav>
+    <div class="faces" data-faces></div>
+  </header>
+
+  <main id="contenu" tabindex="-1">
+    <section class="acte accueil" data-chapitre="accueil" id="accueil">
+      <div class="plan">
+        <h1>Une maison commence par un paysage</h1>
+        <p class="nom-piece" id="nom-piece" aria-hidden="true"></p>
+        <div class="pied-accueil">
+          <p>Halden Architectes dessine des maisons et de petits équipements, du premier trait à la remise des clés.</p>
+          <div class="soir" id="soir" hidden>
+            <label for="heure">Lumière du soir <output id="heure-lue" for="heure">21&nbsp;h&nbsp;10</output></label>
+            <input id="heure" type="range" min="0" max="100" value="28" aria-valuetext="21 h 10">
+          </div>
+          <a class="bouton clair" href="#/maison">Ouvrir la maison</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="acte ouverture" data-chapitre="ouverture" id="maison">
+      <div class="plan">
+        <h2>Une maison se comprend en la démontant</h2>
+        <div class="reperes" id="reperes"></div>
+      </div>
+    </section>
+
+    <section class="acte visite" data-chapitre="visite" id="visite">
+      <div class="plan"><h2 class="hors-vue">Les pièces</h2><div class="legendes" id="legendes">
+        <div data-de="0.1" data-a="0.36" data-piece="sejour"><h3>Séjour</h3><p>Le foyer adossé au béton, les livres à portée de main.</p></div>
+        <div data-de="0.4" data-a="0.53" data-piece="sejour"><h3>Face au lac</h3><p>Onze mètres de verre. Rien entre le canapé et l’eau.</p></div>
+        <div data-de="0.57" data-a="0.71" data-piece="cuisine"><h3>Cuisine et repas</h3><p>Une table pour huit, sous les solives.</p></div>
+        <div data-de="0.78" data-a="0.96" data-piece="parents"><h3>Chambre parents</h3><p>L’angle s’ouvre : le jour entre par deux côtés.</p></div>
+      </div></div>
+    </section>
+
+    <section class="acte methode" data-chapitre="methode" id="methode">
+      <div class="plan"><div class="etapes"><h2>Six étapes, et vous validez chacune</h2><ol id="etapes"></ol></div><div class="reperes" id="cotes"></div></div>
+    </section>
+
+    <section class="acte maquettes" data-chapitre="maquettes" id="realisations">
+      <div class="plan"><h2 class="hors-vue">Réalisations</h2><div class="fiches" id="fiches"></div><div class="prise" id="prise"></div></div>
+    </section>
+
+    <section class="acte contact" data-chapitre="contact" id="projet">
+      <div class="panneau">
+        <div id="formulaire"><h2>Votre projet</h2><p>Écrivez-nous à <a href="mailto:bonjour@halden.example">bonjour@halden.example</a> ou appelez le 01&nbsp;99&nbsp;00&nbsp;20&nbsp;00.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer class="pied">
+    <p><strong>Halden Architectes</strong><br>14, quai des Bateliers, Saint-Aurèle<br><a href="tel:+33199002000">01&nbsp;99&nbsp;00&nbsp;20&nbsp;00</a> · <a href="mailto:bonjour@halden.example">bonjour@halden.example</a></p>
+    <p>Projet de démonstration conçu par Venio. Entreprise et données fictives.</p>
+  </footer>
+</div>
+
+<div id="app" hidden></div>
+<div id="annonces" class="hors-vue" aria-live="polite"></div>
+</body>
+</html>

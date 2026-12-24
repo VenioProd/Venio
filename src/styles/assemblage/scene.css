@@ -1,0 +1,1252 @@
+/* Premier écran de l'accueil et scène d'assemblage.
+   Avec .pose (mouvement réduit, écran très bas), la plateforme est posée, assemblée, dans son état final. */
+html.theme-assemblage {
+  .ouverture {
+    position: relative;
+    padding-top: var(--nav);
+    overflow: clip;
+  }
+  .ouverture-texte {
+    padding-top: clamp(28px, 5vh, 60px);
+    padding-bottom: clamp(20px, 3vh, 34px);
+    position: relative;
+    z-index: 2;
+  }
+  .ouverture h1 {
+    font-size: clamp(43px, 6.95vw, 112px);
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+  }
+  .ouverture h1 span {
+    display: block;
+  }
+  .ouverture-bas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 32px 60px;
+    margin-top: clamp(20px, 3.4vh, 38px);
+  }
+  .ouverture-bas p {
+    max-width: 56ch;
+    color: var(--gris);
+    font-size: clamp(16.5px, 1.3vw, 20px);
+    line-height: 1.5;
+  }
+  .ouverture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: none;
+  }
+
+  .scene {
+    position: relative;
+    overflow: hidden;
+    background: var(--noir);
+    padding: 90px 0 70px;
+  }
+  .monde {
+    --l: 1296;
+    --h: 760;
+    --k: calc(tan(atan2(min(100vw - 2 * var(--marge), 1296px), 1296px)));
+    position: relative;
+    width: calc(var(--l) * 1px);
+    height: calc(var(--h) * 1px);
+    left: 50%;
+    margin-left: calc(var(--l) * -0.5px);
+    margin-bottom: calc((var(--k) - 1) * var(--h) * 1px);
+    transform: scale(var(--k));
+    transform-origin: 50% 0;
+  }
+
+  /* Le châssis de l'application */
+  .plaque,
+  .mod {
+    position: absolute;
+  }
+  .plaque {
+    left: 0;
+    top: 0;
+    width: 1040px;
+    height: 760px;
+  }
+  .plaque-face {
+    position: absolute;
+    inset: 0;
+    background: var(--fond);
+    border-radius: 20px;
+    box-shadow: inset 0 0 0 1px rgb(var(--encre-rvb) / 0.1);
+  }
+  .tranche {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: var(--g5);
+    display: none;
+  }
+  .rail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 60px;
+    border-right: 1px solid var(--g2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-top: 24px;
+  }
+  .rail > svg {
+    width: 34px;
+    height: 26px;
+    margin-bottom: 26px;
+  }
+  .rail i {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    color: var(--g10);
+  }
+  .rail i svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rail .actif {
+    background: var(--encre);
+    color: var(--blanc);
+  }
+  .entete {
+    position: absolute;
+    left: 76px;
+    right: 14px;
+    top: 0;
+    height: 86px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .entete-titre b {
+    display: block;
+    font-size: 21px;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+  }
+  .entete-titre small {
+    font-size: 13px;
+  }
+  .entete dl {
+    display: flex;
+    gap: 34px;
+  }
+  .entete dt {
+    font-size: 11.5px;
+    color: var(--g10);
+  }
+  .entete dd {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+  }
+  .illus {
+    position: absolute;
+    left: 1066px;
+    top: 642px;
+    white-space: nowrap;
+    color: var(--g7) !important;
+  }
+
+  /* Modules : la position CSS est leur place dans l'écran assemblé */
+  .mod {
+    border-radius: 14px;
+  }
+  .mod-in {
+    position: absolute;
+    inset: 0;
+    background: var(--blanc);
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 1px rgb(var(--encre-rvb) / 0.09),
+      0 16px 34px -18px rgb(var(--ombre-rvb) / 0.25);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .mod::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--noir);
+    opacity: var(--voile, 0);
+    pointer-events: none;
+  }
+  .mod-clients {
+    left: 72px;
+    top: 86px;
+    width: 236px;
+    height: 660px;
+  }
+  .mod-dossiers {
+    left: 320px;
+    top: 86px;
+    width: 706px;
+    height: 318px;
+  }
+  .mod-planning {
+    left: 320px;
+    top: 416px;
+    width: 420px;
+    height: 330px;
+  }
+  .mod-paiements {
+    left: 752px;
+    top: 416px;
+    width: 274px;
+    height: 330px;
+  }
+  .mod-espace {
+    left: 1062px;
+    top: 122px;
+    width: 234px;
+    height: 506px;
+    border-radius: 34px;
+  }
+  .mod-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 14px;
+  }
+  .mod-tete b {
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+
+  .recherche {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    margin: 0 12px 8px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: var(--fond);
+  }
+  .recherche svg {
+    width: 14px;
+    height: 14px;
+    color: var(--g10);
+  }
+  .recherche .invite {
+    color: var(--g10);
+  }
+  .frappe:not(:empty) + .invite {
+    display: none;
+  }
+  .frappe:not(:empty)::after {
+    content: '';
+    display: inline-block;
+    width: 1.5px;
+    height: 14px;
+    margin-left: 1px;
+    vertical-align: -2px;
+    background: var(--bleu);
+  }
+  .liste-clients li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 14px;
+  }
+  .liste-clients b,
+  .liste-clients small {
+    display: block;
+  }
+  .liste-clients .l-vasseur::before,
+  .liste-clients .l-haddad::before {
+    content: '';
+    position: absolute;
+    inset: 2px 7px;
+    border-radius: 10px;
+    background: var(--bleu-pale);
+    z-index: 0;
+    opacity: var(--choisi, 0);
+  }
+  .liste-clients .l-vasseur {
+    --choisi: 1;
+  }
+  .liste-clients li > * {
+    position: relative;
+  }
+  .fiches {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: 236px;
+    border-radius: 12px;
+    background: var(--fond);
+  }
+  .fiche {
+    position: absolute;
+    inset: 0;
+    padding: 16px 14px;
+  }
+  .f-haddad {
+    opacity: 0;
+  }
+  .fiche-nom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .fiche-nom .av {
+    width: 36px;
+    height: 36px;
+    font-size: 12.5px;
+  }
+  .fiche dl div {
+    display: flex;
+    justify-content: space-between;
+    padding: 8.5px 0;
+    border-top: 1px solid var(--g2);
+  }
+  .fiche dt {
+    color: var(--g10);
+  }
+  .fiche dd {
+    font-weight: 550;
+  }
+
+  .colonnes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .col {
+    height: 260px;
+    padding: 0 6px;
+    border-radius: 12px;
+    background: var(--fond);
+  }
+  .col p {
+    display: flex;
+    justify-content: space-between;
+    height: 32px;
+    align-items: center;
+    padding: 0 5px;
+    font-weight: 550;
+  }
+  .col p span {
+    color: var(--g10);
+    font-weight: 400;
+  }
+  .carte {
+    height: 104px;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    border-radius: 10px;
+    background: var(--blanc);
+    box-shadow:
+      0 0 0 1px rgb(var(--encre-rvb) / 0.07),
+      0 2px 5px rgb(var(--encre-rvb) / 0.05);
+  }
+  .carte > small,
+  .carte > b {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .carte em {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-style: normal;
+    margin-top: 7px;
+    font-size: 12px;
+  }
+  .carte .av {
+    width: 20px;
+    height: 20px;
+    font-size: 8px;
+  }
+  .carte > i {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 7px;
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--g10);
+  }
+  .carte > i span {
+    color: var(--encre);
+    font-weight: 550;
+  }
+  .carte-v {
+    position: relative;
+    z-index: 2;
+    box-shadow:
+      0 0 0 1.5px var(--bleu),
+      0 6px 16px -6px rgb(var(--bleu-rvb) / 0.4);
+  }
+
+  .semaine {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    padding: 0 10px;
+  }
+  .jour {
+    position: relative;
+    height: 274px;
+    padding: 0 3px;
+    border-radius: 10px;
+    background: var(--fond);
+  }
+  .jour p {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--g10);
+  }
+  .jour p b {
+    color: var(--encre);
+    font-size: 14px;
+  }
+  .auj p b {
+    display: grid;
+    place-items: center;
+    min-width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: var(--encre);
+    color: var(--blanc);
+    font-size: 12px;
+  }
+  .ev {
+    display: block;
+    height: 112px;
+    margin-bottom: 4px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    background: var(--blanc);
+    box-shadow: 0 0 0 1px rgb(var(--encre-rvb) / 0.07);
+    font-size: 11px;
+    color: var(--g11);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ev b {
+    display: block;
+    font-size: 12px;
+    color: var(--encre);
+  }
+  .ev i {
+    position: absolute;
+    left: 6px;
+    bottom: 7px;
+    font-style: normal;
+    font-size: 11px;
+    opacity: 0.92;
+  }
+  .ev {
+    position: relative;
+  }
+  .ev.haut2 {
+    height: 228px;
+    background: var(--g3);
+    box-shadow: none;
+  }
+  .ev.ev-p {
+    background: var(--g14);
+    color: var(--g4);
+  }
+  .ev-p b {
+    color: var(--blanc);
+  }
+  .ev-v {
+    background: var(--bleu);
+    color: var(--blanc);
+    box-shadow: none;
+    position: relative;
+    z-index: 2;
+  }
+  .ev-v b {
+    color: var(--blanc);
+  }
+
+  .mod-espace .mod-in {
+    background: var(--encre);
+    padding: 7px;
+  }
+  .tel-haut {
+    position: absolute;
+    z-index: 1;
+    left: 7px;
+    right: 7px;
+    top: 7px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .tel-haut i {
+    width: 62px;
+    height: 17px;
+    border-radius: 9px;
+    background: var(--encre);
+  }
+  .tel-pile {
+    width: 20px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--encre);
+  }
+  .tel-corps {
+    height: 100%;
+    padding: 42px 14px 14px;
+    border-radius: 27px;
+    background: var(--blanc);
+  }
+  .tel-titre {
+    display: block;
+    font-size: 23px;
+    letter-spacing: -0.045em;
+    line-height: 1.15;
+  }
+  .tel-objet {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--fond);
+  }
+  .tel-objet svg {
+    width: 52px;
+    height: 40px;
+  }
+  .tel-objet b,
+  .tel-objet small {
+    display: block;
+  }
+  .etapes {
+    position: relative;
+    margin: 14px 2px 12px;
+  }
+  .etapes li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 38px;
+    padding-left: 26px;
+  }
+  .etapes li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 11px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bleu);
+    box-shadow: 0 0 0 3px var(--blanc);
+    z-index: 1;
+  }
+  .etapes li::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 5px;
+    top: 16px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blanc);
+  }
+  .jauge {
+    position: absolute;
+    left: 7px;
+    top: 19px;
+    width: 2px;
+    height: 114px;
+    background: var(--g2);
+  }
+  .jauge i {
+    position: absolute;
+    inset: 0;
+    background: var(--bleu);
+    transform-origin: top;
+  }
+  .regler {
+    position: relative;
+    height: 112px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--fond);
+  }
+  .regler > b {
+    display: block;
+    font-size: 21px;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+  .bt {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 600;
+    background: var(--bleu);
+    color: var(--blanc);
+  }
+  .bt-avant {
+    opacity: 0;
+  }
+  .bt-apres {
+    background: var(--encre);
+  }
+  .bt svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .total {
+    padding: 0 14px 8px;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1.1;
+  }
+  .reglements {
+    height: 208px;
+    overflow: hidden;
+  }
+  .reglements li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 62px 58px;
+    gap: 4px;
+    align-items: center;
+    height: 52px;
+    padding: 0 14px;
+    border-top: 1px solid var(--g1);
+  }
+  .reglements li > b {
+    text-align: right;
+  }
+  .reglements li b,
+  .reglements li small {
+    display: block;
+    white-space: nowrap;
+  }
+  .reglements .lien {
+    position: relative;
+    height: 21px;
+  }
+  .reglements .lien i {
+    position: absolute;
+    right: 0;
+    font-style: normal;
+  }
+  .puce.vide {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--g5);
+    opacity: 0;
+  }
+  .r-neuf {
+    background: linear-gradient(var(--bleu-voile), var(--bleu-voile));
+  }
+
+  .curseur {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 28px;
+    opacity: 0;
+  }
+
+  /* Légendes, version posée */
+  .legendes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px;
+    width: min(100% - 2 * var(--marge), var(--large));
+    margin: 90px auto 0;
+  }
+  .legendes h2 {
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  .legendes p {
+    color: var(--gris-clair);
+  }
+  .fond-noir,
+  .reperes {
+    display: none;
+  }
+
+  /* ————— Scène animée ————— */
+  .anim .piste {
+    height: calc(100svh + 300vh);
+  }
+  .anim .scene {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: 0;
+    background: none;
+    perspective: 1900px;
+    perspective-origin: 50% 50%;
+  }
+  .anim .fond-noir {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: var(--noir);
+    transform-origin: 50% 0;
+  }
+  .anim .monde {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin: calc(var(--h) * -0.5px) 0 0 calc(var(--l) * -0.5px);
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+  }
+  .anim .plaque {
+    transform-style: preserve-3d;
+  }
+  .anim .tranche {
+    display: block;
+  }
+  .anim .tranche:nth-child(1) {
+    transform: translateZ(-15px);
+    background: var(--g8);
+  }
+  .anim .tranche:nth-child(2) {
+    transform: translateZ(-10px);
+  }
+  .anim .tranche:nth-child(3) {
+    transform: translateZ(-5px);
+  }
+  .anim .illus {
+    opacity: var(--illus, 0);
+  }
+  .anim .legendes {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    margin: 0;
+    display: block;
+    pointer-events: none;
+  }
+  .anim .legendes li {
+    position: absolute;
+    left: max(var(--marge), 50vw - var(--large) / 2);
+    top: 50%;
+    width: 33vw;
+    opacity: 0;
+  }
+  .anim .legendes h2 {
+    font-size: clamp(52px, 6vw, 104px);
+    margin-bottom: 20px;
+  }
+  .anim .legendes p {
+    font-size: clamp(19px, 1.7vw, 27px);
+    line-height: 1.35;
+    max-width: 20ch;
+    letter-spacing: -0.02em;
+  }
+  .anim .legendes .finale {
+    top: calc(var(--nav) + 18px);
+    width: auto;
+    right: max(var(--marge), 50vw - var(--large) / 2);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .anim .legendes .finale h2 {
+    font-size: clamp(36px, 3.9vw, 62px);
+    margin: 0;
+  }
+  .anim .legendes .finale p {
+    max-width: none;
+    font-size: clamp(17px, 1.4vw, 22px);
+  }
+  .anim .reperes {
+    position: absolute;
+    z-index: 5;
+    left: max(var(--marge), 50vw - var(--large) / 2);
+    bottom: 22px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .reperes button {
+    position: relative;
+    min-height: 44px;
+    padding: 0 14px 0 0;
+    background: none;
+    border: 0;
+    color: var(--g8);
+    font-size: 14.5px;
+    transition: color 0.3s;
+  }
+  .reperes button:hover,
+  .reperes button[aria-current] {
+    color: var(--blanc);
+  }
+  .reperes .revoir {
+    color: var(--blanc);
+    font-weight: 550;
+    margin-left: 10px;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.4s,
+      visibility 0.4s;
+  }
+  .reperes .revoir.la {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (max-width: 900px) {
+    .ouverture h1 {
+      font-size: clamp(41px, 11.6vw, 84px);
+    }
+    .ouverture h1 span {
+      display: inline;
+    }
+    .ouverture-bas {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .ouverture-actions {
+      width: 100%;
+    }
+    .ouverture-actions .btn {
+      flex: 1 1 auto;
+    }
+
+    /* L'écran assemblé est recomposé : une colonne, le téléphone dépasse du bord bas */
+    .monde {
+      --l: 350;
+      --h: 646;
+      --k: calc(tan(atan2(min(100vw - 2 * var(--marge), 520px), 350px)));
+    }
+    .plaque {
+      width: 350px;
+      height: 646px;
+    }
+    .rail,
+    .entete dl {
+      display: none;
+    }
+    .illus {
+      left: 0;
+      top: 653px;
+      font-size: 10.5px !important;
+    }
+    .entete {
+      left: 16px;
+      height: 46px;
+      right: 16px;
+    }
+    .entete-titre {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .entete-titre b {
+      font-size: 16px;
+    }
+    .entete-titre small {
+      font-size: 12px;
+    }
+    .mod-clients {
+      left: 8px;
+      top: 46px;
+      width: 334px;
+      height: 266px;
+      clip-path: inset(0 0 180px 0 round 14px);
+    }
+    .mod-dossiers {
+      left: 8px;
+      top: 140px;
+      width: 334px;
+      height: 198px;
+    }
+    .mod-planning {
+      left: 8px;
+      top: 346px;
+      width: 334px;
+      height: 142px;
+    }
+    .mod-paiements {
+      left: 8px;
+      top: 496px;
+      width: 163px;
+      height: 142px;
+    }
+    .mod-espace {
+      left: 179px;
+      top: 496px;
+      width: 163px;
+      height: 306px;
+      border-radius: 26px;
+    }
+    .mod-tete {
+      height: 34px;
+      padding: 0 10px;
+    }
+    .mod-tete b {
+      font-size: 13.5px;
+    }
+
+    .mod-clients .mod-tete {
+      width: 110px;
+      justify-content: flex-start;
+      gap: 7px;
+    }
+    .recherche {
+      position: absolute;
+      right: 8px;
+      top: 5px;
+      width: 176px;
+      height: 27px;
+      margin: 0;
+    }
+    .liste-clients {
+      display: flex;
+      flex-direction: column;
+      padding-top: 2px;
+    }
+    .liste-clients li {
+      height: 45px;
+    }
+    .liste-clients li:nth-child(5) {
+      display: none;
+    }
+    .liste-clients .l-haddad {
+      order: -1;
+    }
+    .liste-clients .l-vasseur {
+      order: -2;
+    }
+    .liste-clients .l-vasseur::after {
+      content: 'D-118';
+      margin-left: auto;
+      font-weight: 550;
+      color: var(--bleu-fonce);
+      position: relative;
+    }
+    .fiches {
+      display: none;
+    }
+
+    .colonnes {
+      gap: 5px;
+      padding: 0 8px;
+    }
+    .col {
+      height: 156px;
+      padding: 0 4px;
+      border-radius: 9px;
+    }
+    .col p {
+      height: 24px;
+      font-size: 11.5px;
+      padding: 0 3px;
+    }
+    .carte {
+      height: 60px;
+      padding: 6px;
+      margin-bottom: 5px;
+      border-radius: 7px;
+      font-size: 11px;
+    }
+    .carte > small {
+      font-size: 10px;
+    }
+    .carte > b,
+    .carte .av {
+      display: none;
+    }
+    .carte em {
+      margin-top: 0;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .carte > i {
+      margin-top: 2px;
+      font-size: 10.5px;
+    }
+    .carte > i {
+      font-size: 0;
+    }
+    .carte > i span {
+      font-size: 10.5px;
+      font-weight: 400;
+    }
+
+    .semaine {
+      gap: 4px;
+      padding: 0 7px;
+    }
+    .jour {
+      height: 101px;
+      border-radius: 8px;
+    }
+    .jour p {
+      height: 23px;
+      font-size: 10.5px;
+    }
+    .jour p b {
+      font-size: 11.5px;
+    }
+    .auj p b {
+      min-width: 18px;
+      height: 18px;
+      font-size: 10px;
+    }
+    .ev {
+      height: 35px;
+      margin-bottom: 3px;
+      padding: 4px 4px;
+      font-size: 9.6px;
+      line-height: 1.3;
+      border-radius: 6px;
+    }
+    .ev b {
+      font-size: 10px;
+    }
+    .ev:not(.haut2) i {
+      display: none;
+    }
+    .ev {
+      position: relative;
+    }
+    .ev.haut2 {
+      height: 73px;
+    }
+
+    .tel-haut {
+      height: 26px;
+      padding: 0 14px;
+      font-size: 9.5px;
+      left: 5px;
+      right: 5px;
+      top: 5px;
+    }
+    .tel-haut i {
+      width: 44px;
+      height: 12px;
+    }
+    .tel-pile {
+      width: 15px;
+      height: 8px;
+    }
+    .mod-espace .mod-in {
+      padding: 5px;
+    }
+    .tel-corps {
+      padding: 29px 9px 9px;
+      border-radius: 21px;
+    }
+    .tel-corps small {
+      font-size: 9.5px;
+    }
+    .tel-titre {
+      font-size: 16px;
+    }
+    .tel-objet {
+      display: none;
+    }
+    .etapes {
+      margin: 6px 1px 8px;
+    }
+    .etapes li {
+      height: 26px;
+      padding-left: 19px;
+      font-size: 11px;
+    }
+    .etapes li::before {
+      width: 12px;
+      height: 12px;
+      top: 7px;
+      box-shadow: 0 0 0 2px var(--blanc);
+    }
+    .etapes li::after {
+      width: 4px;
+      height: 4px;
+      left: 4px;
+      top: 11px;
+    }
+    .jauge {
+      left: 5px;
+      top: 13px;
+      height: 78px;
+    }
+    .regler {
+      height: 88px;
+      padding: 8px 9px;
+      border-radius: 11px;
+    }
+    .regler > b {
+      font-size: 16px;
+    }
+    .bt {
+      height: 29px;
+      left: 7px;
+      right: 7px;
+      bottom: 7px;
+      border-radius: 8px;
+      font-size: 11.5px;
+    }
+
+    .mod-paiements .mod-tete .puce {
+      font-size: 10px;
+      height: 18px;
+      padding: 0 6px;
+    }
+    .total {
+      padding: 0 10px 5px;
+      font-size: 22px;
+    }
+    .reglements {
+      height: 78px;
+    }
+    .reglements li {
+      grid-template-columns: 1fr auto;
+      height: 26px;
+      padding: 0 10px;
+      font-size: 10.5px;
+    }
+    .reglements li small {
+      display: none;
+    }
+    .reglements .lien {
+      display: none;
+    }
+
+    .legendes {
+      grid-template-columns: 1fr;
+      gap: 26px;
+      margin-top: 200px;
+    }
+    .anim .legendes li {
+      top: calc(var(--nav) + 24px);
+      width: auto;
+      right: var(--marge);
+    }
+    .anim .legendes h2 {
+      font-size: clamp(50px, 15vw, 96px);
+      margin-bottom: 10px;
+    }
+    .anim .legendes p {
+      max-width: 26ch;
+      font-size: clamp(18px, 4.8vw, 26px);
+    }
+    .anim .legendes .finale {
+      top: calc(var(--nav) + 10px);
+      display: block;
+    }
+    .anim .legendes .finale h2 {
+      font-size: clamp(30px, 8.6vw, 54px);
+    }
+    .anim .legendes .finale p {
+      font-size: clamp(15.5px, 4.2vw, 22px);
+      margin-top: 4px;
+    }
+    .anim .reperes {
+      left: var(--marge);
+      right: var(--marge);
+      bottom: 6px;
+      gap: 0;
+    }
+    .reperes button {
+      flex: 1;
+      padding: 0;
+      font-size: 0;
+    }
+    .reperes button::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 21px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--g11);
+      transition: background-color 0.3s;
+    }
+    .reperes button[aria-current]::before {
+      background: var(--blanc);
+    }
+    .reperes .revoir {
+      position: absolute;
+      right: 0;
+      bottom: 28px;
+      flex: none;
+      display: flex;
+      align-items: flex-end;
+      margin: 0;
+      padding: 0 0 2px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .reperes .revoir::before {
+      display: none;
+    }
+  }
+  /* Version posée sur mobile : le téléphone est montré en entier sous l'écran */
+  @media (max-width: 900px) {
+    .pose .scene {
+      padding-bottom: 60px;
+    }
+  }
+  /* Étapes pas encore atteintes dans l'espace client */
+  .etapes .avenir {
+    color: var(--g10);
+  }
+  .etapes .avenir::before {
+    background: var(--g2);
+  }
+  .anim .plaque {
+    --illus: 1;
+  }
+}

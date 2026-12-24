@@ -1,0 +1,599 @@
+/* Contact : le formulaire est un écran qui se remplit. Chaque étape franchie, chaque réponse y pose une pièce. */
+@keyframes as-etape {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+@keyframes as-etape-retour {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+@keyframes as-piece {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translate3d(0, -30px, 180px) rotateX(-38deg);
+  }
+}
+@keyframes as-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+html.theme-assemblage {
+  .contact {
+    padding: calc(var(--nav) + clamp(34px, 4.4vw, 74px)) 0 clamp(70px, 8vw, 130px);
+  }
+  .contact-tete {
+    display: grid;
+    grid-template-columns: 8fr 4fr;
+    gap: 24px 70px;
+    align-items: end;
+    margin-bottom: clamp(36px, 4.4vw, 68px);
+  }
+  .contact h1 {
+    font-size: clamp(48px, 7.4vw, 120px);
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+  .contact-direct {
+    margin-top: 28px;
+    color: var(--gris);
+  }
+  .contact-direct a {
+    color: var(--encre);
+    font-weight: 550;
+    text-underline-offset: 5px;
+  }
+
+  .qf {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    gap: 12px;
+    align-items: stretch;
+    padding: 12px;
+    border-radius: 30px;
+    background: var(--fond);
+    box-shadow: inset 0 0 0 1px var(--trait);
+    scroll-margin-top: calc(var(--nav) + 12px);
+  }
+  .qf-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 640px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--blanc);
+    box-shadow:
+      0 0 0 1px rgb(var(--encre-rvb) / 0.07),
+      0 30px 60px -44px rgb(var(--ombre-rvb) / 0.5);
+  }
+
+  /* Progression : cinq pièces, posées une à une */
+  .qf-prog {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .qf-prog li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 52px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1.5px dashed var(--g7);
+    color: var(--gris);
+    transition:
+      background 0.35s,
+      color 0.35s;
+  }
+  .qf-prog li em {
+    font-style: normal;
+    font-size: 15.5px;
+    font-weight: 550;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .qf-prog li.done,
+  .qf-prog li.cur {
+    border: 0;
+    background: var(--encre);
+    color: var(--blanc);
+  }
+  .qf-prog li.cur {
+    background: var(--bleu);
+  }
+  .qf-prog li.done:has(button) {
+    padding: 0;
+  }
+  .qf-prog-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: inherit;
+  }
+  .qf-prog-btn:hover {
+    background: var(--g12);
+  }
+  .qf-prog .node {
+    font-size: 14px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  .qf-bar {
+    display: none;
+  }
+
+  .qf-step {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(28px, 3.4vw, 50px) clamp(8px, 2.4vw, 34px) 0;
+    border: 0;
+    animation: as-etape 0.55s var(--doux);
+  }
+  .qf-step.back {
+    animation-name: as-etape-retour;
+  }
+  /* `float` : une légende ignore la marge intérieure de son groupe */
+  .qf-step legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    font-size: clamp(32px, 3.6vw, 54px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+  .qf-step legend:focus:not(:focus-visible) {
+    outline: none;
+  }
+  .qf-step legend + * {
+    clear: both;
+  }
+  .qf-hint {
+    margin-top: 10px;
+    color: var(--gris);
+  }
+  .qf-block {
+    min-width: 0;
+    margin-top: 28px;
+  }
+  .qf-hint + .cards {
+    margin-top: 24px;
+  }
+  .qf-q {
+    display: block;
+    margin-bottom: 11px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .qf-q small {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--gris);
+  }
+
+  .qf .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .qf .card {
+    display: grid;
+    grid-template-rows: 1fr auto minmax(2.7em, auto);
+    gap: 5px;
+    min-height: 176px;
+    padding: 18px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--fond);
+    text-align: left;
+    transition:
+      background 0.25s,
+      color 0.25s,
+      transform 0.5s var(--doux),
+      box-shadow 0.25s;
+  }
+  .qf .card:hover {
+    box-shadow: inset 0 0 0 1.5px var(--encre);
+    transform: translateY(-3px);
+  }
+  .qf .card .ic {
+    align-self: start;
+    margin-bottom: 14px;
+  }
+  .qf .card .vn-ic {
+    display: block;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .qf .card .vn-ic svg {
+    width: 30px;
+    height: 30px;
+    filter: none;
+  }
+  .qf .card b {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+  .qf .card small {
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--gris);
+  }
+  .qf .card[aria-pressed='true'] {
+    background: var(--bleu);
+    color: var(--blanc);
+    box-shadow: 0 20px 34px -20px rgb(var(--bleu-rvb) / 0.8);
+  }
+  .qf .card[aria-pressed='true'] small {
+    color: var(--blanc);
+  }
+
+  .qf .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qf .chip {
+    min-height: 48px;
+    padding: 9px 17px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fond);
+    font-size: 16.5px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    line-height: 1.25;
+    text-align: left;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
+  }
+  .qf .chip:hover {
+    box-shadow: inset 0 0 0 1.5px var(--encre);
+  }
+  .qf .chip[aria-pressed='true'] {
+    background: var(--bleu);
+    color: var(--blanc);
+    box-shadow: none;
+  }
+
+  .qf .in {
+    width: 100%;
+    min-height: 54px;
+    padding: 13px 16px;
+    border: 1.5px solid var(--g8);
+    border-radius: 12px;
+    background: var(--blanc);
+    color: var(--encre);
+    font: inherit;
+    line-height: 1.4;
+    resize: vertical;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .qf .in::placeholder {
+    color: var(--g10);
+  }
+  .qf .in:hover {
+    border-color: var(--encre);
+  }
+  .qf .in:focus {
+    outline: 0;
+    border-color: var(--bleu);
+    box-shadow: 0 0 0 4px rgb(var(--bleu-rvb) / 0.18);
+  }
+  .qf .in.bad {
+    border-color: var(--rouge);
+    box-shadow: 0 0 0 4px rgb(var(--rouge-rvb) / 0.12);
+  }
+  .qf-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .qf-honeypot {
+    position: absolute;
+    left: -10000px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .qf-consent {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-top: 28px;
+    cursor: pointer;
+    line-height: 1.45;
+  }
+  .qf-consent input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 1px 0 0;
+    accent-color: var(--bleu);
+  }
+  .qf-consent a {
+    text-underline-offset: 4px;
+  }
+  .qf-err {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--rouge-pale);
+    color: var(--rouge-fonce);
+    font-weight: 550;
+  }
+  .qf-note {
+    margin-top: 14px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--bleu-pale);
+    color: var(--encre);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .qf-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: auto;
+    padding: 40px clamp(8px, 2.4vw, 34px) clamp(12px, 2vw, 26px);
+  }
+  .qf-count {
+    color: var(--gris);
+    font-size: 16px;
+  }
+  .qf-btn {
+    min-height: 54px;
+    padding: 12px 24px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--encre);
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      transform 0.5s var(--doux);
+  }
+  .qf-btn:hover:not(:disabled) {
+    background: var(--encre);
+    color: var(--blanc);
+  }
+  .qf-btn--p {
+    background: var(--bleu);
+    box-shadow: none;
+    color: var(--blanc);
+  }
+  .qf-btn--p:hover:not(:disabled) {
+    background: var(--bleu-fonce);
+    transform: translateY(-2px);
+  }
+  .qf-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Relevé : un emplacement vide par réponse, une pièce quand elle arrive */
+  .qf-side {
+    border-radius: 20px;
+    background: var(--noir);
+    color: var(--blanc);
+    padding: 22px 12px 12px;
+  }
+  .qf-side-h {
+    padding: 0 12px 18px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+  .qf-live {
+    display: none;
+  }
+  .rel {
+    display: grid;
+    gap: 5px;
+  }
+  .rel div {
+    min-height: 66px;
+    padding: 11px 15px 12px;
+    border-radius: 12px;
+    background: var(--blanc);
+    color: var(--encre);
+    animation: as-piece 0.7s var(--doux);
+  }
+  .rel div.ph {
+    background: none;
+    border: 1.5px dashed var(--g10);
+    color: var(--blanc);
+    animation: none;
+  }
+  .rel dt {
+    font-size: 14.5px;
+    color: var(--gris);
+  }
+  .rel .ph dt {
+    color: var(--gris-clair);
+  }
+  .rel .ph dd {
+    visibility: hidden;
+  }
+  .rel dd {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .reco {
+    margin-top: 5px;
+    padding: 17px 15px 19px;
+    border-radius: 12px;
+    background: var(--g14);
+  }
+  .qf-side-label {
+    font-size: 15px;
+    color: var(--gris-clair);
+  }
+  .reco li {
+    margin-top: 8px;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    animation: as-etape 0.5s var(--doux);
+  }
+  .reco li.empty {
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: 0;
+    animation: none;
+  }
+  .qf-side .qf-note {
+    margin-top: 5px;
+  }
+
+  .qf-done {
+    margin: auto 0;
+    padding-bottom: 60px;
+  }
+  .qf-done h2 {
+    font-size: clamp(42px, 5.6vw, 84px);
+    margin: 26px 0 18px;
+  }
+  .qf-done h2:focus {
+    outline: none;
+  }
+  .qf-sub {
+    max-width: 48ch;
+    font-size: 20px;
+    color: var(--gris);
+  }
+  .done-ic svg {
+    width: 84px;
+    height: 84px;
+  }
+  .done-ic circle {
+    fill: var(--bleu);
+  }
+  .done-ic path {
+    fill: none;
+    stroke: var(--blanc);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: as-trace 0.6s 0.25s var(--doux) forwards;
+  }
+
+  @media (max-width: 1100px) {
+    .qf {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rel {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .contact-tete {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .qf {
+      margin-inline: -12px;
+      padding: 7px;
+      gap: 7px;
+      border-radius: 24px;
+    }
+    .qf-main,
+    .qf-side {
+      border-radius: 18px;
+    }
+    .qf-main {
+      min-height: 0;
+      padding: 8px;
+    }
+    .qf .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qf-prog {
+      display: flex;
+    }
+    .qf-prog li {
+      flex: 1 1 0;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0;
+    }
+    .qf-prog li:not(.cur) em {
+      display: none;
+    }
+    .qf-prog li.cur {
+      flex-grow: 3;
+    }
+    .qf-prog-btn {
+      justify-content: center;
+      min-height: 48px;
+      padding: 0;
+    }
+  }
+  @media (max-width: 480px) {
+    .qf .card {
+      min-height: 150px;
+      padding: 14px;
+    }
+    .qf .card b {
+      font-size: 18px;
+    }
+    .qf-2,
+    .rel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .qf-count {
+      display: none;
+    }
+    .qf-btn {
+      padding-inline: 18px;
+    }
+    .qf-btn--p {
+      flex: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .qf-step,
+    .rel div,
+    .reco li {
+      animation: none;
+    }
+    .done-ic path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  }
+}

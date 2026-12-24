@@ -1,0 +1,87 @@
+/* Page introuvable : un écran presque complet, dont une pièce est tombée. */
+@keyframes as-tombee {
+  from {
+    transform: translate3d(0, -124%, 0) rotate(0);
+  }
+  35% {
+    transform: translate3d(-3%, -124%, 0) rotate(-3deg);
+  }
+}
+html.theme-assemblage {
+  .introuvable {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 50px clamp(40px, 6vw, 100px);
+    align-items: center;
+    min-height: 100svh;
+    padding: calc(var(--nav) + 40px) 0 clamp(120px, 13vw, 190px);
+  }
+  .introuvable h1 {
+    font-size: clamp(50px, 6.8vw, 112px);
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+  .introuvable p {
+    margin-top: 24px;
+    font-size: 20px;
+    color: var(--gris);
+  }
+  .introuvable-ecran {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.1fr 2fr 2fr 2fr;
+    grid-template-rows: 1fr 1.7fr 1.7fr;
+    gap: 10px;
+    aspect-ratio: 16 / 10.5;
+    padding: 10px;
+    border-radius: 26px;
+    background: var(--fond);
+    box-shadow: inset 0 0 0 1px var(--trait);
+  }
+  .introuvable-ecran i {
+    border-radius: 16px;
+    background: var(--blanc);
+    box-shadow:
+      0 0 0 1px rgb(var(--encre-rvb) / 0.08),
+      0 16px 30px -20px rgb(var(--ombre-rvb) / 0.35);
+  }
+  .introuvable-ecran .p1 {
+    grid-area: 1 / 1 / 4 / 2;
+    background: var(--encre);
+  }
+  .introuvable-ecran .p2 {
+    grid-area: 1 / 2 / 2 / 5;
+  }
+  .introuvable-ecran .p3 {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .introuvable-ecran .p4 {
+    grid-area: 2 / 3 / 3 / 5;
+  }
+  .introuvable-ecran .p5 {
+    grid-area: 3 / 3 / 4 / 4;
+  }
+  .introuvable-ecran .trou {
+    grid-area: 3 / 4 / 4 / 5;
+    background: none;
+    box-shadow: none;
+    border: 1.5px dashed var(--g7);
+  }
+  .introuvable-ecran .tombee {
+    grid-area: 3 / 4 / 4 / 5;
+    background: var(--bleu);
+    transform: translate3d(-9%, 88%, 0) rotate(-17deg);
+    animation: as-tombee 1.3s 0.5s cubic-bezier(0.5, 0, 0.6, 1) backwards;
+  }
+  @media (max-width: 900px) {
+    .introuvable {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .introuvable-ecran .tombee {
+      animation: none;
+    }
+  }
+}

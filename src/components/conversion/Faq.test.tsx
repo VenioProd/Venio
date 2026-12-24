@@ -18,14 +18,14 @@ const afficher = () =>
   )
 
 describe('Faq', () => {
-  it('affiche les six questions de la home', () => {
+  it('affiche les trois questions de la home', () => {
     const { container } = afficher()
 
-    expect(HOME_FAQ).toHaveLength(6)
+    expect(HOME_FAQ).toHaveLength(3)
     for (const item of HOME_FAQ) {
       expect(screen.getByRole('heading', { name: item.question })).toBeInTheDocument()
     }
-    expect(container.querySelectorAll('summary')).toHaveLength(6)
+    expect(container.querySelectorAll('summary')).toHaveLength(3)
   })
 
   it('rend chaque réponse dans le document, même accordéon replié', () => {

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2029">
+<title>Cap Noroît, location de voiliers à La Trinité-sur-Mer</title>
+<meta name="description" content="Huit voiliers à louer au départ de La Trinité-sur-Mer, avec ou sans skipper. Projet de démonstration conçu par Venio.">
+<link rel="icon" href="img/marque.svg" type="image/svg+xml">
+<link rel="preload" href="../commun/fonts/red-hat-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-1cf9eb6d91.css">
+<script type="module" src="app-ff2f175657.js"></script>
+</head>
+<body data-face="site">
+<div id="decor" aria-hidden="true"><img id="affiche" src="img/affiche.jpg" alt="" width="1600" height="1000"><canvas id="mer"></canvas></div>
+
+<div class="faces" id="faces">
+  <nav aria-label="Les trois faces de la démonstration"><a href="#/" data-f="site">Site</a><a href="#/client" data-f="client">Espace client</a><a href="#/gestion" data-f="gestion">Gestion</a></nav>
+  <button type="button" id="remise">Réinitialiser la démonstration</button>
+</div>
+
+<div id="site">
+  <header class="tete">
+    <a class="logo" href="#/" aria-label="Cap Noroît, accueil"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5L27 13.500 17.500 17.500 13.500 27Z" fill="currentColor"/></svg></a>
+    <nav aria-label="Navigation du site"><a href="#flotte" data-vers="flotte">La flotte</a><a href="#mouillages" data-vers="mouillages">Les mouillages</a><a href="#naviguer" data-vers="naviguer">Naviguer</a></nav>
+    <a class="b cire" href="#reserver" data-vers="reserver">Réserver</a>
+  </header>
+  <main id="contenu">
+    <section class="s-accueil" id="accueil" data-plan="accueil">
+      <div class="prise" id="prise" tabindex="0" role="group" aria-label="Voilier en mer. Flèches gauche et droite pour tourner autour."></div>
+      <h1 class="titre"><span class="mot">Cap</span> <span class="mot">Noroît</span></h1>
+      <div class="pied-accueil">
+        <div class="accroche"><p>Huit voiliers à louer au départ de La Trinité-sur-Mer, avec ou sans skipper.</p><a class="b cire grand" href="#reserver" data-vers="reserver">Choisir mes dates</a></div>
+        <form class="reglages" id="reglages" aria-label="Régler la mer et le bateau" hidden>
+          <label class="curseur"><span>Heure <output id="o-heure"></output></span><input type="range" id="c-heure" min="5.6" max="23.8" step="0.02"></label>
+          <label class="curseur"><span>Vent <output id="o-vent"></output></span><input type="range" id="c-vent" min="3" max="34" step="0.2"></label>
+          <label class="curseur"><span>Écoute <output id="o-ecoute"></output></span><input type="range" id="c-ecoute" min="0" max="1" step="0.005"></label>
+          <p class="lecture" id="lecture" aria-live="off"><span><b id="l-vitesse">0</b> nœuds</span><span><b id="l-gite">0</b>° de gîte</span><button type="button" id="auto">Régler pour moi</button></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="s-flotte" id="flotte" data-plan="flotte">
+      <div class="colle">
+        <div class="fiche-flotte" id="fiche-flotte">
+          <h2>La flotte</h2>
+          <p>Cinq monocoques, un grand croiseur et deux catamarans, de 9 à 14 mètres.</p>
+          <noscript><p>Skravig, Sterenn, Avel Vor, Morvran, Gwalarn, Men Du, Tadorne et Bassan vous attendent au ponton D.</p></noscript>
+        </div>
+        <div class="choix-flotte" id="choix-flotte" role="tablist" aria-label="Choisir un bateau"></div>
+      </div>
+    </section>
+
+    <section class="s-mouillages" id="mouillages" data-plan="mouillages">
+      <div class="colle">
+        <div class="m-texte">
+          <h2>Où mouiller ce soir ?</h2>
+          <ol class="escales" id="escales"></ol>
+          <noscript><p>Houat, Hœdic, Belle-Île ou le golfe du Morbihan, à moins d’une journée de mer.</p></noscript>
+        </div>
+        <figure class="carte-marine" id="carte-marine" aria-label="Carte des mouillages autour de la baie de Quiberon"></figure>
+      </div>
+    </section>
+
+    <section class="s-naviguer" id="naviguer" data-plan="naviguer">
+      <div class="n-corps">
+        <h2>Vous barrez, ou pas.</h2>
+        <div class="formules">
+          <div><h3>Sans skipper</h3><p>Vous êtes chef de bord. Aucun permis n’est exigé à la voile en France : nous regardons votre expérience, bateau par bateau.</p></div>
+          <div><h3>Avec skipper</h3><p><span id="prix-skipper">230 €</span> par jour. Il connaît les courants de la Teignouse et vous laisse la barre quand vous voulez.</p></div>
+        </div>
+        <h3 class="jour-j">Le jour du départ</h3>
+        <dl class="horaire">
+          <div><dt>15 h</dt><dd>Accueil au ponton D, tour du bateau avec Gaël.</dd></div>
+          <div><dt>16 h</dt><dd>État des lieux signé, avitaillement rangé, briefing météo.</dd></div>
+          <div><dt>17 h</dt><dd>Vous larguez. Première nuit à Houat, à un peu plus de deux heures de mer.</dd></div>
+          <div><dt>10 h</dt><dd>Au retour, le bateau est rendu avant dix heures.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="s-reserver" id="reserver" data-plan="reserver">
+      <div class="r-tete"><h2>Vos dates en mer</h2></div>
+      <div id="reservation"><noscript><p class="sans-js">La réservation en ligne demande JavaScript. Écrivez-nous à bonjour@capnoroit.example ou appelez le 01 99 00 40 12.</p></noscript></div>
+    </section>
+  </main>
+  <footer class="pied" data-plan="pied">
+    <div class="p-adresse"><strong>Cap Noroît</strong><p>Ponton D, port de plaisance<br>56470 La Trinité-sur-Mer</p></div>
+    <p><a href="tel:+33199004012">01 99 00 40 12</a><br><a href="mailto:bonjour@capnoroit.example">bonjour@capnoroit.example</a></p>
+    <p>Bureau ouvert tous les jours,<br>de 9 h à 18 h</p>
+    <p class="mention">Projet de démonstration conçu par Venio. Entreprise et données fictives.</p>
+  </footer>
+</div>
+<div id="client" hidden></div>
+<div id="gestion" hidden></div>
+<div id="brefs" class="brefs" aria-live="polite"></div>
+</body>
+</html>

@@ -61,25 +61,38 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-const systeme = css('systeme.css')
+const assemblage = css('assemblage/base.css').replace('html.theme-assemblage {\n  & {', 'html.theme-assemblage {')
 const portail = css('portail.css')
-const monolithe = css('theme-monolithe.css')
-const MONO = 'html.theme-monolithe'
+const PUBLIC = 'html.theme-assemblage'
 const DARK = 'html.theme-portail,\nhtml.theme-portail[data-theme]'
 const LIGHT = "html.theme-portail[data-theme='light']"
 
 describe('contrastes des tokens (WCAG 1.4.3 et 1.4.11)', () => {
-  it('--sy-dim (site public) atteint 4,5:1 sur les deux fonds', () => {
-    const dim = hex(token(systeme, MONO, '--sy-dim'))
-    expect(contrast(dim, hex(token(systeme, MONO, '--sy-bg')))).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(dim, hex(token(systeme, MONO, '--sy-bg-2')))).toBeGreaterThanOrEqual(4.5)
-  })
+  describe('site public', () => {
+    const jeton = (name: string) => hex(token(assemblage, PUBLIC, name))
 
-  it('--text-muted (site public, thème monolithe) atteint 4,5:1 sur toutes ses surfaces', () => {
-    const muted = hex(token(monolithe, MONO, '--text-muted'))
-    for (const name of ['--bg-primary', '--bg-secondary', '--bg-card', '--bg-card-hover']) {
-      expect(contrast(muted, hex(token(monolithe, MONO, name))), name).toBeGreaterThanOrEqual(4.5)
-    }
+    it('les textes atteignent 4,5:1 sur le blanc et sur les surfaces claires', () => {
+      for (const texte of ['--encre', '--gris', '--g10', '--bleu', '--bleu-fonce']) {
+        for (const fond of ['--blanc', '--fond']) {
+          expect(contrast(jeton(texte), jeton(fond)), `${texte} sur ${fond}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    })
+
+    it('le blanc reste lisible sur le bleu des boutons', () => {
+      expect(contrast(jeton('--blanc'), jeton('--bleu'))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('les textes secondaires atteignent 4,5:1 sur noir', () => {
+      for (const texte of ['--gris-clair', '--bleu-nuit']) {
+        expect(contrast(jeton(texte), jeton('--noir')), texte).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it('l’anneau de focus atteint 3:1 sur clair et sur noir', () => {
+      expect(contrast(jeton('--bleu'), jeton('--fond'))).toBeGreaterThanOrEqual(3)
+      expect(contrast(jeton('--bleu-nuit'), jeton('--noir'))).toBeGreaterThanOrEqual(3)
+    })
   })
 
   describe('portail clair', () => {

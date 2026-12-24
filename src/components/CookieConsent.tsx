@@ -32,7 +32,7 @@ const CookieConsent = () => {
   if (!visible || pathname === '/commercial' || pathname.startsWith('/commercial/')) return null
 
   return (
-    <div className="cookie-banner">
+    <div className="cookie-banner" role="region" aria-label="Cookies">
       <div className="cookie-banner-content">
         <p>
           {t('pubHome.cookie.text')} <Link to="/confidentialite">{t('pubHome.cookie.link')}</Link>.

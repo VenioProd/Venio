@@ -1,0 +1,7 @@
+/* Sans JavaScript : une page qui se lit d'un trait, sans scène ni défilement piloté. */
+.sans-js { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; margin-top: 8vh; align-items: end }
+.sans-js img { width: 100%; height: auto } .sans-js span { display: block; padding-top: 10px; font-weight: 550 }
+.journee, .journee-cadre { height: auto; position: static } .journee-heure, .demande, .pied button { display: none }
+.journee-etapes { position: static; height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; padding-block: 8vh; background: none } .journee-etapes li { position: static; opacity: 1; visibility: visible; transform: none }
+.droits { min-height: 0; padding-top: 8vh; background: none } .mur { padding-block: 12vh 6vh }
+[data-aide] { display: none }

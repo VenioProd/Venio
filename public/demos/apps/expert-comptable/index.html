@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a1013">
+<title>Cabinet Delorge, expert-comptable à Paris</title>
+<meta name="description" content="Expert-comptable des indépendants et des petites entreprises : comptes, paie, impôts et trésorerie prévue un an à l’avance.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../commun/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-8a5f310ac9.css">
+<script type="module" src="app-e2ac0925c2.js"></script>
+</head>
+<body>
+<div id="site">
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <div class="fond" aria-hidden="true"><canvas id="paysage"></canvas></div>
+
+  <header class="entete">
+    <a class="marque" href="#/" aria-label="Cabinet Delorge, accueil"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M2 20 8.5 9l4 6.2L18 5l8 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M2 24.5h24" stroke="var(--cyan)" stroke-width="2.2"/></svg><span>Cabinet Delorge</span></a>
+    <nav class="menu" aria-label="Navigation du site">
+      <a href="#echeances">Échéances</a>
+      <a href="#honoraires">Honoraires</a>
+      <a href="#cabinet">Le cabinet</a>
+    </nav>
+    <div class="faces" role="group" aria-label="Parties de la démonstration"><a href="#/" aria-current="page">Site</a><a href="#/client">Espace client</a><a href="#/gestion">Gestion</a></div>
+    <a class="bouton plein entete-rdv" href="#rendez-vous">Prendre rendez-vous</a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="tiroir"><span class="hors-vue">Menu</span><i></i><i></i></button>
+  </header>
+  <div class="tiroir" id="tiroir" hidden>
+    <a href="#echeances">Échéances</a><a href="#honoraires">Honoraires</a><a href="#cabinet">Le cabinet</a><a href="#rendez-vous">Prendre rendez-vous</a>
+    <p>Dans cette démonstration</p>
+    <a href="#/client">Espace client</a><a href="#/gestion">Gestion du cabinet</a>
+  </div>
+
+  <main id="contenu">
+    <section class="heros" id="tresorerie" data-vue="marche">
+      <div class="heros-scene">
+        <p class="hors-vue" id="lecture-vocale" aria-live="polite"></p>
+        <div class="reperes" aria-hidden="true"></div>
+        <div class="reticule" aria-hidden="true" hidden><b></b><span></span></div>
+        <p class="heros-date"><span id="heros-date">Aujourd’hui</span></p>
+        <div class="heros-bas">
+          <div class="heros-titre">
+            <h1>Voyez votre trésorerie arriver, un an à l’avance.</h1>
+            <p>Expert-comptable des indépendants et des petites entreprises, à Paris.</p>
+          </div>
+          <div class="hypotheses" role="group" aria-label="Changer une hypothèse">
+            <p class="constat" id="constat"></p>
+            <button type="button" class="bascule" data-hyp="embauche" aria-pressed="false"><i aria-hidden="true"></i><span>Embaucher<small id="h-embauche">2 600 € brut par mois</small></span></button>
+            <button type="button" class="bascule" data-hyp="achat" aria-pressed="false"><i aria-hidden="true"></i><span>Investir<small id="h-achat">32 000 € HT au comptant</small></span></button>
+            <button type="button" class="bascule" data-hyp="retard" aria-pressed="false"><i aria-hidden="true"></i><span>Être payé en retard<small>20 jours de plus</small></span></button>
+          </div>
+        </div>
+        <div class="regle">
+          <label class="hors-vue" for="curseur-jour">Avancer dans l’année</label>
+          <input type="range" id="curseur-jour" min="0" max="365" value="0" step="1">
+          <div class="regle-graduations" aria-hidden="true"></div>
+          <div class="regle-tete" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="echeances" id="echeances" data-vue="carte">
+      <div class="ech-tete">
+        <h2>Tout ce que l’État attend de vous, daté d’avance.</h2>
+        <form class="profil" id="profil" aria-label="Votre situation">
+          <label>Vous êtes en <select name="forme"><option value="SARL">SARL ou EURL</option><option value="SAS">SAS ou SASU</option><option value="EI">entreprise individuelle</option><option value="MICRO">micro-entreprise</option></select></label>
+          <label>avec <select name="tva"><option value="mensuel">une TVA mensuelle</option><option value="trimestriel">une TVA trimestrielle</option><option value="franchise">aucune TVA</option></select></label>
+          <label>et <select name="effectif"><option value="0">aucun salarié</option><option value="3" selected>des salariés</option></select></label>
+        </form>
+      </div>
+      <div class="ech-carte" aria-hidden="true"></div>
+      <div class="ech-pied"><div class="ech-bas">
+        <div class="ech-mois" role="tablist" aria-label="Mois"></div>
+        <div class="ech-liste" id="ech-liste" role="tabpanel" aria-live="polite"></div>
+      </div></div>
+    </section>
+
+    <section class="honoraires" id="honoraires">
+      <div class="hono">
+        <div class="hono-choix">
+          <h2>Vos honoraires, avant de nous appeler.</h2>
+          <form id="devis" aria-label="Estimer les honoraires">
+            <fieldset><legend>Votre statut</legend><div class="choix" data-champ="forme"></div></fieldset>
+            <fieldset><legend>Factures, achats et paiements chaque mois</legend><div class="choix" data-champ="volume"></div></fieldset>
+            <fieldset><legend>Votre TVA</legend><div class="choix" data-champ="tva"></div></fieldset>
+            <fieldset class="compteur"><legend>Bulletins de paie par mois</legend><button type="button" data-pas="-1" aria-label="Un bulletin de moins">−</button><output id="bulletins">3</output><button type="button" data-pas="1" aria-label="Un bulletin de plus">+</button></fieldset>
+            <fieldset><legend>En plus</legend><div class="choix options"><label><input type="checkbox" name="pilotage" checked><span>Trésorerie prévisionnelle</span></label><label><input type="checkbox" name="juridique" checked><span>Approbation des comptes</span></label></div></fieldset>
+          </form>
+        </div>
+        <div class="hono-total" aria-live="polite">
+          <p class="hono-prix"><b id="prix"></b><span>par mois, hors taxes</span></p>
+          <dl id="prix-lignes"></dl>
+          <p class="hono-note" id="prix-note"></p>
+          <a class="bouton plein" href="#rendez-vous">Partir de cette estimation</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cabinet" id="cabinet" data-vue="rive">
+      <div class="cab-haut">
+        <h2>Quatre personnes. Toujours la même au téléphone.</h2>
+        <p>Chaque dossier a son collaborateur attitré. Hélène Delorge relit les comptes et vous reçoit chaque trimestre.</p>
+      </div>
+      <ul class="equipe" id="equipe"></ul>
+      <div class="savoir">
+        <p><strong>TVA</strong> <span id="savoir-tva"></span></p>
+        <p><strong>Facture électronique</strong> <span id="savoir-facture"></span></p>
+      </div>
+    </section>
+
+    <section class="rdv" id="rendez-vous" data-vue="large">
+      <div class="rdv-cadre">
+        <h2>Parlons de votre entreprise.</h2>
+        <p class="rdv-intro">Un premier rendez-vous de 45 minutes avec Hélène Delorge, sans engagement.</p>
+        <form id="demande" novalidate></form>
+        <noscript><p>Le devis, l’échéancier et la prise de rendez-vous demandent JavaScript. Vous pouvez aussi appeler le 01 99 00 09 10.</p></noscript>
+        <div id="demande-ok" hidden tabindex="-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Cabinet Delorge<br>18, rue Chauveau-Lormier, 75009 Paris<br><a href="tel:+33199000910">01 99 00 09 10</a> · <a href="mailto:bonjour@cabinet-delorge.example">bonjour@cabinet-delorge.example</a></p>
+    <p>Projet de démonstration conçu par Venio. Entreprise et données fictives.<br><button type="button" class="lien" id="reinit-site">Réinitialiser la démonstration</button></p>
+  </footer>
+</div>
+<div id="app" hidden></div>
+<div id="annonces"></div>
+<noscript><style>.fond{background:linear-gradient(#0a1519,#1d4450 55%,#c98a5a 72%,#0a1519 73%)}.heros{height:100svh!important;min-height:0!important}.heros-date,.constats,.bascule,.curseur,#heros-date,.echeances .profil,#devis,.hono-prix,.savoir,#demande,.faces{display:none!important}main>section{min-height:0!important;padding-block:72px!important}</style></noscript>
+</body>
+</html>

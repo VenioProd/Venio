@@ -48,6 +48,19 @@
         "backend/src/scripts/devPreviewProspection.ts"
       ],
       "port": 3000
+    },
+    {
+      "name": "site-assemblage",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "BROWSER=none",
+        "npx",
+        "vite",
+        "--port",
+        "5517",
+        "--strictPort"
+      ],
+      "port": 5517
     }
   ]
 }

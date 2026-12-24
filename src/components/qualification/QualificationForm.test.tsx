@@ -7,7 +7,6 @@ const apiFetch = vi.fn()
 vi.mock('../../lib/api', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }))
 
 import QualificationForm from './QualificationForm'
-import NeedStart from './NeedStart'
 
 function renderForm(search = '') {
   return render(
@@ -175,20 +174,5 @@ describe('QualificationForm', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('contact@venio.paris'))
     expect(screen.getByLabelText('Prénom')).toHaveValue('Ana')
-  })
-})
-
-describe('NeedStart', () => {
-  it('propose six liens vers le formulaire, un par besoin', () => {
-    render(
-      <MemoryRouter>
-        <NeedStart />
-      </MemoryRouter>,
-    )
-
-    const links = screen.getAllByRole('link')
-    expect(links).toHaveLength(6)
-    expect(screen.getByRole('link', { name: /Un nouveau site/ })).toHaveAttribute('href', '/contact?besoin=site')
-    expect(screen.getByRole('link', { name: /Je ne sais pas encore/ })).toHaveAttribute('href', '/contact?besoin=flou')
   })
 })

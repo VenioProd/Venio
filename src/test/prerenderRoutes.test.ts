@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { publicRoutes } from '../../scripts/public-routes.js'
-import pubHome from '../i18n/fr/pubHome'
+import fr from '../i18n/fr'
+import type { MessageKey } from '../i18n'
+import { DEMOS, cheminDemo, cleDemo } from '../content/demos'
 
 /**
  * `scripts/public-routes.js` produit le HTML statique servi aux moteurs de
@@ -38,18 +40,7 @@ const ROUTE_TO_PAGE: Record<string, string> = {
   '/accessibilite': 'Accessibilite',
 }
 
-/**
- * Le h1 prérendu peut volontairement différer de celui affiché : le premier
- * vise la recherche, le second le lecteur. Chaque écart doit être justifié
- * ici — c'est le prix à payer pour que le test reste utile ailleurs.
- */
-const H1_ECARTS_ASSUMES: Record<string, string> = {
-  '/services/sites': 'La page titre « Sites web » ; le prerender précise « sur mesure » pour la recherche.',
-  '/conseil-communication':
-    'La page titre « La plupart des communications ne servent à rien. » ; le prerender annonce le métier, plus explicite pour un moteur.',
-  '/methode':
-    'La page titre « Faire avancer un projet, sans brouillard. » ; le prerender annonce « Méthode de travail », plus explicite pour un moteur.',
-}
+const estDemo = (path: string) => path.startsWith('/realisations/plateformes/')
 
 /** Retire le balisage JSX, les accents et la casse pour comparer des phrases. */
 const aplatir = (texte: string) =>
@@ -57,7 +48,7 @@ const aplatir = (texte: string) =>
     .replace(/<[^>]*>/g, ' ')
     .replace(/&apos;|&#39;/g, "'")
     .replace(/[‘’]/g, "'")
-    .replace(/&nbsp;| /g, ' ')
+    .replace(/&nbsp;|\u00a0/g, ' ')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/\s+/g, ' ')
@@ -67,7 +58,9 @@ const aplatir = (texte: string) =>
 describe('prerender des pages publiques', () => {
   it('ne prérend que des routes réellement servies', () => {
     const app = read('src/App.tsx')
-    const inconnues = publicRoutes.map((r) => r.path || '/').filter((path) => !app.includes(`path="${path}"`))
+    const inconnues = publicRoutes
+      .map((r) => r.path || '/')
+      .filter((path) => !app.includes(`path="${estDemo(path) ? '/realisations/plateformes/:slug' : path}"`))
 
     expect(inconnues, `routes prérendues absentes de App.tsx : ${inconnues.join(', ')}`).toEqual([])
   })
@@ -94,16 +87,17 @@ describe('prerender des pages publiques', () => {
 
   it('annonce aux moteurs un titre que la page contient vraiment', () => {
     const divergences: string[] = []
+    const dictionnaire = Object.values(fr).join(' ')
 
     for (const route of publicRoutes) {
       const path = route.path || '/'
-      if (path in H1_ECARTS_ASSUMES) continue
+      if (estDemo(path)) continue
 
       const page = ROUTE_TO_PAGE[route.path]
       expect(page, `aucun composant associé à ${path}`).toBeTruthy()
 
       // Les textes des pages vivent désormais dans le dictionnaire fr : on le joint au source de la page.
-      const source = aplatir(`${read(`src/pages/${page}.tsx`)} ${Object.values(pubHome).join(' ')}`)
+      const source = aplatir(`${read(`src/pages/${page}.tsx`)} ${dictionnaire}`)
       if (!source.includes(aplatir(route.h1))) {
         divergences.push(`${path} → le prerender annonce « ${route.h1} », absent de ${page}.tsx`)
       }
@@ -128,15 +122,19 @@ describe('prerender des pages publiques', () => {
     }
   })
 
-  it('garde les écarts assumés justifiés et limités', () => {
-    for (const [path, raison] of Object.entries(H1_ECARTS_ASSUMES)) {
-      expect(
-        publicRoutes.some((r) => (r.path || '/') === path),
-        `écart déclaré pour ${path}, route inexistante`,
-      ).toBe(true)
-      expect(raison.length, `écart non justifié pour ${path}`).toBeGreaterThan(40)
-    }
-    // Si cette liste s'allonge, c'est que les deux sources divergent pour de bon.
-    expect(Object.keys(H1_ECARTS_ASSUMES).length).toBeLessThanOrEqual(3)
+  const texte = (cle: MessageKey) => (fr as Record<string, string>)[cle]
+
+  it('prérend une page par plateforme de démonstration, avec les textes affichés', () => {
+    const attendues = DEMOS.map(({ slug }) => ({
+      path: cheminDemo(slug),
+      h1: texte(cleDemo(slug, 'titre')),
+      content: texte(cleDemo(slug, 'chapo')),
+      title: `${texte(cleDemo(slug, 'metier'))} : plateforme de démonstration | Venio`,
+      description: `${texte(cleDemo(slug, 'titre'))}. ${texte(cleDemo(slug, 'resume'))} Entreprise fictive, démonstration conçue par Venio.`,
+    }))
+    const prerendues = publicRoutes
+      .filter((route) => estDemo(route.path))
+      .map(({ path, h1, content, title, description }) => ({ path, h1, content, title, description }))
+    expect(prerendues).toEqual(attendues)
   })
 })

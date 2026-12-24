@@ -1,249 +1,216 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, Film, ListChecks, Menu, MessageSquare, Monitor, Shield, UserRound, X } from 'lucide-react'
+import { Shield, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../context/I18nContext'
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import type { MessageKey } from '../i18n'
 import { isAdminRole } from '../lib/permissions'
+import Icone from '../site/commun/Icone'
+import Sprite from '../site/commun/Sprite'
+import { vars } from '../site/commun/vars'
 import ThemeToggle from './ThemeToggle'
 import LanguageSwitch from './LanguageSwitch'
-import './Navbar.css'
 
 const NotificationBell = lazy(() => import('./admin/NotificationBell'))
-const TicketFab = lazy(() => import('./admin/TicketFab'))
 
-const PUBLIC_LINKS = [
-  { to: '/conseil-communication', label: 'nav.consulting', icon: MessageSquare },
-  { to: '/services/sites', label: 'nav.services', icon: Monitor },
-  { to: '/realisations', label: 'nav.realisations', icon: Film },
-  { to: '/methode', label: 'nav.method', icon: ListChecks },
-  { to: '/contact', label: 'nav.contact', icon: MessageSquare },
-] as const satisfies readonly { to: string; label: MessageKey; icon: typeof Monitor }[]
+/** En dessous de cette largeur, les liens passent dans le menu plein écran. */
+const LARGEUR_MENU = 1100
+
+const LIENS = [
+  { to: '/conseil-communication', label: 'siteCommun.nav.conseil' },
+  { to: '/services/sites', label: 'siteCommun.nav.sites' },
+  { to: '/realisations', label: 'siteCommun.nav.realisations' },
+  { to: '/methode', label: 'siteCommun.nav.methode' },
+  { to: '/a-propos', label: 'siteCommun.nav.apropos' },
+] as const satisfies readonly { to: string; label: MessageKey }[]
+
+/** Une section `[data-nuit]` passe-t-elle sous la barre ? */
+const surNuit = (hauteur: number) =>
+  Array.from(document.querySelectorAll('[data-nuit]')).some((section) => {
+    const { top, bottom } = section.getBoundingClientRect()
+    return top <= hauteur / 2 && bottom > hauteur / 2
+  })
 
 const Navbar = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [ouvert, setOuvert] = useState(false)
+  const [nuit, setNuit] = useState(false)
   const menuId = useId()
-  const gradientId = useId()
-  const drawerRef = useRef<HTMLDivElement>(null)
-  const progressRef = useRef<HTMLSpanElement>(null)
-  const location = useLocation()
+  const barre = useRef<HTMLElement>(null)
+  const tiroir = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
   const { user } = useAuth()
   const { t } = useI18n()
-  const reducedMotion = usePrefersReducedMotion()
-  const showNotifBell = user && isAdminRole(user.role)
-  const showTicketFab =
-    user && isAdminRole(user.role) && user.role !== 'SUPER_ADMIN' && location.pathname.startsWith('/admin')
-  const isActive = (to: string) =>
-    to === '/services/sites' ? location.pathname.startsWith('/services') : location.pathname === to
-  const closeMobileMenu = () => setMobileMenuOpen(false)
-  const toggleMobileMenu = () => setMobileMenuOpen((open) => !open)
+  const admin = Boolean(user && isAdminRole(user.role))
+  const actif = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+  const fermer = () => setOuvert(false)
 
+  // La barre prend la couleur de la section qui passe dessous.
   useEffect(() => {
-    let scrollRange = 0
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24)
-      if (progressRef.current) {
-        const progress = reducedMotion ? 1 : scrollRange > 0 ? window.scrollY / scrollRange : 0
-        progressRef.current.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`
-      }
+    let prevu = 0
+    const teinter = () => {
+      prevu = 0
+      setNuit(surNuit(barre.current?.offsetHeight ?? 68))
     }
-    // La hauteur est recalculée au redimensionnement, jamais dans une boucle d'animation.
-    const measure = () => {
-      scrollRange = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      onScroll()
+    const demander = () => {
+      if (!prevu) prevu = requestAnimationFrame(teinter)
     }
-    measure()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    observer?.observe(document.body)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', measure)
+    demander()
+    // Les pages arrivent à la demande : la hauteur du document signale leur affichage.
+    const observateur = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(demander)
+    observateur?.observe(document.body)
+    window.addEventListener('scroll', demander, { passive: true })
+    window.addEventListener('resize', demander)
     return () => {
-      observer?.disconnect()
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', measure)
+      cancelAnimationFrame(prevu)
+      observateur?.disconnect()
+      window.removeEventListener('scroll', demander)
+      window.removeEventListener('resize', demander)
     }
-  }, [reducedMotion, location.pathname])
+  }, [pathname])
 
+  // Menu plein écran : défilement bloqué, focus retenu, Échap ferme, le focus revient au bouton.
   useEffect(() => {
-    if (!mobileMenuOpen) return
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    drawerRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+    if (!ouvert) return
+    const retour = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const { style } = document.documentElement
+    const defilement = style.overflow
+    style.overflow = 'hidden'
+    tiroir.current?.querySelector<HTMLElement>('button, a[href]')?.focus()
+    const auClavier = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOuvert(false)
       if (event.key !== 'Tab') return
-      const controls = drawerRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
-      if (!controls?.length) return
-      const first = controls[0]
-      const last = controls[controls.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
+      const cibles = tiroir.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+      if (!cibles?.length) return
+      const premier = cibles[0]
+      const dernier = cibles[cibles.length - 1]
+      if (event.shiftKey && document.activeElement === premier) {
         event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+        dernier.focus()
+      } else if (!event.shiftKey && document.activeElement === dernier) {
         event.preventDefault()
-        first.focus()
+        premier.focus()
       }
     }
-    const onResize = () => {
-      if (window.innerWidth > 1100) setMobileMenuOpen(false)
+    const auRedimensionnement = () => {
+      if (window.innerWidth > LARGEUR_MENU) setOuvert(false)
     }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('resize', onResize)
+    window.addEventListener('keydown', auClavier)
+    window.addEventListener('resize', auRedimensionnement)
     return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', onResize)
-      previousFocus?.focus()
+      style.overflow = defilement
+      window.removeEventListener('keydown', auClavier)
+      window.removeEventListener('resize', auRedimensionnement)
+      retour?.focus()
     }
-  }, [mobileMenuOpen])
+  }, [ouvert])
+
+  const outilsAdmin = (surClic?: () => void) =>
+    admin && (
+      <div className="nav-admin">
+        <Suspense fallback={null}>
+          <NotificationBell onNavigate={surClic} />
+        </Suspense>
+        <ThemeToggle />
+      </div>
+    )
 
   return (
     <>
-      <header className={`sy-navbar${scrolled || mobileMenuOpen ? ' is-solid' : ''}`}>
-        <div className="sy-wrap sy-nav-in">
-          <Link to="/" className="sy-nav-brand" onClick={closeMobileMenu}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-                  <stop stopColor="#c4b5fd" />
-                  <stop offset=".45" stopColor="#7dd3fc" />
-                  <stop offset="1" stopColor="#5eead4" />
-                </linearGradient>
-              </defs>
-              <path d="M3 4.5h4.2L12 15.2 16.8 4.5H21L13.6 20h-3.2z" fill={`url(#${gradientId})`} />
-            </svg>
-            {/* Nom de marque existant ; aucune clé publique dédiée dans les dictionnaires. */}
+      <Sprite />
+      <header className={`nav${nuit ? ' nuit' : ''}`} ref={barre}>
+        <div className="bloc nav-in">
+          <Link to="/" className="logo" aria-label={t('siteCommun.nav.logo')}>
+            <Icone n="v" />
             Venio
           </Link>
-          <nav className="sy-nav-links" aria-label={t('pubHome.footer.navigation')}>
-            {PUBLIC_LINKS.map(({ to, label }) => (
-              <Link key={to} to={to} className="sy-nav-link" aria-current={isActive(to) ? 'page' : undefined}>
+          <nav className="nav-liens" aria-label={t('siteCommun.nav.principale')}>
+            {LIENS.map(({ to, label }) => (
+              <Link key={to} to={to} aria-current={actif(to) ? 'page' : undefined}>
                 {t(label)}
               </Link>
             ))}
           </nav>
-          <div className="sy-nav-actions">
-            <Link to="/contact" className="sy-btn sy-btn--primary sy-btn--sm sy-nav-cta" onClick={closeMobileMenu}>
-              {t('nav.cta')} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <div className="sy-nav-tools">
-              <Link
-                to="/espace-client"
-                className="sy-nav-tool"
-                aria-label={t('nav.clientPortal')}
-                title={t('nav.clientPortal')}
-              >
-                <UserRound size={17} aria-hidden="true" />
-              </Link>
-              <Link to="/admin" className="sy-nav-tool" aria-label={t('nav.admin')} title={t('nav.administration')}>
-                <Shield size={17} aria-hidden="true" />
-              </Link>
-              {showNotifBell && (
-                <Suspense fallback={null}>
-                  <NotificationBell />
-                </Suspense>
-              )}
-              {showNotifBell && <ThemeToggle />}
-            </div>
-            <div className="sy-nav-language">
-              <LanguageSwitch />
-            </div>
-            <button
-              type="button"
-              className="sy-nav-burger"
-              onClick={toggleMobileMenu}
-              aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
-              aria-expanded={mobileMenuOpen}
-              aria-controls={menuId}
+          <div className="nav-outils">
+            {outilsAdmin()}
+            <Link
+              to="/espace-client"
+              className="nav-outil"
+              aria-label={t('nav.clientPortal')}
+              title={t('nav.clientPortal')}
             >
-              <Menu size={21} aria-hidden="true" />
-            </button>
+              <UserRound size={19} aria-hidden="true" />
+            </Link>
+            <Link to="/admin" className="nav-outil" aria-label={t('nav.admin')} title={t('nav.administration')}>
+              <Shield size={19} aria-hidden="true" />
+            </Link>
+            <span className="nav-langue">
+              <LanguageSwitch />
+            </span>
           </div>
+          <Link to="/contact" className="btn petit nav-appel" data-analytics-cta="nav_decrire_besoin">
+            {t('siteCommun.nav.appel')}
+          </Link>
+          <button
+            type="button"
+            className="nav-menu"
+            onClick={() => setOuvert(true)}
+            aria-label={t('nav.openMenu')}
+            aria-expanded={ouvert}
+            aria-controls={menuId}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 8.5h18M3 15.5h18" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </button>
         </div>
-        <span className="sy-nav-progress" ref={progressRef} aria-hidden="true" />
       </header>
 
-      {mobileMenuOpen && (
-        <>
-          <div className="sy-nav-overlay" onClick={closeMobileMenu} aria-hidden="true" />
-          <div
-            className="sy-nav-drawer"
-            id={menuId}
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('nav.menu')}
-          >
-            <div className="sy-nav-drawer-head">
-              <span className="sy-mono">{t('nav.menu')}</span>
-              <button type="button" className="sy-nav-close" onClick={closeMobileMenu}>
-                <X size={18} aria-hidden="true" /> {t('nav.closeMenu')}
-              </button>
-            </div>
-            <nav className="sy-nav-drawer-links" aria-label={t('pubHome.footer.navigation')}>
-              {PUBLIC_LINKS.map(({ to, label }) => (
-                <Link key={to} to={to} aria-current={isActive(to) ? 'page' : undefined} onClick={closeMobileMenu}>
-                  {t(label)} <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              ))}
-              <Link to="/espace-client" onClick={closeMobileMenu}>
+      {ouvert && (
+        <div
+          className="tiroir sombre"
+          id={menuId}
+          ref={tiroir}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('nav.menu')}
+        >
+          <div className="bloc tiroir-tete">
+            <Link to="/" className="logo" aria-label={t('siteCommun.nav.logo')} onClick={fermer}>
+              <Icone n="v" />
+              Venio
+            </Link>
+            <button type="button" className="tiroir-fermer" onClick={fermer} aria-label={t('nav.closeMenu')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5.5 5.5 13 13m0-13-13 13" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </button>
+          </div>
+          <nav className="bloc tiroir-liens" aria-label={t('siteCommun.nav.principale')}>
+            {LIENS.map(({ to, label }, i) => (
+              <Link key={to} to={to} style={vars({ i })} aria-current={actif(to) ? 'page' : undefined} onClick={fermer}>
+                {t(label)}
+                <Icone n="fleche" />
+              </Link>
+            ))}
+          </nav>
+          <div className="bloc tiroir-pied">
+            <Link to="/contact" className="btn" onClick={fermer} data-analytics-cta="menu_decrire_besoin">
+              {t('siteCommun.nav.appel')}
+            </Link>
+            <div className="tiroir-outils">
+              <Link to="/espace-client" onClick={fermer}>
                 <UserRound size={18} aria-hidden="true" />
                 {t('nav.clientPortal')}
               </Link>
-              <Link to="/admin" onClick={closeMobileMenu}>
+              <Link to="/admin" onClick={fermer}>
                 <Shield size={18} aria-hidden="true" />
                 {t('nav.admin')}
               </Link>
-            </nav>
-            <div className="sy-nav-drawer-tools">
-              {showNotifBell && (
-                <Suspense fallback={null}>
-                  <NotificationBell onNavigate={closeMobileMenu} />
-                </Suspense>
-              )}
-              {showNotifBell && <ThemeToggle />}
+              {outilsAdmin(fermer)}
               <LanguageSwitch />
             </div>
           </div>
-        </>
-      )}
-
-      <nav className="sy-nav-bottom" aria-label={t('pubHome.nav.mobileLabel')}>
-        {PUBLIC_LINKS.slice(1).map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} aria-current={isActive(to) ? 'page' : undefined} onClick={closeMobileMenu}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{t(label)}</span>
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={toggleMobileMenu}
-          aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
-          aria-expanded={mobileMenuOpen}
-          aria-controls={menuId}
-        >
-          {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          <span>{t('nav.menu')}</span>
-        </button>
-      </nav>
-
-      {showTicketFab && (
-        <>
-          <Suspense fallback={null}>
-            <TicketFab />
-          </Suspense>
-          <Link
-            aria-label={t('pubHome.nav.myRequests')}
-            to="/admin/demandes/equipe"
-            className="ticket-fab-tickets"
-            title={t('pubHome.nav.myRequests')}
-          >
-            <MessageSquare size={22} aria-hidden="true" />
-          </Link>
-        </>
+        </div>
       )}
     </>
   )

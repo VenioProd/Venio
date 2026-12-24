@@ -55,28 +55,14 @@ describe('theme accent tokens', () => {
 
   it('keeps shared UI accent surfaces free of hardcoded Venio blue values', () => {
     const paths = [
-      'src/styles/theme-monolithe.css',
       'src/styles/portail.css',
-      'src/styles/monolithe-home.css',
-      'src/styles/monolithe-socle.css',
-      'src/components/qualification/QualificationForm.css',
       'src/components/conversion/DualCta.css',
-      'src/components/conversion/TrustLine.css',
-      'src/components/conversion/StickyCta.css',
-      'src/components/conversion/Faq.css',
-      'src/components/Navbar.css',
-      'src/components/Footer.css',
-      'src/components/NeonDivider.css',
       'src/components/Breadcrumb.css',
       'src/components/MathCaptcha.css',
       'src/components/ClientSidebar.css',
       'src/components/AdminSidebar.css',
       'src/components/AdminShell.css',
       'src/components/PushPermissionPrompt.css',
-      'src/pages/Contact.css',
-      'src/pages/APropos.css',
-      'src/pages/Legal.css',
-      'src/pages/CGU.css',
       'src/pages/espace-client/ClientPortal.css',
     ]
     const hardcodedAccentBlue =
@@ -101,11 +87,7 @@ describe('theme accent tokens', () => {
       expect(themeCss, 'non-blue accents should neutralize ' + token).toContain(token)
     }
 
-    const shellFiles = [
-      'src/components/AdminShell.css',
-      'src/components/ClientShell.css',
-      'src/components/GradientMeshBackground.css',
-    ]
+    const shellFiles = ['src/components/AdminShell.css', 'src/components/ClientShell.css']
 
     for (const path of shellFiles) {
       const source = readSource(path)

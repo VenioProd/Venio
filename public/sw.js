@@ -32,6 +32,8 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
+  // Plateformes de démonstration : plusieurs Mo chacune, jamais recopiées dans le cache de Venio.
+  if (url.pathname.startsWith('/demos/')) return
 
   event.respondWith(
     fetch(request)

@@ -1,0 +1,434 @@
+[
+  {
+    "slug": "avocats",
+    "nom": "Maréval Avocats",
+    "vue": "#/gestion/dossiers/d1",
+    "octets": 2265068,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/avocats-site-720-1543a46381.webp",
+        "1440": "/portfolio/demos/avocats-site-1440-7141b19c4d.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/avocats-client-720-98e589cb9f.webp",
+        "1440": "/portfolio/demos/avocats-client-1440-d978d885b9.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/avocats-gestion-720-279957396d.webp",
+        "1440": "/portfolio/demos/avocats-gestion-1440-86223be4dd.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/avocats-signature-720-5aa2c7dc71.webp",
+        "1440": "/portfolio/demos/avocats-signature-1440-e5e575c805.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/avocats-mobile-390-7f6142a283.webp"
+      }
+    }
+  },
+  {
+    "slug": "photographe",
+    "nom": "Atelier Orsane",
+    "vue": "#/gestion/table/p-musee",
+    "octets": 20102608,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/photographe-site-720-cb84177079.webp",
+        "1440": "/portfolio/demos/photographe-site-1440-9e6f2ea601.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/photographe-client-720-de087bd6d0.webp",
+        "1440": "/portfolio/demos/photographe-client-1440-b9b1cb68c4.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/photographe-gestion-720-4b99c3dead.webp",
+        "1440": "/portfolio/demos/photographe-gestion-1440-4acb493675.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/photographe-signature-720-838f57b420.webp",
+        "1440": "/portfolio/demos/photographe-signature-1440-a1b3fff833.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/photographe-mobile-390-d60ba4a57a.webp"
+      }
+    }
+  },
+  {
+    "slug": "architecte",
+    "nom": "Halden Architectes",
+    "vue": "#/gestion/reserves",
+    "octets": 1719261,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/architecte-site-720-b2c26405f8.webp",
+        "1440": "/portfolio/demos/architecte-site-1440-4a4ce5c76b.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/architecte-client-720-a5d4be3cc5.webp",
+        "1440": "/portfolio/demos/architecte-client-1440-603bc69e6c.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/architecte-gestion-720-0bce0750c6.webp",
+        "1440": "/portfolio/demos/architecte-gestion-1440-662df90f3c.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/architecte-signature-720-9af2ff8169.webp",
+        "1440": "/portfolio/demos/architecte-signature-1440-bd2bd6bff2.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/architecte-mobile-390-0a46d02222.webp"
+      }
+    }
+  },
+  {
+    "slug": "orthodontiste",
+    "nom": "Clinique Aravel",
+    "vue": "#/gestion/traitements/t1",
+    "octets": 1159949,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/orthodontiste-site-720-bae0ec19a5.webp",
+        "1440": "/portfolio/demos/orthodontiste-site-1440-892569aa65.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/orthodontiste-client-720-a3ca585ae7.webp",
+        "1440": "/portfolio/demos/orthodontiste-client-1440-65aa502a8b.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/orthodontiste-gestion-720-3d78c1216c.webp",
+        "1440": "/portfolio/demos/orthodontiste-gestion-1440-fcd8252ab4.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/orthodontiste-signature-720-254175a133.webp",
+        "1440": "/portfolio/demos/orthodontiste-signature-1440-aaad8f1201.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/orthodontiste-mobile-390-b15059d5d5.webp"
+      }
+    }
+  },
+  {
+    "slug": "voiliers",
+    "nom": "Cap Noroît",
+    "vue": "#/gestion/planning",
+    "octets": 2601865,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/voiliers-site-720-8fa6efb3e8.webp",
+        "1440": "/portfolio/demos/voiliers-site-1440-29dc88dd97.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/voiliers-client-720-4de99c16d8.webp",
+        "1440": "/portfolio/demos/voiliers-client-1440-64033bb663.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/voiliers-gestion-720-faec229233.webp",
+        "1440": "/portfolio/demos/voiliers-gestion-1440-9a994628b2.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/voiliers-signature-720-2b90ac53ad.webp",
+        "1440": "/portfolio/demos/voiliers-signature-1440-aaec53aae9.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/voiliers-mobile-390-f3e9f1d6f1.webp"
+      }
+    }
+  },
+  {
+    "slug": "joaillier",
+    "nom": "Maison Ysandre",
+    "vue": "#/gestion/etabli",
+    "octets": 1170859,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/joaillier-site-720-008996e5fb.webp",
+        "1440": "/portfolio/demos/joaillier-site-1440-574e4cebda.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/joaillier-client-720-37de1a27a2.webp",
+        "1440": "/portfolio/demos/joaillier-client-1440-9e6dae7296.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/joaillier-gestion-720-084784ee17.webp",
+        "1440": "/portfolio/demos/joaillier-gestion-1440-154e2920fc.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/joaillier-signature-720-4f37b68b35.webp",
+        "1440": "/portfolio/demos/joaillier-signature-1440-d7b491b389.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/joaillier-mobile-390-8b7f240d9d.webp"
+      }
+    }
+  },
+  {
+    "slug": "expert-comptable",
+    "nom": "Cabinet Delorge",
+    "vue": "#/gestion/tresorerie",
+    "octets": 1238776,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/expert-comptable-site-720-8664c94805.webp",
+        "1440": "/portfolio/demos/expert-comptable-site-1440-e1e26ab5e0.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/expert-comptable-client-720-7553601f2c.webp",
+        "1440": "/portfolio/demos/expert-comptable-client-1440-2e61ce47f6.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/expert-comptable-gestion-720-b4ecf81170.webp",
+        "1440": "/portfolio/demos/expert-comptable-gestion-1440-09bb1f9849.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/expert-comptable-signature-720-940232a21d.webp",
+        "1440": "/portfolio/demos/expert-comptable-signature-1440-7f668bf1a2.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/expert-comptable-mobile-390-90ef3e20c0.webp"
+      }
+    }
+  },
+  {
+    "slug": "vigneron",
+    "nom": "Domaine de Vaurelle",
+    "vue": "#/gestion/parcelles",
+    "octets": 1523492,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/vigneron-site-720-731e76474c.webp",
+        "1440": "/portfolio/demos/vigneron-site-1440-4f321819a2.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/vigneron-client-720-c844664a3d.webp",
+        "1440": "/portfolio/demos/vigneron-client-1440-4aaa91ca28.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/vigneron-gestion-720-c27b4be5db.webp",
+        "1440": "/portfolio/demos/vigneron-gestion-1440-230f9be30e.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/vigneron-signature-720-48bd13684d.webp",
+        "1440": "/portfolio/demos/vigneron-signature-1440-f766b31288.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/vigneron-mobile-390-d6a4d6d019.webp"
+      }
+    }
+  },
+  {
+    "slug": "coach-sportif",
+    "nom": "Studio Kadran",
+    "vue": "#/gestion/programmes",
+    "octets": 1004879,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/coach-sportif-site-720-a406fa1367.webp",
+        "1440": "/portfolio/demos/coach-sportif-site-1440-9f05bfd9bd.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/coach-sportif-client-720-7c22cf3d27.webp",
+        "1440": "/portfolio/demos/coach-sportif-client-1440-4cba7878aa.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/coach-sportif-gestion-720-a94868a60c.webp",
+        "1440": "/portfolio/demos/coach-sportif-gestion-1440-ec322a4a5f.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/coach-sportif-signature-720-3833860992.webp",
+        "1440": "/portfolio/demos/coach-sportif-signature-1440-6507c06afc.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/coach-sportif-mobile-390-43612b20bf.webp"
+      }
+    }
+  },
+  {
+    "slug": "kinesitherapeute",
+    "nom": "Cabinet Lioren",
+    "vue": "#/gestion/bilans",
+    "octets": 1370200,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/kinesitherapeute-site-720-eb4aa18064.webp",
+        "1440": "/portfolio/demos/kinesitherapeute-site-1440-c4f71da32e.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/kinesitherapeute-client-720-ca3eeffd3c.webp",
+        "1440": "/portfolio/demos/kinesitherapeute-client-1440-b1b5d95e0c.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/kinesitherapeute-gestion-720-cabb2411a6.webp",
+        "1440": "/portfolio/demos/kinesitherapeute-gestion-1440-82d96e5a42.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/kinesitherapeute-signature-720-47156664b2.webp",
+        "1440": "/portfolio/demos/kinesitherapeute-signature-1440-0fbfcb905f.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/kinesitherapeute-mobile-390-e4fbd3f221.webp"
+      }
+    }
+  },
+  {
+    "slug": "architecte-interieur",
+    "nom": "Studio Vesperal",
+    "vue": "#/gestion/planche",
+    "octets": 998626,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/architecte-interieur-site-720-68da121cd0.webp",
+        "1440": "/portfolio/demos/architecte-interieur-site-1440-414a364a56.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/architecte-interieur-client-720-2162e850d3.webp",
+        "1440": "/portfolio/demos/architecte-interieur-client-1440-c61b8479ed.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/architecte-interieur-gestion-720-6c33ee13d1.webp",
+        "1440": "/portfolio/demos/architecte-interieur-gestion-1440-0db671a424.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/architecte-interieur-signature-720-536d845c9c.webp",
+        "1440": "/portfolio/demos/architecte-interieur-signature-1440-2adbf97bbc.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/architecte-interieur-mobile-390-725fe2f9d8.webp"
+      }
+    }
+  },
+  {
+    "slug": "mariages",
+    "nom": "Maison Célandre",
+    "vue": "#/gestion/plan",
+    "octets": 1054370,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/mariages-site-720-09c845959b.webp",
+        "1440": "/portfolio/demos/mariages-site-1440-ad4be5ee0e.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/mariages-client-720-17d78718ee.webp",
+        "1440": "/portfolio/demos/mariages-client-1440-64325a9b68.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/mariages-gestion-720-41dcd6cd8d.webp",
+        "1440": "/portfolio/demos/mariages-gestion-1440-37500f954d.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/mariages-signature-720-82c0ef0ff7.webp",
+        "1440": "/portfolio/demos/mariages-signature-1440-42107af2b7.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/mariages-mobile-390-9b978e9f0d.webp"
+      }
+    }
+  },
+  {
+    "slug": "torrefacteur",
+    "nom": "Brûlerie Marsac",
+    "vue": "#/gestion/torrefaction",
+    "octets": 1013721,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/torrefacteur-site-720-10d2113739.webp",
+        "1440": "/portfolio/demos/torrefacteur-site-1440-77b3bc2f0a.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/torrefacteur-client-720-374fd61820.webp",
+        "1440": "/portfolio/demos/torrefacteur-client-1440-246817e609.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/torrefacteur-gestion-720-242b464c81.webp",
+        "1440": "/portfolio/demos/torrefacteur-gestion-1440-a4eda7cbaf.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/torrefacteur-signature-720-6f4d7a6c16.webp",
+        "1440": "/portfolio/demos/torrefacteur-signature-1440-68e4e25410.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/torrefacteur-mobile-390-ec4f6e870a.webp"
+      }
+    }
+  },
+  {
+    "slug": "tatoueur",
+    "nom": "Encre Sévane",
+    "vue": "#/essai",
+    "octets": 1204310,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/tatoueur-site-720-e1f7d429d6.webp",
+        "1440": "/portfolio/demos/tatoueur-site-1440-404a4aac72.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/tatoueur-client-720-48b793d0bd.webp",
+        "1440": "/portfolio/demos/tatoueur-client-1440-ed231adcb4.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/tatoueur-gestion-720-9e5779663b.webp",
+        "1440": "/portfolio/demos/tatoueur-gestion-1440-b8c39bf1e3.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/tatoueur-signature-720-e61aa08b3d.webp",
+        "1440": "/portfolio/demos/tatoueur-signature-1440-ad8ceb9985.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/tatoueur-mobile-390-d45ff12379.webp"
+      }
+    }
+  },
+  {
+    "slug": "psychologue",
+    "nom": "Cabinet Amarelle",
+    "vue": "#/gestion/semaine",
+    "octets": 356489,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/psychologue-site-720-26a532e7bd.webp",
+        "1440": "/portfolio/demos/psychologue-site-1440-d056ef3e5c.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/psychologue-client-720-c33c68b76e.webp",
+        "1440": "/portfolio/demos/psychologue-client-1440-ad4d9e0cf8.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/psychologue-gestion-720-896bfb0d3a.webp",
+        "1440": "/portfolio/demos/psychologue-gestion-1440-c091584056.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/psychologue-signature-720-bbfe253802.webp",
+        "1440": "/portfolio/demos/psychologue-signature-1440-55a12302e5.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/psychologue-mobile-390-bb62f265ef.webp"
+      }
+    }
+  },
+  {
+    "slug": "immobilier",
+    "nom": "Agence Solvène",
+    "vue": "#/gestion/rapprochement",
+    "octets": 1118644,
+    "captures": {
+      "site": {
+        "720": "/portfolio/demos/immobilier-site-720-e1fa4a7288.webp",
+        "1440": "/portfolio/demos/immobilier-site-1440-66b1da45fa.webp"
+      },
+      "client": {
+        "720": "/portfolio/demos/immobilier-client-720-a6e205b50e.webp",
+        "1440": "/portfolio/demos/immobilier-client-1440-13c718a19a.webp"
+      },
+      "gestion": {
+        "720": "/portfolio/demos/immobilier-gestion-720-1aa1bcc7c8.webp",
+        "1440": "/portfolio/demos/immobilier-gestion-1440-9302e6ea96.webp"
+      },
+      "signature": {
+        "720": "/portfolio/demos/immobilier-signature-720-3b5e40e134.webp",
+        "1440": "/portfolio/demos/immobilier-signature-1440-b6585807cf.webp"
+      },
+      "mobile": {
+        "390": "/portfolio/demos/immobilier-mobile-390-20f0ab1cf0.webp"
+      }
+    }
+  }
+]

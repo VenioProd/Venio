@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f160c">
+<title>Domaine de Vaurelle, vigneron indépendant</title>
+<meta name="description" content="Huit parcelles autour d’un ruisseau, six vins, vendus au domaine et par allocation.">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<link rel="preload" href="../commun/fonts/literata-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-829f2c3f2a.css">
+<script type="module" src="app-87cede8b08.js"></script>
+</head>
+<body>
+<div id="site">
+  <a class="evitement" href="#/vins">Aller aux vins</a>
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <header class="tete">
+    <a class="marque" href="#/">Domaine de Vaurelle</a>
+    <nav aria-label="Navigation du site">
+      <a href="#/vallon">Le vallon</a>
+      <a href="#/vins">Les vins</a>
+      <a href="#/allocations">Allocations</a>
+      <a href="#/visiter">Visiter</a>
+    </nav>
+    <div id="selection-bouton"></div>
+  </header>
+
+  <main>
+    <section class="annee" id="vallon" aria-labelledby="titre">
+      <div class="annee-cadre">
+        <h1 id="titre" class="nom"><span>Domaine de </span>Vaurelle</h1>
+        <div class="ouverture">
+          <p>Huit parcelles autour d’un ruisseau, six vins, une vigneronne. Faites défiler l’année.</p>
+          <div class="ouverture-actions"><a class="b b-or" href="#/vins">Voir les vins</a><a class="b b-verre" href="#/visiter">Réserver une visite</a></div>
+        </div>
+        <div class="saisons">
+          <article data-de=".13" data-a=".27" class="saison saison-d"><h2>La vigne fleurit</h2><p>Dix jours de fleur, puis cent jours jusqu’à la vendange. On relève les rameaux, on les palisse, on compte les grappes.</p></article>
+          <article data-de=".31" data-a=".45" class="saison saison-d"><h2>Le raisin change de couleur</h2><p>C’est la véraison. Chaque matin on goûte les baies, rang par rang, pour décider du jour.</p></article>
+          <article data-de=".49" data-a=".63" class="saison saison-g"><h2>On vendange à la main</h2><p>Trois semaines, parcelle après parcelle. Les vieux carignans passent toujours les derniers.</p></article>
+          <article data-de=".67" data-a=".775" class="saison saison-d"><h2>Les feuilles tombent</h2><p>La sève redescend. Au chai, les vins finissent de fermenter.</p></article>
+          <article data-de=".81" data-a=".915" class="saison saison-g"><h2>On taille sous la neige</h2><p>Un cep après l’autre, tout l’hiver. Le vin de l’année prochaine commence là.</p></article>
+        </div>
+        <div id="reperes" class="reperes"></div>
+        <nav class="regle" id="regle" aria-label="Mois de l’année"></nav>
+      </div>
+    </section>
+
+    <section class="vins" id="vins" aria-label="Les vins"><noscript><p class="sans-js">La présentation des vins, les réservations, l’espace client et la gestion demandent JavaScript.</p></noscript><div id="vins-ile" class="vins-cadre"></div></section>
+
+    <section class="allocations" id="allocations">
+      <div class="allocations-texte">
+        <h2>Quatre vins sont réservés aux habitués</h2>
+        <p>Les parcelles sont petites. Pour que chacun en ait, nous répartissons ces bouteilles une fois par an entre les clients qui nous le demandent.</p>
+        <p>Écrivez-nous ce qui vous plairait. Solène répond, ouvre votre allocation, et vous réservez depuis votre espace, en livraison ou au chai.</p>
+      </div>
+      <div id="allocations-ile"></div>
+    </section>
+
+    <section class="visiter" id="visiter"><div id="visiter-ile" class="visiter-panneau clair"></div></section>
+
+    <section class="venir" id="venir">
+      <div class="venir-grille">
+        <h2>Au bout du chemin du ruisseau</h2>
+        <address><p>12 chemin du Ruisseau<br>Vaurelle-le-Vallon</p><p><a href="tel:+33199004712">01 99 00 47 12</a><br><a href="mailto:bonjour@domaine-vaurelle.example">bonjour@domaine-vaurelle.example</a></p></address>
+        <p>Le caveau est ouvert du mardi au samedi, de 10 h à 18 h. Fermé pendant les trois semaines de vendange, sauf sur réservation.</p>
+      </div>
+      <footer class="pied">
+        <p class="pied-alcool">L’abus d’alcool est dangereux pour la santé, à consommer avec modération. La vente d’alcool est interdite aux mineurs de moins de 18 ans.</p>
+        <p>Projet de démonstration conçu par Venio. Entreprise et données fictives.</p>
+      </footer>
+    </section>
+  </main>
+  <div id="selection-ile"></div>
+  <div id="majorite-ile"></div>
+</div>
+<noscript><style>.vins{height:auto!important;background:#17120c}.vins-cadre{display:none!important}.sans-js{padding-bottom:12vh!important}.allocations{background:rgb(12 16 9/.74)}.nom{opacity:1!important}.saison{opacity:1!important;transform:none!important}</style></noscript>
+<nav class="faces" id="faces" aria-label="Changer de face de la démonstration">
+  <a href="#/" data-face="site">Site</a><a href="#/client" data-face="client">Espace client</a><a href="#/gestion" data-face="gestion">Gestion</a>
+</nav>
+<div id="logiciel" hidden></div>
+<div id="avis"></div>
+</body>
+</html>

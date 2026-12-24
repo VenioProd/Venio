@@ -36,16 +36,16 @@ const faqList = (prefix: string, count: number): FaqItem[] =>
     faqItem(`pubHome.faq.${prefix}${i + 1}Q` as MessageKey, `pubHome.faq.${prefix}${i + 1}A` as MessageKey),
   )
 
-export const HOME_FAQ: FaqItem[] = faqList('home', 6)
+export const HOME_FAQ: FaqItem[] = faqList('home', 3)
 
 /** /services/sites — ce que les visiteurs demandent avant de choisir un palier. */
-export const SITES_FAQ: FaqItem[] = faqList('sites', 6)
+export const SITES_FAQ: FaqItem[] = faqList('sites', 4)
 
-/** /au-dela-du-site — trois métiers qu’on n’active que s’ils servent. */
-export const AU_DELA_FAQ: FaqItem[] = faqList('auDela', 6)
+/** /conseil-communication — ce qu’on veut savoir avant de confier son budget. */
+export const CONSEIL_FAQ: FaqItem[] = faqList('conseil', 4)
 
 /** /methode — ce qu’on attend du client, et ce qu’il reçoit. */
-export const METHODE_FAQ: FaqItem[] = faqList('methode', 6)
+export const METHODE_FAQ: FaqItem[] = faqList('methode', 4)
 
 /** /a-propos — les questions qui viennent quand on veut savoir à qui on parle. */
-export const APROPOS_FAQ: FaqItem[] = faqList('apropos', 6)
+export const APROPOS_FAQ: FaqItem[] = faqList('apropos', 4)

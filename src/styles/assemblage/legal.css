@@ -1,0 +1,100 @@
+/* Documents légaux : un texte long, sa table des documents, rien d'autre. */
+html.theme-assemblage {
+  .legal {
+    display: grid;
+    grid-template-columns: 3.4fr 8.6fr;
+    gap: clamp(36px, 5vw, 80px);
+    padding: calc(var(--nav) + clamp(40px, 6vw, 90px)) 0 clamp(80px, 9vw, 150px);
+  }
+  .legal h1 {
+    grid-column: 1 / -1;
+    max-width: 14em;
+    font-size: clamp(40px, 6vw, 92px);
+  }
+  .legal nav {
+    position: sticky;
+    top: calc(var(--nav) + 30px);
+    align-self: start;
+    display: grid;
+  }
+  .legal nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 17px;
+    text-decoration: none;
+    color: var(--gris);
+  }
+  .legal nav a:hover {
+    color: var(--encre);
+    background: var(--fond);
+  }
+  .legal nav a[aria-current] {
+    background: var(--encre);
+    color: var(--blanc);
+    font-weight: 550;
+  }
+  .legal-texte {
+    max-width: 72ch;
+    overflow-wrap: anywhere;
+  }
+  .legal-section + .legal-section {
+    margin-top: clamp(44px, 5vw, 72px);
+    padding-top: clamp(36px, 4vw, 56px);
+    border-top: 1px solid var(--trait);
+  }
+  .legal-section h2 {
+    font-size: clamp(28px, 3vw, 42px);
+    margin-bottom: 20px;
+  }
+  .legal-section h3 {
+    font-size: 21px;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    margin: 34px 0 10px;
+  }
+  .legal-section p {
+    margin-bottom: 14px;
+    color: var(--g11);
+  }
+  .legal-section strong {
+    font-weight: 600;
+    color: var(--encre);
+  }
+  .legal-section ul {
+    margin: 0 0 18px;
+    padding-left: 22px;
+    list-style: disc;
+    color: var(--g11);
+  }
+  .legal-section li {
+    margin-bottom: 8px;
+  }
+  .legal-section li::marker {
+    color: var(--bleu);
+  }
+  .legal-section a {
+    color: var(--bleu);
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 900px) {
+    .legal {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+    .legal nav {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .legal nav a {
+      flex: none;
+      background: var(--fond);
+      font-size: 16px;
+    }
+  }
+}

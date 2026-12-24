@@ -1,6 +1,6 @@
-import './Faq.css'
 import type { FaqItem } from '../../content/faq'
 import { useI18n } from '../../context/I18nContext'
+import Icone from '../../site/commun/Icone'
 
 interface FaqProps {
   items: FaqItem[]
@@ -9,36 +9,28 @@ interface FaqProps {
 }
 
 /**
- * Accordéon natif `<details>`/`<summary>` : il s'ouvre sans JavaScript, le
- * clavier et les lecteurs d'écran le connaissent déjà, et le résumé porte son
- * propre nom accessible — là où un `<button>` maison devrait le déclarer.
+ * Accordéon natif `<details>`/`<summary>` : il s'ouvre sans JavaScript, le clavier et les lecteurs d'écran
+ * le connaissent déjà, et le résumé porte son propre nom accessible.
  *
- * Le contenu vient de `src/content/faq.ts`, qui alimente aussi le JSON-LD
- * `FAQPage`. Les questions sont des `h3` : une page publique n'a qu'un `h1`.
+ * Le contenu vient de `src/content/faq.ts`, qui alimente aussi le JSON-LD `FAQPage`.
  */
 const Faq = ({ items, title }: FaqProps) => {
   const { t } = useI18n()
   return (
-    <div className="mc-faq">
-      <header className="mc-faq-head">
-        <p className="mc-eyebrow">{t('pubHome.conversion.faqEyebrow')}</p>
-        <h2 className="mc-faq-title">{title ?? t('pubHome.conversion.faqTitle')}</h2>
-      </header>
-
-      <div className="mc-faq-list">
-        {items.map((item) => (
-          <details key={item.question} className="mc-card mc-faq-item">
-            <summary className="mc-faq-q">
-              <h3 className="mc-faq-q-text">
-                <span>{item.question}</span>
-                <span className="mc-faq-sign" aria-hidden="true" />
-              </h3>
+    <section className="bloc faq" id="faq" aria-labelledby="t-faq">
+      <h2 id="t-faq">{title ?? t('pubHome.conversion.faqTitle')}</h2>
+      <div>
+        {items.map((item, i) => (
+          <details key={item.question} open={i === 0}>
+            <summary>
+              <h3>{item.question}</h3>
+              <Icone n="plus" />
             </summary>
-            <p className="mc-faq-a">{item.answer}</p>
+            <p>{item.answer}</p>
           </details>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 

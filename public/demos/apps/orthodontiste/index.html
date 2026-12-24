@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06161a">
+<title>Clinique Aravel, orthodontie à Paris</title>
+<meta name="description" content="Cabinet d’orthodontie à Paris : gouttières transparentes, attaches en céramique, traitement de l’enfant.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../commun/fonts.css">
+<link rel="stylesheet" href="css/tout-1c06b31ccf.css">
+<script type="module" src="app-6477a8e5b8.js"></script>
+</head>
+<body class="face-site">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<nav class="faces" id="faces" aria-label="Faces de la démonstration">
+  <button type="button" class="faces-ouvrir" aria-expanded="false" aria-controls="faces-liste"><span id="face-nom">Site</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5"/></svg></button>
+  <div class="faces-liste" id="faces-liste">
+    <a href="#/" data-face="site">Site</a>
+    <a href="#/client" data-face="client">Espace client</a>
+    <a href="#/gestion" data-face="gestion">Gestion</a>
+  </div>
+</nav>
+
+<div id="site">
+  <div class="scene" aria-hidden="true">
+    <div class="scene-repli" id="repli"></div>
+    <canvas id="arcade"></canvas>
+    <div class="reperes" id="reperes"></div>
+  </div>
+
+  <header class="tete">
+    <a class="marque" href="#/" aria-label="Clinique Aravel, haut de page"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27V15.5a11 11 0 0 1 22 0V27"/></svg><span>Aravel</span></a>
+    <button type="button" class="tete-menu" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div class="tete-liens" id="menu">
+      <a href="#traitement">Le traitement</a>
+      <a href="#appareils">Appareils</a>
+      <a href="#honoraires">Honoraires</a>
+      <a href="#praticiens">Praticiens</a>
+      <a class="lien-rdv" href="#rendez-vous">Prendre rendez-vous</a>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <section class="ouverture" id="accueil" data-scene="accueil">
+      <div class="ouverture-texte">
+        <h1>Tout se joue au&nbsp;millimètre.</h1>
+        <p>Orthodontie à Paris, pour les enfants, les adolescents et les adultes.</p>
+        <a class="bouton clair" href="#rendez-vous">Prendre rendez-vous</a>
+      </div>
+      <p class="ouverture-suite">Faites défiler, les dents s’alignent.</p>
+    </section>
+
+    <section class="traitement" id="traitement" data-scene="traitement" aria-labelledby="t-traitement">
+      <div class="traitement-cadre">
+        <h2 class="hors-ecran" id="t-traitement">Le traitement, du premier jour au dernier</h2>
+        <div class="etapes" id="etapes">
+          <div class="etape"><h3 id="e0-titre">Onze dents à déplacer.</h3><p id="e0-texte">La plus éloignée est à trois millimètres de sa place.</p></div>
+          <div class="etape"><h3>Un quart de millimètre par gouttière.</h3><p>Vous en changez tous les quatorze jours, chez vous.</p></div>
+          <div class="etape"><h3>Les canines descendent en dernier.</h3><p>Il leur fallait la place que les incisives viennent de libérer.</p></div>
+          <div class="etape"><h3 id="e3-titre">Huit mois plus tard, tout est en place.</h3><p>Le résultat est celui que vous aviez vu avant de commencer.</p></div>
+          <div class="etape"><h3>La dernière gouttière garde le résultat.</h3><p>Portée la nuit, elle empêche les dents de revenir.</p></div>
+        </div>
+        <div class="regle">
+          <div class="regle-lecture"><output id="regle-etape" for="regle-curseur">Premier jour</output><span id="regle-reste"></span></div>
+          <div class="regle-graduations" id="graduations" aria-hidden="true"></div>
+          <input type="range" id="regle-curseur" min="0" max="17" step="1" value="0" aria-label="Avancement du traitement, en gouttières">
+        </div>
+      </div>
+    </section>
+
+    <section class="appareils" id="appareils" data-scene="appareils" aria-labelledby="t-appareils">
+      <h2 id="t-appareils">Choisissez, l’arcade s’équipe.</h2>
+      <div class="appareils-choix" role="tablist" aria-label="Appareils" id="appareils-choix"></div>
+      <div class="appareils-detail" id="appareils-detail" role="tabpanel" aria-live="polite" tabindex="0"></div>
+    </section>
+
+    <section class="honoraires" id="honoraires" data-scene="honoraires" aria-labelledby="t-honoraires">
+      <div class="honoraires-corps">
+        <h2 id="t-honoraires">Ce qui reste à votre charge</h2>
+        <form class="simulateur" id="simulateur" aria-label="Estimation des honoraires"></form>
+      </div>
+    </section>
+
+    <section class="praticiens" id="praticiens" data-scene="praticiens" aria-labelledby="t-praticiens">
+      <div class="praticiens-corps">
+        <h2 id="t-praticiens">Trois orthodontistes</h2>
+        <div id="praticiens-liste"></div>
+      </div>
+    </section>
+
+    <section class="rendezvous" id="rendez-vous" data-scene="rendezvous" aria-labelledby="t-rdv">
+      <div class="rendezvous-panneau" id="reservation"><h2 id="t-rdv">Votre premier bilan</h2></div>
+    </section>
+
+    <section class="adresse" id="adresse" data-scene="adresse" aria-labelledby="t-adresse">
+      <div class="adresse-corps">
+        <h2 id="t-adresse">18, quai des Verriers</h2>
+        <p class="adresse-ville">75000 Paris</p>
+        <div class="adresse-colonnes">
+          <dl class="horaires" id="horaires"></dl>
+          <div class="adresse-contact">
+            <a href="tel:+33199004118">01 99 00 41 18</a>
+            <a href="mailto:accueil@clinique-aravel.example">accueil@clinique-aravel.example</a>
+            <p>Attache décollée ou fil qui pique ? Appelez, nous vous recevons le jour même.</p>
+          </div>
+        </div>
+      </div>
+      <footer class="pied">
+        <p>Projet de démonstration conçu par Venio. Entreprise et données fictives.</p>
+        <button type="button" class="lien" id="reinit-site">Réinitialiser la démonstration</button>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<div id="plateforme" hidden></div>
+<div id="annonces" class="annonces" aria-live="polite"></div>
+<noscript><p class="sans-js">La réservation, l’espace client et la gestion ont besoin de JavaScript. Le cabinet se joint aussi au 01 99 00 41 18.</p></noscript>
+</body>
+</html>

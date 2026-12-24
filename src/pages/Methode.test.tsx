@@ -1,23 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { HelmetProvider } from 'react-helmet-async'
-import { I18nProvider } from '../context/I18nContext'
+import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { rendrePage } from '../test/rendrePage'
 import Methode from './Methode'
-
-vi.mock('../hooks/useReveal', () => ({ useReveal: vi.fn() }))
 
 describe('Methode', () => {
   it('publie les étapes, les livrables et la cadence de travail', () => {
-    render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <I18nProvider>
-            <Methode />
-          </I18nProvider>
-        </MemoryRouter>
-      </HelmetProvider>,
-    )
+    rendrePage(<Methode />)
 
     expect(screen.getByRole('heading', { name: 'Cadrer' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Transmettre' })).toBeInTheDocument()

@@ -63,15 +63,13 @@ const en: Record<keyof typeof fr, string> = {
   'pubForms.payment.payByCard': 'Pay by card',
 
   // Contact page
-  'pubForms.contact.seoTitle': 'Contact — describe your needs',
+  'pubForms.contact.seoTitle': 'Contact Venio, consulting and web studio in Paris',
   'pubForms.contact.seoDescription':
-    "Five short questions, three minutes. We reply within 48 business hours with a first read of your needs, and we'll also tell you when we're not the right fit.",
+    'Describe your need to Venio, even if you are still unsure about the solution. We reply within 48 business hours, with no commitment.',
   'pubForms.contact.seoKeywords': 'contact Venio, website quote Paris, describe my needs, web project',
-  'pubForms.contact.eyebrow': 'Venio · Contact',
-  'pubForms.contact.titleLead': 'Tell us what you want to',
-  'pubForms.contact.titleAccent': 'build.',
+  'pubForms.contact.titleLead': 'Tell us about your project',
   'pubForms.contact.lede':
-    "Five short questions, three minutes. We reply within 48 business hours with a first read of your needs. If we're not the right fit, we'll tell you that too.",
+    'You can write to us even if the solution is still open. We reply within 48 business hours, with no commitment.',
   'pubForms.contact.directLead': 'Prefer to write directly?',
   'pubForms.contact.directData': 'Your data is only used to reply to you, see the',
   'pubForms.contact.privacyLink': 'privacy policy',
@@ -148,7 +146,6 @@ const en: Record<keyof typeof fr, string> = {
   'pubForms.qualification.cardToolHint': "What the spreadsheet can't handle anymore",
   'pubForms.qualification.cardUndefined': "I don't know yet",
   'pubForms.qualification.cardUndefinedHint': 'Something is stuck, to be defined',
-  'pubForms.needStart.startHere': 'Start here →',
 
   // Answer chips
   'pubForms.qualification.planChoiceShowcase': 'Get known',
@@ -264,14 +261,6 @@ const en: Record<keyof typeof fr, string> = {
   'pubForms.qualification.live': 'Live',
   'pubForms.qualification.recoLabel': 'What we would probably suggest',
   'pubForms.qualification.recoEmpty': 'Answer the first question.',
-
-  // Page-bottom entry block
-  'pubForms.needStart.eyebrow': 'Next step',
-  'pubForms.needStart.titleLead': 'Tell us about',
-  'pubForms.needStart.titleAccent': 'your needs.',
-  'pubForms.needStart.sub':
-    "Five questions, three minutes. We reply within 48 business hours with a first read, and we'll also tell you when we're not the right fit.",
-  'pubForms.needStart.trust': 'No commitment · Reply within 48 business hours · Written proposal',
   'pubForms.questionnaire.ratingValue': '{value} out of 5',
   'pubForms.builder.questionTypeLabel': 'Question {n} type',
   'pubForms.builder.questionLabelLabel': 'Question {n} wording',

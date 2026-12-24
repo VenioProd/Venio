@@ -3,18 +3,25 @@ import { Helmet } from 'react-helmet-async'
 import { useLocation } from 'react-router-dom'
 import type { MessageKey } from '../i18n'
 import { useI18n } from '../context/I18nContext'
-import { APROPOS_FAQ, HOME_FAQ, METHODE_FAQ, SITES_FAQ, type FaqItem } from '../content/faq'
+import { APROPOS_FAQ, CONSEIL_FAQ, HOME_FAQ, METHODE_FAQ, SITES_FAQ, type FaqItem } from '../content/faq'
 
 /** Une page balisée sans FAQ visible serait un faux signal : la table suit
     exactement les pages qui affichent l'accordéon. */
 const FAQ_BY_TYPE: Record<string, FaqItem[]> = {
   home: HOME_FAQ,
   'service-sites': SITES_FAQ,
+  'conseil-communication': CONSEIL_FAQ,
   method: METHODE_FAQ,
   apropos: APROPOS_FAQ,
 }
 
-const StructuredData = ({ type = 'home' }) => {
+interface Props {
+  type?: string
+  /** Fil d'Ariane explicite, quand l'adresse seule donnerait des étapes qui ne sont pas des pages. */
+  fil?: { nom: string; chemin: string }[]
+}
+
+const StructuredData = ({ type = 'home', fil }: Props) => {
   const location = useLocation()
   const { t } = useI18n()
   const siteUrl = 'https://venio.paris'
@@ -140,8 +147,12 @@ const StructuredData = ({ type = 'home' }) => {
       },
     ]
 
+    fil?.forEach(({ nom, chemin }, index) => {
+      breadcrumbItems.push({ '@type': 'ListItem', position: index + 2, name: nom, item: `${siteUrl}${chemin}` })
+    })
+
     let currentPath = ''
-    pathSegments.forEach((segment, index) => {
+    ;(fil ? [] : pathSegments).forEach((segment, index) => {
       currentPath += `/${segment}`
       const name = segment
         .split('-')

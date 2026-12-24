@@ -24,7 +24,6 @@ import {
   validateStep,
 } from './qualification'
 import type { FieldName, QualificationState, StepError } from './qualification'
-import './QualificationForm.css'
 
 const CTA = 'qualification_form'
 
@@ -86,7 +85,7 @@ const QualificationForm = () => {
   // Le serveur refuse toute soumission de moins de 1,5 s : l'horloge part au montage.
   const [startedAt] = useState(() => Date.now())
   const started = useRef(false)
-  const mounted = useRef(false)
+  const etapeVue = useRef(step)
 
   const touch = useCallback(() => {
     if (started.current) return
@@ -117,10 +116,8 @@ const QualificationForm = () => {
 
   // Le focus suit l'étape : lecteurs d'écran et clavier repartent de la légende.
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true
-      return
-    }
+    if (etapeVue.current === step && !done) return
+    etapeVue.current = step
     if (done) doneRef.current?.focus()
     else legendRef.current?.focus()
   }, [step, done])

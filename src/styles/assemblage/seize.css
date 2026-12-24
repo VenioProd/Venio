@@ -1,0 +1,248 @@
+/* Seize métiers : trois faces d'une plateforme qui s'emboîtent en profondeur. */
+@keyframes as-face {
+  from {
+    opacity: 0;
+    transform: var(--depart);
+  }
+}
+
+html.theme-assemblage {
+  .seize {
+    padding: clamp(100px, 11vw, 180px) 0 clamp(90px, 9vw, 150px);
+    overflow: hidden;
+  }
+  .seize-tete {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 30px 60px;
+    align-items: end;
+  }
+  .seize-tete .chapo {
+    color: var(--gris-clair);
+    font-size: clamp(18px, 1.55vw, 22px);
+    line-height: 1.5;
+  }
+  .seize-in {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: clamp(40px, 5vw, 90px);
+    margin-top: clamp(50px, 6vw, 96px);
+    align-items: center;
+  }
+  .seize-metiers {
+    display: grid;
+  }
+  .seize-metiers button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gris-clair);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-align: left;
+    transition:
+      color 0.2s,
+      transform 0.5s var(--doux);
+  }
+  .seize-metiers button:hover {
+    color: var(--blanc);
+  }
+  .seize-metiers button[aria-pressed='true'] {
+    color: var(--blanc);
+    font-weight: 600;
+    transform: translateX(14px);
+  }
+  .seize-metiers button[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border-radius: 2px;
+    background: var(--bleu);
+  }
+  .seize-metiers button {
+    position: relative;
+  }
+
+  .seize-pile {
+    position: relative;
+    aspect-ratio: 16 / 10.6;
+    perspective: 1700px;
+    perspective-origin: 50% 30%;
+  }
+  .seize-face {
+    position: absolute;
+    display: block;
+    width: 66%;
+    border-radius: 14px;
+    transform: var(--pose);
+    animation: as-face 1.1s var(--doux) backwards;
+    transition: transform 0.7s var(--doux);
+    text-decoration: none;
+  }
+  .seize-face img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 0 0;
+    border-radius: inherit;
+    background: var(--g14);
+    box-shadow:
+      0 0 0 1px rgb(var(--blanc-rvb) / 0.16),
+      0 50px 90px -30px rgb(var(--noir-rvb) / 0.9);
+  }
+  .seize-face span {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    background: var(--blanc);
+    color: var(--encre);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    box-shadow: 0 8px 20px -8px rgb(var(--noir-rvb) / 0.6);
+  }
+  .seize-face.site {
+    left: 0;
+    top: 0;
+    --pose: rotateY(16deg) translateZ(-60px);
+    --depart: translate3d(-240px, 60px, -700px) rotateY(60deg);
+  }
+  .seize-face.client {
+    right: 0;
+    top: 13%;
+    --pose: rotateY(-15deg) translateZ(-10px);
+    --depart: translate3d(300px, -40px, -500px) rotateY(-62deg);
+    animation-delay: 0.1s;
+  }
+  .seize-face.gestion {
+    left: 17%;
+    bottom: 0;
+    z-index: 2;
+    --pose: translateZ(70px) rotateX(3deg);
+    --depart: translate3d(0, 320px, 340px) rotateX(-50deg);
+    animation-delay: 0.2s;
+  }
+  .seize-face:hover {
+    transform: var(--pose) translate3d(0, -12px, 30px);
+  }
+  .seize-pied {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 30px;
+    align-items: center;
+    margin-top: 44px;
+  }
+  .seize-pied b {
+    font-size: 26px;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    margin-right: 10px;
+  }
+  .seize-pied small {
+    font-size: 15px;
+    color: var(--gris-clair);
+  }
+  .seize-actions {
+    grid-area: 1 / 2 / 3 / 3;
+    display: flex;
+    gap: 10px;
+  }
+
+  @media (max-width: 1200px) {
+    .seize-in {
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 40px;
+    }
+    .seize-pied {
+      grid-template-columns: 1fr;
+    }
+    .seize-actions {
+      grid-area: auto;
+      margin-top: 18px;
+    }
+  }
+  @media (max-width: 900px) {
+    .seize-tete,
+    .seize-in {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .seize-in {
+      gap: 34px;
+    }
+    .seize-metiers {
+      display: flex;
+      gap: 8px;
+      margin-inline: calc(var(--marge) * -1);
+      padding: 4px var(--marge);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .seize-metiers::-webkit-scrollbar {
+      display: none;
+    }
+    .seize-metiers button {
+      flex: none;
+      padding: 0 16px;
+      border-radius: 11px;
+      background: var(--g14);
+      color: var(--blanc);
+      font-size: 16px;
+    }
+    .seize-metiers button[aria-pressed='true'] {
+      background: var(--blanc);
+      color: var(--encre);
+      transform: none;
+    }
+    .seize-metiers button[aria-pressed='true']::before {
+      display: none;
+    }
+    .seize-pile {
+      aspect-ratio: 1 / 1.12;
+      perspective: 1000px;
+    }
+    .seize-face {
+      width: 84%;
+    }
+    .seize-face.client {
+      top: 24%;
+    }
+    .seize-face span {
+      font-size: 14px;
+      padding: 6px 11px;
+    }
+    .seize-face.gestion {
+      left: 7%;
+    }
+    .seize-pied small {
+      display: block;
+      margin-top: 2px;
+    }
+    .seize-actions {
+      flex-direction: column;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seize-face {
+      animation: none;
+      transition: none;
+    }
+  }
+
+  @media (min-width: 901px) and (max-width: 1200px) {
+    .seize-tete {
+      grid-template-columns: 2fr 1fr;
+    }
+    .seize-tete h2 {
+      font-size: 60px;
+    }
+  }
+}

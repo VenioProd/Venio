@@ -1,42 +1,22 @@
-import React from 'react'
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { HelmetProvider } from 'react-helmet-async'
-import { I18nProvider } from '../context/I18nContext'
+import { describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { rendrePage } from '../test/rendrePage'
 import ServicesSites from './ServicesSites'
 
-vi.mock('../hooks/useReveal', () => ({ useReveal: vi.fn() }))
-
-const renderPage = () =>
-  render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <I18nProvider>
-          <ServicesSites />
-        </I18nProvider>
-      </MemoryRouter>
-    </HelmetProvider>,
-  )
+const formules = () => document.getElementById('formules') as HTMLElement
 
 describe('ServicesSites', () => {
   it('has a single h1 and the five formulas', () => {
-    renderPage()
+    rendrePage(<ServicesSites />)
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    for (const title of [
-      'Se faire connaître.',
-      'Publier soi-même.',
-      'Vendre et suivre ses clients.',
-      'Vendre en grand.',
-      'Un outil rien qu’à vous.',
-    ]) {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    for (const name of ['Vitrine', 'Essentiel', 'Business', 'Boutique en ligne', 'Sur mesure']) {
+      expect(within(formules()).getByRole('heading', { name })).toBeInTheDocument()
     }
   })
 
   it('links every formula to the qualification form with the right preset', () => {
-    renderPage()
+    rendrePage(<ServicesSites />)
 
     const links = screen.getAllByRole('link', { name: /cette formule/i }).map((a) => a.getAttribute('href'))
     expect(links).toEqual([
@@ -48,16 +28,22 @@ describe('ServicesSites', () => {
     ])
   })
 
-  it('shows no unverified badge or price', () => {
-    renderPage()
+  it('announces no Venio price and no unverified badge', () => {
+    rendrePage(<ServicesSites />)
 
+    // Les montants visibles ailleurs sont ceux des écrans d'illustration, signalés comme tels.
     expect(screen.queryByText(/le plus demandé/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/à partir de|dès \d/i)).not.toBeInTheDocument()
+    expect(within(formules()).getAllByText('Sur devis')).toHaveLength(5)
+    expect(screen.getAllByText(/Données d’illustration/).length).toBeGreaterThan(0)
   })
 
-  it('ends with the need entry block', () => {
-    renderPage()
+  it('ends with an entry to the form', () => {
+    rendrePage(<ServicesSites />)
 
-    expect(screen.getByRole('heading', { name: /votre besoin/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Décrire cette opération' })).toHaveAttribute(
+      'href',
+      '/contact?besoin=outil',
+    )
   })
 })

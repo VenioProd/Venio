@@ -17,13 +17,13 @@ import RequirePermission from './components/RequirePermission'
 import { ADMIN_ROLES, PERMISSIONS } from './lib/permissions'
 import CookieConsent from './components/CookieConsent'
 import PublicAnalytics from './components/PublicAnalytics'
-import StickyCta from './components/conversion/StickyCta'
 import './App.css'
 import { ADMIN_HUBS } from './lib/adminHubs'
 import { LEGACY_ADMIN_LIST_ROUTES } from './lib/adminHubRoutes'
 import { CRM_LEGACY_ROUTES, CRM_MOMENTS, CRM_PLAN_PATH } from './lib/crmNavigation'
 import LegacyAdminRedirect from './components/admin/LegacyAdminRedirect'
 import CrmRootRedirect from './components/admin/CrmRootRedirect'
+import { useAncre } from './site/moteur/useAncre'
 
 function ThemeSync() {
   const { user } = useAuth()
@@ -41,6 +41,7 @@ const Home = lazy(() => import('./pages/Home'))
 const ServicesSites = lazy(() => import('./pages/ServicesSites'))
 const ConseilCommunication = lazy(() => import('./pages/ConseilCommunication'))
 const Realisations = lazy(() => import('./pages/Realisations'))
+const PlateformeDemo = lazy(() => import('./pages/PlateformeDemo'))
 const Methode = lazy(() => import('./pages/Methode'))
 const CaseStudyDetail = lazy(() =>
   import('./pages/Realisations').then((module) => ({ default: module.CaseStudyDetail })),
@@ -179,7 +180,7 @@ function AppShell() {
     location.pathname.startsWith('/espace-client') ||
     location.pathname.startsWith('/commercial') ||
     isPrivateLinkSpace
-  // Seule source de vérité du « on est sur le site public » : thème Monolithe
+  // Seule source de vérité du « on est sur le site public » : thème Assemblage
   // et socle de conversion s'y accrochent tous les deux.
   const isPublicSite = !isPortal && !isPublicQuestionnaire && !isPrivateLinkSpace
   // Les shells admin, espace client et commercial (et les pages bêta, paiement, MFA) posent leur
@@ -215,17 +216,20 @@ function AppShell() {
     // Nouvelle page : le focus part du titre principal (A11Y-07). Pas au premier affichage.
     if (!firstRender) return focusPageStart()
   }, [location.pathname])
+  useAncre(isPublicSite)
 
-  // Thème Monolithe : scopé au site public (hors portail & questionnaire).
+  // Thème Assemblage : scopé au site public (hors portail & questionnaire).
   // Charte Portail : scopée à l'admin + l'espace client (login inclus).
   useEffect(() => {
-    document.documentElement.classList.toggle('theme-monolithe', isPublicSite)
+    document.documentElement.classList.toggle('theme-assemblage', isPublicSite)
+    // Barre du navigateur : claire sur le site public, sombre dans les espaces privés.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isPublicSite ? '#ffffff' : '#0a0a0a')
     document.documentElement.classList.toggle('theme-portail', isPortal)
     // Variante « admin » des primitives .portal-* (src/styles/portal-primitives.css) :
     // admin et espace commercial, là où le gabarit admin s'applique.
     document.documentElement.classList.toggle('portal-admin', isPortalAdmin)
     return () => {
-      document.documentElement.classList.remove('theme-monolithe')
+      document.documentElement.classList.remove('theme-assemblage')
       document.documentElement.classList.remove('theme-portail')
       document.documentElement.classList.remove('portal-admin')
     }
@@ -284,6 +288,7 @@ function AppShell() {
                     <Route path="/services/communication" element={<Navigate to="/conseil-communication" replace />} />
                     <Route path="/poles" element={<Navigate to="/a-propos#poles" replace />} />
                     <Route path="/realisations" element={<Realisations />} />
+                    <Route path="/realisations/plateformes/:slug" element={<PlateformeDemo />} />
                     <Route path="/realisations/:slug" element={<CaseStudyDetail />} />
                     <Route path="/methode" element={<Methode />} />
                     <Route path="/a-propos" element={<APropos />} />
@@ -822,7 +827,6 @@ function AppShell() {
                 </Suspense>
               </MainLandmark>
               <CookieConsent />
-              {isPublicSite && <StickyCta />}
               <ToastContainer />
               <DialogHost />
               {isAdminArea && <SearchModal />}

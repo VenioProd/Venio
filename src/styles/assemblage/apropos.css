@@ -1,0 +1,243 @@
+/* À propos : le V du logo, assemblé de ses propres pièces. */
+html.theme-assemblage {
+  .apropos-tete {
+    padding: calc(var(--nav) + clamp(20px, 3vw, 50px)) 0 clamp(50px, 6vw, 90px);
+    overflow: clip;
+  }
+  .apropos-tete > .bloc {
+    display: grid;
+    grid-template-columns: 5.4fr 6.6fr;
+    gap: 30px 40px;
+    align-items: center;
+    min-height: min(80svh, 820px);
+  }
+  .apropos-tete h1 {
+    font-size: clamp(48px, 6.6vw, 108px);
+    letter-spacing: -0.055em;
+    line-height: 0.96;
+    margin-bottom: 28px;
+  }
+  .grand-v {
+    perspective: 1500px;
+  }
+  .grand-v-corps {
+    --px: 0;
+    --py: 0;
+    position: relative;
+    width: min(100%, 720px);
+    aspect-ratio: 18 / 15.5;
+    margin-inline: auto;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(10deg + var(--py) * -8deg)) rotateY(calc(-24deg + var(--px) * 12deg)) rotateZ(2deg);
+    transition: transform 0.5s ease-out;
+  }
+  .eclat,
+  .eclat i,
+  .eclat span {
+    position: absolute;
+    inset: 0;
+  }
+  .eclat {
+    --face: var(--encre);
+    --tranche: #2b313d;
+    transform-style: preserve-3d;
+  }
+  .eclat i {
+    background: var(--tranche);
+    transform: translateZ(calc(var(--couche) * -11px));
+  }
+  .eclat span {
+    background: var(--face);
+  }
+  .eclat span.image {
+    background: var(--blanc);
+  }
+  .eclat img {
+    position: absolute;
+    width: auto;
+    max-width: none;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+  .e1,
+  .e4,
+  .pointe {
+    --face: var(--bleu);
+    --tranche: #1433b5;
+  }
+  .e2,
+  .e7 {
+    --face: #dfe5ff;
+    --tranche: #aab8f5;
+  }
+  .e0,
+  .e3,
+  .e5 {
+    --tranche: #c3c8d2;
+  }
+
+  .convictions {
+    padding: clamp(100px, 11vw, 180px) 0;
+  }
+  .convictions .bloc {
+    display: grid;
+    grid-template-columns: 4fr 8fr;
+    gap: 50px clamp(40px, 6vw, 100px);
+  }
+  .convictions h2 {
+    position: sticky;
+    top: calc(var(--nav) + 40px);
+    align-self: start;
+    font-size: clamp(36px, 3.8vw, 58px);
+  }
+  .convictions li {
+    padding: clamp(34px, 4vw, 60px) 0;
+    border-top: 1px solid var(--trait-noir);
+  }
+  .convictions li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .convictions li:last-child {
+    padding-bottom: 0;
+  }
+  .convictions h3 {
+    font-size: clamp(32px, 4.6vw, 72px);
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+  .convictions p {
+    max-width: 58ch;
+    color: var(--gris-clair);
+    font-size: clamp(17px, 1.4vw, 20px);
+  }
+
+  .maison {
+    padding-block: clamp(100px, 11vw, 180px);
+  }
+  .maison h2 {
+    max-width: 12em;
+    font-size: clamp(38px, 5.2vw, 80px);
+    margin-bottom: clamp(44px, 5vw, 80px);
+  }
+  .maison-paire {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 40px clamp(24px, 3vw, 50px);
+  }
+  .maison-paire article:last-child {
+    margin-top: clamp(0px, 9vw, 150px);
+  }
+  .maison img {
+    width: 101.6%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+  .maison-ecran {
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow:
+      0 0 0 1px rgb(var(--encre-rvb) / 0.09),
+      0 40px 70px -46px rgb(var(--ombre-rvb) / 0.6);
+  }
+  .maison h3 {
+    font-size: clamp(28px, 2.8vw, 42px);
+    margin: 24px 0 10px;
+  }
+  .maison .gris {
+    max-width: 46ch;
+  }
+
+  .poles {
+    background: var(--fond);
+    padding: clamp(90px, 10vw, 160px) 0;
+  }
+  .poles-tete {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 26px 70px;
+    align-items: end;
+    margin-bottom: clamp(40px, 5vw, 80px);
+  }
+  .poles-tete h2 {
+    font-size: clamp(38px, 5.2vw, 80px);
+  }
+  .poles li {
+    border-top: 1px solid var(--g4);
+  }
+  .poles li:last-child {
+    border-bottom: 1px solid var(--g4);
+  }
+  .poles li a {
+    display: grid;
+    grid-template-columns: 7fr 4.4fr 28px;
+    gap: 20px 40px;
+    align-items: center;
+    padding: clamp(20px, 2.4vw, 36px) 0;
+    text-decoration: none;
+    transition: padding 0.5s var(--doux);
+  }
+  .poles li b {
+    font-size: clamp(52px, 9vw, 146px);
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.95;
+    transition: color 0.3s;
+  }
+  .poles li span:not(.sr-only) {
+    color: var(--gris);
+    line-height: 1.45;
+  }
+  .poles li svg {
+    width: 28px;
+    height: 28px;
+  }
+  .poles li a:hover {
+    padding-left: 26px;
+  }
+  .poles li a:hover b {
+    color: var(--bleu);
+  }
+
+  @media (max-width: 900px) {
+    .apropos-tete > .bloc,
+    .convictions .bloc,
+    .maison-paire,
+    .poles-tete {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .apropos-tete > .bloc {
+      min-height: 0;
+    }
+    .apropos-tete {
+      padding-top: calc(var(--nav) + 34px);
+    }
+    .grand-v-corps {
+      width: 92%;
+      margin-top: 20px;
+    }
+    .eclat i {
+      transform: translateZ(calc(var(--couche) * -6px));
+    }
+    .convictions h2 {
+      position: static;
+    }
+    .maison-paire article:last-child {
+      margin-top: 0;
+    }
+    .poles li a {
+      grid-template-columns: minmax(0, 1fr) 24px;
+      gap: 10px 14px;
+    }
+    .poles li span:not(.sr-only) {
+      grid-row: 2;
+    }
+    .poles li svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+}

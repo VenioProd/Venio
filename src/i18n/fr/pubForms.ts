@@ -62,15 +62,13 @@ const fr = {
   'pubForms.payment.payByCard': 'Payer par carte',
 
   // Page contact
-  'pubForms.contact.seoTitle': 'Contact — décrivez votre besoin',
+  'pubForms.contact.seoTitle': 'Contacter Venio, conseil et studio web à Paris',
   'pubForms.contact.seoDescription':
-    "Cinq questions courtes, trois minutes. On répond sous 48 h ouvrées avec une première lecture de votre besoin, et on vous dit aussi quand ce n'est pas pour nous.",
+    'Décrivez votre besoin à Venio, même si vous hésitez encore sur la solution. Nous vous répondons sous 48 h ouvrées, sans engagement.',
   'pubForms.contact.seoKeywords': 'contact Venio, devis site web Paris, décrire mon besoin, projet web',
-  'pubForms.contact.eyebrow': 'Venio · Contact',
-  'pubForms.contact.titleLead': 'Dites-nous ce que vous voulez',
-  'pubForms.contact.titleAccent': 'construire.',
+  'pubForms.contact.titleLead': 'Parlez-nous de votre projet',
   'pubForms.contact.lede':
-    "Cinq questions courtes, trois minutes. On répond sous 48 h ouvrées avec une première lecture de votre besoin. Si ce n'est pas pour nous, on vous le dit aussi.",
+    'Vous pouvez nous écrire même si la solution reste à définir. Nous vous répondons sous 48 h ouvrées, sans engagement.',
   'pubForms.contact.directLead': 'Vous préférez écrire directement ?',
   'pubForms.contact.directData': "Vos données ne servent qu'à vous répondre, voir la",
   'pubForms.contact.privacyLink': 'politique de confidentialité',
@@ -147,7 +145,6 @@ const fr = {
   'pubForms.qualification.cardToolHint': 'Ce que le tableur ne fait plus',
   'pubForms.qualification.cardUndefined': 'Je ne sais pas encore',
   'pubForms.qualification.cardUndefinedHint': 'Quelque chose bloque, à définir',
-  'pubForms.needStart.startHere': 'Commencer par là →',
 
   // Puces de réponse
   'pubForms.qualification.planChoiceShowcase': 'Me faire connaître',
@@ -265,14 +262,6 @@ const fr = {
   'pubForms.qualification.live': 'En direct',
   'pubForms.qualification.recoLabel': "Ce qu'on vous proposerait sans doute",
   'pubForms.qualification.recoEmpty': 'Répondez à la première question.',
-
-  // Bloc d'entrée de bas de page
-  'pubForms.needStart.eyebrow': 'Prochaine étape',
-  'pubForms.needStart.titleLead': 'Parlez-nous de',
-  'pubForms.needStart.titleAccent': 'votre besoin.',
-  'pubForms.needStart.sub':
-    "Cinq questions, trois minutes. On vous répond sous 48 h ouvrées avec une première lecture, et on vous dit aussi quand ce n'est pas pour nous.",
-  'pubForms.needStart.trust': 'Sans engagement · Réponse sous 48 h ouvrées · Proposition écrite',
   'pubForms.questionnaire.ratingValue': '{value} sur 5',
   'pubForms.builder.questionTypeLabel': 'Type de la question {n}',
   'pubForms.builder.questionLabelLabel': 'Intitulé de la question {n}',

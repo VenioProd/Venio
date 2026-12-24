@@ -1,0 +1,59 @@
+[
+  { "dossier": "01-avocats", "slug": "avocats", "nom": "Maréval Avocats", "signature": "#/gestion/dossiers/d1" },
+  {
+    "dossier": "02-photographe",
+    "slug": "photographe",
+    "nom": "Atelier Orsane",
+    "signature": "#/gestion/table/p-musee"
+  },
+  { "dossier": "03-architecte", "slug": "architecte", "nom": "Halden Architectes", "signature": "#/gestion/reserves" },
+  {
+    "dossier": "04-orthodontiste",
+    "slug": "orthodontiste",
+    "nom": "Clinique Aravel",
+    "signature": "#/gestion/traitements/t1"
+  },
+  { "dossier": "05-voiliers", "slug": "voiliers", "nom": "Cap Noroît", "signature": "#/gestion/planning" },
+  { "dossier": "06-joaillier", "slug": "joaillier", "nom": "Maison Ysandre", "signature": "#/gestion/etabli" },
+  {
+    "dossier": "07-expert-comptable",
+    "slug": "expert-comptable",
+    "nom": "Cabinet Delorge",
+    "signature": "#/gestion/tresorerie"
+  },
+  { "dossier": "08-vigneron", "slug": "vigneron", "nom": "Domaine de Vaurelle", "signature": "#/gestion/parcelles" },
+  {
+    "dossier": "09-coach-sportif",
+    "slug": "coach-sportif",
+    "nom": "Studio Kadran",
+    "signature": "#/gestion/programmes"
+  },
+  {
+    "dossier": "10-kinesitherapeute",
+    "slug": "kinesitherapeute",
+    "nom": "Cabinet Lioren",
+    "signature": "#/gestion/bilans"
+  },
+  {
+    "dossier": "11-architecte-interieur",
+    "slug": "architecte-interieur",
+    "nom": "Studio Vesperal",
+    "signature": "#/gestion/planche"
+  },
+  { "dossier": "12-mariages", "slug": "mariages", "nom": "Maison Célandre", "signature": "#/gestion/plan" },
+  {
+    "dossier": "13-torrefacteur",
+    "slug": "torrefacteur",
+    "nom": "Brûlerie Marsac",
+    "signature": "#/gestion/torrefaction"
+  },
+  { "dossier": "14-tatoueur", "slug": "tatoueur", "nom": "Encre Sévane", "signature": "#/essai" },
+  { "dossier": "15-psychologue", "slug": "psychologue", "nom": "Cabinet Amarelle", "signature": "#/gestion/semaine" },
+  {
+    "dossier": "16-immobilier",
+    "slug": "immobilier",
+    "nom": "Agence Solvène",
+    "signature": "#/gestion/rapprochement",
+    "clicClient": "Hélène Vasseur"
+  }
+]

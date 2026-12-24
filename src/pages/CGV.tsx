@@ -1,125 +1,116 @@
 import React from 'react'
-import GradientMeshBackground from '../components/GradientMeshBackground'
 import SEO from '../components/SEO'
-import './Legal.css'
+import PageLegale from '../site/legal/PageLegale'
 
 const CGV = () => {
   return (
     <>
       <SEO
-        title="Conditions Generales de Vente"
-        description="Conditions generales de vente de Venio. Modalites contractuelles pour les prestations de services."
+        title="Conditions Générales de Vente"
+        description="Conditions générales de vente de Venio. Modalités contractuelles pour les prestations de services."
         noindex={true}
       />
-      <GradientMeshBackground />
-      <div className="legal-page">
-        <section className="legal-hero">
-          <h1>CONDITIONS GENERALES DE VENTE</h1>
-        </section>
+      <PageLegale titre="Conditions générales de vente">
+        <div className="legal-section">
+          <h2>Préambule</h2>
+          <p>
+            Les présentes conditions générales de vente (ci-après les "CGV") régissent les relations contractuelles
+            entre Venio et ses clients. Toute commande ou acceptation de devis implique l'acceptation sans réserve des
+            présentes CGV.
+          </p>
 
-        <section className="legal-content">
-          <div className="legal-section">
-            <h2>Preambule</h2>
-            <p>
-              Les presentes conditions generales de vente (ci-apres les "CGV") regissent les relations contractuelles
-              entre Venio et ses clients. Toute commande ou acceptation de devis implique l'acceptation sans reserve des
-              presentes CGV.
-            </p>
+          <h3>1. Objet</h3>
+          <p>
+            Les présentes CGV s'appliquent à toutes les prestations de services proposées par Venio, notamment dans les
+            domaines de la communication, du développement web et applicatif, et du conseil stratégique.
+          </p>
 
-            <h3>1. Objet</h3>
-            <p>
-              Les presentes CGV s'appliquent a toutes les prestations de services proposees par Venio, notamment dans
-              les domaines de la communication, du developpement web et applicatif, et du conseil strategique.
-            </p>
+          <h3>2. Prestations</h3>
+          <p>Venio propose des services de :</p>
+          <ul>
+            <li>Communication & Branding : identités visuelles, stratégies éditoriales, contenus premium</li>
+            <li>Développement : sites web, plateformes métier, SaaS, intégrations avec des outils tiers</li>
+            <li>Conseil stratégique : positionnement, transformation digitale, architecture digitale</li>
+          </ul>
+          <p>
+            Chaque prestation fait l'objet d'un devis détaillé précisant les modalités d'exécution, les délais et les
+            tarifs. Le devis est valable 30 jours à compter de sa date d'émission.
+          </p>
 
-            <h3>2. Prestations</h3>
-            <p>Venio propose des services de :</p>
-            <ul>
-              <li>Communication & Branding : identites visuelles, strategies editoriales, contenus premium</li>
-              <li>Developpement : sites web, plateformes metier, SaaS, integrations avec des outils tiers</li>
-              <li>Conseil strategique : positionnement, transformation digitale, architecture digitale</li>
-            </ul>
-            <p>
-              Chaque prestation fait l'objet d'un devis detaille precisant les modalites d'execution, les delais et les
-              tarifs. Le devis est valable 30 jours a compter de sa date d'emission.
-            </p>
+          <h3>3. Commande et acceptation</h3>
+          <p>
+            Toute commande suppose l'acceptation préalable d'un devis. L'acceptation du devis par le client vaut
+            commande ferme et définitive. La commande est réputée acceptée par Venio dès réception d'un bon de commande
+            signé ou d'un email de confirmation du client.
+          </p>
 
-            <h3>3. Commande et acceptation</h3>
-            <p>
-              Toute commande suppose l'acceptation prealable d'un devis. L'acceptation du devis par le client vaut
-              commande ferme et definitive. La commande est reputee acceptee par Venio des reception d'un bon de
-              commande signe ou d'un email de confirmation du client.
-            </p>
+          <h3>4. Tarifs</h3>
+          <p>
+            Les tarifs sont indiqués en euros, hors taxes (HT). Ils sont valables pour la durée indiquée sur le devis.
+            Venio se réserve le droit de modifier ses tarifs à tout moment, étant entendu que les tarifs figurant sur le
+            devis accepté restent applicables pour la prestation concernée.
+          </p>
 
-            <h3>4. Tarifs</h3>
-            <p>
-              Les tarifs sont indiques en euros, hors taxes (HT). Ils sont valables pour la duree indiquee sur le devis.
-              Venio se reserve le droit de modifier ses tarifs a tout moment, etant entendu que les tarifs figurant sur
-              le devis accepte restent applicables pour la prestation concernee.
-            </p>
+          <h3>5. Modalités de paiement</h3>
+          <p>Les modalités de paiement sont définies dans chaque devis et contrat. Généralement :</p>
+          <ul>
+            <li>Un acompte de 30% à 50% peut être demandé à la commande</li>
+            <li>Le solde est exigible à la livraison de la prestation ou selon un échéancier convenu</li>
+            <li>Le paiement s'effectue par virement bancaire ou chèque</li>
+          </ul>
+          <p>
+            En cas de retard de paiement, des pénalités de retard au taux de 3 fois le taux légal peuvent être
+            appliquées, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 euros.
+          </p>
 
-            <h3>5. Modalites de paiement</h3>
-            <p>Les modalites de paiement sont definies dans chaque devis et contrat. Generalement :</p>
-            <ul>
-              <li>Un acompte de 30% a 50% peut etre demande a la commande</li>
-              <li>Le solde est exigible a la livraison de la prestation ou selon un echeancier convenu</li>
-              <li>Le paiement s'effectue par virement bancaire ou cheque</li>
-            </ul>
-            <p>
-              En cas de retard de paiement, des penalites de retard au taux de 3 fois le taux legal peuvent etre
-              appliquees, ainsi qu'une indemnite forfaitaire pour frais de recouvrement de 40 euros.
-            </p>
+          <h3>6. Exécution des prestations</h3>
+          <p>
+            Venio s'engage à exécuter les prestations avec diligence et selon les règles de l'art. Les délais indiqués
+            dans le devis sont donnés à titre indicatif. Tout retard dans l'exécution ne pourra donner lieu à annulation
+            de la commande ou à dommages et intérêts, sauf si le retard excède 30 jours et résulte d'une faute lourde de
+            Venio.
+          </p>
 
-            <h3>6. Execution des prestations</h3>
-            <p>
-              Venio s'engage a executer les prestations avec diligence et selon les regles de l'art. Les delais indiques
-              dans le devis sont donnes a titre indicatif. Tout retard dans l'execution ne pourra donner lieu a
-              annulation de la commande ou a dommages et interets, sauf si le retard excede 30 jours et resulte d'une
-              faute lourde de Venio.
-            </p>
+          <h3>7. Réception et réclamations</h3>
+          <p>
+            Le client dispose d'un délai de 8 jours à compter de la livraison pour formuler des réclamations concernant
+            la conformité de la prestation. Passé ce délai, la prestation est réputée conforme et acceptée sans réserve.
+          </p>
 
-            <h3>7. Reception et reclamations</h3>
-            <p>
-              Le client dispose d'un delai de 8 jours a compter de la livraison pour formuler des reclamations
-              concernant la conformite de la prestation. Passe ce delai, la prestation est reputee conforme et acceptee
-              sans reserve.
-            </p>
+          <h3>8. Propriété intellectuelle</h3>
+          <p>
+            Les droits de propriété intellectuelle sur les prestations réalisées sont transférés au client après
+            paiement intégral de la facture, sauf mention contraire dans le contrat. Les éléments préexistants
+            (bibliothèques, frameworks, etc.) restent soumis à leurs licences respectives.
+          </p>
 
-            <h3>8. Propriete intellectuelle</h3>
-            <p>
-              Les droits de propriete intellectuelle sur les prestations realisees sont transferes au client apres
-              paiement integral de la facture, sauf mention contraire dans le contrat. Les elements preexistants
-              (bibliotheques, frameworks, etc.) restent soumis a leurs licences respectives.
-            </p>
+          <h3>9. Confidentialité</h3>
+          <p>
+            Venio s'engage à respecter la confidentialité de toutes les informations communiquées par le client dans le
+            cadre de l'exécution de la prestation. Cette obligation perdure après la fin de la mission.
+          </p>
 
-            <h3>9. Confidentialite</h3>
-            <p>
-              Venio s'engage a respecter la confidentialite de toutes les informations communiquees par le client dans
-              le cadre de l'execution de la prestation. Cette obligation perdure apres la fin de la mission.
-            </p>
+          <h3>10. Responsabilité</h3>
+          <p>
+            La responsabilité de Venio est limitée au montant de la prestation facturée. Venio ne pourra être tenu
+            responsable des dommages indirects (perte de clientèle, perte de chiffre d'affaires, etc.) résultant de
+            l'utilisation ou de l'impossibilité d'utiliser la prestation.
+          </p>
 
-            <h3>10. Responsabilite</h3>
-            <p>
-              La responsabilite de Venio est limitee au montant de la prestation facturee. Venio ne pourra etre tenu
-              responsable des dommages indirects (perte de clientele, perte de chiffre d'affaires, etc.) resultant de
-              l'utilisation ou de l'impossibilite d'utiliser la prestation.
-            </p>
+          <h3>11. Résiliation</h3>
+          <p>
+            En cas de manquement grave de l'une des parties à ses obligations, l'autre partie peut résilier le contrat
+            de plein droit après mise en demeure restée sans effet pendant 15 jours. En cas de résiliation à
+            l'initiative du client, les prestations déjà réalisées restent dues.
+          </p>
 
-            <h3>11. Resiliation</h3>
-            <p>
-              En cas de manquement grave de l'une des parties a ses obligations, l'autre partie peut resilier le contrat
-              de plein droit apres mise en demeure restee sans effet pendant 15 jours. En cas de resiliation a
-              l'initiative du client, les prestations deja realisees restent dues.
-            </p>
-
-            <h3>12. Droit applicable et juridiction competente</h3>
-            <p>
-              Les presentes CGV sont regies par le droit francais. A defaut de resolution amiable, tout litige relatif a
-              leur interpretation et/ou a leur execution releve des tribunaux competents de Paris.
-            </p>
-          </div>
-        </section>
-      </div>
+          <h3>12. Droit applicable et juridiction compétente</h3>
+          <p>
+            Les présentes CGV sont régies par le droit français. À defaut de résolution amiable, tout litige relatif à
+            leur interprétation et/ou à leur exécution relève des tribunaux compétents de Paris.
+          </p>
+        </div>
+      </PageLegale>
     </>
   )
 }
