@@ -13,6 +13,7 @@ html[data-page~='introuvable'] {
     grid-template-columns: 5fr 7fr;
     gap: 50px clamp(40px, 6vw, 100px);
     align-items: center;
+    min-height: 100vh;
     min-height: 100svh;
     padding: calc(var(--nav) + 40px) 0 clamp(120px, 13vw, 190px);
   }

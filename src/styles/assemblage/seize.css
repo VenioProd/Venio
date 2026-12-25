@@ -245,4 +245,18 @@ html[data-page~='accueil'] {
       font-size: 60px;
     }
   }
+
+  /* Navigateurs sans aspect-ratio (Safari 14, Chrome 87, Firefox 78) : la hauteur vient d'une cale */
+  @supports not (aspect-ratio: 1 / 1) {
+    .seize-pile::before {
+      content: '';
+      display: block;
+      padding-top: 66.25%;
+    }
+    @media (max-width: 900px) {
+      .seize-pile::before {
+        padding-top: 112%;
+      }
+    }
+  }
 }

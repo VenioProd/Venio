@@ -40,7 +40,9 @@ beforeEach(clearDb)
 
 describe('public aggregate analytics', () => {
   it('compte chaque page publique du site et refuse une plateforme inventée', async () => {
-    const { publicRoutes } = await import('../../../scripts/public-routes.js')
+    // Adresse calculée : l'image Docker compile le serveur sans le dossier scripts/ du site
+    const liste = new URL('../../../scripts/public-routes.js', import.meta.url).href
+    const { publicRoutes } = (await import(/* @vite-ignore */ liste)) as { publicRoutes: { path: string }[] }
     for (const { path } of publicRoutes)
       await request(app)
         .post('/api/public/analytics/event')

@@ -50,3 +50,14 @@ if (!('showModal' in document.createElement('dialog'))) {
     if (!annule.includes(true)) fenetre.close()
   })
 }
+
+// Rectangle arrondi d'un dessin : absent avant Safari 16, Chrome 99 et Firefox 112.
+ajouter(CanvasRenderingContext2D.prototype, 'roundRect', function (x, y, l, h, rayon = 0) {
+  const r = Math.min(Number(rayon) || 0, Math.abs(l) / 2, Math.abs(h) / 2)
+  this.moveTo(x + r, y)
+  this.arcTo(x + l, y, x + l, y + h, r)
+  this.arcTo(x + l, y + h, x, y + h, r)
+  this.arcTo(x, y + h, x, y, r)
+  this.arcTo(x, y, x + l, y, r)
+  this.closePath()
+})

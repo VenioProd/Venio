@@ -22,10 +22,16 @@ html[data-page~='methode'] {
   .pile-cadre {
     position: sticky;
     top: var(--nav);
-    height: calc(100svh - var(--nav));
+    height: calc(100vh - var(--nav));
     display: grid;
     place-items: center;
     perspective: 2200px;
+  }
+  /* Avec une variable, un simple repli ne suffit pas : la règle non comprise annulerait la hauteur */
+  @supports (height: 1svh) {
+    .pile-cadre {
+      height: calc(100svh - var(--nav));
+    }
   }
   .pile {
     position: relative;
@@ -79,6 +85,7 @@ html[data-page~='methode'] {
     font-size: 25px;
   }
   .parcours-etapes > li {
+    min-height: 92vh;
     min-height: 92svh;
     display: flex;
     flex-direction: column;

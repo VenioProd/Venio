@@ -487,4 +487,11 @@ html[data-page~='sites'] {
       margin: 4px 0 26px;
     }
   }
+
+  /* Les aperçus sont dessinés en unités de conteneur : sans elles, on garde seulement les formules */
+  @supports not (width: 1cqw) {
+    .ecran {
+      display: none;
+    }
+  }
 }

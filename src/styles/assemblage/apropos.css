@@ -9,6 +9,7 @@ html[data-page~='apropos'] {
     grid-template-columns: 5.4fr 6.6fr;
     gap: 30px 40px;
     align-items: center;
+    min-height: min(80vh, 820px);
     min-height: min(80svh, 820px);
   }
   .apropos-tete h1 {
@@ -238,6 +239,15 @@ html[data-page~='apropos'] {
     .poles li svg {
       width: 22px;
       height: 22px;
+    }
+  }
+
+  /* Navigateurs sans aspect-ratio (Safari 14, Chrome 87, Firefox 78) : la hauteur vient d'une cale */
+  @supports not (aspect-ratio: 1 / 1) {
+    .grand-v-corps::before {
+      content: '';
+      display: block;
+      padding-top: 86.1%;
     }
   }
 }

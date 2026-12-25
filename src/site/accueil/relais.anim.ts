@@ -38,7 +38,10 @@ export function monterRelais(scene: HTMLElement, textes: TextesRelais): Demonter
   let numero = 124
   let nombre = 5
   let occupe = false
-  let touche = false
+  // Le visiteur a pu commencer à écrire avant l'arrivée du module : on garde sa saisie, sans démonstration
+  let touche =
+    formulaire.contains(document.activeElement) ||
+    [champNom, champProjet].some((champ) => champ.value !== champ.defaultValue)
 
   const ligne = (nom: string, projet: string, n: number) => {
     const li = creer('li')
@@ -101,7 +104,7 @@ export function monterRelais(scene: HTMLElement, textes: TextesRelais): Demonter
     touche = true
     merci.textContent = ''
   })
-  if (!calme) {
+  if (!calme && !touche) {
     // Première démonstration : le dossier D-123 naît ici
     liste.firstElementChild?.remove()
     numero = 123

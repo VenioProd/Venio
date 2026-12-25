@@ -715,11 +715,13 @@ html[data-page~='accueil'] {
 
   /* ————— Scène animée ————— */
   .anim .piste {
+    height: calc(100vh + 300vh);
     height: calc(100svh + 300vh);
   }
   .anim .scene {
     position: sticky;
     top: 0;
+    height: 100vh;
     height: 100svh;
     padding: 0;
     background: none;

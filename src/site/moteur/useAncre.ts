@@ -33,8 +33,16 @@ export function useAncre(actif: boolean) {
         minuterie = window.setTimeout(chercher, 250)
       }
     }
+    // Un visiteur qui fait défiler la page garde la main
+    const laisser = () => window.clearTimeout(minuterie)
+    window.addEventListener('wheel', laisser, { passive: true })
+    window.addEventListener('touchmove', laisser, { passive: true })
     chercher()
-    return () => window.clearTimeout(minuterie)
+    return () => {
+      laisser()
+      window.removeEventListener('wheel', laisser)
+      window.removeEventListener('touchmove', laisser)
+    }
     // `key` : suivre deux fois le même lien ramène deux fois à la section
   }, [actif, pathname, hash, key])
 }

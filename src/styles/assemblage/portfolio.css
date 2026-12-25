@@ -286,4 +286,13 @@ html[data-page~='realisations'] {
       transition: none;
     }
   }
+
+  /* Navigateurs sans aspect-ratio (Safari 14, Chrome 87, Firefox 78) : la hauteur vient d'une cale */
+  @supports not (aspect-ratio: 1 / 1) {
+    .demo-plaques::before {
+      content: '';
+      display: block;
+      padding-top: 77.5%;
+    }
+  }
 }

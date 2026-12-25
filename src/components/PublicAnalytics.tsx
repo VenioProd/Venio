@@ -22,8 +22,9 @@ export default function PublicAnalytics() {
       if (cta) trackPublicEvent('cta_click', cta)
     }
 
-    document.addEventListener('click', onClick)
-    return () => document.removeEventListener('click', onClick)
+    // En capture : un lien interne change l'adresse pendant le clic, et l'événement doit garder la page d'origine
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
   }, [])
 
   return null

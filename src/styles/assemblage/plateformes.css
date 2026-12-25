@@ -20,6 +20,7 @@ html[data-page~='sites'] {
 
   /* ————— Premier écran ————— */
   .tete {
+    min-height: 100vh;
     min-height: 100svh;
     padding: calc(var(--nav) + 20px) 0 40px max(var(--marge), 50vw - var(--large) / 2);
     display: grid;
