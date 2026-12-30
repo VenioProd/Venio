@@ -16,7 +16,7 @@
 .pilotage-subtext {
   margin: 4px 0 0;
   max-width: 52ch;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -38,7 +38,7 @@
   border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -67,7 +67,7 @@
 
 .pilotage-subtitle {
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
@@ -78,7 +78,7 @@
 .pilotage-note,
 .pilotage-coverage {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -104,7 +104,7 @@
 }
 
 .pilotage-funnel-label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-secondary);
 }
 
@@ -129,14 +129,14 @@
 }
 
 .pilotage-funnel-count {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   text-align: right;
   color: var(--text-primary);
 }
 
 .pilotage-funnel-rate {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   text-align: right;
   color: var(--text-muted);
@@ -159,7 +159,7 @@
 }
 
 .pilotage-cycle-label {
-  font-size: 11px;
+  font-size: 13px;
   text-transform: none;
   letter-spacing: normal;
   font-weight: 600;
@@ -173,7 +173,7 @@
 }
 
 .pilotage-cycle-sub {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -182,13 +182,13 @@
 .pilotage-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .pilotage-table th {
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-color);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
@@ -232,7 +232,7 @@
 }
 
 .pilotage-bar-label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -258,7 +258,7 @@
 }
 
 .pilotage-bar-value {
-  font-size: 11px;
+  font-size: 13px;
   text-align: right;
   color: var(--text-muted);
   white-space: nowrap;
@@ -282,7 +282,7 @@
 }
 
 .pilotage-money-label {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
@@ -300,7 +300,7 @@
 }
 
 .pilotage-money-sub {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -361,7 +361,7 @@
   display: flex;
   gap: 14px;
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -449,7 +449,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 

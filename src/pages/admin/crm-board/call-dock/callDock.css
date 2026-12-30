@@ -27,7 +27,7 @@ body:has(.admin-shell[data-collapsed='true']) .crm-call-dock {
   min-width: 0;
 }
 .crm-call-dock__what strong {
-  font-size: 13px;
+  font-size: 15px;
 }
 .crm-call-dock__sub {
   display: flex;
@@ -35,7 +35,7 @@ body:has(.admin-shell[data-collapsed='true']) .crm-call-dock {
   min-width: 0;
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -45,7 +45,7 @@ body:has(.admin-shell[data-collapsed='true']) .crm-call-dock {
   text-overflow: ellipsis;
 }
 .crm-call-dock__timer {
-  font: 600 12px var(--font-mono);
+  font: 600 14px var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .crm-call-dock__actions {

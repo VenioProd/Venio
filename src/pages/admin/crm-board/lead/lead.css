@@ -9,74 +9,61 @@
   max-width: 100%;
 }
 .crm-lead > * + * {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .crm-lead-back {
-  margin: 0 0 10px;
+  margin: 0 0 10px -12px;
 }
 .crm-lead-mono {
-  font: 12.5px var(--font-mono);
+  font: 14px var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .crm-lead-dim {
   color: var(--text-muted);
 }
 
-/* ── En-tête ──────────────────────────────────────────────────────── */
-.crm-lead-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
+/* ── Haut de fiche : le prospect, et sa prochaine action en blanc ─── */
+.crm-lead-top {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
 }
-.crm-lead-id {
-  display: flex;
-  flex: 1 1 340px;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-.crm-lead-id > div {
-  min-width: 0;
-}
-.crm-lead-avatar {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--primary-fg);
-  font-size: 15px;
-  font-weight: 800;
-  background: var(--primary);
-  border-radius: 50%;
+.crm-lead-top > .bt-tile {
+  position: relative;
+  min-height: 270px;
 }
 .crm-lead-head h1 {
   margin: 0;
-  color: var(--text-primary);
-  font-family: var(--font-heading);
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  color: inherit;
+  font: 680 clamp(34px, 4vw, 64px) / 1.02 var(--font-heading);
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-.crm-lead-sub {
+.bt-tile .crm-lead-sub {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 4px 0 0;
-  color: var(--text-muted);
+  align-items: baseline;
+  gap: 2px 18px;
+  margin: 14px 0 20px;
+  color: var(--text-secondary);
+  font-size: 17px;
 }
-.crm-lead-sub > span + span::before {
-  content: '·';
-  margin-right: 10px;
+.crm-lead-sub .crm-lead-phone {
+  color: var(--text-primary);
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
 }
 .crm-lead-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: auto;
+}
+.crm-lead-actions .crm-ui-btn {
+  min-height: 46px;
+  font-size: 16px;
 }
 
 /* ── Menu « Autres actions » (portalisé) ──────────────────────────── */
@@ -174,57 +161,85 @@
 .crm-lead-dup__hint {
   margin-top: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* ── Prochaine action ─────────────────────────────────────────────── */
 .crm-lead-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 10px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
+  gap: 14px;
 }
-.crm-lead-next > svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--primary-light);
-}
-.crm-lead-next__label {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
+.bt-tile .crm-lead-next__label {
+  color: var(--bt-soft);
+  font-size: 15px;
+  font-weight: 400;
 }
 .crm-lead-next__fields {
-  display: flex;
-  flex: 1 1 360px;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
+  display: grid;
+  gap: 10px;
+  margin: auto 0;
 }
-.crm-lead-next__fields .portal-input {
-  flex: 1 1 200px;
-  min-width: 0;
-  margin: 0;
-}
-.crm-lead-next__date {
-  flex: 0 1 250px;
-  min-width: 0;
-}
-.crm-lead-next__date input.portal-input {
+/* Le texte se modifie sur place : un simple filet sous la ligne, dans l'encre de la tuile. */
+/* Les :not() répètent ceux de la règle des champs (portail.css) pour passer devant elle. */
+html.theme-portail .crm-lead-next input.portal-input:not([type='checkbox']):not([type='radio']) {
   width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 0 4px;
+  color: inherit;
+  font: 560 18px/1.3 var(--font-body);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--bt-line);
+  border-radius: var(--r-hair);
+  box-shadow: none;
+  color-scheme: light;
+}
+html.theme-portail[data-theme='light'] .crm-lead-next input.portal-input:not([type='checkbox']):not([type='radio']) {
+  color-scheme: dark;
+}
+html.theme-portail .crm-lead-next input.portal-input:not([type='checkbox']):not([type='radio']):is(:hover, :focus) {
+  border-color: currentColor;
+}
+html.theme-portail .crm-lead-next__fields > input.portal-input:not([type='checkbox']):not([type='radio']) {
+  font-size: clamp(22px, 2.1vw, 32px);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.crm-lead-next input.portal-input[type='datetime-local']::-webkit-datetime-edit {
+  color: inherit;
+}
+/* L'icône du calendrier suit le thème ; la tuile est de l'encre opposée. */
+html.theme-portail[data-theme='dark'] .crm-lead-next .crm-lead-next__date::after {
+  filter: invert(1);
+}
+html.theme-portail[data-theme='light'] .crm-lead-next div.crm-lead-next__date:has(> input.portal-input)::after {
+  filter: none;
+}
+.crm-lead-next .portal-input::placeholder {
+  color: var(--bt-soft);
+}
+.crm-lead-next > .crm-ui-chip {
+  align-self: flex-start;
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+  font-size: 15px;
 }
 .crm-lead-sub > span {
   overflow-wrap: anywhere;
 }
 .crm-lead-next__value {
-  min-width: 0;
+  margin: auto 0;
+  font-size: clamp(22px, 2.1vw, 32px);
+  font-weight: 680;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+}
+.crm-lead-next__value small {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 500;
 }
 
 /* ── Barre d'appel (hébergée ici, rendue par le lot téléphonie) ──── */
@@ -255,53 +270,49 @@
 .crm-lead-callcheck .crm-desk-cc {
   padding: 1px 5px;
   color: var(--text-secondary);
-  font: 11px var(--font-mono);
+  font: 13px var(--font-mono);
   background: var(--surface-raised);
   border-radius: var(--r-sm);
 }
 .crm-lead-callcheck .crm-desk-localtime {
   color: var(--text-secondary);
-  font: 11.5px var(--font-mono);
+  font: 13px var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 /* ── Onglets et panneaux ──────────────────────────────────────────── */
 .crm-lead-tabs {
   display: flex;
-  gap: 4px;
-  margin-bottom: 16px;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 4px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--border-color);
-  scrollbar-width: thin;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  scrollbar-width: none;
 }
 .crm-lead-tabs button {
-  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 0 16px;
   color: var(--text-secondary);
-  font: inherit;
-  font-weight: 700;
+  font: 560 15px var(--font-body);
   white-space: nowrap;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
 }
 .crm-lead-tabs button:hover,
 .crm-lead-tabs button[aria-selected='true'] {
   color: var(--text-primary);
 }
-.crm-lead-tabs button[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 8px 0;
-  height: 2px;
-  background: var(--primary);
-  border-radius: var(--r-hair);
+.crm-lead-tabs button[aria-selected='true'] {
+  background: var(--tuile-creux);
 }
 .crm-lead-tabs button:focus-visible {
   outline: 2px solid var(--accent-ring);
@@ -327,7 +338,7 @@
   display: inline-block;
   padding: 2px 10px;
   color: var(--crm-lead-project);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   background: color-mix(in srgb, var(--crm-lead-project) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--crm-lead-project) 30%, transparent);
@@ -343,7 +354,7 @@
 .crm-hold-decision-meta {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
 }
 .crm-hold-decision-quote {
   margin: 0;
@@ -367,25 +378,25 @@
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
 }
+@media (max-width: 900px) {
+  .crm-lead-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .crm-lead-top > .bt-tile {
+    min-height: 0;
+  }
+}
 @media (max-width: 720px) {
-  .crm-lead-head h1 {
-    font-size: 22px;
-  }
-  .crm-lead-tabs {
-    flex-wrap: wrap;
-  }
   .crm-lead-actions {
     width: 100%;
-  }
-  .crm-lead-next__date {
-    flex: 1 1 200px;
   }
 }
 
 /* ── Interlocuteurs (LeadContactsCard) ───────────────────────────── */
 .crm-lead-contacts h4 {
   margin: 12px 0 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -410,7 +421,7 @@
   display: grid;
   gap: 3px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 .crm-lead-contact-fields input {

@@ -566,32 +566,32 @@ const CrmBoard = ({
     </label>
   )
 
-  const headActions = (
-    <>
-      {!signed && (
-        <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.pipeline.viewAria')}>
-          <button
-            type="button"
-            onClick={() => changeViewMode('liste')}
-            title={t('crmRich.view.enrichedTable')}
-            aria-pressed={viewMode === 'liste'}
-            aria-label={t('crmRich.view.enrichedTable')}
-          >
-            <Table2 aria-hidden="true" />
-            <span>{t('crmSuivre.pipeline.viewTable')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => changeViewMode('kanban')}
-            title={t('crm.page.viewKanban')}
-            aria-pressed={viewMode === 'kanban'}
-            aria-label={t('crm.page.viewKanban')}
-          >
-            <Columns3 aria-hidden="true" />
-            <span>{t('crmSuivre.pipeline.viewKanban')}</span>
-          </button>
-        </div>
-      )}
+  const headActions = {
+    view: !signed && (
+      <div className="crm-suivre-seg" role="group" aria-label={t('crmSuivre.pipeline.viewAria')}>
+        <button
+          type="button"
+          onClick={() => changeViewMode('liste')}
+          title={t('crmRich.view.enrichedTable')}
+          aria-pressed={viewMode === 'liste'}
+          aria-label={t('crmRich.view.enrichedTable')}
+        >
+          <Table2 aria-hidden="true" />
+          <span>{t('crmSuivre.pipeline.viewTable')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => changeViewMode('kanban')}
+          title={t('crm.page.viewKanban')}
+          aria-pressed={viewMode === 'kanban'}
+          aria-label={t('crm.page.viewKanban')}
+        >
+          <Columns3 aria-hidden="true" />
+          <span>{t('crmSuivre.pipeline.viewKanban')}</span>
+        </button>
+      </div>
+    ),
+    colors: (
       <button
         type="button"
         className="crm-ui-btn"
@@ -603,17 +603,13 @@ const CrmBoard = ({
         <Palette aria-hidden="true" />{' '}
         <span>{t(callColors ? 'crmSuivre.pipeline.colorsOn' : 'crmSuivre.pipeline.colorsOff')}</span>
       </button>
-      {canManageCrm && !signed && (
-        <button
-          type="button"
-          className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
-          onClick={() => setShowForm((v) => !v)}
-        >
-          {showForm ? t('crm.page.hideForm') : t('crm.page.newLead')}
-        </button>
-      )}
-    </>
-  )
+    ),
+    create: canManageCrm && !signed && (
+      <button type="button" className="crm-ui-btn crm-ui-btn--primary" onClick={() => setShowForm((v) => !v)}>
+        {showForm ? t('crm.page.hideForm') : t('crm.page.newLead')}
+      </button>
+    ),
+  }
 
   return (
     <CrmThresholdsContext.Provider value={worklist?.thresholds ?? DEFAULT_WORKLIST_THRESHOLDS}>
@@ -634,7 +630,17 @@ const CrmBoard = ({
 
         {!linkedLeadId && (
           <>
-            {viewMode === 'file' && <PipelineHead actions={headActions} />}
+            {viewMode === 'file' && (
+              <PipelineHead
+                actions={
+                  <>
+                    {headActions.view}
+                    {headActions.colors}
+                    {headActions.create}
+                  </>
+                }
+              />
+            )}
 
             {showForm && canManageCrm && (
               <Dialog

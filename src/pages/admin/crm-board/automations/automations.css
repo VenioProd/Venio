@@ -8,7 +8,7 @@
   min-width: 0;
   max-width: 100%;
   color: var(--tx);
-  font: 13.5px/1.5 var(--sans);
+  font: 15px/1.5 var(--sans);
 }
 .crm-auto *,
 .crm-auto *::before,
@@ -90,7 +90,7 @@
   color: var(--mut);
   text-decoration: underline;
   text-underline-offset: 3px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .crm-auto-link:hover:not(:disabled) {
   color: var(--tx);
@@ -109,7 +109,7 @@
   gap: 2px;
 }
 .crm-auto-kpi small {
-  font: 10px var(--mono);
+  font: 13px var(--mono);
   letter-spacing: normal;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -123,7 +123,7 @@
 }
 .crm-auto-kpi em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--mut);
 }
 
@@ -147,7 +147,7 @@
   height: 28px;
   padding: 0 14px;
   border-radius: var(--r-pill);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
   white-space: nowrap;
 }
@@ -163,7 +163,7 @@
   flex-wrap: wrap;
   padding: 10px 14px;
   border-radius: var(--r-md);
-  font-size: 12.5px;
+  font-size: 14px;
   border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
   background: color-mix(in srgb, var(--amber) 8%, transparent);
 }
@@ -211,7 +211,7 @@
 }
 .crm-auto-rule-h small {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-secondary);
   margin-top: 1px;
 }
@@ -225,7 +225,7 @@
   height: 32px;
   padding: 0 12px 0 8px;
   border-radius: var(--r-pill);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
   flex: none;
 }
@@ -283,13 +283,13 @@
   gap: 5px;
 }
 .crm-auto-fn > small {
-  font: 10px var(--mono);
+  font: 13px var(--mono);
   letter-spacing: normal;
   color: var(--c);
 }
 .crm-auto-fn > span,
 .crm-auto-fn li {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
 }
 .crm-auto-fn b {
@@ -327,7 +327,7 @@
   align-items: center;
   gap: 8px 14px;
   flex-wrap: wrap;
-  font: 11.5px var(--mono);
+  font: 13px var(--mono);
   color: var(--text-secondary);
 }
 .crm-auto-rule-f b {
@@ -342,7 +342,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   padding: 2px 9px 2px 7px;
   border-radius: var(--r-pill);
   border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
@@ -376,7 +376,7 @@
   border-radius: var(--r-pill);
   background: var(--f2);
   border: 1px solid var(--line-2);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
   white-space: nowrap;
 }
@@ -412,7 +412,7 @@
   background: var(--f1);
 }
 .crm-auto-run-h .crm-auto-when {
-  font: 12px var(--mono);
+  font: 14px var(--mono);
   color: var(--dim);
 }
 .crm-auto-run-h b {
@@ -424,7 +424,7 @@
   flex-wrap: wrap;
 }
 .crm-auto-acts span {
-  font-size: 11.5px;
+  font-size: 13px;
   padding: 2px 8px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line-2);
@@ -441,7 +441,7 @@
   border-radius: var(--r-md);
   background: var(--f1);
   border: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
   display: flex;
   flex-direction: column;
@@ -457,7 +457,7 @@
   align-items: baseline;
 }
 .crm-auto-det time {
-  font: 11px var(--mono);
+  font: 13px var(--mono);
   color: var(--dim);
   flex: none;
 }
@@ -465,7 +465,7 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 12px var(--mono);
+  font: 14px var(--mono);
   padding: 8px 10px;
   border-radius: var(--r-sm);
   background: var(--f2);
@@ -483,7 +483,7 @@
   gap: 12px;
   padding: 10px 16px;
   border-top: 1px solid var(--line);
-  font: 12px var(--mono);
+  font: 14px var(--mono);
   color: var(--mut);
   flex-wrap: wrap;
 }
@@ -501,11 +501,11 @@
   gap: 10px;
 }
 .crm-auto-tpl h3 {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 .crm-auto-tpl p {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
 }
 .crm-auto-tpl .crm-auto-btn {
@@ -530,7 +530,7 @@
   z-index: calc(var(--z-overlay) + 10);
   background: var(--sheet);
   color: var(--tx);
-  font: 13.5px/1.5 var(--sans);
+  font: 15px/1.5 var(--sans);
   border-left: 1px solid var(--line-2);
   display: flex;
   flex-direction: column;
@@ -563,7 +563,7 @@
   line-height: 1.25;
 }
 .crm-auto-dr-h p {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--mut);
 }
 .crm-auto-dr-h .crm-auto-ibtn {
@@ -580,7 +580,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--dim);
 }
 .crm-auto-steps button i {
@@ -624,7 +624,7 @@
 .crm-auto-fld > label,
 .crm-auto-fld > legend,
 .crm-auto-lb {
-  font: 10px var(--mono);
+  font: 13px var(--mono);
   letter-spacing: normal;
   color: var(--dim);
   padding: 0;
@@ -637,7 +637,7 @@
   background: var(--f1);
   border: 1px solid var(--line-2);
   padding: 0 12px;
-  font: 13px var(--sans);
+  font: 15px var(--sans);
   color: var(--tx);
   width: 100%;
   min-width: 0;
@@ -670,7 +670,7 @@
   border: 1px solid var(--line-2);
   background: var(--f2);
   color: var(--mut);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .crm-auto-opts button[aria-pressed='true'] {
   color: var(--tx);
@@ -701,7 +701,7 @@
   border-radius: var(--r-md);
   border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
   background: color-mix(in srgb, var(--mint) 8%, transparent);
-  font-size: 12.5px;
+  font-size: 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -714,7 +714,7 @@
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--f1);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--mut);
 }
 .crm-auto-guard b {
@@ -722,11 +722,11 @@
   font-weight: 500;
 }
 .crm-auto-note {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--dim);
 }
 .crm-auto-err {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--rose);
 }
 
@@ -749,7 +749,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font: 13.5px/1.5 var(--sans);
+  font: 15px/1.5 var(--sans);
 }
 .crm-auto-dlg h3 {
   margin: 0;
@@ -848,7 +848,7 @@
     grid-column: 1 / -1;
   }
   .crm-auto-steps button {
-    font-size: 10.5px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ChartLine, ChevronDown, Phone, Radar, SquareKanban, Sun } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { lazyWithRetry as lazy } from '../../../lib/lazyWithRetry'
 import { hasPermission, PERMISSIONS } from '../../../lib/permissions'
 import {
@@ -33,6 +33,7 @@ import '../../../components/admin/ui/AdminHub.css'
 import '../crm-board/crm.css'
 import '../crm-board/suivre.css'
 import { fetchRuns } from '../crm-board/automations/api'
+import TopMenu from '../../../components/TopMenu'
 import CrmCallProvider from '../crm-board/call-dock/CrmCallProvider'
 import { TEAM_CALL_DESK_PREFIX } from '../crm-board/teamDeskApi'
 
@@ -50,14 +51,6 @@ const ProspectMessagesView = lazy(() => import('../prospecting/MessagesView'))
 const ProspectNichesView = lazy(() => import('../prospecting/NichesView'))
 const CrmPlan = lazy(() => import('../crm-plan/CrmPlan'))
 
-const MOMENT_ICONS: Record<CrmMomentId, ReactNode> = {
-  aujourdhui: <Sun size={16} />,
-  prospection: <Radar size={16} />,
-  prospecter: <Phone size={16} />,
-  suivre: <SquareKanban size={16} />,
-  piloter: <ChartLine size={16} />,
-}
-
 /** Groupes de la file de travail montrés par chaque sous-onglet d'« Aujourd'hui ». */
 const QUEUE_GROUPS: Partial<Record<CrmTabId, WorklistGroupKey[]>> = {
   jour: ['overdue', 'today'],
@@ -66,15 +59,6 @@ const QUEUE_GROUPS: Partial<Record<CrmTabId, WorklistGroupKey[]>> = {
 }
 
 const SEARCH_TABS: readonly CrmTabId[] = ['pipeline', 'signes', 'comptes']
-const NAV_KEY = 'crm.navOpen'
-function readNavChoice(): boolean | undefined {
-  try {
-    const raw = localStorage.getItem(NAV_KEY)
-    return raw === null ? undefined : raw === '1'
-  } catch {
-    return undefined
-  }
-}
 
 /** Le softphone de l'équipe enveloppe toute la coque : un appel survit au changement d'écran du CRM. */
 export default function CrmHub() {
@@ -90,8 +74,6 @@ function CrmHubScreen() {
   const { t } = useI18n()
   const location = useLocation()
   const [project, setProject] = useCrmProject()
-  // Accordéon de navigation : replié par défaut sur les tableaux de fiches, pour laisser la place aux leads.
-  const [navChoice, setNavChoice] = useState<boolean | undefined>(readNavChoice)
   const [counts, setCounts] = useState<WorklistResponse['counts']>()
   const [pending, setPending] = useState<number>()
   // Analyses d'appel à valider : « Aujourd'hui » les compte dans ce qui est à traiter.
@@ -199,7 +181,6 @@ function CrmHubScreen() {
         id: moment.id,
         label: t(moment.labelKey),
         to: withCrmProject(first.to, project),
-        icon: MOMENT_ICONS[moment.id],
         hint:
           moment.id === 'aujourdhui' && todayCount !== undefined
             ? t('shell.crm.hint.toDo', { count: todayCount })
@@ -247,18 +228,8 @@ function CrmHubScreen() {
     }
   }
 
-  const isTable = tab && SEARCH_TABS.includes(tab.id)
-  const navOpen = navChoice ?? !isTable
-  const toggleNav = () => {
-    const next = !navOpen
-    setNavChoice(next)
-    try {
-      localStorage.setItem(NAV_KEY, next ? '1' : '0')
-    } catch {
-      /* préférence non conservée */
-    }
-  }
   const projectOption = CRM_PROJECTS.find((option) => option.key === project)
+  const projectLabel = projectOption ? t(projectOption.labelKey) : t('crmContacts.project.all')
   // Seuls le projet et la recherche sont communs aux trois listes.
   const search =
     !isLead && tab && SEARCH_TABS.includes(tab.id) ? new URLSearchParams(location.search).get('q')?.trim() : ''
@@ -276,45 +247,37 @@ function CrmHubScreen() {
     count: tabCount(entry.id),
     current: entry.id === tab?.id,
   })
-  const shortcuts = visible.filter((entry) => entry.id === 'jour' || SEARCH_TABS.includes(entry.id)).map(tabLink)
-  const navSummary = [
-    projectOption ? t(projectOption.labelKey) : t('crmContacts.project.all'),
-    tab?.id !== 'jour' && moments.find((moment) => moment.current)?.label,
-    tab ? t(tab.labelKey) : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const loadingFallback = <p role="status">{t('shell.hub.loading')}</p>
   return (
     <div className="admin-hub crm-hub crm-ui-shell">
-      <div className="crm-hub-strip">
-        <button
-          type="button"
-          className="crm-hub-navtoggle"
-          aria-expanded={navOpen}
-          aria-controls="crm-hub-nav"
-          onClick={toggleNav}
-        >
-          <span>{navSummary}</span>
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
-        {!navOpen && !isLead && shortcuts.length > 1 && (
-          <CrmSubtabs label={t('crmSuivre.pipeline.quickViewsAria')} tabs={shortcuts} />
-        )}
-      </div>
-      <div id="crm-hub-nav" className="crm-hub-nav" hidden={!navOpen}>
-        <CrmProjectSwitch
-          label={t('crmContacts.project.label')}
-          allLabel={t('crmContacts.project.all')}
-          options={CRM_PROJECTS.map((option) => ({
-            value: option.key,
-            label: t(option.labelKey),
-            color: option.color,
-          }))}
-          value={project}
-          onChange={setProject}
-        />
+      <div className="crm-hub-nav">
         <CrmMomentNav label={t('shell.crm.momentsAria')} moments={moments} />
+        <TopMenu
+          className="crm-hub-project"
+          label={`${t('crmContacts.project.label')} : ${projectLabel}`}
+          summary={
+            <>
+              <span
+                className="crm-ui-project__dot"
+                style={{ '--crm-ui-project-color': projectOption?.color } as CSSProperties}
+              />
+              <span data-all={projectOption ? undefined : ''}>{projectLabel}</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </>
+          }
+        >
+          <CrmProjectSwitch
+            label={t('crmContacts.project.label')}
+            allLabel={t('crmContacts.project.all')}
+            options={CRM_PROJECTS.map((option) => ({
+              value: option.key,
+              label: t(option.labelKey),
+              color: option.color,
+            }))}
+            value={project}
+            onChange={setProject}
+          />
+        </TopMenu>
         {tab && currentMoment ? (
           <CrmSubtabs
             label={t('shell.crm.subtabsAria', {

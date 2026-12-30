@@ -50,16 +50,15 @@ export default function CallSessionCard({
   }, [refreshKey, attempt, apiPrefix])
 
   const id = desk ? 'crm-session-desk' : 'crm-session-today'
-  const head = (
-    <CrmSectionHead
-      id={id}
-      title={t(desk ? 'crmSession.titleDesk' : 'crmSession.title')}
-      sub={desk ? undefined : t('crmSession.sub')}
-    />
+  const className = desk ? 'crm-ui-card crm-session crm-session--desk' : 'bt-tile bt-tile--sky crm-session'
+  const head = desk ? (
+    <CrmSectionHead id={id} title={t('crmSession.titleDesk')} />
+  ) : (
+    <h2 id={id}>{t('crmSession.title')}</h2>
   )
   if (!session)
     return (
-      <section className="crm-ui-card crm-session" aria-labelledby={id}>
+      <section className={className} aria-labelledby={id}>
         {head}
         {failed && (
           <CrmBanner
@@ -82,7 +81,7 @@ export default function CallSessionCard({
   const { calls, reached, meetings, conversionRate: rate, targetConversionRate: target } = session
   const scale = rate === null ? 100 : meterScale(rate, target)
   return (
-    <section className={`crm-ui-card crm-session${desk ? ' crm-session--desk' : ''}`} aria-labelledby={id}>
+    <section className={className} aria-labelledby={id}>
       {head}
       <dl className="crm-session__nums">
         <div>
@@ -147,8 +146,8 @@ export function QueueResume() {
   if (!counts) return null
   return (
     <div className="crm-session__footer">
-      <Link className="crm-ui-btn crm-ui-btn--primary" to={CRM_PATHS.poste}>
-        <Phone aria-hidden="true" />
+      <Link className="bt-btn bt-btn--main" to={CRM_PATHS.poste}>
+        <Phone size={18} aria-hidden="true" />
         {t('crmSession.resume', { count: counts.all })}
       </Link>
       <p>{t('crmSession.queueMix', { callback: counts.callback, never: counts.never, other: counts.other })}</p>

@@ -24,7 +24,7 @@
 }
 .crm-session__nums dt {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.3;
 }
 .crm-session__conversion-top {
@@ -33,7 +33,7 @@
   align-items: baseline;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
 }
 .crm-session__conversion-top b {
   color: var(--text-primary);
@@ -69,21 +69,57 @@
   gap: 4px 12px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .crm-session__footer {
   display: grid;
   gap: 8px;
   margin-top: 14px;
 }
-.crm-session__footer .crm-ui-btn {
-  justify-content: center;
-  width: 100%;
-}
 .crm-session__footer p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
+}
+
+/* Tuile bleu ciel d'« Aujourd'hui » : les appels en grand, le reste à côté. */
+.crm-session.bt-tile .crm-session__nums {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px 24px;
+  margin: 18px 0;
+}
+.crm-session.bt-tile .crm-session__nums > div {
+  padding: 0;
+  background: none;
+}
+.crm-session.bt-tile .crm-session__nums dd {
+  color: inherit;
+  font: 680 34px/1 var(--font-heading);
+  font-stretch: 112%;
+}
+.crm-session.bt-tile .crm-session__nums > div:first-child {
+  grid-column: 1 / -1;
+}
+.crm-session.bt-tile .crm-session__nums > div:first-child dd {
+  font-size: clamp(64px, 6.4vw, 104px);
+}
+.crm-session.bt-tile :is(dt, .crm-session__conversion-top, .crm-session__caption, .crm-session__footer p) {
+  color: var(--bt-soft);
+  font-size: 15px;
+}
+.crm-session.bt-tile .crm-session__conversion-top b {
+  color: inherit;
+}
+.crm-session.bt-tile .crm-session__meter {
+  background: var(--bt-line);
+}
+.crm-session.bt-tile :is(.crm-session__meter i, .crm-session__meter u) {
+  background: currentColor;
+}
+.crm-session.bt-tile .crm-session__footer {
+  margin-top: auto;
+  padding-top: 16px;
 }
 
 /* Poste d'appel : une rangée sur grand écran. */
@@ -130,11 +166,11 @@
 }
 .crm-session-upcoming b {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 15px;
 }
 .crm-session-upcoming a {
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .crm-session-upcoming a:focus-visible {
@@ -144,7 +180,7 @@
 .crm-session-muted {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 /* Activité d'appels du pilotage. */
@@ -167,7 +203,7 @@
 }
 .crm-session-activity__nums dt {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .crm-session-activity__chart {
   display: grid;
@@ -202,7 +238,7 @@
   gap: 4px;
   margin-top: 6px;
   color: var(--text-muted);
-  font: 11px var(--font-mono);
+  font: 13px var(--font-mono);
   text-align: center;
 }
 .crm-session-activity__axis span:nth-child(odd) {
@@ -215,7 +251,7 @@
   margin: 10px 0 0;
   padding: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   list-style: none;
 }
 .crm-session-activity__legend li {

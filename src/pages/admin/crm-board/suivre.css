@@ -18,7 +18,7 @@
   width: 22px;
   height: 22px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   background: var(--surface-raised);
   border-radius: 50%;
@@ -50,11 +50,12 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  min-height: 34px;
+  padding: 0 12px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 560;
   white-space: nowrap;
   cursor: pointer;
   background: transparent;
@@ -78,33 +79,145 @@
   outline-offset: 1px;
 }
 
-/* ── Indicateurs du pipeline ──────────────────────────────────────── */
-.crm-suivre-stats {
+/* ── Bandeau du pipeline : montant ouvert, étapes de verre, faits du mois ── */
+.crm-band {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--border-color);
-  border: 1px solid var(--border-color);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 32px;
+  padding: 14px 22px;
+  color: var(--tx);
+  font-size: 15px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
 }
-.crm-suivre-stats > div {
+.crm-band p {
+  margin: 0;
+  color: var(--mut);
+}
+.crm-band p b {
+  color: var(--tx);
+  font-weight: 620;
+}
+.crm-band__main .bt-huge {
+  display: block;
+  margin-bottom: 6px;
+  font-size: clamp(38px, 3.6vw, 56px);
+  white-space: nowrap;
+}
+.crm-band__stages {
+  display: flex;
+  gap: 4px;
   min-width: 0;
-  padding: 12px 16px;
-  background: var(--bg-secondary);
 }
-.crm-suivre-stats b {
-  display: block;
-  color: var(--text-primary);
-  font: 500 22px/1.1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+.crm-band__stages button {
+  display: grid;
+  flex: 0 1 74px;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  padding: 0;
+  color: var(--mut);
+  font: 500 14px/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
 }
-.crm-suivre-stats span {
-  display: block;
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: 11.5px;
+/* Du verre éteint au verre bleu plein, selon la probabilité de signer. */
+.crm-band__stages i {
+  height: 34px;
+  margin-bottom: 5px;
+  background: linear-gradient(
+    180deg,
+    var(--verre-bleu-1),
+    color-mix(in srgb, var(--verre-bleu-2) var(--lit), var(--verre-bleu-1)) 26%,
+    color-mix(in srgb, var(--verre-bleu-3) var(--lit), var(--verre-bleu-1)) 48%,
+    var(--verre-bleu-4) 82%,
+    color-mix(in srgb, var(--verre-bleu-3) var(--lit), var(--verre-bleu-1))
+  );
+  border-radius: var(--r-sm);
+}
+.crm-band__stages [data-empty] i {
+  background: var(--tuile-creux);
+}
+.crm-band__stages span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-band__stages small {
+  font-size: inherit;
+}
+.crm-band__amount {
+  color: var(--tx);
+  font-weight: 620;
+}
+.crm-band__stages button:hover,
+.crm-band__stages [aria-pressed='true'] {
+  color: var(--tx);
+}
+.crm-band__stages [aria-pressed='true'] i {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.crm-band__facts {
+  display: grid;
+  gap: 2px;
+}
+.crm-band__facts button {
+  justify-self: start;
+  min-height: 28px;
+  padding: 0;
+  color: var(--mut);
+  font: 500 15px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.crm-band__facts button[data-late] {
+  color: var(--amber);
+  font-weight: 620;
+}
+.crm-band__facts button:hover,
+.crm-band__facts button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.crm-band button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .crm-band {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .crm-band__stages {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 720px) {
+  .crm-band {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 18px;
+  }
+  .crm-band__stages {
+    grid-row: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .crm-band__stages button {
+    flex-basis: 96px;
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+  .crm-band__facts button {
+    min-height: 44px;
+  }
 }
 
 /* ── Barre d'outils : recherche, vues rapides, filtres ───────────── */
@@ -144,8 +257,8 @@
 .crm-suivre-search input,
 .crm-suivre-field {
   width: 100%;
-  min-height: 34px;
-  padding: 0 12px 0 32px;
+  min-height: 40px;
+  padding: 0 12px 0 34px;
   color: var(--text-primary);
   font: inherit;
   background: var(--bg-secondary);
@@ -166,11 +279,12 @@
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  padding: 5px 13px;
+  min-height: 40px;
+  padding: 0 13px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 560;
   white-space: nowrap;
   cursor: pointer;
   background: transparent;
@@ -182,12 +296,12 @@
   background: var(--bg-card-hover);
 }
 .crm-suivre-pill[aria-pressed='true'] {
-  color: var(--primary-fg);
-  background: var(--primary);
-  border-color: var(--primary);
+  color: var(--text-primary);
+  background: var(--tuile-creux);
+  border-color: var(--line-strong);
 }
 .crm-suivre-pill__n {
-  font: 11.5px var(--font-mono);
+  font: 13px var(--font-mono);
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 }
@@ -211,7 +325,7 @@
   height: 30px;
   padding: 0 12px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   background: transparent;
   border: 1px solid var(--border-color);
@@ -231,19 +345,19 @@
   gap: 8px;
   padding: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .crm-suivre-hint {
   margin: 0 0 10px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* ── Tableau du pipeline ──────────────────────────────────────────── */
 .rich-table .rich-inline-select {
   min-height: 30px;
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: 14px;
   background: transparent;
   border-color: transparent;
 }
@@ -264,7 +378,7 @@
 
 /* ── Kanban ───────────────────────────────────────────────────────── */
 .pipeline-page .crm-board {
-  grid-auto-columns: minmax(250px, 1fr);
+  grid-auto-columns: minmax(216px, 1fr);
 }
 .pipeline-page .crm-column {
   padding: 10px;
@@ -276,14 +390,11 @@
   padding: 2px 4px 6px;
 }
 .crm-column-sub {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 8px;
+  display: grid;
   margin: 0;
   padding: 0 4px 10px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .crm-column-sub span:last-child {
   font-family: var(--font-mono);
@@ -295,7 +406,7 @@
   padding: 9px;
   color: var(--text-muted);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   text-align: center;
   cursor: pointer;
   background: transparent;
@@ -311,37 +422,24 @@
   outline-offset: 2px;
 }
 .pipeline-page .crm-card {
-  padding: 12px;
+  padding: 14px;
   margin-bottom: 8px;
-  background: var(--bg-card);
+  background: var(--sheet);
+  border-color: var(--line);
   box-shadow: none;
 }
 .pipeline-page .crm-card-meta {
   margin: 0 0 8px;
 }
-.pipeline-page .crm-card-figures {
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.pipeline-page .crm-card-amount {
-  margin-left: 0;
-  font-size: 13px;
-}
 .pipeline-page .crm-card-alerts {
   margin-bottom: 8px;
-}
-.pipeline-page .crm-card-assignee {
-  margin-top: 8px;
 }
 .crm-card-owner {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 12px;
-}
-.pipeline-page .crm-card-next {
-  margin: 6px 0 0;
+  font-size: 14px;
 }
 
 /* ── Tableaux des comptes clients et des partenaires ──────────────── */
@@ -359,7 +457,7 @@
 .crm-suivre-table th {
   padding: 9px 12px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -415,7 +513,7 @@
 }
 .crm-suivre-sub {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .crm-suivre-stack {
   display: flex;
@@ -426,7 +524,7 @@
 .crm-suivre-panel-text {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
 }
 .crm-suivre-note {
@@ -480,14 +578,14 @@
 }
 .crm-suivre-account h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .crm-suivre-account p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .crm-suivre-account__tags {
@@ -542,7 +640,7 @@
 .crm-suivre-figures span {
   display: block;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .crm-suivre-figures b {
   display: block;
@@ -576,11 +674,6 @@
 }
 
 /* ── Adaptatif ────────────────────────────────────────────────────── */
-@media (max-width: 1100px) {
-  .crm-suivre-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 /* Tablette : en-tête, bandeau et filtres prennent presque tout l'écran ; le plateau garde sa
    hauteur propre et la page défile, au lieu d'écraser le tableau ou le Kanban à quelques pixels. */
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -594,12 +687,6 @@
   }
 }
 @media (max-width: 720px) {
-  .crm-suivre-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .crm-suivre-stats b {
-    font-size: 18px;
-  }
   .crm-suivre-search {
     flex: 1 1 100%;
     max-width: none;
@@ -641,79 +728,37 @@
 /* ── Pipeline en tableau : toute la hauteur possible pour les lignes (demande du 1er déc. 2026) ─
    En-tête du CRM, titre, chiffres et barre d'outils resserrés ; le tableau remplit l'écran sous la barre du haut. */
 @media (width > 767px) {
-  body:has(.pipeline-page.crm-table-page) .crm-ui-moments {
-    margin-bottom: 8px;
-  }
-  body:has(.pipeline-page.crm-table-page) .crm-ui-moment {
-    gap: 8px;
-    padding: 5px 10px;
-  }
-  body:has(.pipeline-page.crm-table-page) .crm-ui-moment__icon {
-    width: 24px;
-    height: 24px;
-  }
-  body:has(.pipeline-page.crm-table-page) .crm-ui-moment__hint {
-    display: none;
-  }
-  body:has(.pipeline-page.crm-table-page) .crm-ui-subtabs {
-    margin-bottom: 8px;
-  }
-  .pipeline-page.crm-table-page .crm-ui-page-head {
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-  }
-  .pipeline-page.crm-table-page .crm-ui-page-head h1 {
-    font-size: 20px;
-  }
   /* L'onglet nomme déjà la page : le titre reste pour les lecteurs d'écran, la ligne porte les chiffres. */
-  .pipeline-page.crm-table-page .crm-ui-page-head h1 {
+  .pipeline-page.crm-table-page .rich-wrap > .crm-ui-page-head {
     position: absolute;
+  }
+  .pipeline-page.crm-table-page .rich-wrap {
+    position: relative;
+    gap: 8px;
+  }
+  .pipeline-page.crm-table-page .rich-wrap .crm-ui-page-head h1 {
+    position: absolute;
+    top: 0;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .pipeline-page.crm-table-page .crm-ui-page-head__lede {
-    max-width: none;
-    margin: 0;
-  }
-  .pipeline-page.crm-table-page .crm-ui-page-head > div:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  .pipeline-page.crm-table-page .crm-suivre-stats > div {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 6px 12px;
-  }
-  .pipeline-page.crm-table-page .crm-suivre-stats b {
-    font-size: 15px;
-  }
-  .pipeline-page.crm-table-page .crm-suivre-stats span {
-    margin-top: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .pipeline-page.crm-table-page .rich-wrap .rich-controls {
-    gap: 6px;
-    margin-top: 8px;
-    margin-bottom: 8px;
+    gap: 8px;
   }
   .pipeline-page.crm-table-page .crm-suivre-toolbar {
     gap: 8px;
   }
   .pipeline-page.crm-table-page .crm-suivre-search {
-    flex: 1 1 230px;
+    flex: 1 1 180px;
   }
   .pipeline-page.crm-table-page .crm-suivre-pills {
     flex: 1 1 auto;
   }
   /* Bande de chiffres et barre d'outils gardent leur hauteur : seul le tableau se partage la place restante. */
-  .pipeline-page.crm-table-page .crm-suivre-stats,
+  .pipeline-page.crm-table-page .crm-band,
   .pipeline-page.crm-table-page .rich-controls {
     flex: none;
   }
@@ -746,111 +791,39 @@
   }
 }
 
-/* Chiffres du pipeline sur une ligne, à côté des actions. */
-.crm-suivre-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-.crm-suivre-summary b {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-}
-
-/* Navigation du CRM : un accordéon d'une ligne, et des rangées resserrées quand elle est ouverte. */
-.crm-hub-navtoggle {
-  display: inline-flex;
+/* ── Navigation du CRM : moments, projet, puis onglets ───────────── */
+.crm-hub-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 4px 10px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--r-md);
-  cursor: pointer;
-}
-.crm-hub-navtoggle svg {
-  transition: transform 0.15s;
-}
-.crm-hub-navtoggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.crm-hub-nav[hidden] {
-  display: none;
-}
-.crm-hub-nav .crm-ui-projects {
-  margin-bottom: 6px;
-}
-.crm-hub-nav .crm-ui-project {
-  min-height: 26px;
-  padding: 2px 10px;
-  font-size: 12px;
-}
-.crm-hub-nav .crm-ui-moments {
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.crm-hub-nav .crm-ui-moment {
-  gap: 8px;
-  padding: 5px 10px;
-}
-.crm-hub-nav .crm-ui-moment__icon {
-  width: 24px;
-  height: 24px;
-}
-.crm-hub-nav .crm-ui-moment__label {
-  font-size: 13px;
-}
-.crm-hub-nav .crm-ui-moment__hint {
-  display: none;
+  gap: 4px 16px;
+  margin-bottom: 14px;
 }
 .crm-hub-nav .crm-ui-subtabs {
-  margin-bottom: 8px;
+  grid-column: 1 / -1;
+  max-width: none;
+  margin-inline: -14px;
 }
-.crm-hub-nav .crm-ui-subtabs a {
-  padding: 6px 10px;
-  font-size: 13px;
+.crm-hub-project > summary {
+  gap: 10px;
+  padding: 0 14px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
 }
-
-.crm-hub-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  min-width: 0;
-  margin-bottom: 10px;
-}
-.crm-hub-strip .crm-hub-navtoggle,
-.crm-hub-strip .crm-ui-subtabs {
-  margin: 0;
-}
-.crm-hub-strip .crm-ui-subtabs {
-  flex-wrap: wrap;
-  border: none;
-}
-.crm-hub-strip .crm-ui-subtabs a {
-  padding: 7px 10px;
-  font-size: 13px;
-}
-.crm-hub-strip .crm-ui-subtabs__count {
-  color: var(--primary-light);
+@media (max-width: 720px) {
+  /* Sans projet choisi, le point et le chevron suffisent : la place va aux moments. */
+  .crm-hub-project > summary [data-all] {
+    display: none;
+  }
 }
 .crm-result-count {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
-}
-.pipeline-page .crm-card-next strong {
-  display: block;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 .crm-account-exports:not([hidden]) {
   display: flex;
@@ -881,28 +854,6 @@
 }
 
 @media (max-width: 767px) {
-  .crm-hub .crm-ui-moments {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .crm-hub-nav .crm-ui-moment {
-    flex-direction: row;
-    align-items: center;
-    min-height: 40px;
-  }
-  .crm-hub-nav .crm-ui-subtabs {
-    flex-wrap: wrap;
-  }
-  .crm-hub-strip .crm-ui-subtabs a,
-  .crm-hub-nav .crm-ui-subtabs a {
-    padding: 8px 6px;
-    min-height: 36px;
-    font-size: 12px;
-  }
-  .crm-hub-strip .crm-hub-navtoggle {
-    min-height: 36px;
-    max-width: 100%;
-    text-align: left;
-  }
   .pipeline-page .rich-controls .crm-suivre-search,
   .client-accounts-page .crm-suivre-search {
     min-width: 0;
@@ -927,6 +878,14 @@
   .pipeline-page .crm-ui-page-head {
     margin-bottom: 4px;
   }
+  /* « Pipeline » est déjà écrit dans l'onglet courant, juste au-dessus. */
+  .pipeline-page .crm-ui-page-head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .pipeline-page
@@ -947,14 +906,8 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.crm-hub-nav:not([hidden]) + .admin-hub-panel .crm-today-project {
-  display: none;
-}
 
 @media (max-width: 767px) {
-  .crm-hub-strip .crm-ui-subtabs [aria-current='page'] {
-    display: none;
-  }
   .pipeline-page .crm-ui-page-head__actions {
     gap: 6px;
   }
@@ -979,7 +932,7 @@
     min-height: 38px;
     flex-shrink: 0;
     padding: 5px 9px;
-    font-size: 12px;
+    font-size: 14px;
   }
   .pipeline-page .rich-controls .crm-suivre-pills[data-expanded='false'] > [data-view='mine'][aria-pressed='false'] {
     display: none;
@@ -992,6 +945,12 @@
   }
 }
 
+/* Une seule rangée d'outils : exporter et colorer gardent leur icône et leur infobulle. */
+@media (768px <= width <= 1700px) {
+  .pipeline-page .crm-suivre-toolbar .crm-ui-btn[title][aria-label] > span {
+    display: none;
+  }
+}
 @media (768px <= width <= 1180px) {
   .pipeline-page.crm-table-page .crm-ui-page-head > div:first-child {
     flex-basis: 100%;

@@ -14,8 +14,6 @@ const crmSuivre = {
   'crmSuivre.exports': 'Exporter',
   'crmSuivre.noAccounts': 'Aucun compte ne correspond à ces critères',
   'crmSuivre.contactDetails': 'Coordonnées',
-  'crmSuivre.pipeline.lede':
-    '{count, plural, =0 {Aucun lead ouvert} one {# lead ouvert} other {# leads ouverts}} pour {open}, dont {weighted} une fois pondérés par l’avancement de chaque lead.',
   'crmSuivre.pipeline.viewAria': 'Affichage du pipeline',
   'crmSuivre.pipeline.viewTable': 'Tableau',
   'crmSuivre.pipeline.viewKanban': 'Kanban',
@@ -24,7 +22,7 @@ const crmSuivre = {
   'crmSuivre.pipeline.colorsHint':
     'Colorer les fiches selon le dernier appel : vert signé, orange à rappeler, jaune sans réponse, rouge a dit non, gris ne pas contacter',
   'crmSuivre.pipeline.filtersAria': 'Filtres du pipeline',
-  'crmSuivre.pipeline.quickViewsAria': 'Vues rapides',
+  'crmSuivre.band.stages': 'Filtrer par étape',
   'crmSuivre.stat.count': 'leads ouverts',
   'crmSuivre.stat.open': 'montant total',
   'crmSuivre.stat.weighted': 'pondéré',

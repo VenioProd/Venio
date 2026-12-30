@@ -29,6 +29,7 @@ const en: Record<keyof typeof fr, string> = {
   'crm.common.converting': 'Converting...',
   'crm.card.contactMissing': 'No contact name',
   'crm.card.nextAction': 'Next action: {date}',
+  'crm.card.priority': '{priority} priority',
   'crm.card.createClient': 'Create client',
   'crm.filters.searchPlaceholder': 'Search leads...',
   'crm.filters.clear': 'Clear',

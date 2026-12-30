@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { AlertTriangle, Handshake, ShieldAlert, Sparkles, Voicemail } from 'lucide-react'
+import { Handshake, ShieldAlert, Sparkles, Voicemail } from 'lucide-react'
 import { CrmChip, type CrmTone } from '../../../../components/admin/crm-ui'
 import { useI18n } from '../../../../context/I18nContext'
 import type { Lead } from '../../../../types/crm.types'
@@ -43,11 +43,7 @@ export function LateChip({ nextActionAt, now, short = false }: { nextActionAt: s
     : days >= 1
       ? t('crmSuivre.chip.lateDays', { count: days })
       : t('crmSuivre.chip.late')
-  return (
-    <CrmChip tone="red" icon={<AlertTriangle size={13} />}>
-      {label}
-    </CrmChip>
-  )
+  return <span className="rich-late">{label}</span>
 }
 
 /** Fiche retenue après une opposition détectée sur un appel. */

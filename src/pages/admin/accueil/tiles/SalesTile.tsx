@@ -1,81 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import BentoList from '../../../../components/bento/BentoList'
-import { drawDial, type DialTick } from '../../../../components/bento/dial'
+import LeadDial, { MAX_DIAL_ENTRIES, dialKeyStep, type DialTone } from '../../../../components/bento/LeadDial'
 import type { TileState } from '../../../../components/bento/layout'
 import { useI18n } from '../../../../context/I18nContext'
 import { formatDate, formatMoney, formatNumber } from '../../../../i18n/format'
 import { CRM_PATHS } from '../../../../lib/crmNavigation'
 import type { Lead, WorklistResponse } from '../../../../types/crm.types'
-import { useMediaQuery } from '../hooks'
 
-const TAU = Math.PI * 2
-/** Au-delà, les repères de la molette ne se distinguent plus. */
-const MAX_LEADS = 24
-const TURN_MS = 420
 type Group = 'overdue' | 'today' | 'upcoming'
-const RGB: Record<Group, [number, number, number]> = {
-  overdue: [255, 150, 80],
-  today: [74, 190, 255],
-  upcoming: [116, 128, 143],
-}
+const TONE: Record<Group, DialTone> = { overdue: 'late', today: 'today', upcoming: 'later' }
 interface Entry {
   lead: Lead
   group: Group
-}
-
-/** Trois traits par fiche, celle du milieu plus longue. */
-const ticksOf = (entries: Entry[], step: number): DialTick[] =>
-  entries.flatMap(({ group }, i) =>
-    [-1, 0, 1].map((side) => ({
-      angle: i * step + side * 0.08 * Math.min(1, step / 0.35),
-      length: group === 'upcoming' ? 0.45 : side ? 0.72 : 1,
-      rgb: RGB[group],
-      glow: group === 'upcoming' ? 0.6 : 1,
-    })),
-  )
-
-function Dial({ entries, index, turns }: { entries: Entry[]; index: number; turns: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const angle = useRef(0)
-  const step = TAU / Math.max(1, entries.length)
-  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
-
-  useEffect(() => {
-    const canvas = ref.current!
-    const ticks = ticksOf(entries, step)
-    const paint = () =>
-      drawDial(canvas, {
-        rotation: angle.current,
-        step: TAU / 90,
-        ticks,
-        words: entries.map((_, i) => ({ angle: i * step, text: String(i + 1), active: i === index })),
-      })
-    const from = angle.current
-    // Par le plus court chemin, pour que la dernière fiche ramène à la première sans faire le tour.
-    const wanted = -index * step
-    const delta = ((((wanted - from + Math.PI) % TAU) + TAU) % TAU) - Math.PI
-    const started = performance.now()
-    let frame = 0
-    const turn = (now: number) => {
-      const p = still ? 1 : Math.min(1, (now - started) / TURN_MS)
-      angle.current = from + delta * (1 - Math.pow(1 - p, 3))
-      paint()
-      if (p < 1) frame = requestAnimationFrame(turn)
-    }
-    if (turns && Math.abs(delta) > 1e-3) frame = requestAnimationFrame(turn)
-    else paint()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(paint)
-    observer?.observe(canvas)
-    void document.fonts?.load('600 20px "Mona Sans"').then(paint)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer?.disconnect()
-    }
-  }, [entries, index, step, still, turns])
-
-  return <canvas ref={ref} aria-hidden="true" />
 }
 
 interface SalesTileProps {
@@ -97,7 +35,7 @@ export default function SalesTile({ state, data, pipeline, canCall, onOpen }: Sa
     () =>
       (['overdue', 'today', 'upcoming'] as Group[])
         .flatMap((group) => groups[group].map((lead) => ({ lead, group })))
-        .slice(0, MAX_LEADS),
+        .slice(0, MAX_DIAL_ENTRIES),
     [groups],
   )
   const note = counts.overdue
@@ -108,47 +46,16 @@ export default function SalesTile({ state, data, pipeline, canCall, onOpen }: Sa
   const current = entries[Math.min(index, entries.length - 1)]
   const move = (by: number) => setIndex((i) => (((i + by) % entries.length) + entries.length) % entries.length)
   const onKeyDown = (event: KeyboardEvent) => {
-    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+    const by = dialKeyStep(event)
     if (!by || !entries.length) return
     event.preventDefault()
     move(by)
   }
-  /** Tourner la molette à la souris ou au doigt : un cran franchi, une fiche passée. */
-  const grip = useRef<{ angle: number; travel: number } | null>(null)
-  const angleOf = (event: PointerEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    return Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2)
-  }
-  const hold = (event: PointerEvent<HTMLElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId)
-    grip.current = { angle: angleOf(event), travel: 0 }
-  }
-  const turn = (event: PointerEvent<HTMLElement>) => {
-    if (!grip.current) return
-    const angle = angleOf(event)
-    const delta = ((((angle - grip.current.angle + Math.PI) % TAU) + TAU) % TAU) - Math.PI
-    const travel = grip.current.travel + delta
-    const notches = Math.trunc(travel / (TAU / entries.length))
-    grip.current = { angle, travel: travel - (notches * TAU) / entries.length }
-    if (notches) move(-notches)
-  }
-  const release = () => {
-    grip.current = null
-  }
   const dial = (
-    <div
-      className="bt-dial"
-      data-turns={(open && entries.length > 1) || undefined}
-      {...(open && entries.length > 1
-        ? { onPointerDown: hold, onPointerMove: turn, onPointerUp: release, onPointerCancel: release }
-        : {})}
-    >
-      <Dial entries={entries} index={open ? index : 0} turns={open} />
-      <p>
-        <b className="bt-huge">{open && entries.length ? `${index + 1}/${entries.length}` : formatNumber(due)}</b>
-        {state === 'base' && <span>{t('home.bento.sales.toCall')}</span>}
-      </p>
-    </div>
+    <LeadDial tones={entries.map(({ group }) => TONE[group])} index={open ? index : 0} onMove={open ? move : undefined}>
+      <b className="bt-huge">{open && entries.length ? `${index + 1}/${entries.length}` : formatNumber(due)}</b>
+      {state === 'base' && <span>{t('home.bento.sales.toCall')}</span>}
+    </LeadDial>
   )
 
   if (state === 'mini')

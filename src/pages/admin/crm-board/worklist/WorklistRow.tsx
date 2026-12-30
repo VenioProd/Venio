@@ -99,7 +99,7 @@ const WorklistRow: React.FC<WorklistRowProps> = ({
             {assignee ? ` · ${assignee.name}` : ''}
           </span>
           {late && lead.nextActionAt && (
-            <CrmChip tone="red">{t('crmToday.chip.late', { days: calendarDaysAgo(lead.nextActionAt) })}</CrmChip>
+            <CrmChip tone="orange">{t('crmToday.chip.late', { days: calendarDaysAgo(lead.nextActionAt) })}</CrmChip>
           )}
           {priority && (
             <CrmChip tone={lead.priority === 'URGENTE' ? 'red' : 'orange'}>

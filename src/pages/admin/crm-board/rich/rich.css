@@ -7,7 +7,7 @@
   min-width: 0;
   min-height: 0;
   flex: 1;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-primary);
 }
 .rich-wrap *,
@@ -26,8 +26,20 @@
 .rich-dim {
   color: var(--text-muted);
 }
+.rich-co > span:not(.crm-ui-chip, .rich-late) {
+  color: var(--text-muted);
+}
 .rich-late {
-  color: var(--critical, #f472b6);
+  color: var(--warning);
+  font-weight: 600;
+}
+.rich-table td a {
+  color: inherit;
+  text-decoration: none;
+}
+.rich-table td a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .rich-num {
   font-family: var(--font-mono);
@@ -100,7 +112,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font: 10px var(--font-mono);
+  font: 13px var(--font-mono);
   letter-spacing: normal;
   color: var(--text-muted);
 }
@@ -113,7 +125,7 @@
   background: var(--surface-glass);
   text-transform: none;
   letter-spacing: 0;
-  font-size: 13px;
+  font-size: 15px;
 }
 .rich-save small {
   color: var(--text-muted);
@@ -121,7 +133,7 @@
 
 .rich-filters .crm-entity-filter {
   padding: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 .rich-filters {
   display: flex;
@@ -164,7 +176,7 @@
 }
 .rich-colpn h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 .rich-cl {
   min-height: 0;
@@ -178,7 +190,7 @@
 }
 .rich-cl legend {
   padding: 10px 8px 4px;
-  font: 10px var(--font-mono);
+  font: 13px var(--font-mono);
   letter-spacing: normal;
   color: var(--text-muted);
 }
@@ -241,9 +253,9 @@
   padding: 0;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
-  font: 600 11.5px var(--font-body);
+  font: 600 13px var(--font-body);
   letter-spacing: normal;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .rich-table th button {
@@ -342,8 +354,7 @@
   text-overflow: ellipsis;
 }
 .rich-co > span:not(.crm-ui-chip) {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -352,13 +363,13 @@
   padding: 2px 9px;
   border-radius: var(--r-sm);
   border: 1px solid var(--border-color);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .rich-prob {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 12px var(--font-mono);
+  font: 14px var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .rich-prob span {
@@ -382,7 +393,7 @@
   padding: 3px 8px;
   border-radius: var(--r-pill);
   border: 1px solid var(--border-color);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 .rich-empty {
@@ -398,7 +409,7 @@
   gap: 8px;
   padding: 10px 16px;
   border-top: 1px solid var(--border-color);
-  font: 12px var(--font-mono);
+  font: 14px var(--font-mono);
   color: var(--text-secondary);
 }
 
@@ -492,7 +503,7 @@
   }
   .rich-table td::before {
     content: attr(data-l);
-    font: 10.5px var(--font-mono);
+    font: 13px var(--font-mono);
     letter-spacing: normal;
     color: var(--text-muted);
     text-align: left;
@@ -584,7 +595,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .rich-pkpis {
   display: grid;
@@ -602,7 +613,7 @@
 .rich-pgrid label > span,
 .rich-dl dt {
   display: block;
-  font: 10px var(--font-mono);
+  font: 13px var(--font-mono);
   letter-spacing: normal;
   color: var(--text-muted);
   margin-bottom: 4px;
@@ -703,7 +714,7 @@
 .rich-colpn,
 .rich-bulk {
   box-sizing: border-box;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-primary);
 }
 .rich-colpn *,
@@ -874,7 +885,7 @@
 .rich-comment__input {
   width: 100%;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   padding: 2px 6px;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -887,7 +898,7 @@
 }
 .rich-comment__error {
   color: var(--crm-red, #b91c1c);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* Fiche : champs écoles et logiciels en place. */
@@ -904,7 +915,7 @@
   margin: 0;
 }
 .rich-software legend {
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 4px;
 }
 .rich-software__item {

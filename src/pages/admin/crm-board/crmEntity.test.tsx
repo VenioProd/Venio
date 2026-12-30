@@ -166,8 +166,10 @@ describe('carte Kanban / badge entité', () => {
       onOpenDetail: vi.fn(),
     }
     const { container } = render(<PipelineColumn column={{ status: 'LEAD', leads: [decisio, legacy] }} {...props} />)
-    const pills = [...container.querySelectorAll('.crm-entity-pill')].map((pill) => pill.textContent)
-    expect(pills).toEqual(['Decisio', 'Venio'])
+    const entities = [...container.querySelectorAll('.crm-card-facts p')].map(
+      (facts) => facts.textContent!.split(', ')[0],
+    )
+    expect(entities).toEqual(['Decisio', 'Venio'])
   })
 })
 

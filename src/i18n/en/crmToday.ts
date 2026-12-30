@@ -17,7 +17,6 @@ const crmToday = {
   'crmToday.now.analysisTextNoDuration': 'Call on {when}.',
   'crmToday.now.openAnalysis': 'Open the analysis',
   'crmToday.now.lateTitle': 'Follow up with {company}',
-  'crmToday.now.todayTitle': 'Next follow-up: {company}',
   'crmToday.now.call': 'Call',
   'crmToday.now.openLead': 'Open the lead',
   'crmToday.now.clearTitle': 'Nothing overdue',

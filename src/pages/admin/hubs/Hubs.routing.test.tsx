@@ -96,7 +96,6 @@ function viewer(grantedPermissions: string[], deniedPermissions: string[] = []):
 }
 
 beforeEach(() => {
-  localStorage.setItem('crm.navOpen', '1')
   currentUser = { ...viewer([]), role: 'SUPER_ADMIN' }
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })

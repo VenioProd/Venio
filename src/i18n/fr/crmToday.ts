@@ -17,7 +17,6 @@ const crmToday = {
   'crmToday.now.analysisTextNoDuration': 'Appel du {when}.',
   'crmToday.now.openAnalysis': 'Ouvrir l’analyse',
   'crmToday.now.lateTitle': 'Relancer {company}',
-  'crmToday.now.todayTitle': 'Prochaine relance : {company}',
   'crmToday.now.call': 'Appeler',
   'crmToday.now.openLead': 'Ouvrir la fiche',
   'crmToday.now.clearTitle': 'Plus rien en retard',

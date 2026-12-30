@@ -1,9 +1,11 @@
-import React, { useRef, type ReactNode } from 'react'
+import React, { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleCheck, Clock, Inbox, Phone, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Phone } from 'lucide-react'
 import { useI18n } from '../../../context/I18nContext'
-import { formatDate } from '../../../i18n/format'
-import { CrmEmpty, CrmNowBanner, CrmSectionHead, CrmSidePanel, CrmWithPanel } from '../../../components/admin/crm-ui'
+import { formatDate, formatNumber } from '../../../i18n/format'
+import { CrmEmpty, CrmSectionHead, CrmSidePanel, CrmWithPanel } from '../../../components/admin/crm-ui'
+import LeadDial, { MAX_DIAL_ENTRIES, dialKeyStep, type DialTone } from '../../../components/bento/LeadDial'
+import '../../../components/bento/bento.css'
 import type { Lead, WorklistGroups } from '../../../types/crm.types'
 import WorklistSection, { type WorklistListProps } from '../crm-board/worklist/WorklistSection'
 import { useRowFocus } from '../crm-board/worklist/useRowFocus'
@@ -35,10 +37,13 @@ const isMeeting = (lead: Lead) => lead.nextActionType === 'MEETING'
 /** Au-delà, la carte « À venir » renvoie à « Cette semaine ». */
 const UPCOMING_LIMIT = 5
 
+type Entry =
+  | { id: string; tone: DialTone; analysis: PendingAnalysis; lead?: undefined }
+  | { id: string; tone: DialTone; lead: Lead; analysis?: undefined }
+
 /**
- * « Aujourd'hui » : bandeau de la prochaine action, répartition du jour, puis
- * en retard, analyses à valider, rendez-vous du jour et la journée heure par
- * heure ; à droite, la séance d'appels, les retenues d'opposition à décider et
+ * « Aujourd'hui » : la molette porte une fiche par repère, la tuile blanche celle qui est sous l'aiguille,
+ * la tuile bleue la séance d'appels. Dessous, la file complète ; à droite, les oppositions à décider et
  * les rendez-vous à venir.
  */
 export default function DayView({
@@ -81,86 +86,75 @@ export default function DayView({
   const total = late.length + dueToday + analysesTotal
   const canManage = rowProps.canManageCrm
 
-  // Bandeau : l'analyse la plus récente d'abord (l'appel est frais), puis le plus gros retard.
-  let banner: ReactNode
-  const nextLate = late[0]
-  const nextToday = groups.today[0]
-  if (analyses[0]) {
-    banner = (
-      <CrmNowBanner
-        kicker={t('crmToday.now.kicker')}
-        icon={<Sparkles />}
-        titleId="crm-today-now"
-        title={t('crmToday.now.analysisTitle', { company: analyses[0].company })}
-        text={`${callLabel(analyses[0])}.`}
-        action={
-          <Link className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big" to={analysisHref(analyses[0])}>
+  // L'analyse d'appel d'abord (l'appel est frais), puis les retards, puis la journée.
+  const entries: Entry[] = [
+    ...analyses.map((analysis) => ({ id: analysis.callId, tone: 'review' as const, analysis })),
+    ...late.map((lead) => ({ id: lead._id, tone: 'late' as const, lead })),
+    ...[...meetings, ...today].map((lead) => ({ id: lead._id, tone: 'today' as const, lead })),
+  ].slice(0, MAX_DIAL_ENTRIES)
+  const [picked, setPicked] = useState(0)
+  // Une fiche traitée quitte la liste : la suivante prend sa place sous l'aiguille.
+  const index = Math.max(0, Math.min(picked, entries.length - 1))
+  const current = entries[index]
+  const move = (by: number) => setPicked((((index + by) % entries.length) + entries.length) % entries.length)
+  const onKeyDown = (event: KeyboardEvent) => {
+    const by = dialKeyStep(event)
+    if (!by || entries.length < 2) return
+    event.preventDefault()
+    move(by)
+  }
+
+  const describe = (entry: Entry): { title: string; text: string; action: ReactNode } => {
+    if (entry.analysis)
+      return {
+        title: t('crmToday.now.analysisTitle', { company: entry.analysis.company }),
+        text: `${callLabel(entry.analysis)}.`,
+        action: (
+          <Link className="bt-btn bt-btn--main" to={analysisHref(entry.analysis)}>
             {t('crmToday.now.openAnalysis')}
           </Link>
-        }
-      />
-    )
-  } else if (nextLate) {
-    const days = nextLate.nextActionAt ? calendarDaysAgo(nextLate.nextActionAt, now) : 0
-    banner = (
-      <CrmNowBanner
-        kicker={t('crmToday.now.kicker')}
-        icon={<Clock />}
-        titleId="crm-today-now"
-        title={t('crmToday.now.lateTitle', { company: nextLate.company })}
-        text={`${nextLate.nextActionLabel || describeDue(nextLate, rowProps.thresholds)}. ${t('crmToday.chip.late', { days })}.`}
-        action={
-          <div className="crm-today-actions">
-            <Link className="crm-ui-btn crm-ui-btn--big" to={leadHref(nextLate._id)}>
-              {t('crmToday.now.openLead')}
-            </Link>
-            {canManage && rowProps.onCall && callable(nextLate) && (
-              <button
-                type="button"
-                className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big"
-                aria-label={t('crm.worklist.callAria', { company: nextLate.company })}
-                onClick={() => rowProps.onCall?.(nextLate)}
-              >
-                <Phone aria-hidden="true" />
-                {t('crmToday.now.call')}
-              </button>
-            )}
-          </div>
-        }
-      />
-    )
-  } else if (nextToday) {
-    banner = (
-      <CrmNowBanner
-        kicker={t('crmToday.now.kicker')}
-        icon={<Clock />}
-        titleId="crm-today-now"
-        title={nextToday.company}
-        text={[
-          nextToday.nextActionAt && clockLabel(new Date(nextToday.nextActionAt)),
-          nextToday.nextActionLabel || describeDue(nextToday, rowProps.thresholds),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        action={
-          <Link className="crm-ui-btn crm-ui-btn--primary crm-ui-btn--big" to={leadHref(nextToday._id)}>
+        ),
+      }
+    const { lead } = entry
+    const isLate = entry.tone === 'late'
+    const canCall = canManage && rowProps.onCall && callable(lead)
+    const due = lead.nextActionLabel || describeDue(lead, rowProps.thresholds)
+    const when = lead.nextActionAt
+      ? isLate
+        ? t('crmToday.chip.late', { days: calendarDaysAgo(lead.nextActionAt, now) })
+        : clockLabel(new Date(lead.nextActionAt))
+      : ''
+    return {
+      title: isLate ? t('crmToday.now.lateTitle', { company: lead.company }) : lead.company,
+      text: [due, when].filter(Boolean).join('. ') + (isLate ? '.' : ''),
+      action: (
+        <>
+          {canCall && (
+            <button
+              type="button"
+              className="bt-btn bt-btn--main"
+              aria-label={t('crm.worklist.callAria', { company: lead.company })}
+              onClick={() => rowProps.onCall?.(lead)}
+            >
+              <Phone size={18} aria-hidden="true" />
+              {t('crmToday.now.call')}
+            </button>
+          )}
+          <Link className={`bt-btn${canCall ? '' : ' bt-btn--main'}`} to={leadHref(lead._id)}>
             {t('crmToday.now.openLead')}
           </Link>
-        }
-      />
-    )
-  } else {
-    banner = (
-      <CrmNowBanner
-        kicker={t('crmToday.now.clearKicker')}
-        icon={<CircleCheck />}
-        titleId="crm-today-now"
-        title={t('crmToday.now.clearTitle')}
-        text={t(canManage ? 'crmToday.now.clearText' : 'crmToday.now.clearTextReadOnly')}
-        action={emptyAction}
-      />
-    )
+        </>
+      ),
+    }
   }
+  const focus = current
+    ? { kicker: t('crmToday.now.kicker'), ...describe(current) }
+    : {
+        kicker: t('crmToday.now.clearKicker'),
+        title: t('crmToday.now.clearTitle'),
+        text: t(canManage ? 'crmToday.now.clearText' : 'crmToday.now.clearTextReadOnly'),
+        action: null,
+      }
 
   // Ligne « maintenant » : avant la première relance du jour encore à venir.
   const nowIndex = today.findIndex((lead) => lead.nextActionAt && new Date(lead.nextActionAt) > now)
@@ -175,40 +169,67 @@ export default function DayView({
       }
     : undefined
 
-  const share = (count: number) => `${(count / Math.max(total, 1)) * 100}%`
-  const mix = (
-    <section className="crm-ui-card" aria-label={t('crmToday.mix.total', { count: total })}>
-      <div className="crm-today-mix__top">
-        <span className="crm-today-mix__total">{t('crmToday.mix.total', { count: total })}</span>
-        <span className="crm-today-mix__outside">
-          {t('crmToday.mix.outside', { week: groups.upcoming.length, keep: groups.drifting.length })}
-        </span>
-      </div>
+  const dialTile = (
+    <section className="bt-tile crm-day__dial" aria-label={t('crmToday.mix.total', { count: total })}>
+      <h2>{t('crmToday.mix.total', { count: total })}</h2>
       <div
-        className="crm-today-mix__bar"
+        className="crm-day__turn"
         role="img"
         aria-label={t('crmToday.mix.aria', { late: late.length, today: dueToday, analyses: analysesTotal })}
       >
-        {late.length > 0 && <span data-tone="red" style={{ width: share(late.length) }} />}
-        {dueToday > 0 && <span data-tone="blue" style={{ width: share(dueToday) }} />}
-        {analysesTotal > 0 && <span data-tone="grey" style={{ width: share(analysesTotal) }} />}
+        <LeadDial tones={entries.map(({ tone }) => tone)} index={index} onMove={move}>
+          <b className="bt-huge">{entries.length ? `${index + 1}/${entries.length}` : formatNumber(0)}</b>
+        </LeadDial>
       </div>
-      <ul className="crm-today-mix__legend" aria-hidden="true">
-        <li>
-          <span className="crm-ui-dot" data-tone="red" />
-          {t('crmToday.mix.late', { count: late.length })}
-        </li>
-        <li>
-          <span className="crm-ui-dot" data-tone="blue" />
-          {t('crmToday.mix.today', { count: dueToday })}
-        </li>
-        {canManage && (
-          <li>
-            <span className="crm-ui-dot" data-tone="grey" />
-            {t('crmToday.mix.analyses', { count: analysesTotal })}
-          </li>
-        )}
+      <ul className="crm-day__legend" aria-hidden="true">
+        <li data-tone="late">{t('crmToday.mix.late', { count: late.length })}</li>
+        <li data-tone="today">{t('crmToday.mix.today', { count: dueToday })}</li>
+        {analysesTotal > 0 && <li data-tone="review">{t('crmToday.mix.analyses', { count: analysesTotal })}</li>}
       </ul>
+      <p className="bt-dim">
+        {t('crmToday.mix.outside', { week: groups.upcoming.length, keep: groups.drifting.length })}
+      </p>
+    </section>
+  )
+  const actTile = (
+    <section className="bt-tile bt-tile--act crm-day__act" aria-labelledby="crm-today-now">
+      <p className="bt-dim">{focus.kicker}</p>
+      <div aria-live="polite">
+        <h2 id="crm-today-now" className="crm-day__title">
+          {focus.title}
+        </h2>
+        <p className="bt-say">{focus.text}</p>
+        {current?.lead && (
+          <p className="bt-dim">
+            {[current.lead.contactName, current.lead.contactPhone].filter(Boolean).join(', ') ||
+              t('crm.card.contactMissing')}
+          </p>
+        )}
+        {current?.lead?.lastComment?.body && <p className="bt-dim bt-clamp">{current.lead.lastComment.body}</p>}
+      </div>
+      <div className="bt-actions bt-actions--split">
+        <span className="bt-row">{focus.action}</span>
+        {entries.length > 1 && (
+          <span className="bt-row">
+            <button
+              type="button"
+              className="bt-btn bt-btn--icon"
+              aria-label={t('home.bento.sales.previous')}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="bt-btn bt-btn--icon"
+              aria-label={t('home.bento.sales.next')}
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </span>
+        )}
+      </div>
     </section>
   )
 
@@ -231,7 +252,7 @@ export default function DayView({
             id="crm-today-late"
             group="overdue"
             title={t('crmToday.section.late')}
-            tone="red"
+            tone="orange"
             leads={late}
             empty={<p className="crm-today-empty-inline">{t('crmToday.empty.late')}</p>}
             {...rowProps}
@@ -308,14 +329,20 @@ export default function DayView({
       <p className="crm-ui-sr-only" role="status" aria-live="polite">
         {announcement || extraAnnouncement}
       </p>
-      <div ref={fallbackRef} tabIndex={-1} className="crm-today-focus-target">
-        {banner}
+      <div
+        ref={fallbackRef}
+        tabIndex={-1}
+        className="crm-day crm-today-focus-target"
+        data-session={canManage || undefined}
+        onKeyDown={onKeyDown}
+      >
+        {dialTile}
+        {actTile}
+        {canManage && <CallSessionCard footer={<QueueResume />} />}
       </div>
-      {!nothing && mix}
       <CrmWithPanel
         panel={
           <CrmSidePanel label={t('crmSession.aside')}>
-            {canManage && <CallSessionCard footer={<QueueResume />} />}
             {holds.length > 0 && (
               <HoldsCard
                 holds={holds}

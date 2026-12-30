@@ -323,15 +323,15 @@ export const RICH_COLUMNS: RichColumn[] = [
           className="rich-co rich-ellipsis"
           title={[l.nextActionLabel, shortDate(l.nextActionAt)].filter(Boolean).join(' — ')}
         >
-          {l.callHold ? (
-            <HoldChip />
-          ) : late && l.nextActionAt ? (
-            <LateChip nextActionAt={l.nextActionAt} now={now} />
-          ) : null}
+          {l.callHold && <HoldChip />}
           {(l.nextActionAt || l.nextActionLabel) && (
             <>
               <b>{l.nextActionLabel || translate('crmRich.todo')}</b>
-              <span>{shortDate(l.nextActionAt)}</span>
+              {late && !l.callHold ? (
+                <LateChip nextActionAt={l.nextActionAt!} now={now} />
+              ) : (
+                <span>{shortDate(l.nextActionAt)}</span>
+              )}
             </>
           )}
         </span>

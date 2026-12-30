@@ -28,13 +28,13 @@ import {
   useDashboard,
   useHomeMoney,
   useHomeQueue,
-  useMediaQuery,
   useOverview,
   usePortfolio,
   useTicketStats,
   useWorklist,
   type Loadable,
 } from './hooks'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import ActionTile from './tiles/ActionTile'
 import AgendaTile from './tiles/AgendaTile'
 import ProjectsTile from './tiles/ProjectsTile'

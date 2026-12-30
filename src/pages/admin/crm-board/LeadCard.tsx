@@ -23,7 +23,7 @@ import { OUTCOME_TONE } from './rich/columns'
 import { formatDateTime } from '../../../i18n/format'
 import { announce } from '../../../lib/announce'
 
-const ALERT_TONE: Record<string, CrmTone> = { cold: 'blue', overdue: 'red', stale: 'amber' }
+const ALERT_TONE: Record<string, CrmTone> = { cold: 'blue', stale: 'amber' }
 
 interface LeadCardProps {
   lead: Lead
@@ -63,7 +63,7 @@ const LeadCard: React.FC<LeadCardProps> = ({
       if (rect)
         setMenuPos({
           position: 'fixed',
-          top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 130)),
+          top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 230)),
           left: Math.max(8, Math.min(rect.left, window.innerWidth - 250)),
         })
     }
@@ -98,12 +98,24 @@ const LeadCard: React.FC<LeadCardProps> = ({
   const assigned = adminsById[lead.assignedTo || '']
   const projectInfo = PROJECT_MAP[lead.project || '']
   const entityInfo = ENTITY_MAP[leadEntity(lead)]!
-  const alerts = getLeadAlerts(lead, useCrmThresholds())
+  const allAlerts = getLeadAlerts(lead, useCrmThresholds())
+  // Le retard se lit avec l'échéance, pas dans une puce de plus.
+  const overdue = allAlerts.find((a) => a.type === 'overdue')
+  const alerts = allAlerts.filter((a) => a !== overdue)
   const isCold = alerts.some((a) => a.type === 'cold')
   const isStale = alerts.some((a) => a.type === 'stale')
   const outcomes = useCallOutcomes(canManageCrm)
   const lastOutcome = outcomes.find((item) => item.value === lead.lastCallOutcome)
   // Résultat retiré des réglages depuis : son code reste affiché plutôt que rien.
+  const facts = [
+    t(entityInfo.labelKey),
+    projectInfo && lead.project !== entityInfo.key && t(projectInfo.labelKey),
+    lead.priority &&
+      t('crm.card.priority', {
+        priority: PRIORITY_MAP[lead.priority] ? t(PRIORITY_MAP[lead.priority].labelKey) : lead.priority,
+      }),
+    lead.source && labelOfValue(t, SOURCE_LABEL_KEYS, lead.source),
+  ].filter((fact): fact is string => Boolean(fact))
   const lastOutcomeLabel = lastOutcome ? lastOutcome[locale === 'en' ? 'en' : 'fr'] : (lead.lastCallOutcome ?? '')
 
   return (
@@ -168,6 +180,18 @@ const LeadCard: React.FC<LeadCardProps> = ({
                 window.setTimeout(() => triggerRef.current?.focus(), 0)
               }}
             />
+            <span className="crm-card-menu-label" aria-hidden="true">
+              {t('crm.detail.assignedTo')}
+            </span>
+            <CustomSelect
+              label={t('crm.detail.assignedTo')}
+              value={lead.assignedTo || ''}
+              onChange={(v) => onUpdateLead(lead._id, { assignedTo: v || null })}
+              options={[
+                { value: '', label: t('crm.common.unassigned') },
+                ...admins.map((a) => ({ value: a._id, label: a.name })),
+              ]}
+            />
           </div>,
           document.body,
         )}
@@ -189,14 +213,19 @@ const LeadCard: React.FC<LeadCardProps> = ({
           </CrmChip>
         </p>
       )}
-      <div className="crm-card-row crm-card-figures">
-        {lead.budget != null ? (
-          <span className="crm-card-amount">{formatMoney(lead.budget, 'EUR', { maximumFractionDigits: 0 })}</span>
-        ) : (
-          <span />
-        )}
-        <HeatChip lead={lead} />
-      </div>
+      {(lead.nextActionAt || lead.nextActionLabel) && (
+        <p className="crm-card-next">
+          {lead.nextActionLabel && <strong>{lead.nextActionLabel}</strong>}
+          {lead.nextActionAt && (
+            <span data-late={isOverdue || undefined}>
+              {overdue && `${overdue.label}, `}
+              {lead.nextActionLabel
+                ? formatDate(lead.nextActionAt)
+                : t('crm.card.nextAction', { date: formatDate(lead.nextActionAt) })}
+            </span>
+          )}
+        </p>
+      )}
       {(alerts.length > 0 || lead.callHold || lead.closingHandoff) && (
         <div className="crm-card-alerts">
           {lead.callHold && <HoldChip short />}
@@ -208,59 +237,21 @@ const LeadCard: React.FC<LeadCardProps> = ({
           {lead.closingHandoff && <HandoffChip />}
         </div>
       )}
-      <div className="crm-card-row">
-        <span
-          className="crm-project-pill crm-entity-pill"
-          data-entity={entityInfo.key}
-          title={t('crm.col.entity')}
-          style={{ '--project-color': entityInfo.color } as React.CSSProperties}
-        >
-          {t(entityInfo.labelKey)}
-        </span>
-        {projectInfo && lead.project !== entityInfo.key && (
-          <span className="crm-project-pill" style={{ '--project-color': projectInfo.color } as React.CSSProperties}>
-            {t(projectInfo.labelKey)}
-          </span>
+      <div className="crm-card-foot">
+        {lead.budget != null && (
+          <b className="crm-card-amount">{formatMoney(lead.budget, 'EUR', { maximumFractionDigits: 0 })}</b>
         )}
-        {lead.priority && (
-          <span
-            className="crm-badge crm-card-priority"
-            style={{ '--priority-color': PRIORITY_MAP[lead.priority]?.color } as React.CSSProperties}
-          >
-            {PRIORITY_MAP[lead.priority] ? t(PRIORITY_MAP[lead.priority].labelKey) : lead.priority}
-          </span>
-        )}
-        {lead.source && <span className="crm-badge">{labelOfValue(t, SOURCE_LABEL_KEYS, lead.source)}</span>}
+        <HeatChip lead={lead} />
       </div>
-      <div className="crm-card-row crm-card-assignee">
-        {canManageCrm && assigned && <Avatar name={assigned.name} />}
-        {canManageCrm && (
-          <CustomSelect
-            label={t('crm.detail.assignedTo')}
-            value={lead.assignedTo || ''}
-            onChange={(v) => onUpdateLead(lead._id, { assignedTo: v || null })}
-            options={[
-              { value: '', label: t('crm.common.unassigned') },
-              ...admins.map((a) => ({ value: a._id, label: a.name })),
-            ]}
-          />
-        )}
-        {!canManageCrm && (
-          <span className="crm-card-owner">
-            {assigned && <Avatar name={assigned.name} />}
+      <div className="crm-card-facts">
+        <p>{facts.join(', ')}</p>
+        <span className="crm-card-owner" title={assigned ? assigned.name : t('crm.common.unassigned')}>
+          {assigned ? <Avatar name={assigned.name} /> : null}
+          <span className={assigned ? 'crm-ui-sr-only' : undefined}>
             {assigned ? assigned.name : t('crm.common.unassigned')}
           </span>
-        )}
+        </span>
       </div>
-      {(lead.nextActionAt || lead.nextActionLabel) && (
-        <p className="crm-card-meta crm-card-next">
-          {lead.nextActionLabel && <strong>{lead.nextActionLabel}</strong>}
-          {lead.nextActionAt &&
-            (lead.nextActionLabel
-              ? formatDate(lead.nextActionAt)
-              : t('crm.card.nextAction', { date: formatDate(lead.nextActionAt) }))}
-        </p>
-      )}
       {lead.status === 'WON' && !lead.clientAccountId && canManageCrm && (
         <button
           className="crm-btn-convert crm-btn-convert-card"

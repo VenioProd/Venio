@@ -27,6 +27,7 @@ const fr = {
   'crm.common.converting': 'Conversion...',
   'crm.card.contactMissing': 'Contact non renseigné',
   'crm.card.nextAction': 'Prochaine action : {date}',
+  'crm.card.priority': 'priorité {priority}',
   'crm.card.createClient': 'Créer client',
   'crm.filters.searchPlaceholder': 'Rechercher un lead...',
   'crm.filters.clear': 'Effacer',

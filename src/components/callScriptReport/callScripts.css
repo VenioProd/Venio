@@ -14,7 +14,7 @@
 .cs-muted {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
 }
 .cs-state {
   display: flex;
@@ -34,7 +34,7 @@
   background: var(--critical-surface);
   border: 1px solid var(--critical);
   border-radius: var(--r-md);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 /* ── Liste : un script par ligne, texte déplié dessous ── */
@@ -101,7 +101,7 @@
 .cs-meta {
   flex-basis: 100%;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 
@@ -114,7 +114,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--r-md);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -131,7 +131,7 @@
   flex-direction: column;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
 }
 .cs-form .portal-input {
   margin: 0;
@@ -170,7 +170,7 @@
   flex: 1 1 100%;
   padding-left: 24px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 .cs-panel .cs-body {

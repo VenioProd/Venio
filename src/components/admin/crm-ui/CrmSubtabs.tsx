@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useCurrentInView } from '../../../hooks/useCurrentInView'
 import './crm-ui.css'
 
 export interface CrmSubtabLink {
@@ -21,8 +22,9 @@ export default function CrmSubtabs({
   /** Lien aligné à droite (le plan du CRM). */
   extra?: { label: string; to: string; current?: boolean }
 }) {
+  const strip = useCurrentInView<HTMLElement>(tabs.find((tab) => tab.current)?.id)
   return (
-    <nav className="crm-ui-subtabs" aria-label={label}>
+    <nav ref={strip} className="crm-ui-subtabs" aria-label={label}>
       {tabs.map((tab) => (
         <Link
           key={tab.id}

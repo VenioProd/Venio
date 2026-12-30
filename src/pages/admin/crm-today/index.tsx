@@ -194,6 +194,24 @@ export default function CrmToday({
     </button>
   )
 
+  const filters = (
+    <div className="crm-today-filters" role="group" aria-label={t('crmToday.filters')}>
+      <label>
+        <span>{t('crm.col.entity')}</span>
+        <select value={filterEntity} onChange={(event) => setParam('entity', event.target.value)}>
+          <option value="">{t('crm.filters.allEntities')}</option>
+          {CRM_ENTITIES.filter((entity) => !user?.crmEntities?.length || user.crmEntities.includes(entity.key)).map(
+            (entity) => (
+              <option key={entity.key} value={entity.key}>
+                {t(entity.labelKey)}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
+    </div>
+  )
+
   const todayTotal = groups ? groups.overdue.length + groups.today.length + (data.pending?.analysesTotal ?? 0) : 0
   const head =
     tab === 'jour' ? (
@@ -202,12 +220,11 @@ export default function CrmToday({
         title={firstName ? t('crmToday.greeting', { name: firstName }) : t('crmToday.greetingAnon')}
         lede={groups ? t('crmToday.lede', { count: todayTotal }) : undefined}
         actions={
-          startSession || newLead ? (
-            <>
-              {newLead}
-              {startSession}
-            </>
-          ) : undefined
+          <>
+            {filters}
+            {newLead}
+            {startSession}
+          </>
         }
       />
     ) : (
@@ -220,38 +237,14 @@ export default function CrmToday({
               })
             : undefined
         }
-        actions={newLead}
+        actions={
+          <>
+            {filters}
+            {newLead}
+          </>
+        }
       />
     )
-
-  const filters = (
-    <div className="crm-today-filters" role="group" aria-label={t('crmToday.filters')}>
-      <label>
-        {t('crm.col.entity')}
-        <select value={filterEntity} onChange={(event) => setParam('entity', event.target.value)}>
-          <option value="">{t('crm.filters.allEntities')}</option>
-          {CRM_ENTITIES.filter((entity) => !user?.crmEntities?.length || user.crmEntities.includes(entity.key)).map(
-            (entity) => (
-              <option key={entity.key} value={entity.key}>
-                {t(entity.labelKey)}
-              </option>
-            ),
-          )}
-        </select>
-      </label>
-      <label className="crm-today-project">
-        {t('crm.col.project')}
-        <select value={filterProject} onChange={(event) => setParam('project', event.target.value)}>
-          <option value="">{t('crm.filters.allProjects')}</option>
-          {CRM_PROJECTS.map((project) => (
-            <option key={project.key} value={project.key}>
-              {t(project.labelKey)}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
-  )
 
   const rowProps = {
     thresholds: data.worklist?.thresholds ?? DEFAULT_WORKLIST_THRESHOLDS,
@@ -328,7 +321,6 @@ export default function CrmToday({
           document.body,
         )}
       {head}
-      {filters}
       {body}
 
       {lostTarget && (

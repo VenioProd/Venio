@@ -183,6 +183,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 9px;
   min-height: 46px;
   box-sizing: border-box;
   padding: 0 20px;

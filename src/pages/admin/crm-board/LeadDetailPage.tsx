@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
-import { ArrowLeft, Flag, Mail, NotebookPen, Phone, ShieldAlert, Handshake, Archive } from 'lucide-react'
+import { ArrowLeft, Mail, NotebookPen, Phone, ShieldAlert, Handshake, Archive } from 'lucide-react'
 import ConfirmModal from '../../../components/ConfirmModal'
+import '../../../components/bento/bento.css'
 import './crm.css'
 import './lead/lead.css'
 import { apiFetch } from '../../../lib/api'
@@ -54,15 +55,6 @@ const TABS: readonly (readonly [TabKey, MessageKey])[] = [
   ['details', 'crm.detail.details'],
   ['privacy', 'crm.detail.privacy'],
 ]
-
-/** Initiales de la pastille : deux premières lettres de mots du nom de la société. */
-const initialsOf = (name: string) =>
-  name
-    .split(/[\s\-'’]+/)
-    .filter((word) => /^\p{L}/u.test(word))
-    .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
-    .join('') || '?'
 
 /** État de la prochaine action d'après sa date seule : rien n'est calculé qui ne soit sur la fiche. */
 function nextActionState(at?: string | null): 'overdue' | 'today' | 'planned' | null {
@@ -270,45 +262,92 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
         </button>
       </p>
 
-      <header className="crm-lead-head">
-        <div className="crm-lead-id">
-          <span className="crm-lead-avatar" aria-hidden="true">
-            {initialsOf(lead.company)}
-          </span>
-          <div>
+      <div className="crm-lead-top">
+        <header className="bt-tile crm-lead-head">
+          <div className="crm-lead-id">
             <h1 id="crm-detail-title">{lead.company}</h1>
             <p className="crm-lead-sub">
               {lead.contactName && (
                 <span>
                   {lead.contactName}
-                  {lead.contactRole ? ` · ${lead.contactRole}` : ''}
+                  {lead.contactRole ? `, ${lead.contactRole}` : ''}
                 </span>
               )}
-              {lead.contactPhone && <span className="crm-lead-mono">{lead.contactPhone}</span>}
+              {lead.contactPhone && <span className="crm-lead-phone">{lead.contactPhone}</span>}
               {lead.contactEmail && <span>{lead.contactEmail}</span>}
               {!lead.contactName && !lead.contactPhone && !lead.contactEmail && <span>—</span>}
             </p>
           </div>
-        </div>
-        <div className="crm-lead-actions">
-          {callable && !lead.callHold && !lead.archivedAt && !lead.anonymizedAt && (
-            <button type="button" className="crm-ui-btn crm-ui-btn--primary" onClick={focusCallBar}>
-              <Phone aria-hidden="true" /> {t('crmLead.call')}
-            </button>
-          )}
-          {canManageCrm && (
-            <>
-              <button type="button" className="crm-ui-btn" onClick={() => focusComposer(true)}>
-                <Mail aria-hidden="true" /> {t('crm.detail.write')}
+          <div className="crm-lead-actions">
+            {callable && !lead.callHold && !lead.archivedAt && !lead.anonymizedAt && (
+              <button type="button" className="crm-ui-btn crm-ui-btn--primary" onClick={focusCallBar}>
+                <Phone aria-hidden="true" /> {t('crmLead.call')}
               </button>
-              <button type="button" className="crm-ui-btn" onClick={() => focusComposer(false)}>
-                <NotebookPen aria-hidden="true" /> {t('crm.detail.log')}
-              </button>
-            </>
+            )}
+            {canManageCrm && (
+              <>
+                <button type="button" className="crm-ui-btn" onClick={() => focusComposer(true)}>
+                  <Mail aria-hidden="true" /> {t('crm.detail.write')}
+                </button>
+                <button type="button" className="crm-ui-btn" onClick={() => focusComposer(false)}>
+                  <NotebookPen aria-hidden="true" /> {t('crm.detail.log')}
+                </button>
+              </>
+            )}
+            <LeadMoreMenu label={t('crm.detail.more')} items={menuItems} />
+          </div>
+        </header>
+
+        <section className="bt-tile bt-tile--act crm-lead-next" aria-labelledby="crm-lead-next-title">
+          <h2 id="crm-lead-next-title" className="crm-lead-next__label">
+            {t('crm.col.nextAction')}
+          </h2>
+          {canManageCrm ? (
+            <div className="crm-lead-next__fields">
+              <input
+                className="portal-input"
+                aria-label={t('crm.detail.nextActionLabel')}
+                placeholder={t('crm.detail.nextActionLabel')}
+                key={`${lead._id}:${lead.nextActionLabel ?? ''}`}
+                defaultValue={lead.nextActionLabel ?? ''}
+                maxLength={200}
+                onBlur={(event) => {
+                  if (event.target.value !== (lead.nextActionLabel ?? ''))
+                    void onUpdateLead(lead._id, { nextActionLabel: event.target.value })
+                }}
+              />
+              <div className="crm-lead-next__date">
+                <input
+                  type="datetime-local"
+                  className="portal-input"
+                  aria-label={t('crm.detail.nextActionDate')}
+                  key={`${lead._id}:${lead.nextActionAt ?? ''}`}
+                  defaultValue={toDateTimeLocal(lead.nextActionAt)}
+                  onBlur={({ currentTarget }) => {
+                    if (!currentTarget.validity.valid || currentTarget.value === toDateTimeLocal(lead.nextActionAt))
+                      return
+                    void onUpdateLead(lead._id, {
+                      nextActionAt: currentTarget.value ? fromDateTimeLocal(currentTarget.value) : null,
+                    })
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <b className="crm-lead-next__value">
+              {lead.nextActionLabel || '—'}
+              <small>{lead.nextActionAt ? formatDateTime(lead.nextActionAt) : '—'}</small>
+            </b>
           )}
-          <LeadMoreMenu label={t('crm.detail.more')} items={menuItems} />
-        </div>
-      </header>
+          {lead.callHold ? (
+            <CrmChip tone="red">{t('crmLead.next.held')}</CrmChip>
+          ) : nextState ? (
+            <CrmChip tone={nextState === 'overdue' ? 'orange' : nextState === 'today' ? 'amber' : 'grey'}>
+              {t(`crmLead.next.${nextState}` as MessageKey)}
+            </CrmChip>
+          ) : null}
+        </section>
+      </div>
 
       <div className="crm-lead-banners">
         {lead.callHold && (
@@ -375,56 +414,6 @@ const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
           </p>
         )}
       </div>
-
-      <section className="crm-lead-next" aria-labelledby="crm-lead-next-title">
-        <Flag aria-hidden="true" />
-        <h2 id="crm-lead-next-title" className="crm-lead-next__label">
-          {t('crm.col.nextAction')}
-        </h2>
-        {canManageCrm ? (
-          <div className="crm-lead-next__fields">
-            <input
-              className="portal-input"
-              aria-label={t('crm.detail.nextActionLabel')}
-              placeholder={t('crm.detail.nextActionLabel')}
-              key={`${lead._id}:${lead.nextActionLabel ?? ''}`}
-              defaultValue={lead.nextActionLabel ?? ''}
-              maxLength={200}
-              onBlur={(event) => {
-                if (event.target.value !== (lead.nextActionLabel ?? ''))
-                  void onUpdateLead(lead._id, { nextActionLabel: event.target.value })
-              }}
-            />
-            <div className="crm-lead-next__date">
-              <input
-                type="datetime-local"
-                className="portal-input"
-                aria-label={t('crm.detail.nextActionDate')}
-                key={`${lead._id}:${lead.nextActionAt ?? ''}`}
-                defaultValue={toDateTimeLocal(lead.nextActionAt)}
-                onBlur={({ currentTarget }) => {
-                  if (!currentTarget.validity.valid || currentTarget.value === toDateTimeLocal(lead.nextActionAt))
-                    return
-                  void onUpdateLead(lead._id, {
-                    nextActionAt: currentTarget.value ? fromDateTimeLocal(currentTarget.value) : null,
-                  })
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <b className="crm-lead-next__value">
-            {lead.nextActionLabel || '—'} · {lead.nextActionAt ? formatDateTime(lead.nextActionAt) : '—'}
-          </b>
-        )}
-        {lead.callHold ? (
-          <CrmChip tone="red">{t('crmLead.next.held')}</CrmChip>
-        ) : nextState ? (
-          <CrmChip tone={nextState === 'overdue' ? 'red' : nextState === 'today' ? 'amber' : 'grey'}>
-            {t(`crmLead.next.${nextState}` as MessageKey)}
-          </CrmChip>
-        ) : null}
-      </section>
 
       <LeadCallCheckRow check={callCheck} />
       {callable && (

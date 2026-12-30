@@ -9,7 +9,6 @@ import {
   CrmEmpty,
   CrmListRow,
   CrmMomentNav,
-  CrmNowBanner,
   CrmPageHead,
   CrmPanelCard,
   CrmPropList,
@@ -21,14 +20,14 @@ import {
 } from '.'
 
 describe('composants partagés du CRM', () => {
-  it('cartes de moment et sous-onglets : liens, page courante, compteur zéro conservé', () => {
+  it('moments et sous-onglets : liens, page courante, compteur zéro conservé', () => {
     render(
       <MemoryRouter>
         <CrmMomentNav
           label="Moments"
           moments={[
-            { id: 'a', label: 'Aujourd’hui', to: '/a', icon: <svg />, hint: '3 à traiter', current: true },
-            { id: 'b', label: 'Suivre', to: '/b', icon: <svg /> },
+            { id: 'a', label: 'Aujourd’hui', to: '/a', hint: '3 à traiter', current: true },
+            { id: 'b', label: 'Suivre', to: '/b' },
           ]}
         />
         <CrmSubtabs
@@ -53,12 +52,6 @@ describe('composants partagés du CRM', () => {
     render(
       <>
         <CrmPageHead kicker="Vendredi" title="Bonjour" lede="11 éléments" actions={<button>Démarrer</button>} />
-        <CrmNowBanner
-          kicker="À faire maintenant"
-          title="Valider l’analyse"
-          titleId="now"
-          action={<a href="#a">Ouvrir</a>}
-        />
         <section className="crm-ui-card crm-ui-card--flush">
           <CrmSectionHead title="En retard" count={3} tone="red" compact level={3} />
           <ul className="crm-ui-list">
@@ -92,7 +85,6 @@ describe('composants partagés du CRM', () => {
       </>,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Valider l’analyse' })).toHaveClass('crm-ui-now')
     expect(screen.getByRole('heading', { level: 3, name: 'En retard 3' })).toBeInTheDocument()
     expect(screen.getByRole('listitem')).toHaveTextContent('Garage LambertThomas LambertEn retard')
     expect(screen.getByText('En retard', { selector: '.crm-ui-chip' })).toHaveAttribute('data-tone', 'red')

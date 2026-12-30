@@ -61,6 +61,7 @@ import {
   type RichFilters,
 } from './api'
 import './rich.css'
+import PipelineBand, { type StageTotal } from './PipelineBand'
 import { useCallOutcomes } from '../useCallOutcomes'
 import { callColorOf } from '../callColor'
 import { storeCrmProject } from '../../../../lib/crmProject'
@@ -85,8 +86,8 @@ interface Props {
   updatedLead?: Lead | null
   onUpdateLead?: (id: string, patch: Record<string, unknown>) => Promise<void>
   renderBoard?: (leads: Lead[]) => ReactNode
-  /** Actions de l'en-tête de page (bascule Tableau / Kanban, « Nouveau lead »). Sans elles, pas d'en-tête. */
-  headActions?: ReactNode
+  /** Actions de la page, rangées dans la barre d'outils. Sans elles, pas de titre de page. */
+  headActions?: { view?: ReactNode; colors?: ReactNode; create?: ReactNode }
   /** Onglet des clients signés, avec ses indicateurs et filtres propres. */
   signed?: boolean
   /** Fond des lignes selon le dernier résultat d'appel (`callColor.ts`). */
@@ -809,68 +810,48 @@ export default function RichLeadTable({
       )
     : rows.length
 
-  // Chiffres de l'écran ; les montants ne s'affichent que s'il y en a (un projet sans budget n'a que des 0 €).
-  const stats: Array<[string, string]> = [
-    [String(openCount), t(openCount === 1 ? 'crmSuivre.stat.oneOpen' : 'crmSuivre.stat.count')],
-    ...(totals.open || totals.weighted
-      ? ([
-          [formatEuro(totals.open), t('crmSuivre.stat.open')],
-          [formatEuro(totals.weighted), t('crmSuivre.stat.weighted')],
-        ] as Array<[string, string]>)
-      : []),
-    [
-      t('crmSuivre.stat.wonMonth', { count: page ? (wonSummary?.closedThisMonth ?? 0) : wonThisMonth.length }),
-      t('crmSuivre.stat.wonMonthHint', {
-        amount: formatEuro(
-          page ? (wonSummary?.closedBudget ?? 0) : wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0),
-        ),
-        lost: lostThisMonth,
-      }),
-    ],
-    [String(totals.idle), t('crmSuivre.stat.idle')],
-    [
-      totals.late ? String(totals.late) : '',
-      totals.late
-        ? t(totals.late === 1 ? 'crmSuivre.stat.oneLate' : 'crmSuivre.stat.late')
-        : t('crmSuivre.stat.lateNone'),
-    ],
-  ]
-
-  const displayedStats = signed
-    ? [
-        [String(totalRows), t(totalRows === 1 ? 'crmSuivre.signedOne' : 'crmSuivre.signedMany')],
-        [
-          formatEuro(wonSummary?.budget ?? visible.reduce((sum, lead) => sum + (lead.budget ?? 0), 0)),
-          t('crmSuivre.stat.open'),
-        ],
-      ]
-    : stats
+  const stages: StageTotal[] = page
+    ? archived
+      ? []
+      : openSummary.map((row) => ({ status: row._id, count: row.count, budget: row.budget }))
+    : Object.values(
+        open.reduce<Record<string, StageTotal>>((all, lead) => {
+          const stage = (all[lead.status] ??= { status: lead.status, count: 0, budget: 0 })
+          stage.count += 1
+          stage.budget += lead.budget ?? 0
+          return all
+        }, {}),
+      )
+  const signedAmount = wonSummary?.budget ?? visible.reduce((sum, lead) => sum + (lead.budget ?? 0), 0)
 
   return (
     <div className="rich-wrap" ref={wrapRef}>
-      {headActions !== undefined ? (
-        <PipelineHead
-          title={signed ? t('shell.crm.tab.signes') : undefined}
-          summary={
-            <span className="crm-suivre-summary" aria-label={t('crmRich.kpi.aria')}>
-              {displayedStats.map(([value, label]) => (
-                <span key={label}>
-                  <b>{value}</b> {label}
-                </span>
-              ))}
-            </span>
-          }
-          actions={headActions}
-        />
-      ) : (
-        <section className="crm-suivre-stats" aria-label={t('crmRich.kpi.aria')}>
-          {displayedStats.map(([value, label]) => (
-            <div key={label}>
-              <b>{value}</b>
-              <span>{label}</span>
-            </div>
-          ))}
+      {headActions && <PipelineHead title={signed ? t('shell.crm.tab.signes') : undefined} />}
+      {signed ? (
+        <section className="crm-band crm-band--signed" aria-label={t('crmRich.kpi.aria')}>
+          <div className="crm-band__main">
+            <b className="bt-huge">{formatEuro(signedAmount)}</b>
+            <p>
+              <b>{totalRows}</b> <span>{t(totalRows === 1 ? 'crmSuivre.signedOne' : 'crmSuivre.signedMany')}</span>
+            </p>
+          </div>
         </section>
+      ) : (
+        <PipelineBand
+          known={!page || Boolean(page.summary)}
+          count={openCount}
+          {...totals}
+          won={{
+            count: page ? (wonSummary?.closedThisMonth ?? 0) : wonThisMonth.length,
+            amount: page ? (wonSummary?.closedBudget ?? 0) : wonThisMonth.reduce((s, l) => s + (l.budget ?? 0), 0),
+            lost: lostThisMonth,
+          }}
+          stages={stages}
+          status={filters.status ?? ''}
+          lateOnly={Boolean(filters.late)}
+          onStatus={(status) => patchFilters({ status })}
+          onLate={() => applyBuiltin(filters.late ? 'all' : 'late')}
+        />
       )}
 
       <div className="rich-controls">
@@ -890,6 +871,7 @@ export default function RichLeadTable({
               {listLoading ? t('shell.hub.loading') : page?.error ? '' : t('crmSuivre.results', { count: totalRows })}
             </span>
           )}
+          {headActions?.view}
           <div className="crm-suivre-pills" role="group" aria-label={t('crmRich.views.aria')} data-expanded={allViews}>
             {[
               ...builtinViews
@@ -917,7 +899,7 @@ export default function RichLeadTable({
                   type="button"
                   className="crm-suivre-pill"
                   aria-pressed={currentView === view.id}
-                  data-quick={['all', 'mine', 'late'].includes(view.id)}
+                  data-quick={view.id === 'all' || view.id === 'mine'}
                   data-view={view.id}
                   onClick={() => {
                     if (view.saved) applySaved(view.saved)
@@ -1056,6 +1038,8 @@ export default function RichLeadTable({
               </button>
             </>
           )}
+          {headActions?.colors}
+          {headActions?.create}
         </div>
 
         <div

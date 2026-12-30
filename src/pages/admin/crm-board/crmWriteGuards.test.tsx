@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CrmBoard from './index'
@@ -50,7 +50,10 @@ describe('CRM principal — gardes d’écriture', () => {
     expect(await screen.findByText('Atelier Lumière')).toBeInTheDocument()
     expect(screen.queryByText('+ Nouveau lead')).toBeNull()
     expect(screen.queryByRole('link', { name: /utomatisation/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Contacté/ })).toBeNull()
+    // « Contacté » n'existe que comme filtre du bandeau, jamais comme action sur une fiche.
+    expect(
+      screen.queryAllByRole('button', { name: /Contacté/ }).filter((button) => !button.closest('.crm-band')),
+    ).toEqual([])
     expect(
       vi
         .mocked(apiFetch)
@@ -87,11 +90,11 @@ describe('CRM principal — gardes d’écriture', () => {
     )
     const card = container.querySelector('.crm-card') as HTMLElement
     expect(card.getAttribute('draggable')).toBe('false')
-    expect(container.querySelector('.crm-card-assignee .portal-input')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Actions pour/ })).toBeNull()
     rerender(<PipelineColumn column={{ status: 'LEAD', leads: [lead] }} canManageCrm {...props} />)
     expect((container.querySelector('.crm-card') as HTMLElement).getAttribute('draggable')).toBe('true')
-    expect(
-      container.querySelector('.crm-card-assignee .portal-input, .crm-card-assignee [class*="select"]'),
-    ).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Actions pour/ }))
+    expect(screen.getByRole('combobox', { name: 'Assigné à' })).toBeInTheDocument()
   })
 })

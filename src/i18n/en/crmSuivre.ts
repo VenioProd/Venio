@@ -15,8 +15,6 @@ const en: Record<keyof typeof fr, string> = {
   'crmSuivre.exports': 'Export',
   'crmSuivre.noAccounts': 'No matching accounts',
   'crmSuivre.contactDetails': 'Contact details',
-  'crmSuivre.pipeline.lede':
-    '{count, plural, =0 {No open leads} one {# open lead} other {# open leads}} worth {open}, of which {weighted} once weighted by how far each lead has progressed.',
   'crmSuivre.pipeline.viewAria': 'Pipeline display',
   'crmSuivre.pipeline.viewTable': 'Table',
   'crmSuivre.pipeline.viewKanban': 'Kanban',
@@ -25,7 +23,7 @@ const en: Record<keyof typeof fr, string> = {
   'crmSuivre.pipeline.colorsHint':
     'Colour leads by last call: green won, orange call back, yellow no answer, red said no, grey do not contact',
   'crmSuivre.pipeline.filtersAria': 'Pipeline filters',
-  'crmSuivre.pipeline.quickViewsAria': 'Quick views',
+  'crmSuivre.band.stages': 'Filter by stage',
   'crmSuivre.stat.count': 'open leads',
   'crmSuivre.stat.open': 'total amount',
   'crmSuivre.stat.weighted': 'weighted',

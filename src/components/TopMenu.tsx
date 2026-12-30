@@ -26,7 +26,7 @@ export default function TopMenu({
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
       }}
       onClick={(event) => {
-        if ((event.target as HTMLElement).closest('a')) event.currentTarget.open = false
+        if ((event.target as HTMLElement).closest('a, [data-closes-menu]')) event.currentTarget.open = false
       }}
     >
       <summary aria-label={label}>{summary}</summary>
