@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../../../lib/api'
-import { getHomeQueue, type HomeQueue } from '../../../services/home'
+import { getHomeMoney, getHomeQueue, type HomeMoney, type HomeQueue } from '../../../services/home'
+import { worklistUrl } from '../../../lib/crmProject'
 import { getOverview } from '../../../services/workspace'
+import type { WorklistResponse } from '../../../types/crm.types'
 import type { WorkspaceOverview } from '../../../types/workspace.types'
 import type { PortfolioOverview } from '../projects-portfolio/portfolio'
 import {
@@ -38,7 +40,7 @@ export interface Loadable<T> {
   reload: () => void
 }
 
-function useLoad<T>(load: (() => Promise<T>) | null): Loadable<T> {
+export function useLoad<T>(load: (() => Promise<T>) | null): Loadable<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(Boolean(load))
   const [error, setError] = useState(false)
@@ -55,7 +57,7 @@ function useLoad<T>(load: (() => Promise<T>) | null): Loadable<T> {
     return () => {
       cancelled = true
     }
-    // `load` est une fonction de module (ou null) : seul `attempt` relance.
+    // `load` garde la même identité d'un rendu à l'autre (module ou useCallback) : sinon la requête boucle.
   }, [attempt, load])
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   return { data, loading, error, reload }
@@ -67,6 +69,15 @@ export function useHomeQueue(): Loadable<HomeQueue> {
 
 export function useOverview(): Loadable<WorkspaceOverview> {
   return useLoad(getOverview)
+}
+
+export function useHomeMoney(enabled: boolean): Loadable<HomeMoney> {
+  return useLoad(enabled ? getHomeMoney : null)
+}
+
+const loadWorklist = () => apiFetch<WorklistResponse>(worklistUrl(''))
+export function useWorklist(enabled: boolean): Loadable<WorklistResponse> {
+  return useLoad(enabled ? loadWorklist : null)
 }
 
 const loadPortfolio = () => apiFetch<PortfolioOverview>('/api/admin/projects/overview')

@@ -20,7 +20,7 @@ import UserAvatar from './UserAvatar'
 import { useModalA11y } from '../hooks/useModalA11y'
 import './ClientSidebar.css'
 
-interface ClientNavItem {
+export interface ClientNavItem {
   to: string
   labelKey: MessageKey
   icon: LucideIcon
@@ -28,7 +28,7 @@ interface ClientNavItem {
   activePrefixes?: string[]
 }
 
-const NAV_ITEMS: ClientNavItem[] = [
+export const CLIENT_NAV_ITEMS: ClientNavItem[] = [
   {
     to: '/espace-client',
     labelKey: 'shell.client.myProjects',
@@ -48,11 +48,17 @@ const NAV_ITEMS: ClientNavItem[] = [
   { to: '/espace-client/profil', labelKey: 'shell.client.profile', icon: User },
 ]
 
+export function isClientNavActive({ to, end, activePrefixes }: ClientNavItem, pathname: string): boolean {
+  if (pathname === to || (!end && pathname.startsWith(`${to}/`))) return true
+  return activePrefixes?.some((prefix) => pathname.startsWith(prefix)) ?? false
+}
+
 interface ClientSidebarProps {
   drawerOpen?: boolean
   onDrawerClose?: () => void
 }
 
+/** Tiroir mobile de l'espace client ; sur grand écran, la navigation est dans la barre du haut. */
 const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps) => {
   const { user, logout } = useAuth()
   const { t } = useI18n()
@@ -86,7 +92,7 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
     <>
       <div className="client-sb-section">
         <span className="client-sb-section-label">{t('shell.client.navSection')}</span>
-        {NAV_ITEMS.map((item) => {
+        {CLIENT_NAV_ITEMS.map((item) => {
           const Icon = item.icon
           return (
             <NavLink
@@ -94,10 +100,7 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
               onClick={onDrawerClose}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => {
-                const prefixActive = item.activePrefixes?.some((prefix) => location.pathname.startsWith(prefix))
-                return `client-sb-item${isActive || prefixActive ? ' active' : ''}`
-              }}
+              className={`client-sb-item${isClientNavActive(item, location.pathname) ? ' active' : ''}`}
             >
               <Icon size={18} className="client-sb-icon" aria-hidden />
               <span>{t(item.labelKey)}</span>
@@ -138,24 +141,6 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
 
   return (
     <>
-      <aside className="client-sidebar" aria-label={t('shell.client.navAria')}>
-        <button
-          type="button"
-          className="client-sb-brand"
-          onClick={() => {
-            onDrawerClose?.()
-            navigate('/espace-client')
-          }}
-        >
-          <span className="client-sb-logo">V</span>
-          <span className="client-sb-brand-name">Venio</span>
-        </button>
-        <nav className="client-sb-nav" aria-label={t('shell.nav.mainAria')}>
-          {nav}
-        </nav>
-        <div className="client-sb-footer">{footer}</div>
-      </aside>
-
       {drawerOpen &&
         createPortal(
           <>
@@ -171,14 +156,13 @@ const ClientSidebar = ({ drawerOpen = false, onDrawerClose }: ClientSidebarProps
               <div className="client-sb-drawer-header">
                 <button
                   type="button"
-                  className="client-sb-brand"
+                  className="top-brand client-sb-brand"
                   onClick={() => {
                     onDrawerClose?.()
                     navigate('/espace-client')
                   }}
                 >
-                  <span className="client-sb-logo">V</span>
-                  <span className="client-sb-brand-name">Venio</span>
+                  Venio
                 </button>
                 <button
                   ref={drawerCloseRef}

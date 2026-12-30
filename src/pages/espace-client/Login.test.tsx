@@ -120,7 +120,7 @@ describe('ClientLogin — accessibilité des champs (A11Y-01, 08, 09, 24)', () =
 
   it('étiquette le champ du mot de passe oublié et le nouveau mot de passe', () => {
     render(<Harness />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublie ?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublié ?' }))
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
   })
 

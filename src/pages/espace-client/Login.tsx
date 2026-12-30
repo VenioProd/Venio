@@ -12,6 +12,7 @@ import FormField from '../../components/FormField'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
 import { MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import type { LoginResult } from '../../types/auth.types'
+import '../../styles/login.css'
 
 type Mode = 'login' | 'mfa' | 'forgot' | 'reset'
 
@@ -130,7 +131,7 @@ const ClientLogin = () => {
   }
 
   return (
-    <div className="portal-container">
+    <div className="portal-container login-page">
       <div className="portal-card">
         {mode === 'login' && (
           <>

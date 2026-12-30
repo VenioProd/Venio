@@ -6,15 +6,17 @@ import { hasPermission, PERMISSIONS } from './permissions'
 import { getVisibleNavigation, NAVIGATION } from './rbac'
 import { translate, type MessageKey } from '../i18n'
 
-export const ADMIN_NAVIGATION_ZONES = ['Pilotage', 'Commercial', 'Production', 'Organisation'] as const
+export const ADMIN_NAVIGATION_ZONES = ['today', 'sell', 'produce', 'count', 'clients', 'company'] as const
 export type AdminNavigationZone = (typeof ADMIN_NAVIGATION_ZONES)[number]
 type NavigationItem = (typeof NAVIGATION)[number]
 type NavigationId = NavigationItem['id']
 const ZONE_LABEL_KEYS = {
-  Pilotage: 'shell.zone.pilotage',
-  Commercial: 'shell.zone.commercial',
-  Production: 'shell.zone.production',
-  Organisation: 'shell.zone.organisation',
+  today: 'shell.zone.today',
+  sell: 'shell.zone.sell',
+  produce: 'shell.zone.produce',
+  count: 'shell.zone.count',
+  clients: 'shell.zone.clients',
+  company: 'shell.zone.company',
 } as const satisfies Record<AdminNavigationZone, MessageKey>
 
 export function getZoneLabel(zone: AdminNavigationZone): string {
@@ -68,19 +70,19 @@ export function getNavigationLabel(item: NavigationItem | AdminNavigationItem): 
 
 /** Presentation only: access to each original module still comes from the RBAC matrix. */
 export const ADMIN_NAVIGATION_GROUPS = [
-  { id: 'home', zone: 'Pilotage', modules: ['home', 'dashboard', 'decisions'] },
-  { id: 'inbox', zone: 'Pilotage', modules: ['messages', 'activity-center', 'emails'] },
-  { id: 'calendar', zone: 'Pilotage', modules: ['calendar'] },
-  { id: 'requests', zone: 'Pilotage', modules: ['change-requests', 'tickets'] },
-  { id: 'crm', zone: 'Commercial', modules: ['crm', 'clients', 'external-sales'] },
-  { id: 'accounting', zone: 'Commercial', modules: ['accounting'] },
-  { id: 'analytics', zone: 'Commercial', modules: ['analytics', 'reports'] },
-  { id: 'projects', zone: 'Production', modules: ['projects', 'internal-projects', 'project-sheets', 'templates'] },
-  { id: 'dev', zone: 'Production', modules: ['dev', 'dev-ideas', 'beta'] },
-  { id: 'resources', zone: 'Production', modules: ['resources'] },
-  { id: 'team', zone: 'Organisation', modules: ['interns', 'admin-accounts', 'tool-access'] },
-  { id: 'training', zone: 'Organisation', modules: ['qualiopi', 'education'] },
-  { id: 'system', zone: 'Organisation', modules: ['health', 'audit', 'agents', 'webhooks'] },
+  { id: 'home', zone: 'today', modules: ['home', 'dashboard', 'decisions'] },
+  { id: 'inbox', zone: 'today', modules: ['messages', 'activity-center', 'emails'] },
+  { id: 'calendar', zone: 'today', modules: ['calendar'] },
+  { id: 'crm', zone: 'sell', modules: ['crm', 'clients', 'external-sales'] },
+  { id: 'projects', zone: 'produce', modules: ['projects', 'internal-projects', 'project-sheets', 'templates'] },
+  { id: 'dev', zone: 'produce', modules: ['dev', 'dev-ideas', 'beta'] },
+  { id: 'resources', zone: 'produce', modules: ['resources'] },
+  { id: 'accounting', zone: 'count', modules: ['accounting'] },
+  { id: 'analytics', zone: 'count', modules: ['analytics', 'reports'] },
+  { id: 'requests', zone: 'clients', modules: ['change-requests', 'tickets'] },
+  { id: 'team', zone: 'company', modules: ['interns', 'admin-accounts', 'tool-access'] },
+  { id: 'training', zone: 'company', modules: ['qualiopi', 'education'] },
+  { id: 'system', zone: 'company', modules: ['health', 'audit', 'agents', 'webhooks'] },
 ] as const satisfies readonly { id: string; zone: AdminNavigationZone; modules: readonly NavigationId[] }[]
 
 export type AdminNavigationId = (typeof ADMIN_NAVIGATION_GROUPS)[number]['id']
@@ -100,7 +102,7 @@ export function getNavigationZone(item: { id: string }): AdminNavigationZone {
   return (
     ADMIN_NAVIGATION_GROUPS.find(
       (group) => group.id === item.id || (group.modules as readonly string[]).includes(item.id),
-    )?.zone ?? 'Organisation'
+    )?.zone ?? 'company'
   )
 }
 
@@ -165,6 +167,41 @@ export function getVisibleNavigationZones(user: User | null): NavigationZone[] {
     id,
     items: visible.filter((item) => getNavigationZone(item) === id),
   })).filter((zone) => zone.items.length > 0)
+}
+
+/**
+ * Domaine → tuile de l'accueil à agrandir (`/admin/mon-espace?vue=…`). La
+ * première tuile autorisée l'emporte ; sans tuile, l'onglet mène au premier module.
+ */
+const ZONE_TILES: Partial<Record<AdminNavigationZone, { tile: string; permission: string }[]>> = {
+  sell: [{ tile: 'vendre', permission: PERMISSIONS.VIEW_CRM }],
+  produce: [{ tile: 'produire', permission: PERMISSIONS.VIEW_PROJECTS }],
+  count: [
+    { tile: 'compter', permission: PERMISSIONS.VIEW_ACCOUNTING },
+    { tile: 'encaisser', permission: PERMISSIONS.VIEW_BILLING },
+  ],
+  clients: [{ tile: 'clients', permission: PERMISSIONS.VIEW_CHANGE_REQUESTS }],
+}
+export const HOME_PATH = '/admin/mon-espace'
+
+export function getZoneTile(zone: AdminNavigationZone, user: User | null): string | null {
+  return ZONE_TILES[zone]?.find((entry) => hasPermission(user, entry.permission))?.tile ?? null
+}
+
+export function getZoneHref(zone: NavigationZone, user: User | null): string {
+  if (zone.id === 'today') return HOME_PATH
+  const tile = getZoneTile(zone.id, user)
+  return tile ? `${HOME_PATH}?vue=${tile}` : zone.items[0]!.screen
+}
+
+/** Domaine de la page affichée ; sur l'accueil, celui de la tuile agrandie. */
+export function getActiveZone(user: User | null, pathname: string, vue: string | null): AdminNavigationZone | null {
+  if (pathname === HOME_PATH && vue) {
+    const zone = ADMIN_NAVIGATION_ZONES.find((id) => ZONE_TILES[id]?.some((entry) => entry.tile === vue))
+    if (zone) return zone
+  }
+  const item = getVisibleAdminNavigation(user).find((entry) => isAdminNavigationActive(entry, pathname))
+  return item ? getNavigationZone(item) : null
 }
 
 const MOBILE_NAVIGATION_PRIORITY: AdminNavigationId[] = ['home', 'inbox']

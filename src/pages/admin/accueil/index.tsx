@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import BentoTile from '../../../components/bento/BentoTile'
+import TileStatus from '../../../components/bento/TileStatus'
+import { TILE_IDS, layoutTiles, type TileId, type TileState } from '../../../components/bento/layout'
 import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
 import { useToast } from '../../../context/ToastContext'
 import { alertDialog } from '../../../components/ui/dialogs'
 import { translate } from '../../../i18n'
-import { formatDate } from '../../../i18n/format'
 import { PERMISSIONS, hasPermission } from '../../../lib/permissions'
 import {
   decide,
@@ -14,20 +17,32 @@ import {
   type DecisionVerdict,
   type PendingVerdict,
   type QueueItem,
+  type QueueKind,
 } from '../../../services/home'
-import ActionQueue, { FOCUS_SIZE } from './ActionQueue'
-import HomeCalendar, { AgendaCard, useCalendarState, useEventDetail } from './HomeCalendar'
+import ActionQueue from './ActionQueue'
+import HomeCalendar, { useCalendarState, useEventDetail } from './HomeCalendar'
 import Pulse from './Pulse'
-import { Pinned, SinceLastVisit, WatchProjects } from './Side'
+import { Pinned, SinceLastVisit } from './Side'
 import {
   useCalendarEvents,
   useDashboard,
+  useHomeMoney,
   useHomeQueue,
   useMediaQuery,
   useOverview,
   usePortfolio,
   useTicketStats,
+  useWorklist,
+  type Loadable,
 } from './hooks'
+import ActionTile from './tiles/ActionTile'
+import AgendaTile from './tiles/AgendaTile'
+import ProjectsTile from './tiles/ProjectsTile'
+import ReceivablesTile from './tiles/ReceivablesTile'
+import RequestsTile from './tiles/RequestsTile'
+import SalesTile from './tiles/SalesTile'
+import TreasuryTile from './tiles/TreasuryTile'
+import '../../../components/bento/bento.css'
 import './Accueil.css'
 
 /** Délai pendant lequel une décision reste annulable avant l'envoi. */
@@ -136,6 +151,14 @@ function updateDecision(key: string, state?: DecisionState) {
 
 const decisionSnapshot = () => decisions
 
+/** Tuile agrandie → actions de la file à proposer d'abord dans la tuile blanche. */
+const DOMAIN_KINDS: Partial<Record<TileId, QueueKind[]>> = {
+  vendre: ['crm'],
+  produire: ['task', 'dev'],
+  clients: ['request', 'ticket'],
+}
+const VIEW_PARAM = 'vue'
+
 interface Notice {
   text: string
   tone: 'ok' | 'error'
@@ -150,7 +173,8 @@ export default function Accueil() {
   const { user } = useAuth()
   const { t } = useI18n()
   const { showToast, removeToast } = useToast()
-  // Tablette paysage (1180) et desktop : deux colonnes et grille horaire.
+  const [params, setParams] = useSearchParams()
+  // La grille horaire demande la largeur d'une tuile agrandie sur ordinateur.
   const wide = useMediaQuery('(min-width: 1150px)')
 
   const queue = useHomeQueue()
@@ -172,6 +196,11 @@ export default function Accueil() {
     }
   }, [])
   const ticketStats = useTicketStats(canTickets && secondaryReady)
+  const canBill = hasPermission(user, PERMISSIONS.VIEW_BILLING)
+  const canAccount = hasPermission(user, PERMISSIONS.VIEW_ACCOUNTING)
+  const canRequests = hasPermission(user, PERMISSIONS.VIEW_CHANGE_REQUESTS)
+  const money = useHomeMoney(canBill || canAccount)
+  const worklist = useWorklist(canCrm && secondaryReady)
 
   const cal = useCalendarState()
   const calendar = useCalendarEvents(cal.anchor, user?.role === 'SUPER_ADMIN', secondaryReady)
@@ -258,7 +287,6 @@ export default function Accueil() {
   const total = Math.max(0, (queue.data?.counts.all ?? 0) - hiddenItems.length)
   const overdue = Math.max(0, (queue.data?.overdue ?? 0) - hiddenItems.filter((it) => it.overdue).length)
   const today = Math.max(0, (queue.data?.dueToday ?? 0) - hiddenItems.filter((it) => it.dueToday).length)
-  const urgent = visible.filter((it) => it.priority === 'URGENT').length
 
   const hour = new Date().getHours()
   const name = user?.name?.split(' ')[0] ?? ''
@@ -272,68 +300,74 @@ export default function Accueil() {
     reject: t('home.undo.reject'),
   }
 
-  return (
-    <div className="home">
-      <header className="hm-ph">
-        <p className="hm-eyebrow">
-          <i aria-hidden="true" />
-          {t('home.header.eyebrow')}
-        </p>
-        <h1>
-          <span className="hm-gt">{greeting}</span>
-          {queue.data && (
-            <>
-              {t('home.header.separator')}
-              <em>{total > FOCUS_SIZE ? t('home.header.focus') : t('home.header.waiting', { count: total })}</em>
-            </>
-          )}
-        </h1>
-        <p className="hm-sub">
-          <time dateTime={new Date().toISOString().slice(0, 10)}>
-            {formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}
-          </time>
-          {queue.data && total > 0 && total <= FOCUS_SIZE && (
-            <>
-              {' · '}
-              {t('home.header.summary', { overdue, today })}
-            </>
-          )}
-        </p>
-      </header>
+  // ─── Tuiles ───────────────────────────────────────────────────────────────
+  const allowed: Record<TileId, boolean> = {
+    agenda: true,
+    actions: true,
+    encaisser: canBill,
+    compter: canAccount,
+    vendre: canCrm,
+    produire: canProjects,
+    clients: canRequests,
+    // Repères du rôle : seulement si un domaine manque, sinon chaque chiffre est déjà dans sa tuile.
+    reperes: !(canAccount && canCrm && canProjects && canRequests),
+  }
+  const ids = TILE_IDS.filter((id) => allowed[id])
+  const view = params.get(VIEW_PARAM) as TileId | null
+  const open = view && ids.includes(view) ? view : null
+  const slots = layoutTiles(ids, open)
+  const show = (id: TileId | null) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (id) next.set(VIEW_PARAM, id)
+      else next.delete(VIEW_PARAM)
+      return next
+    })
 
-      {queue.data && (
-        <ul className="hm-tiles" aria-label={t('home.tiles.aria')}>
-          <li className="is-rose">
-            <b>{urgent}</b>
-            <span>{t('home.tiles.urgent', { count: urgent })}</span>
-          </li>
-          <li className="is-amber">
-            <b>{overdue}</b>
-            <span>{t('home.tiles.overdue', { count: overdue })}</span>
-          </li>
-          <li className="is-sky">
-            <b>{today}</b>
-            <span>{t('home.tiles.today', { count: today })}</span>
-          </li>
-        </ul>
-      )}
+  const labels: Record<TileId, string> = {
+    agenda: t('home.bento.agenda.title'),
+    actions: t('home.bento.actions.title'),
+    encaisser: t('home.bento.owed.title'),
+    compter: t('home.bento.bank.title'),
+    vendre: t('home.bento.sales.title'),
+    produire: t('home.bento.projects.title'),
+    clients: t('home.bento.clients.title'),
+    reperes: t('home.pulse.title'),
+  }
+  /** Contenu d'une tuile, ou son état de chargement. */
+  const withData = <T,>(
+    id: TileId,
+    source: Loadable<unknown>,
+    data: T | null | undefined,
+    render: (data: T) => ReactNode,
+  ) =>
+    data ? (
+      render(data)
+    ) : (
+      <>
+        <h2>{labels[id]}</h2>
+        <TileStatus error={source.error} onRetry={source.reload} />
+      </>
+    )
 
-      <div className="hm-grid">
-        <div className="hm-col">
-          <ActionQueue
-            data={queue.data}
-            loading={queue.loading}
-            error={queue.error}
-            onRetry={queue.reload}
-            hidden={hidden}
-            onDecide={onDecide}
-            onComplete={(item) =>
-              runTask(item, { status: 'TERMINE' }, t('home.notice.completed', { title: item.title }))
-            }
-            onPostpone={(item) =>
-              runTask(item, { dueDate: tomorrowNoon() }, t('home.notice.postponed', { title: item.title }))
-            }
-          />
+  const onComplete = (item: QueueItem) =>
+    void runTask(item, { status: 'TERMINE' }, t('home.notice.completed', { title: item.title }))
+  const domainKinds = open ? DOMAIN_KINDS[open] : undefined
+  const topItem = visible.find((item) => domainKinds?.includes(item.kind)) ?? visible[0] ?? null
+  const summary = queue.data
+    ? total
+      ? `${t('home.header.waiting', { count: total })}, ${t('home.header.summary', { overdue, today })}.`
+      : t('home.queue.allClear')
+    : ''
+
+  const contents: Record<TileId, (state: TileState) => ReactNode> = {
+    agenda: (state) => (
+      <AgendaTile
+        state={state}
+        events={calendar.events}
+        greeting={`${greeting}.`}
+        summary={summary}
+        calendar={
           <HomeCalendar
             state={cal}
             events={calendar.events}
@@ -342,25 +376,101 @@ export default function Accueil() {
             wide={wide}
             onOpen={detail.open}
           />
-          <Pulse
-            loading={dashboard.loading || portfolio.loading || overview.loading}
-            dashboard={dashboard.data}
-            dashboardError={dashboard.error}
-            onRetry={dashboard.reload}
-            portfolio={portfolio.data}
-            tickets={ticketStats.data}
-            kpis={overview.data?.kpis ?? []}
-            canCrm={canCrm}
+        }
+      />
+    ),
+    actions: (state) =>
+      state === 'open' ? (
+        <div className="bt-scroll">
+          <ActionQueue
+            data={queue.data}
+            loading={queue.loading}
+            error={queue.error}
+            onRetry={queue.reload}
+            hidden={hidden}
+            onDecide={onDecide}
+            onComplete={onComplete}
+            onPostpone={(item) =>
+              runTask(item, { dueDate: tomorrowNoon() }, t('home.notice.postponed', { title: item.title }))
+            }
           />
-          <div className="hm-two">
-            <SinceLastVisit overview={overview.data} loading={overview.loading} />
-            {canProjects && <WatchProjects portfolio={portfolio.data} loading={portfolio.loading} />}
-          </div>
-        </div>
-        <aside className="hm-col hm-side" aria-label={t('home.sideAria')}>
-          {wide && <AgendaCard state={cal} events={calendar.events} onOpen={detail.open} />}
+          <SinceLastVisit overview={overview.data} loading={overview.loading} />
           <Pinned overview={overview.data} />
-        </aside>
+        </div>
+      ) : (
+        withData('actions', queue, queue.data, () => (
+          <ActionTile
+            mini={state === 'mini'}
+            item={topItem}
+            waiting={total}
+            onDecide={onDecide}
+            onComplete={onComplete}
+          />
+        ))
+      ),
+    encaisser: (state) =>
+      withData('encaisser', money, money.data?.receivables, (data) => <ReceivablesTile state={state} data={data} />),
+    compter: (state) =>
+      withData('compter', money, money.data?.treasury, (data) => <TreasuryTile state={state} data={data} />),
+    vendre: (state) =>
+      withData('vendre', worklist, worklist.data, (data) => (
+        <SalesTile
+          state={state}
+          data={data}
+          pipeline={dashboard.data?.pipelineValue ?? null}
+          canCall={hasPermission(user, PERMISSIONS.MANAGE_CRM)}
+          onOpen={() => show('vendre')}
+        />
+      )),
+    produire: (state) =>
+      withData('produire', portfolio, portfolio.data, (data) => <ProjectsTile state={state} data={data} />),
+    clients: (state) =>
+      withData('clients', queue, queue.data, () => (
+        <RequestsTile
+          state={state}
+          requests={visible.filter((item) => item.kind === 'request')}
+          tickets={ticketStats.data}
+          canReply={hasPermission(user, PERMISSIONS.MANAGE_CHANGE_REQUESTS)}
+        />
+      )),
+    reperes: () => (
+      <Pulse
+        loading={dashboard.loading || portfolio.loading || overview.loading}
+        dashboard={dashboard.data}
+        dashboardError={dashboard.error}
+        onRetry={dashboard.reload}
+        portfolio={portfolio.data}
+        tickets={ticketStats.data}
+        kpis={overview.data?.kpis ?? []}
+        canCrm={canCrm}
+      />
+    ),
+  }
+  const toneOf = (id: TileId, state: TileState) => {
+    if (id === 'agenda') return state === 'open' ? 'plain' : 'bare'
+    // La file complète garde ses étiquettes de couleur, illisibles sur fond blanc.
+    if (id === 'actions') return state === 'open' ? 'plain' : 'act'
+    return id === 'encaisser' ? 'sky' : 'plain'
+  }
+
+  return (
+    <div className="home">
+      <div className="bt-grid" data-open={open ?? undefined}>
+        {ids.map((id) => {
+          const slot = slots[id]
+          if (!slot) return null
+          return (
+            <BentoTile
+              key={id}
+              label={labels[id]}
+              slot={slot}
+              tone={toneOf(id, slot.state)}
+              onToggle={id === 'reperes' ? undefined : () => show(open === id ? null : id)}
+            >
+              {contents[id](slot.state)}
+            </BentoTile>
+          )
+        })}
       </div>
 
       {detail.node}

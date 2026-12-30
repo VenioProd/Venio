@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useI18n } from '../../../context/I18nContext'
 import { apiFetch } from '../../../lib/api'
-import { formatDate } from '../../../i18n/format'
 import type { WorkspaceOverview } from '../../../types/workspace.types'
-import type { PortfolioOverview } from '../projects-portfolio/portfolio'
 import { stamp } from './timeText'
 
 const AVATAR_TONES = ['sky', 'mint', 'teal', 'amber', 'vio', 'rose']
@@ -75,60 +73,6 @@ export function SinceLastVisit({ overview, loading }: { overview: WorkspaceOverv
             )
           })}
         </ul>
-      )}
-    </section>
-  )
-}
-
-/** Projets en retard, issus de la vue d'ensemble du portefeuille. */
-export function WatchProjects({ portfolio, loading }: { portfolio: PortfolioOverview | null; loading: boolean }) {
-  const { t } = useI18n()
-  const late = (portfolio?.items ?? [])
-    .filter((p) => p.status !== 'TERMINE' && p.overdueDays > 0)
-    .sort((a, b) => b.overdueDays - a.overdueDays)
-  const shown = late.slice(0, 5)
-
-  return (
-    <section className="hm-card" aria-labelledby="hw-title">
-      <div className="hm-card-h">
-        <h2 id="hw-title">
-          {t('home.watch.title')}
-          {late.length > 0 && <span className="hm-count is-hot">{late.length}</span>}
-        </h2>
-        <Link className="hm-link" to="/admin/projets/clients">
-          {t('home.watch.all')} <ChevronRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-      {loading && !portfolio ? (
-        <p className="hm-empty" role="status">
-          {t('home.loading')}
-        </p>
-      ) : shown.length === 0 ? (
-        <p className="hm-empty">{t('home.watch.empty')}</p>
-      ) : (
-        <div className="hw-list">
-          {shown.map((p) => (
-            <Link key={p._id} className="hw-row" to={`/admin/projets/${p._id}`}>
-              <div>
-                <b>{p.name}</b>
-                <span>
-                  {[
-                    p.client?.name,
-                    p.endDate
-                      ? t('home.watch.due', { date: formatDate(p.endDate, { day: 'numeric', month: 'short' }) })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </div>
-              <div className="hw-bar" role="img" aria-label={t('home.watch.progress', { pct: p.progress })}>
-                <i style={{ width: `${Math.max(0, Math.min(100, p.progress))}%` }} />
-              </div>
-              <span className="hw-late">{t('home.watch.late', { count: p.overdueDays })}</span>
-            </Link>
-          ))}
-        </div>
       )}
     </section>
   )

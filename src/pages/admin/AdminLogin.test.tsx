@@ -156,7 +156,7 @@ describe('AdminLogin — accessibilité des champs (A11Y-01, 08, 09, 24)', () =>
 
   it('étiquette le champ du mot de passe oublié', () => {
     renderLogin()
-    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublie ?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mot de passe oublié ?' }))
     expect(screen.getByLabelText('Votre email')).toHaveAttribute('autocomplete', 'email')
   })
 

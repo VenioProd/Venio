@@ -1,15 +1,11 @@
 .client-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text-primary);
-  background:
-    radial-gradient(circle at 14% 18%, var(--client-shell-bg-glow-1), transparent 34%),
-    radial-gradient(circle at 85% 72%, var(--client-shell-bg-glow-2), transparent 36%),
-    radial-gradient(circle at 50% 100%, var(--client-shell-bg-glow-3), transparent 55%), var(--client-shell-bg-base);
+  background: var(--bg);
 }
 
 .client-shell-body {
-  min-height: 100vh;
-  margin-left: 224px;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -18,38 +14,53 @@
   position: sticky;
   top: 0;
   z-index: var(--z-dropdown);
-  height: calc(48px + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 clamp(16px, 3vw, 32px) 0;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: 0;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-primary);
+  gap: 20px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1336px;
+  min-height: calc(76px + env(safe-area-inset-top, 0px));
+  margin: 0 auto;
+  padding: env(safe-area-inset-top, 0px) 28px 0;
+  background: var(--bg);
 }
 
-.client-shell-kicker {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 800;
+.client-shell-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
 }
 
-.client-shell-brand {
-  display: none;
-  font-weight: 800;
+.client-shell-contact {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  background: var(--tuile-creux);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.client-shell-contact:hover {
+  background: var(--line-2);
 }
 
 .client-shell-main {
   flex: 1;
-  padding: 28px clamp(16px, 3vw, 36px) 64px;
+  padding: 12px 28px 40px;
 }
 
 .client-shell .portal-container {
   /* Les halos du conteneur sont masqués dans le shell : pas de contexte isolé. */
   isolation: auto;
   width: 100%;
-  max-width: 1160px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 !important;
   min-height: auto;
@@ -60,17 +71,34 @@
   display: none !important;
 }
 
-@media (max-width: 768px) {
-  .client-shell-body {
-    margin-left: 0;
+@media (max-width: 1100px) {
+  .client-shell-contact {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .client-shell-topbar {
+    gap: 12px;
   }
 
-  .client-shell-brand {
-    display: inline-flex;
+  .client-shell-topbar .top-tabs a {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .client-shell-topbar {
+    min-height: calc(60px + env(safe-area-inset-top, 0px));
+    padding-inline: 16px;
+  }
+
+  .client-shell-topbar .top-tabs {
+    display: none;
   }
 
   .client-shell-main {
-    padding: 20px 16px 48px;
+    padding: 8px 16px 48px;
   }
 }
 
@@ -102,7 +130,7 @@
   min-height: 54px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: clamp(10px, 2.8vw, 12px);
+  font-size: 13px;
   font-weight: 600;
   transition: color 0.2s ease;
   background: transparent;
@@ -139,13 +167,6 @@
   }
 }
 
-/* Sélecteur de langue de la barre du haut */
-.client-shell-topbar .language-select {
-  align-self: center;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
 /* ───────────────────────────────────────────────────────────────────
    FINITIONS ESPACE CLIENT — boutons, champs, sélecteurs, fichiers
    Limitées à .client-shell : l'admin garde ses règles actuelles.
@@ -160,7 +181,7 @@ html.theme-portail .client-shell button.portal-badge[type='submit'] {
   gap: 8px;
   min-height: 44px;
   padding: 10px 20px;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;

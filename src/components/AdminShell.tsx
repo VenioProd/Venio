@@ -1,12 +1,12 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Menu, Plus, HelpCircle } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import AdminSidebar, { ADMIN_NAV_ICONS } from './AdminSidebar'
 import AdminCommandPalette from './AdminCommandPalette'
-import AutoBreadcrumb from './AutoBreadcrumb'
+import AdminTopNav from './AdminTopNav'
 import PushPermissionPrompt from './PushPermissionPrompt'
 import { useAuth } from '../context/AuthContext'
-import { MessagingProvider, useMessaging } from '../context/MessagingContext'
+import { MessagingProvider } from '../context/MessagingContext'
 import { trackAdminEvent } from '../lib/adminAnalytics'
 import {
   getMobileNavigation,
@@ -16,21 +16,14 @@ import {
   getCommandPaletteItems,
 } from '../lib/adminNavigation'
 import { useI18n } from '../context/I18nContext'
-import LanguageSelect from './LanguageSelect'
-import ThemeToggle from './ThemeToggle'
-import UserAvatar from './UserAvatar'
-import NotificationBell from './admin/NotificationBell'
 import { NotificationProvider } from '../context/NotificationContext'
+import { useAdminBadges } from '../hooks/useAdminBadges'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './AdminShell.css'
-
-const LS_KEY = 'venio-admin-sidebar-collapsed'
 
 interface AdminShellInnerProps {
   mobileDrawerOpen: boolean
   setMobileDrawerOpen: (v: boolean) => void
-  collapsed: boolean
-  onCollapseToggle: () => void
   paletteOpen: boolean
   onPaletteOpen: () => void
   onPaletteClose: () => void
@@ -40,16 +33,14 @@ interface AdminShellInnerProps {
 const AdminShellInner = ({
   mobileDrawerOpen,
   setMobileDrawerOpen,
-  collapsed,
-  onCollapseToggle,
   paletteOpen,
   onPaletteOpen,
   onPaletteClose,
 }: AdminShellInnerProps) => {
-  const { conversations } = useMessaging()
+  const badges = useAdminBadges()
   const { user } = useAuth()
   const { t } = useI18n()
-  const unreadTotal = useMemo(() => conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0), [conversations])
+  const unreadTotal = badges.inbox?.count ?? 0
   const mobileItems = getMobileNavigation(user)
 
   const location = useLocation()
@@ -64,87 +55,22 @@ const AdminShellInner = ({
       : location.pathname === '/admin/mon-releve'
         ? t('shell.nav.statement')
         : currentModule?.label
-  const quickActions = getCommandPaletteItems(user).filter((item) => item.kind === 'action')
   // Titre de l'onglet = rubrique courante (A11Y-05) ; une page de détail peut le préciser.
   useDocumentTitle(pageTitle || t('shell.nav.adminHome'), 0)
 
   return (
-    <div className="admin-shell" data-collapsed={collapsed ? 'true' : 'false'}>
+    <div className="admin-shell">
       <a className="admin-shell-skip" href="#admin-main">
         {t('shell.nav.skip')}
       </a>
       <AdminSidebar
-        collapsed={collapsed}
-        onCollapseToggle={onCollapseToggle}
+        badges={badges}
         onPaletteOpen={onPaletteOpen}
         drawerOpen={mobileDrawerOpen}
         onDrawerClose={() => setMobileDrawerOpen(false)}
       />
       <div className="admin-shell-body">
-        <header className="admin-shell-topbar">
-          <Link to="/admin/mon-espace" className="admin-shell-mobile-brand" aria-label={t('shell.nav.adminHome')}>
-            <span className="admin-sb-logo" aria-hidden>
-              V
-            </span>
-          </Link>
-          <div className="admin-shell-breadcrumb">
-            <AutoBreadcrumb />
-          </div>
-          <span className="admin-shell-mobile-title">{pageTitle}</span>
-          <div className="admin-shell-top-actions">
-            {quickActions.length > 0 && (
-              // Échap referme le menu natif <details> et rend le focus au <summary>.
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-              <details
-                className="admin-shell-create"
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.currentTarget.open = false
-                    event.currentTarget.querySelector('summary')?.focus()
-                  }
-                }}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-                }}
-              >
-                <summary>
-                  <Plus size={16} aria-hidden />
-                  {t('shell.nav.create')}
-                </summary>
-                <nav aria-label={t('shell.nav.create')}>
-                  {quickActions.map((action) => (
-                    <Link
-                      key={action.id}
-                      to={action.to}
-                      onClick={(event) => {
-                        event.currentTarget.closest('details')?.removeAttribute('open')
-                        trackAdminEvent('admin_palette_selected', action.id)
-                      }}
-                    >
-                      {action.label}
-                    </Link>
-                  ))}
-                </nav>
-              </details>
-            )}
-            <NotificationBell />
-            <Link
-              className="admin-shell-help"
-              to="/admin/guide"
-              aria-label={t('shell.navItem.guide')}
-              title={t('shell.navItem.guide')}
-            >
-              <HelpCircle size={18} aria-hidden />
-            </Link>
-            <div className="admin-shell-desktop-controls">
-              <ThemeToggle />
-              <LanguageSelect compact />
-            </div>
-            <Link className="admin-shell-mobile-avatar" to="/admin/profil" aria-label={t('shell.nav.profile')}>
-              <UserAvatar name={user?.name || user?.email || '?'} avatarUrl={user?.avatarUrl} size={28} />
-            </Link>
-          </div>
-        </header>
+        <AdminTopNav badges={badges} pageTitle={pageTitle} onPaletteOpen={onPaletteOpen} />
         <main id="admin-main" className="admin-shell-main" tabIndex={-1}>
           <PushPermissionPrompt variant="admin" />
           <Outlet />
@@ -200,21 +126,6 @@ const AdminShell = () => {
   }, [])
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(LS_KEY) !== 'false'
-    } catch {
-      return true
-    }
-  })
-
-  const handleCollapseToggle = useCallback(() => {
-    const next = !collapsed
-    setCollapsed(next)
-    try {
-      localStorage.setItem(LS_KEY, String(next))
-    } catch {}
-  }, [collapsed])
 
   const openPalette = useCallback(() => {
     setMobileDrawerOpen(false)
@@ -225,12 +136,6 @@ const AdminShell = () => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
-      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
-        const tag = (e.target as HTMLElement)?.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return
-        e.preventDefault()
-        handleCollapseToggle()
-      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         const target = e.target as HTMLElement | null
         if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return
@@ -240,7 +145,7 @@ const AdminShell = () => {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [handleCollapseToggle, openPalette])
+  }, [openPalette])
 
   return (
     <NotificationProvider>
@@ -248,8 +153,6 @@ const AdminShell = () => {
         <AdminShellInner
           mobileDrawerOpen={mobileDrawerOpen}
           setMobileDrawerOpen={setMobileDrawerOpen}
-          collapsed={collapsed}
-          onCollapseToggle={handleCollapseToggle}
           paletteOpen={paletteOpen}
           onPaletteOpen={openPalette}
           onPaletteClose={() => setPaletteOpen(false)}

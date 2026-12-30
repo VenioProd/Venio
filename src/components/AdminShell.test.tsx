@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import AdminShell from './AdminShell'
 
 vi.mock('../context/AuthContext', () => ({
@@ -21,8 +21,6 @@ vi.mock('../context/NotificationContext', () => ({
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }) }))
 vi.mock('../lib/api', () => ({ apiFetch: vi.fn().mockResolvedValue({ decisions: [], aTraiter: 0 }) }))
 vi.mock('./PushPermissionPrompt', () => ({ default: () => null }))
-const preference = 'venio-admin-sidebar-collapsed'
-afterEach(() => localStorage.removeItem(preference))
 const renderShell = () =>
   render(
     <MemoryRouter initialEntries={['/admin/mon-espace']}>
@@ -31,17 +29,6 @@ const renderShell = () =>
   )
 
 describe('AdminShell Système', () => {
-  it('defaults to a rail, persists pinning and reads the existing preference', () => {
-    const { container, unmount } = renderShell()
-    expect(container.querySelector('.admin-shell')).toHaveAttribute('data-collapsed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Épingler la navigation' }))
-    expect(container.querySelector('.admin-shell')).toHaveAttribute('data-collapsed', 'false')
-    expect(localStorage.getItem(preference)).toBe('false')
-    unmount()
-    const restored = renderShell()
-    expect(restored.container.querySelector('.admin-shell')).toHaveAttribute('data-collapsed', 'false')
-  })
-
   it('provides existing quick actions, notifications, guide and theme control in the topbar', () => {
     const { container } = renderShell()
     const header = screen.getByRole('banner')
@@ -54,7 +41,6 @@ describe('AdminShell Système', () => {
       'href',
       '/admin/projets/nouveau',
     )
-    expect(within(header).getByRole('navigation', { name: /Fil d.Ariane/ })).toHaveTextContent('Accueil')
     expect(within(header).getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/admin/guide')
     expect(within(header).getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: 'Passer en mode clair' })).toBeInTheDocument()

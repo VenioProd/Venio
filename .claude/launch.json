@@ -61,6 +61,15 @@
         "--strictPort"
       ],
       "port": 5517
+    },
+    {
+      "name": "backend-bento-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "tsx",
+        "backend/src/scripts/devPreviewBento.ts"
+      ],
+      "port": 3000
     }
   ]
 }

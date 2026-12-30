@@ -269,11 +269,21 @@ interface ReceivableRow {
   clientName?: string | null
 }
 
-export async function receivablesSummary(
-  now: Date = new Date(),
-  scope: ProjectScope = null,
-  topLimit = 5,
-): Promise<ReceivablesSummary> {
+/** Facture émise non soldée, avec son reste dû. */
+export interface OpenInvoice {
+  id: string
+  number: string
+  projectId: string
+  clientName: string | null
+  dueAt: string | null
+  remainingTtc: number
+  /** 0 tant que l'échéance n'est pas passée. */
+  daysLate: number
+  overdue: boolean
+}
+
+/** Factures émises non soldées (hors avoirs), reste dû après encaissements. */
+export async function openInvoices(now: Date = new Date(), scope: ProjectScope = null): Promise<OpenInvoice[]> {
   const rows = await BillingDocument.aggregate<ReceivableRow>([
     {
       $match: {
@@ -305,39 +315,57 @@ export async function receivablesSummary(
     },
   ])
 
-  let outstandingCents = 0
-  let overdueCents = 0
-  let outstandingCount = 0
-  let lateDaysSum = 0
-  const overdue: OverdueInvoice[] = []
-  for (const row of rows) {
+  return rows.flatMap((row) => {
     const remainingCents = Math.round(row.total * 100) - (row.receivedCents ?? 0)
-    if (remainingCents <= 0) continue
-    outstandingCents += remainingCents
-    outstandingCount++
-    if (row.dueAt && row.dueAt.getTime() < now.getTime()) {
-      const daysLate = Math.floor((now.getTime() - row.dueAt.getTime()) / DAY_MS)
-      overdueCents += remainingCents
-      lateDaysSum += daysLate
-      overdue.push({
+    if (remainingCents <= 0) return []
+    const overdue = !!row.dueAt && row.dueAt.getTime() < now.getTime()
+    return [
+      {
         id: String(row._id),
         number: row.number,
         projectId: String(row.project),
         clientName: row.clientName ?? null,
-        dueAt: row.dueAt.toISOString(),
+        dueAt: row.dueAt ? row.dueAt.toISOString() : null,
         remainingTtc: remainingCents / 100,
-        daysLate,
-      })
-    }
-  }
-  overdue.sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
+        daysLate: overdue ? Math.floor((now.getTime() - row.dueAt!.getTime()) / DAY_MS) : 0,
+        overdue,
+      },
+    ]
+  })
+}
+
+/** Somme en centimes, pour ne pas cumuler les erreurs d'arrondi. */
+export function sumRemaining(invoices: Pick<OpenInvoice, 'remainingTtc'>[]): number {
+  return invoices.reduce((sum, invoice) => sum + Math.round(invoice.remainingTtc * 100), 0) / 100
+}
+
+export async function receivablesSummary(
+  now: Date = new Date(),
+  scope: ProjectScope = null,
+  topLimit = 5,
+): Promise<ReceivablesSummary> {
+  const invoices = await openInvoices(now, scope)
+  const overdue = invoices
+    .filter((invoice) => invoice.overdue)
+    .sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
+  const lateDaysSum = overdue.reduce((sum, invoice) => sum + invoice.daysLate, 0)
   return {
-    outstandingTtc: outstandingCents / 100,
-    outstandingCount,
-    overdueTtc: overdueCents / 100,
+    outstandingTtc: sumRemaining(invoices),
+    outstandingCount: invoices.length,
+    overdueTtc: sumRemaining(overdue),
     overdueCount: overdue.length,
     averageDaysLate: overdue.length ? Math.round(lateDaysSum / overdue.length) : 0,
-    topOverdue: overdue.slice(0, topLimit),
+    topOverdue: overdue
+      .slice(0, topLimit)
+      .map(({ id, number, projectId, clientName, dueAt, remainingTtc, daysLate }) => ({
+        id,
+        number,
+        projectId,
+        clientName,
+        dueAt: dueAt!,
+        remainingTtc,
+        daysLate,
+      })),
     generatedAt: now.toISOString(),
   }
 }

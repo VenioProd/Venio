@@ -118,3 +118,33 @@ export function patchQueueTask(item: QueueItem, patch: { status?: 'TERMINE'; due
       : `/api/admin/projects/${projectId}/tasks/${item.sourceId}`
   return apiFetch(path, { method: 'PATCH', body: JSON.stringify(patch) })
 }
+
+/** Chiffres d'argent de l'accueil ; chaque bloc est `null` sans le droit correspondant. */
+export interface OpenInvoice {
+  id: string
+  number: string
+  projectId: string
+  clientName: string | null
+  dueAt: string | null
+  remainingTtc: number
+  daysLate: number
+  overdue: boolean
+}
+export interface HomeReceivables {
+  total: number
+  overdue: number
+  invoices: OpenInvoice[]
+}
+export interface HomeTreasury {
+  balance: number
+  points: { date: string; balance: number }[]
+  receipts: { month: string; amount: number }[]
+  movements: { id: string; date: string; label: string; amount: number }[]
+  expected: { until: string; receipts: { id: string; date: string; label: string; amount: number }[] }
+}
+export interface HomeMoney {
+  receivables: HomeReceivables | null
+  treasury: HomeTreasury | null
+}
+
+export const getHomeMoney = () => apiFetch<HomeMoney>('/api/admin/home/money')

@@ -93,7 +93,7 @@ interface Opened {
   anchor: HTMLElement
 }
 
-function useEventTitle() {
+export function useEventTitle() {
   const { t } = useI18n()
   return (e: CalEvent) =>
     e.titleKey === 'projectStart'
@@ -749,25 +749,6 @@ export default function HomeCalendar({ state, events, loading, error, wide, onOp
         </div>
         <small>{t('home.cal.footnote')}</small>
       </div>
-    </section>
-  )
-}
-
-/** Colonne latérale (desktop) : mini-mois + agenda du jour sélectionné. */
-export function AgendaCard({ state, events, onOpen }: { state: CalendarState; events: CalEvent[]; onOpen: OpenFn }) {
-  const { t } = useI18n()
-  const now = new Date()
-  const shown = events.filter((e) => !state.off.has(e.kind))
-  return (
-    <section className="hm-card" aria-labelledby="ha-title">
-      <div className="hm-card-h">
-        <h2 id="ha-title">{t('home.agenda.title')}</h2>
-        <Link className="hm-link" to="/admin/calendrier">
-          {t('home.agenda.calendarLink')} <ChevronRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-      <MiniMonth events={shown} state={state} now={now} />
-      <DayAgenda events={shown} day={state.selected} onOpen={onOpen} now={now} />
     </section>
   )
 }

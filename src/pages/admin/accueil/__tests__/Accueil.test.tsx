@@ -15,6 +15,7 @@ vi.mock('../../../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../lib/api')>()),
   apiFetch: vi.fn(),
 }))
+vi.mock('../../../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }) }))
 const fetchMock = vi.mocked(apiFetch)
 
 const yesterday = new Date(Date.now() - 86_400_000).toISOString()
@@ -139,6 +140,39 @@ function routeApi(overrides: Record<string, unknown> = {}) {
           },
         ],
       },
+      '/api/admin/home/money': {
+        receivables: {
+          total: 11700,
+          overdue: 2100,
+          invoices: [
+            {
+              id: 'f1',
+              number: 'FAC-1',
+              projectId: 'pr1',
+              clientName: 'Studio Fenwick',
+              dueAt: yesterday,
+              remainingTtc: 2100,
+              daysLate: 1,
+              overdue: true,
+            },
+            {
+              id: 'f2',
+              number: 'FAC-2',
+              projectId: 'pr2',
+              clientName: 'Cabinet Aubry',
+              dueAt: null,
+              remainingTtc: 9600,
+              daysLate: 0,
+              overdue: false,
+            },
+          ],
+        },
+        treasury: null,
+      },
+      '/api/admin/crm/worklist': {
+        groups: { overdue: [], today: [], upcoming: [], drifting: [] },
+        counts: { overdue: 0, today: 0, upcoming: 0, drifting: 0 },
+      },
       '/api/admin/dashboard/pulse': { pipelineValue: 126400, totalRevenue: 48320, activeProjectCount: 2 },
       '/api/admin/tickets/stats': { open: 10, inProgress: 2, total: 12 },
       ...overrides,
@@ -152,9 +186,9 @@ function routeApi(overrides: Record<string, unknown> = {}) {
   })
 }
 
-const mount = () =>
+const mount = (path = '/?vue=actions') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <ToastProvider>
         <Link to="/admin/autre">Changer de page</Link>
         <Routes>
@@ -213,10 +247,8 @@ describe('Accueil', () => {
     expect(card.getAllByRole('listitem')).toHaveLength(5)
   })
   it('annonce le nombre d’éléments en attente, dont en retard', async () => {
-    mount()
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /3 éléments attendent votre action/ }),
-    ).toBeInTheDocument()
+    mount('/?vue=agenda')
+    expect(await screen.findByText(/3 éléments attendent votre action/)).toBeInTheDocument()
     expect(screen.getByText(/dont 2 en retard et 0 à traiter aujourd’hui/)).toBeInTheDocument()
   })
 
@@ -411,20 +443,38 @@ describe('Accueil', () => {
     expect(within(queueCard()).queryByRole('button', { name: /Décisions/ })).not.toBeInTheDocument()
   })
 
-  it('montre le pouls, les notifications non lues, les projets en retard et les épinglés', async () => {
+  it('montre l’argent dû, les projets en retard, les notifications non lues et les épinglés', async () => {
     mount()
-    const pulse = await screen.findByRole('region', { name: 'Pouls' })
-    await waitFor(() => expect(within(pulse).getAllByRole('link')).toHaveLength(5))
-    expect(within(pulse).getByRole('link', { name: /Tickets ouverts/ })).toHaveTextContent('12')
+    const owed = await screen.findByRole('region', { name: 'À encaisser' })
+    await waitFor(() => expect(owed).toHaveTextContent(/11\s700\s€/))
+    expect(owed).toHaveTextContent('Studio Fenwick')
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Projets' })).toHaveTextContent('1 projet en retard'))
 
-    const since = screen.getByRole('region', { name: /Depuis votre dernière visite/ })
+    const since = await screen.findByRole('region', { name: /Depuis votre dernière visite/ })
     expect(within(since).getByText('Groupe Valcourt')).toBeInTheDocument()
     expect(within(since).queryByText('Déjà lue')).not.toBeInTheDocument()
-
-    const watch = await screen.findByRole('region', { name: /Projets à surveiller/ })
-    await within(watch).findByText('Identité et landing')
-    expect(within(watch).queryByText('Dans les temps')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pipeline T4' })).toHaveAttribute('href', '/admin/crm')
+  })
+
+  it('propose l’action du moment sur l’accueil et agrandit la tuile demandée', async () => {
+    mount('/')
+    const action = screen.getByRole('region', { name: 'À faire maintenant' })
+    expect(await within(action).findByText('Budget refonte')).toBeInTheDocument()
+    expect(within(action).getByRole('button', { name: 'Valider' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandir : À encaisser' }))
+    const owed = screen.getByRole('region', { name: 'À encaisser' })
+    expect(await within(owed).findByText('Cabinet Aubry')).toBeInTheDocument()
+    fireEvent.click(within(owed).getByRole('button', { name: 'Réduire : À encaisser' }))
+    expect(within(owed).queryByText('Cabinet Aubry')).not.toBeInTheDocument()
+  })
+
+  it('ne montre ni l’argent ni la prospection sans les droits', async () => {
+    currentUser = { ...currentUser, role: 'VIEWER', deniedPermissions: ['view_billing', 'view_accounting', 'view_crm'] }
+    mount('/?vue=compter')
+    await screen.findByText('Budget refonte')
+    expect(screen.queryByRole('region', { name: 'À encaisser' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'En banque' })).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([path]) => path.startsWith('/api/admin/home/money'))).toBe(false)
   })
 
   it('n’affiche ni grille personnalisable ni bloc décoratif', async () => {

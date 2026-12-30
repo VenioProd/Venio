@@ -15,6 +15,7 @@ import FormField from '../../components/FormField'
 import PasswordStrengthMeter from '../../components/auth/PasswordStrengthMeter'
 import { MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy'
 import type { LoginResult } from '../../types/auth.types'
+import '../../styles/login.css'
 
 const AdminLogin = () => {
   const { user, login, logout } = useAuth()
@@ -113,7 +114,7 @@ const AdminLogin = () => {
   }
 
   return (
-    <div className="portal-container lot-c-page admin-login-page">
+    <div className="portal-container lot-c-page admin-login-page login-page">
       <div className="portal-card">
         <PageHeader
           eyebrow={t('adminOps.zone.system')}

@@ -1,61 +1,11 @@
-/* ============================================================
-   ClientSidebar — navigation latérale de l'espace client Venio
-   Monolithe : fond plat, filet net 1px, items uppercase,
-   actif = barre lime nette + fond accent, sans glow.
-   ============================================================ */
-
-.client-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: var(--z-sticky);
-  width: 224px;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-primary);
-  border-right: 1px solid var(--border-color);
-  padding-top: env(safe-area-inset-top, 0px);
-}
+/* Tiroir mobile de l'espace client. */
 
 .client-sb-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
   min-height: 58px;
-  padding: 14px 16px;
+  padding: 0 16px;
   border: 0;
-  border-bottom: 1px solid var(--border-color);
-  background: transparent;
-  color: inherit;
+  background: none;
   cursor: pointer;
-  font-family: var(--font-body);
-  text-align: left;
-}
-
-.client-sb-logo {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-md);
-  background: var(--primary);
-  color: var(--primary-fg);
-  font-size: 0.95rem;
-  font-weight: 900;
-}
-
-.client-sb-brand-name {
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  font-weight: 800;
-}
-
-.client-sb-nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px 10px;
 }
 
 .client-sb-section {
@@ -67,8 +17,8 @@
 .client-sb-section-label {
   padding: 10px 10px 4px;
   color: var(--text-muted);
-  font-size: 0.62rem;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .client-sb-item {
@@ -76,14 +26,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 46px;
   padding: 9px 10px;
   border-radius: var(--r-md);
   /* Navigation principale : --text-secondary, pas --text-muted, qui est
      réservé aux libellés et aux métadonnées. Aligné sur .admin-sb-item. */
   color: var(--text-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 560;
   text-decoration: none;
   transition:
     color 0.16s ease,
@@ -92,34 +42,16 @@
 
 .client-sb-item:hover {
   color: var(--text-primary);
-  background: var(--accent-medium);
+  background: var(--tuile-creux);
 }
 
 .client-sb-item.active {
   color: var(--text-primary);
-  background: var(--accent-surface);
-}
-
-.client-sb-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  border-radius: var(--r-sm);
-  background: var(--primary);
+  background: var(--tuile-creux);
 }
 
 .client-sb-icon {
   flex: 0 0 auto;
-}
-
-.client-sb-footer {
-  padding: 10px;
-  border-top: 1px solid var(--border-color);
-  display: grid;
-  gap: 8px;
 }
 
 .client-sb-user {
@@ -150,8 +82,8 @@
 .client-sb-user-name {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 0.84rem;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 620;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -159,8 +91,8 @@
 .client-sb-user-role {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.66rem;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -169,7 +101,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 9px 10px;
   border: 1px solid var(--border-color);
   border-radius: var(--r-md);
@@ -177,8 +109,8 @@
   color: var(--mono-danger);
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 600;
   transition:
     background 0.15s,
     border-color 0.15s;
@@ -215,13 +147,11 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-.client-sb-drawer-header .client-sb-brand {
-  border-bottom: 0;
-}
-
 .client-sb-drawer-close {
-  width: 34px;
-  height: 34px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   margin-right: 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--r-md);
@@ -241,12 +171,6 @@
   border-top: 1px solid var(--border-color);
   display: grid;
   gap: 8px;
-}
-
-@media (max-width: 768px) {
-  .client-sidebar {
-    display: none;
-  }
 }
 
 /* Le tiroir mobile reçoit le focus programmatique seulement à défaut de bouton (A11Y-12). */

@@ -6,11 +6,11 @@
   min-width: 0;
   margin-top: 16px;
   --pf-line: var(--border-color);
-  --pf-rose: #f472b6;
-  --pf-amber: #fbbf24;
-  --pf-sky: #38bdf8;
-  --pf-mint: #34d399;
-  --pf-vio: #a78bfa;
+  --pf-rose: var(--critical);
+  --pf-amber: var(--warning);
+  --pf-sky: var(--primary);
+  --pf-mint: var(--good);
+  --pf-vio: var(--cat-2);
 }
 .pf-lead {
   margin: 0;
@@ -66,7 +66,6 @@
   border-radius: 4px;
   font: 600 9.5px var(--font-mono);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--pf-vio);
   background: color-mix(in srgb, var(--pf-vio) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--pf-vio) 40%, transparent);
@@ -129,7 +128,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(92deg, #c4b5fd, #7dd3fc 45%, #5eead4);
+  background: var(--primary);
 }
 .pf-meter.warn i {
   background: var(--pf-amber);
@@ -384,7 +383,6 @@
   border-bottom: 1px solid var(--pf-line);
   font: 10.5px var(--font-mono);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .pf-tr {

@@ -30,9 +30,9 @@ describe('VENIO-99 — navigation et cockpit RBAC', () => {
     }
   })
 
-  it('groups the 32 sidebar modules into exactly 13 entries and four zones', () => {
+  it('groups the 32 sidebar modules into exactly 13 entries and six domains', () => {
     const zones = getVisibleNavigationZones(user('SUPER_ADMIN'))
-    expect(zones.map((zone) => zone.id)).toEqual(['Pilotage', 'Commercial', 'Production', 'Organisation'])
+    expect(zones.map((zone) => zone.id)).toEqual(['today', 'sell', 'produce', 'count', 'clients', 'company'])
     const entries = zones.flatMap((zone) => zone.items)
     expect(entries.map((item) => item.id)).toEqual(ADMIN_NAVIGATION_GROUPS.map((group) => group.id))
     expect(entries).toHaveLength(13)

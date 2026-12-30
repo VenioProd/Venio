@@ -76,9 +76,11 @@ describe('Dashboard — bloc À faire', () => {
     await waitFor(() => expect(screen.getByText('Proposition « Refonte » à signer')).toBeInTheDocument())
     expect(screen.getByText('Facture FAC-002 à régler')).toBeInTheDocument()
     expect(screen.getByText(/À faire/)).toBeInTheDocument()
+    const owed = screen.getByRole('heading', { name: 'Reste à régler' }).closest('section')!
+    expect(owed).toHaveTextContent(/1\s200\s€/)
   })
 
-  it('affiche les liens directs de validation et conserve le style neutre pour un type inconnu', async () => {
+  it('affiche les liens directs de validation et garde un libellé neutre pour un type inconnu', async () => {
     vi.mocked(clientVaultService.listClientActionItems).mockResolvedValue({
       items: [
         {
@@ -114,15 +116,14 @@ describe('Dashboard — bloc À faire', () => {
       ],
     })
     renderDashboard()
-    const phase = (await screen.findByText('Étape « Maquettes » à valider')).closest('.portal-card')!
-    expect(phase).toHaveClass('client-action-item-primary')
-    expect(within(phase as HTMLElement).getByRole('link')).toHaveAttribute(
+    expect(
+      await screen.findByRole('link', { name: 'Examiner l’étape : Étape « Maquettes » à valider' }),
+    ).toHaveAttribute('href', '/espace-client/projets/p1?tab=progress#phase-a')
+    expect(screen.getByRole('link', { name: 'Vérifier la livraison : Livraison à confirmer' })).toHaveAttribute(
       'href',
-      '/espace-client/projets/p1?tab=progress#phase-a',
+      '/espace-client/demandes/d1',
     )
-    const delivery = screen.getByText('Livraison à confirmer').closest('.portal-card')!
-    expect(within(delivery as HTMLElement).getByRole('link')).toHaveAttribute('href', '/espace-client/demandes/d1')
-    expect(screen.getByText('Autre action').closest('.portal-card')).toHaveClass('client-action-item-neutral')
+    expect(screen.getByRole('link', { name: 'Voir : Autre action' })).toHaveAttribute('href', '/espace-client')
   })
 
   it('isole une panne des actions et ne relance que ce bloc', async () => {

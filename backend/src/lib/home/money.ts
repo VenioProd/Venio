@@ -1,0 +1,172 @@
+import AccountingLine from '../../models/AccountingLine.js'
+import FiscalYear from '../../models/FiscalYear.js'
+import { VALID_STATUSES, round2 } from '../accounting/reports/balanceCompute.js'
+import type { OpenInvoice } from '../dashboard/revenue.js'
+
+/** Trésorerie de l'accueil : comptes 512, 514 et 517, écritures validées ou verrouillées. */
+
+const DAY_MS = 86_400_000
+const PAST_DAYS = 273
+const STEP_DAYS = 7
+export const FORECAST_DAYS = 60
+const BANK_ACCOUNTS = /^(512|514|517)/
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10)
+
+export interface BankDay {
+  fiscalYear: string
+  day: string
+  delta: number
+  /** Écriture d'à-nouveaux : elle reprend le solde de clôture, elle ne l'ajoute pas. */
+  opening: boolean
+}
+
+/**
+ * Solde après chaque jour mouvementé. Un exercice ouvert par des à-nouveaux
+ * repart de zéro (ils portent déjà le solde de clôture) ; sans eux, le solde
+ * de l'exercice précédent se poursuit.
+ */
+export function runningBalance(rows: BankDay[], fiscalYears: string[]): { day: string; balance: number }[] {
+  const out: { day: string; balance: number }[] = []
+  let balance = 0
+  for (const fiscalYear of fiscalYears) {
+    const own = rows.filter((row) => row.fiscalYear === fiscalYear)
+    if (own.some((row) => row.opening)) balance = 0
+    own.sort((a, b) => a.day.localeCompare(b.day) || Number(b.opening) - Number(a.opening))
+    for (const row of own) {
+      balance = round2(balance + row.delta)
+      if (out.at(-1)?.day === row.day) out[out.length - 1] = { day: row.day, balance }
+      else out.push({ day: row.day, balance })
+    }
+  }
+  return out
+}
+
+/** Solde à la date voulue : dernier jour mouvementé avant elle, 0 avant le premier. */
+export function balanceAt(days: { day: string; balance: number }[], day: string): number {
+  let balance = 0
+  for (const row of days) {
+    if (row.day > day) break
+    balance = row.balance
+  }
+  return balance
+}
+
+export interface BankSeries {
+  balance: number
+  points: { date: string; balance: number }[]
+  /** Entrées par mois civil, à-nouveaux exclus. */
+  receipts: { month: string; amount: number }[]
+}
+
+export async function bankSeries(now: Date): Promise<BankSeries> {
+  const [fiscalYears, rows] = await Promise.all([
+    FiscalYear.find().sort({ startDate: 1 }).select('_id').lean(),
+    AccountingLine.aggregate<BankDay & { debit: number }>([
+      { $match: { accountCode: BANK_ACCOUNTS, date: { $lte: now } } },
+      { $lookup: { from: 'accountingentries', localField: 'entry', foreignField: '_id', as: 'entryDoc' } },
+      { $match: { 'entryDoc.0.status': { $in: [...VALID_STATUSES] } } },
+      {
+        $group: {
+          _id: {
+            fiscalYear: '$fiscalYear',
+            day: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+            opening: { $eq: ['$journalCode', 'AN'] },
+          },
+          debit: { $sum: '$debit' },
+          credit: { $sum: '$credit' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          fiscalYear: { $toString: '$_id.fiscalYear' },
+          day: '$_id.day',
+          opening: '$_id.opening',
+          debit: 1,
+          delta: { $subtract: ['$debit', '$credit'] },
+        },
+      },
+    ]),
+  ])
+  const days = runningBalance(
+    rows,
+    fiscalYears.map((fy) => String(fy._id)),
+  )
+  const points: BankSeries['points'] = []
+  for (let back = PAST_DAYS; back >= 0; back -= STEP_DAYS) {
+    const date = isoDay(new Date(now.getTime() - back * DAY_MS))
+    points.push({ date, balance: balanceAt(days, date) })
+  }
+  const first = points[0]!.date.slice(0, 7)
+  const receipts = new Map<string, number>()
+  for (const row of rows) {
+    const month = row.day.slice(0, 7)
+    if (row.opening || month < first) continue
+    receipts.set(month, round2((receipts.get(month) ?? 0) + row.debit))
+  }
+  return {
+    balance: balanceAt(days, isoDay(now)),
+    points,
+    receipts: [...receipts]
+      .map(([month, amount]) => ({ month, amount }))
+      .sort((a, b) => a.month.localeCompare(b.month)),
+  }
+}
+
+export interface BankMovement {
+  id: string
+  date: string
+  label: string
+  amount: number
+}
+
+export async function bankMovements(limit = 5): Promise<BankMovement[]> {
+  const rows = await AccountingLine.aggregate<{
+    _id: unknown
+    date: Date
+    label: string
+    entryLabel?: string
+    amount: number
+  }>([
+    { $match: { accountCode: BANK_ACCOUNTS, journalCode: { $ne: 'AN' } } },
+    { $lookup: { from: 'accountingentries', localField: 'entry', foreignField: '_id', as: 'entryDoc' } },
+    { $match: { 'entryDoc.0.status': { $in: [...VALID_STATUSES] } } },
+    { $sort: { date: -1, _id: -1 } },
+    { $limit: limit },
+    {
+      $project: {
+        date: 1,
+        label: 1,
+        entryLabel: { $first: '$entryDoc.label' },
+        amount: { $subtract: ['$debit', '$credit'] },
+      },
+    },
+  ])
+  return rows.map((row) => ({
+    id: String(row._id),
+    date: row.date.toISOString(),
+    label: row.entryLabel || row.label,
+    amount: round2(row.amount),
+  }))
+}
+
+/**
+ * Rentrées attendues : factures à échoir sous 60 jours. Une facture déjà en
+ * retard n'y figure pas, sa date de paiement est inconnue.
+ */
+export function expectedReceipts(invoices: OpenInvoice[], now: Date) {
+  const limit = new Date(now.getTime() + FORECAST_DAYS * DAY_MS).toISOString()
+  return {
+    until: limit,
+    receipts: invoices
+      .filter((invoice) => invoice.dueAt && !invoice.overdue && invoice.dueAt <= limit)
+      .sort((a, b) => a.dueAt!.localeCompare(b.dueAt!))
+      .map((invoice) => ({
+        id: invoice.id,
+        date: invoice.dueAt!,
+        label: invoice.clientName ?? invoice.number,
+        amount: invoice.remainingTtc,
+      })),
+  }
+}

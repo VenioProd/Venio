@@ -64,22 +64,10 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.client-dashboard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 26px;
-}
-.client-dashboard-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
-  gap: 24px;
-}
 .client-page-heading,
 .client-line,
 .client-meta,
 .client-progress-line,
-.client-clear,
-.client-shortcuts,
 .client-file-actions {
   display: flex;
   align-items: center;
@@ -94,23 +82,19 @@
   margin-bottom: 24px;
 }
 .client-shell .client-page-heading h1 {
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
-  line-height: 1.2;
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 680;
+  font-stretch: 112%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   margin: 0;
 }
 .client-page-heading p,
-.client-task p,
-.client-request-preview p,
-.client-project-open p,
 .client-file-row p {
   margin: 4px 0 0;
   color: var(--text-secondary);
   font-size: 0.92rem;
 }
-.client-dashboard .client-page-heading {
-  margin: 0;
-}
-.client-dashboard h2,
 .client-section-title {
   display: flex;
   align-items: center;
@@ -119,39 +103,12 @@
   min-height: 44px;
   margin: 0 0 10px;
 }
-.client-dashboard .client-line {
-  margin-bottom: 10px;
-  gap: 6px;
-}
-.client-dashboard .client-line h2 {
-  margin: 0;
-}
-.client-dashboard h3,
 .client-file-row h3 {
   margin: 0;
   font-size: 1rem;
   line-height: 1.4;
 }
-.client-count,
-.client-task-icon {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  padding: 4px 8px;
-  font-size: 0.8rem;
-  line-height: 1.3;
-  background: var(--accent-surface);
-  color: var(--primary-light);
-  border-radius: var(--r-pill);
-}
-.client-clear {
-  margin: 0;
-  color: var(--good);
-  gap: 8px;
-}
-.client-clear svg,
-.client-inline-link svg,
-.client-arrow {
+.client-inline-link svg {
   flex-shrink: 0;
 }
 .client-inline-link {
@@ -174,87 +131,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.client-actions,
-.client-request-preview,
-.client-project-card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--r-lg);
-}
-.client-actions {
-  overflow: hidden;
-}
-.client-dashboard .client-actions .client-task {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  box-shadow: none;
-  background: transparent;
-  border: none;
-  border-radius: inherit;
-}
-.client-task .client-inline-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.client-dashboard .client-actions .client-task:hover,
-.client-request-preview-item:hover {
-  background: var(--bg-card-hover);
-}
-.client-actions .client-task + .client-task,
-.client-request-preview-item + .client-request-preview-item {
-  box-shadow: inset 0 1px var(--border-color);
-}
-.client-task-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-}
 .client-meta {
   color: var(--text-secondary);
   font-size: 0.84rem;
   margin-top: 6px;
   gap: 4px 12px;
-}
-.client-meta .client-late {
-  color: var(--critical);
-}
-.client-project-card,
-.client-request-preview {
-  overflow: hidden;
-}
-.client-project-open,
-.client-request-preview-item {
-  display: block;
-  text-decoration: none;
-  color: var(--text-primary);
-  padding: 18px 20px;
-}
-.client-project-open:hover h3,
-.client-request-preview-item:hover h3 {
-  color: var(--primary-light);
-}
-.client-project-open .client-line {
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.client-project-open h3 {
-  font-size: 1.12rem;
-}
-.client-arrow {
-  margin-left: auto;
-  color: var(--text-secondary);
-}
-.client-project-open p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .client-progress-line {
   font-size: 0.84rem;
@@ -267,30 +148,6 @@
 }
 .client-progress-line .client-project-card-progress-bar {
   flex: 1;
-}
-.client-shortcuts,
-.client-request-preview > .client-inline-link {
-  padding: 4px 20px;
-  border-top: 1px solid var(--border-color);
-  gap: 0 20px;
-}
-.client-shortcuts .client-inline-link {
-  color: var(--text-secondary);
-}
-.client-shortcuts .client-inline-link:hover {
-  color: var(--primary-light);
-}
-.client-request-preview > .client-inline-link {
-  width: 100%;
-}
-.client-request-preview > p {
-  padding: 18px 20px;
-  margin: 0;
-}
-.client-dashboard :is(.client-project-open, .client-request-preview-item, .client-inline-link):focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
-  border-radius: var(--r-sm);
 }
 .client-filters {
   display: grid;
@@ -306,19 +163,6 @@
   display: grid;
   gap: 12px;
 }
-@media (max-width: 1150px) {
-  .client-dashboard-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 1400px) {
-  .client-dashboard .client-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .client-dashboard .client-filters input {
-    grid-column: 1/-1;
-  }
-}
 @media (max-width: 900px) {
   .client-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -327,52 +171,8 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 650px) {
-  .client-dashboard {
-    gap: 16px;
-  }
-  .client-dashboard .client-actions .client-task {
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 0 10px;
-    padding: 14px 14px 4px;
-    align-items: start;
-  }
-  .client-task-icon {
-    width: 32px;
-    height: 32px;
-  }
-  .client-task .client-inline-link {
-    grid-column: 2;
-    justify-self: start;
-  }
-  .client-dashboard .client-page-heading .portal-button {
-    padding: 10px 12px;
-    font-size: 0.84rem;
-  }
-  .client-shortcuts {
-    padding: 2px 14px;
-    gap: 0 14px;
-  }
-  .client-shortcuts .client-inline-link {
-    font-size: 0.82rem;
-  }
-  .client-shortcuts svg {
-    display: none;
-  }
-  .client-project-open,
-  .client-request-preview-item {
-    padding: 16px 14px;
-  }
-  .client-project-open h3 {
-    font-size: 1rem;
-  }
-  .client-arrow {
-    display: none;
-  }
-}
 @media (max-width: 385px) {
-  .client-filters,
-  .client-dashboard .client-filters {
+  .client-filters {
     grid-template-columns: minmax(0, 1fr);
   }
 }

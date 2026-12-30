@@ -7,6 +7,8 @@
    Palette Système commune au sombre et au clair. Les accents personnels
    restent neutralisés ; data-theme conserve le choix clair/sombre.
 
+   Charte Bento (déc. 2026) : fond presque noir, tuiles pleines à filet fin,
+   une seule tuile blanche et une seule tuile bleu ciel par écran.
    Contrat : docs/superpowers/specs/2026-09-05-charte-pages-privees-design.md
    Trois règles tiennent toute la charte :
      1. aucune capitale forcée, aucun interlettrage positif ;
@@ -22,34 +24,34 @@
    ─────────────────────────────────────────────────────────────────── */
 /* Les noms historiques restent l'API des pages. Les alias courts servent au
    shell Système ; aucune palette parallèle n'est déclarée dans les composants.
-   Geist et Geist Mono sont auto-hébergées (src/fonts.css). */
+   Mona Sans et Geist Mono sont auto-hébergées (src/fonts.css). */
 html.theme-portail,
 html.theme-portail[data-theme] {
   /* Échelle d'empilement : src/styles/theme.css (:root, --z-*). */
   color-scheme: dark;
-  --bg-primary: #04050a;
-  --bg-secondary: #0a0c14;
-  --bg-card: rgba(255, 255, 255, 0.03);
-  --bg-card-hover: rgba(255, 255, 255, 0.065);
-  --bg-tertiary: rgba(255, 255, 255, 0.045);
+  --bg-primary: #08090c;
+  --bg-secondary: #14161b;
+  --bg-card: rgba(255, 255, 255, 0.045);
+  --bg-card-hover: rgba(255, 255, 255, 0.09);
+  --bg-tertiary: rgba(255, 255, 255, 0.065);
   --surface-sunken: var(--bg-card);
   --surface-raised: var(--bg-card-hover);
   --surface-strong: var(--bg-card-hover);
   --surface-hover: var(--bg-tertiary);
-  --glass-a: rgba(255, 255, 255, 0.05);
-  --glass-b: rgba(255, 255, 255, 0.015);
+  --glass-a: #14161b;
+  --glass-b: #14161b;
   --surface-glass: linear-gradient(180deg, var(--glass-a), var(--glass-b));
-  --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 48px -36px rgba(0, 0, 0, 0.8);
+  --surface-shadow: none;
   --overlay-shadow: 0 24px 64px -24px rgba(0, 0, 0, 0.65);
   --overlay-scrim: rgba(2, 3, 8, 0.6);
-  --surface-bar: rgba(6, 7, 12, 0.72);
+  --surface-bar: rgba(8, 9, 12, 0.86);
 
-  --text-primary: #eef0f7;
-  --text-secondary: #9aa1b4;
-  --text-muted: #7f869b;
-  --text-decorative: #646b80;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #f5f6f8;
+  --text-secondary: #a4abb7;
+  --text-muted: #8d95a2;
+  --text-decorative: #6d7480;
+  --border-color: #23262d;
+  --line-strong: #343943;
   /* Bordure des champs : ≥ 3:1 sur le fond (WCAG 1.4.11, audit A11Y-14). */
   --field-border: rgba(255, 255, 255, 0.38);
   --border-strong: var(--line-strong);
@@ -70,13 +72,13 @@ html.theme-portail[data-theme] {
   --primary: rgb(var(--primary-rgb));
   --primary-light: rgb(var(--primary-light-rgb));
   --primary-dark: rgb(var(--primary-dark-rgb));
-  --primary-rgb: 56, 189, 248;
-  --primary-light-rgb: 125, 211, 252;
-  --primary-dark-rgb: 14, 165, 233;
+  --primary-rgb: 92, 196, 255;
+  --primary-light-rgb: 143, 220, 255;
+  --primary-dark-rgb: 62, 192, 255;
   --primary-fg: var(--bg-primary);
-  --pill-bg: #f4f6fb;
-  --pill-tx: #05060b;
-  --brand-gradient: linear-gradient(92deg, #c4b5fd 0%, rgb(var(--primary-light-rgb)) 45%, var(--cat-3) 100%);
+  --pill-bg: #3ec0ff;
+  --pill-tx: #04121c;
+  --brand-gradient: linear-gradient(#3ec0ff, #3ec0ff);
   --accent-soft: rgba(var(--primary-rgb), 0.07);
   --accent-medium: rgba(var(--primary-rgb), 0.14);
   --accent-border: rgba(var(--primary-rgb), 0.34);
@@ -89,14 +91,14 @@ html.theme-portail[data-theme] {
   --accent-ring: rgba(var(--primary-rgb), 0.55);
   --primary-glow: var(--accent-glow);
   --primary-glow-strong: var(--accent-glow-strong);
-  --primary-shadow: 0 8px 28px -10px var(--accent-ring);
-  --primary-shadow-strong: 0 10px 34px -8px var(--accent-ring), 0 0 0 4px var(--accent-soft);
+  --primary-shadow: none;
+  --primary-shadow-strong: none;
 
   /* Statuts : mint / amber / rose. Serious reste un alias d'alerte amber. */
   --good: #34d399;
-  --warning: #fbbf24;
+  --warning: #ff9f5f;
   --serious: var(--warning);
-  --critical: #f472b6;
+  --critical: #ff7d8c;
   --good-surface: color-mix(in srgb, var(--good) 10%, transparent);
   --warning-surface: color-mix(in srgb, var(--warning) 10%, transparent);
   --serious-surface: var(--warning-surface);
@@ -108,19 +110,46 @@ html.theme-portail[data-theme] {
   /* Catégories UI : sky, vio, teal, amber, mint. Les séries JS restent
      sous le contrat distinct de src/lib/chartColors.ts. */
   --cat-1: var(--primary);
-  --cat-2: #a78bfa;
+  --cat-2: #a98bff;
   --cat-3: #5eead4;
   --cat-4: var(--warning);
   --cat-5: var(--good);
 
   --r-hair: 2px;
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
   --r-pill: 999px;
-  --font-heading: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Mona Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: var(--font-heading);
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-mono: var(--font-heading);
+
+  /* Code, clés et jetons d'accès : seuls endroits où l'espacement fixe sert. */
+  --font-code: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Bento : tuile blanche (l'action du moment), tuile bleu ciel (l'argent à recevoir). */
+  --tuile-act: #ffffff;
+  --tuile-act-tx: #0a0b0e;
+  --tuile-ciel: #3ec0ff;
+  --tuile-ciel-tx: #04121c;
+  --tuile-creux: #1d2026;
+  --prevu: #a98bff;
+  /* Texte posé sur un objet toujours sombre (la molette), dans les deux thèmes. */
+  --objet-tx: #ffffff;
+
+  /* Verre éclairé des barres d'avancement : vide, bleu (fait), orange (en retard). */
+  --verre-vide-1: rgba(255, 255, 255, 0.03);
+  --verre-vide-2: rgba(200, 220, 255, 0.2);
+  --verre-vide-3: rgba(255, 255, 255, 0.04);
+  --verre-vide-4: rgba(200, 220, 255, 0.1);
+  --verre-bleu-1: #063d63;
+  --verre-bleu-2: #8fdcff;
+  --verre-bleu-3: #2ea6ee;
+  --verre-bleu-4: #0a5689;
+  --verre-orange-1: #6e2c07;
+  --verre-orange-2: #ffd2ad;
+  --verre-orange-3: #ff944a;
+  --verre-orange-4: #a34611;
 
   /* Alias de compatibilité du shell et des portails rendus dans body. */
   --bg: var(--bg-primary);
@@ -167,39 +196,47 @@ html.theme-portail[data-theme] {
 
 html.theme-portail[data-theme='light'] {
   color-scheme: light;
-  --bg-primary: #f5f6fa;
+  --bg-primary: #eceef1;
   --bg-secondary: #ffffff;
-  --bg-card: rgba(15, 20, 45, 0.025);
-  --bg-tertiary: rgba(15, 20, 45, 0.04);
-  --bg-card-hover: rgba(15, 20, 45, 0.06);
-  --glass-a: rgba(255, 255, 255, 0.9);
-  --glass-b: rgba(255, 255, 255, 0.6);
-  --surface-shadow: 0 1px 2px rgba(15, 20, 45, 0.05);
+  --bg-card: rgba(13, 15, 19, 0.035);
+  --bg-tertiary: rgba(13, 15, 19, 0.05);
+  --bg-card-hover: rgba(13, 15, 19, 0.08);
+  --glass-a: #ffffff;
+  --glass-b: #ffffff;
+  --surface-shadow: none;
   --overlay-shadow: 0 24px 64px -24px rgba(15, 20, 45, 0.22);
   --overlay-scrim: rgba(15, 20, 45, 0.3);
-  --surface-bar: rgba(245, 246, 250, 0.8);
-  --text-primary: #0d1020;
-  --text-secondary: #4a5167;
-  --text-muted: #62697e;
-  --text-decorative: #8a90a3;
-  --border-color: rgba(15, 20, 45, 0.1);
-  --line-strong: rgba(15, 20, 45, 0.18);
+  --surface-bar: rgba(236, 238, 241, 0.88);
+  --text-primary: #0d0f13;
+  --text-secondary: #4d5460;
+  --text-muted: #5a616d;
+  --text-decorative: #858c98;
+  --border-color: #dfe2e7;
+  --line-strong: #c6cbd3;
   --field-border: rgba(15, 20, 45, 0.5);
   /* Primaire assombri (ex-2, 132, 199) : ≥ 4,5:1 sur le fond, sur blanc et sous texte blanc (A11Y-13). */
-  --primary-rgb: 2, 110, 165;
+  --primary-rgb: 3, 105, 161;
   --primary-light-rgb: 2, 132, 199;
   --primary-dark-rgb: 3, 105, 161;
   --primary-fg: #ffffff;
   /* Anneau de focus ≥ 3:1 sur fond clair (ex-55 % : 2,05:1, A11Y-14). */
   --accent-ring: rgba(var(--primary-rgb), 0.72);
-  --pill-bg: var(--text-primary);
-  --pill-tx: #ffffff;
+  --pill-bg: #3ec0ff;
+  --pill-tx: #04121c;
   --good: #047857;
-  --warning: #b45309;
-  --critical: #be185d;
-  --cat-2: #7c3aed;
+  --warning: #b04a08;
+  --critical: #b4233c;
+  --cat-2: #6d3fe0;
   --cat-3: #0d9488;
-  --brand-gradient: linear-gradient(92deg, var(--cat-2) 0%, var(--primary) 50%, var(--cat-3) 100%);
+  --tuile-act: #0c0d11;
+  --tuile-act-tx: #ffffff;
+  --tuile-creux: #f0f2f5;
+  --prevu: #6d3fe0;
+  --verre-vide-1: #d3d8df;
+  --verre-vide-2: #fbfcfd;
+  --verre-vide-3: #e1e5ea;
+  --verre-vide-4: #cbd1d9;
+  --brand-gradient: linear-gradient(#3ec0ff, #3ec0ff);
 }
 
 /* Fond garanti partout (login sans shell inclus) */
@@ -210,16 +247,21 @@ html.theme-portail body {
 
 html.theme-portail body {
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--text-primary);
   font-weight: 400;
   letter-spacing: normal;
 }
 
-/* Les chiffres qui s'alignent en colonne */
-html.theme-portail :is(table, .admin-table, .admin-stat-value, .admin-widget-value) {
-  font-variant-numeric: tabular-nums;
+html.theme-portail :is(code, pre, samp) {
+  font-family: var(--font-code);
+}
+
+/* Le zéro à chasse fixe de Mona Sans est barré, ses autres chiffres ont presque tous la même largeur :
+   chiffres proportionnels partout, y compris là où une feuille demande des chiffres alignés. */
+html.theme-portail * {
+  font-variant-numeric: proportional-nums !important;
 }
 
 /* ───────────────────────────────────────────────────────────────────
@@ -378,8 +420,9 @@ html.theme-portail
 html.theme-portail .admin-header h1,
 html.theme-portail .admin-page-header h1 {
   font-family: var(--font-heading);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 680;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
   background: none !important;
   -webkit-text-fill-color: var(--text-primary) !important;
   color: var(--text-primary) !important;
@@ -403,11 +446,11 @@ html.theme-portail .admin-page-subtitle {
    ─────────────────────────────────────────────────────────────────── */
 html.theme-portail .portal-button {
   border: 1px solid transparent;
-  border-radius: var(--r-pill) !important;
+  border-radius: var(--r-md) !important;
   background: var(--pill-bg);
   color: var(--pill-tx);
   box-shadow: var(--primary-shadow);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: normal;
   transition:
     background 0.16s ease,
@@ -500,8 +543,6 @@ html.theme-portail .portal-card {
   background: var(--surface-glass);
   border: 1px solid var(--border-color);
   box-shadow: var(--surface-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 html.theme-portail
   :is(

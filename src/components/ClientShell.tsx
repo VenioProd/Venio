@@ -1,9 +1,13 @@
 import { useState } from 'react'
-import { Outlet, NavLink, useLocation } from 'react-router-dom'
-import { Menu, FolderKanban, FileText, UploadCloud, MessageSquarePlus } from 'lucide-react'
-import ClientSidebar from './ClientSidebar'
+import { Link, Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { LogOut, Menu, FolderKanban, FileText, UploadCloud, MessageSquarePlus } from 'lucide-react'
+import ClientSidebar, { CLIENT_NAV_ITEMS, isClientNavActive } from './ClientSidebar'
 import PushPermissionPrompt from './PushPermissionPrompt'
 import LanguageSelect from './LanguageSelect'
+import ThemeToggle from './ThemeToggle'
+import TopMenu from './TopMenu'
+import UserAvatar from './UserAvatar'
+import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../context/I18nContext'
 import type { MessageKey } from '../i18n'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -30,6 +34,8 @@ const mobileLinks = [
 const ClientShell = () => {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { t } = useI18n()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const titleKey = CLIENT_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1]
   useDocumentTitle(titleKey ? `${t(titleKey)} · ${t('nav.clientPortal')}` : t('nav.clientPortal'), 0)
@@ -42,9 +48,53 @@ const ClientShell = () => {
       <ClientSidebar drawerOpen={drawerOpen} onDrawerClose={() => setDrawerOpen(false)} />
       <div className="client-shell-body">
         <header className="client-shell-topbar">
-          <span className="client-shell-brand">Venio</span>
-          <span className="client-shell-kicker">{t('nav.clientPortal')}</span>
-          <LanguageSelect compact />
+          <Link to="/espace-client" className="top-brand" aria-label={t('shell.client.home')}>
+            Venio
+          </Link>
+          <nav className="top-tabs" aria-label={t('shell.nav.mainAria')}>
+            {CLIENT_NAV_ITEMS.filter((item) => item.to !== '/espace-client/profil').map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                aria-current={isClientNavActive(item, pathname) ? 'page' : undefined}
+              >
+                {t(item.labelKey)}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="client-shell-tools">
+            <a className="client-shell-contact" href="mailto:contact@venio.fr">
+              {t('shell.client.contactVenio')}
+            </a>
+            <TopMenu
+              className="top-account"
+              label={t('shell.nav.accountMenu')}
+              summary={<UserAvatar name={user?.name || user?.email || '?'} avatarUrl={user?.avatarUrl} size={36} />}
+            >
+              <p className="top-account-name">
+                {user?.name || user?.email || t('shell.client.userFallback')}
+                {user?.companyName && <small>{user.companyName}</small>}
+              </p>
+              <nav aria-label={t('shell.nav.accountMenu')}>
+                <Link to="/espace-client/profil">{t('shell.client.profile')}</Link>
+              </nav>
+              <div className="top-preferences">
+                <ThemeToggle />
+                <LanguageSelect compact />
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout()
+                  navigate('/espace-client/login')
+                }}
+              >
+                <LogOut size={18} aria-hidden />
+                {t('auth.logout')}
+              </button>
+            </TopMenu>
+          </div>
         </header>
         <main id="client-main" className="client-shell-main" tabIndex={-1}>
           <PushPermissionPrompt variant="client" />
