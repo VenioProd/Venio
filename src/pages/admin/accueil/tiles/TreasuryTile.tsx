@@ -2,11 +2,11 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import BentoList from '../../../../components/bento/BentoList'
 import type { TileState } from '../../../../components/bento/layout'
+import { buildChart, nearestStop } from '../../../../components/bento/treasuryChart'
 import { useI18n } from '../../../../context/I18nContext'
 import { formatDate, formatMoney } from '../../../../i18n/format'
 import type { HomeTreasury } from '../../../../services/home'
 import TreasuryCurve, { TreasuryLine } from './TreasuryCurve'
-import { buildChart, nearestStop } from './treasury'
 
 const euros = (value: number) => formatMoney(value, 'EUR', { maximumFractionDigits: 0 })
 const day = (date: string) => formatDate(date, { day: 'numeric', month: 'long' })

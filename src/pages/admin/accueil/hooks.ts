@@ -105,6 +105,8 @@ export function useCalendarEvents(anchor: Date, withEducation: boolean, enabled:
     loading: true,
     error: false,
   })
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
 
   useEffect(() => {
     if (!enabled) return
@@ -142,7 +144,7 @@ export function useCalendarEvents(anchor: Date, withEducation: boolean, enabled:
     }
     // Recharge au changement de mois seulement : la fenêtre couvre toute semaine du mois.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthKey, withEducation, enabled])
+  }, [monthKey, withEducation, enabled, attempt])
 
-  return state
+  return { ...state, reload }
 }

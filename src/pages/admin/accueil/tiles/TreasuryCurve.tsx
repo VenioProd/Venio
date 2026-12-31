@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef } from 'react'
-import { Aurore } from '../../../../components/bento/aurore'
+import { useId } from 'react'
+import Curtain from '../../../../components/bento/Curtain'
 import { heightAt } from '../../../../components/bento/curve'
+import { FLOOR, TODAY, type TreasuryChart } from '../../../../components/bento/treasuryChart'
 import { useTheme } from '../../../../context/ThemeContext'
-import { FLOOR, TODAY, type TreasuryChart } from './treasury'
 
 const SAMPLES = 160
 
@@ -47,30 +47,6 @@ export function TreasuryLine({ chart, cursor }: { chart: TreasuryChart; cursor?:
       <path className="bt-curve-forecast" d={forecast} />
     </svg>
   )
-}
-
-function Curtain({ chart, cursor }: { chart: TreasuryChart; cursor: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const scene = useRef<Aurore | null>(null)
-  const latest = useRef(cursor)
-  latest.current = cursor
-
-  useEffect(() => {
-    const canvas = ref.current!
-    const aurore = new Aurore(canvas, { points: chart.curve, bars: chart.bars, today: TODAY, floor: FLOOR })
-    scene.current = aurore
-    const paint = () => aurore.render(latest.current, 0)
-    paint()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(paint)
-    observer?.observe(canvas)
-    return () => {
-      observer?.disconnect()
-      aurore.dispose()
-    }
-  }, [chart])
-  useEffect(() => scene.current?.render(cursor, 0), [cursor])
-
-  return <canvas ref={ref} className="bt-curve" aria-hidden="true" />
 }
 
 /** Trésorerie dessinée : rideau de lumière en sombre, aire simple en clair. */

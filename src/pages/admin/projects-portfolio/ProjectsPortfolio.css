@@ -56,7 +56,7 @@
 }
 .pf-count.hot {
   background: var(--pf-rose);
-  color: #05060b;
+  color: var(--bg-primary);
 }
 .pf-new {
   display: inline-flex;

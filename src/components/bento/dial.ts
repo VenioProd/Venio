@@ -1,4 +1,4 @@
-/** Molette noire : couronne graduée, dents, plaque brossée, puits central. Dessin pur sur un canvas 2D. */
+/** Molette noire ou d'acier : couronne graduée, dents, plaque brossée, puits central. Dessin pur sur un canvas 2D. */
 
 const TAU = Math.PI * 2
 const TEETH = 168
@@ -35,6 +35,40 @@ const BRUSHED: Stop[] = [
   [0.88, '#15181c'],
   [0.95, '#363c44'],
   [1, '#454b54'],
+]
+/** Acier clair du thème Platine. */
+const STEEL: Stop[] = [
+  [0, '#e9ecef'],
+  [0.07, '#c2c7cd'],
+  [0.13, '#f9fafb'],
+  [0.19, '#aab0b7'],
+  [0.27, '#d6dade'],
+  [0.36, '#9097a0'],
+  [0.44, '#e8ebee'],
+  [0.5, '#c9ced3'],
+  [0.57, '#a0a7af'],
+  [0.63, '#ffffff'],
+  [0.7, '#b1b7be'],
+  [0.79, '#d9dde1'],
+  [0.87, '#8f969f'],
+  [0.94, '#d3d7dc'],
+  [1, '#e9ecef'],
+]
+const STEEL_RIM: Stop[] = [
+  [0, '#ffffff'],
+  [0.15, '#dfe3e7'],
+  [0.3, '#b7bdc4'],
+  [0.5, '#8c939b'],
+  [0.62, '#eef0f2'],
+  [0.8, '#c6cbd1'],
+  [1, '#ffffff'],
+]
+const STEEL_WELL_RIM: Stop[] = [
+  [0, '#7d848c'],
+  [0.3, '#c9ced3'],
+  [0.5, '#ffffff'],
+  [0.75, '#aab0b7'],
+  [1, '#7d848c'],
 ]
 const RIM: Stop[] = [
   [0, '#59616c'],
@@ -78,11 +112,11 @@ function ring(c: CanvasRenderingContext2D, outer: number, inner: number, fill: s
   c.fill()
 }
 
-const plates = new Map<number, HTMLCanvasElement>()
+const plates = new Map<string, HTMLCanvasElement>()
 
-/** Plaque brossée, calculée une fois par taille. */
-function plate(R: number): HTMLCanvasElement {
-  const key = Math.round(R)
+/** Plaque brossée, calculée une fois par taille et par métal. */
+function plate(R: number, steel: boolean): HTMLCanvasElement {
+  const key = `${Math.round(R)}${steel}`
   const known = plates.get(key)
   if (known) return known
   const size = Math.ceil(R * 2)
@@ -93,7 +127,7 @@ function plate(R: number): HTMLCanvasElement {
   c.translate(R, R)
   const outer = R * 0.735
   const inner = R * 0.43
-  ring(c, outer, inner, conic(c, BRUSHED))
+  ring(c, outer, inner, conic(c, steel ? STEEL : BRUSHED))
   c.beginPath()
   c.arc(0, 0, outer, 0, TAU)
   c.arc(0, 0, inner, 0, TAU, true)
@@ -105,7 +139,9 @@ function plate(R: number): HTMLCanvasElement {
     c.beginPath()
     c.arc(0, 0, radius, start, start + 0.3 + random() * 1.6)
     c.lineWidth = 0.5 + random() * 0.9
-    c.strokeStyle = random() > 0.5 ? `rgba(255,255,255,${0.05 * random()})` : `rgba(0,0,0,${0.28 * random()})`
+    const light = steel ? 0.2 : 0.05
+    const dark = steel ? 0.1 : 0.28
+    c.strokeStyle = random() > 0.5 ? `rgba(255,255,255,${light * random()})` : `rgba(0,0,0,${dark * random()})`
     c.stroke()
   }
   const shade = c.createRadialGradient(0, 0, inner, 0, 0, outer)
@@ -156,18 +192,20 @@ function drawTicks(c: CanvasRenderingContext2D, R: number, rotation: number, ste
   c.globalCompositeOperation = 'source-over'
 }
 
-function drawTeeth(c: CanvasRenderingContext2D, R: number, rotation: number, ticks: DialTick[]) {
+function drawTeeth(c: CanvasRenderingContext2D, R: number, rotation: number, ticks: DialTick[], steel: boolean) {
   const outer = R * 0.785
   const inner = R * 0.738
-  ring(c, outer + R * 0.006, inner, '#0a0c0f')
+  ring(c, outer + R * 0.006, inner, steel ? '#4a4f56' : '#0a0c0f')
   for (let i = 0; i < TEETH; i++) {
     const angle = (i / TEETH) * TAU + rotation
     const light =
       Math.pow(Math.max(0, Math.cos(angle + 0.75)), 1.5) * 0.75 +
       Math.pow(Math.max(0, Math.cos(angle - 2.5)), 6) * 0.9 +
       0.22
-    const value = Math.min(1, light * 0.55)
-    const color = [30 + value * 190, 34 + value * 194, 40 + value * 202]
+    const value = Math.min(1, light * (steel ? 1 : 0.55))
+    const color = steel
+      ? [95 + value * 160, 100 + value * 155, 108 + value * 147]
+      : [30 + value * 190, 34 + value * 194, 40 + value * 202]
     for (const tick of ticks) {
       const distance = Math.abs(((((tick.angle + rotation - angle + Math.PI * 3) % TAU) + TAU) % TAU) - Math.PI)
       if (distance >= 0.09 || tick.glow <= 0.4) continue
@@ -183,17 +221,23 @@ function drawTeeth(c: CanvasRenderingContext2D, R: number, rotation: number, tic
   }
 }
 
-function drawWords(c: CanvasRenderingContext2D, R: number, rotation: number, words: DialWord[]) {
+function drawWords(
+  c: CanvasRenderingContext2D,
+  R: number,
+  { rotation, words, steel = false, wordSize = 0.062 }: DialScene,
+) {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   for (const word of words) {
     c.save()
     c.rotate(word.angle + rotation)
     c.translate(0, -R * 0.625)
-    c.font = `${word.active ? 700 : 560} ${R * 0.062}px "Mona Sans", sans-serif`
-    c.fillStyle = 'rgba(0,0,0,.8)'
-    c.fillText(word.text, 0, -R * 0.004)
-    c.fillStyle = word.active ? '#fff' : '#c4ccd6'
+    c.font = `${word.active ? 700 : 560} ${R * wordSize}px "Mona Sans", sans-serif`
+    // Gravure : l'arête éclairée est en bas sur l'acier, en haut sur le noir.
+    c.fillStyle = steel ? 'rgba(255,255,255,.95)' : 'rgba(0,0,0,.8)'
+    c.fillText(word.text, 0, R * (steel ? 0.004 : -0.004))
+    if (steel) c.fillStyle = word.active ? '#000' : '#2a3038'
+    else c.fillStyle = word.active ? '#fff' : '#c4ccd6'
     c.fillText(word.text, 0, 0)
     c.restore()
   }
@@ -227,6 +271,9 @@ export interface DialScene {
   step: number
   ticks: DialTick[]
   words: DialWord[]
+  steel?: boolean
+  /** Corps des mots gravés, en part du rayon. */
+  wordSize?: number
 }
 
 /** Dessine la molette sur tout le canvas, à la définition de l'écran. */
@@ -240,10 +287,10 @@ export function drawDial(canvas: HTMLCanvasElement, scene: DialScene) {
   c.clearRect(0, 0, pixels, pixels)
   c.translate(pixels / 2, pixels / 2)
   const R = pixels * 0.46
-  const { rotation, step, ticks, words } = scene
+  const { rotation, step, ticks, steel = false } = scene
 
   c.save()
-  c.shadowColor = 'rgba(0,0,0,.6)'
+  c.shadowColor = steel ? 'rgba(40,48,60,.42)' : 'rgba(0,0,0,.6)'
   c.shadowBlur = R * 0.1
   c.shadowOffsetY = R * 0.04
   c.beginPath()
@@ -251,7 +298,7 @@ export function drawDial(canvas: HTMLCanvasElement, scene: DialScene) {
   c.fillStyle = '#777'
   c.fill()
   c.restore()
-  ring(c, R, R * 0.94, conic(c, RIM))
+  ring(c, R, R * 0.94, conic(c, steel ? STEEL_RIM : RIM))
   const crown = c.createRadialGradient(0, 0, R * 0.72, 0, 0, R * 0.965)
   crown.addColorStop(0, '#000')
   crown.addColorStop(0.55, '#0b0e13')
@@ -260,18 +307,18 @@ export function drawDial(canvas: HTMLCanvasElement, scene: DialScene) {
   ring(c, R * 0.965, R * 0.72, crown)
 
   drawTicks(c, R, rotation, step, ticks)
-  drawTeeth(c, R, rotation, ticks)
-  const face = plate(R)
+  drawTeeth(c, R, rotation, ticks, steel)
+  const face = plate(R, steel)
   c.drawImage(face, -R, -R, face.width, face.height)
   c.lineWidth = R * 0.004
-  c.strokeStyle = 'rgba(210,225,245,.35)'
+  c.strokeStyle = steel ? 'rgba(255,255,255,.9)' : 'rgba(210,225,245,.35)'
   c.beginPath()
   c.arc(0, 0, R * 0.733, 0, TAU)
   c.stroke()
-  drawWords(c, R, rotation, words)
+  drawWords(c, R, scene)
 
   const well = R * 0.43
-  ring(c, well + R * 0.018, well - R * 0.004, conic(c, WELL_RIM))
+  ring(c, well + R * 0.018, well - R * 0.004, conic(c, steel ? STEEL_WELL_RIM : WELL_RIM))
   const depth = c.createRadialGradient(-well * 0.2, -well * 0.45, well * 0.1, 0, 0, well)
   depth.addColorStop(0, '#222831')
   depth.addColorStop(0.55, '#0b0d11')

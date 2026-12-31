@@ -19,7 +19,7 @@ import {
 import AdminNavBadge from './AdminNavBadge'
 import AutoBreadcrumb from './AutoBreadcrumb'
 import LanguageSelect from './LanguageSelect'
-import ThemeToggle from './ThemeToggle'
+import LookPicker from './LookPicker'
 import TopMenu from './TopMenu'
 import UserAvatar from './UserAvatar'
 import NotificationBell from './admin/NotificationBell'
@@ -124,7 +124,7 @@ const AdminTopNav = ({ badges, pageTitle, onPaletteOpen }: AdminTopNavProps) => 
               <Link to="/admin/guide">{t('shell.navItem.guide')}</Link>
             </nav>
             <div className="top-preferences">
-              <ThemeToggle />
+              <LookPicker />
               <LanguageSelect compact />
             </div>
             <button

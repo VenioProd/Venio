@@ -18,7 +18,10 @@ vi.mock('../context/NotificationContext', () => ({
   useNotifications: () => ({ unreadCount: 0, notifications: [], markAsRead: vi.fn(), markAllAsRead: vi.fn() }),
   NotificationProvider: ({ children }: { children: ReactNode }) => children,
 }))
-vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }) }))
+vi.mock('../context/ThemeContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../context/ThemeContext')>()),
+  useTheme: () => ({ theme: 'dark', look: 'bento-dark', setLook: vi.fn() }),
+}))
 vi.mock('../lib/api', () => ({ apiFetch: vi.fn().mockResolvedValue({ decisions: [], aTraiter: 0 }) }))
 vi.mock('./PushPermissionPrompt', () => ({ default: () => null }))
 const renderShell = () =>
@@ -43,7 +46,9 @@ describe('AdminShell Système', () => {
     )
     expect(within(header).getByRole('link', { name: 'Guide' })).toHaveAttribute('href', '/admin/guide')
     expect(within(header).getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
-    expect(within(header).getByRole('button', { name: 'Passer en mode clair' })).toBeInTheDocument()
+    const looks = within(header).getByRole('group', { name: 'Thème' })
+    expect(within(looks).getAllByRole('button')).toHaveLength(4)
+    expect(within(looks).getByRole('button', { pressed: true })).toHaveTextContent('Bento sombre')
     fireEvent.keyDown(details, { key: 'Escape' })
     expect(details.open).toBe(false)
   })

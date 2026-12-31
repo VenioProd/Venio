@@ -10,6 +10,7 @@ import './index.css'
 import './styles/assemblage/base.css'
 import './styles/assemblage/chrome.css'
 import './styles/portail.css'
+import './styles/habillages.css'
 import './styles/portal-primitives.css'
 
 // Routeur « data » (et non BrowserRouter) : seul ce type de routeur permet

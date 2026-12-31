@@ -3,8 +3,12 @@ import { useSearchParams } from 'react-router-dom'
 import BentoTile from '../../../components/bento/BentoTile'
 import TileStatus from '../../../components/bento/TileStatus'
 import { TILE_IDS, layoutTiles, type TileId, type TileState } from '../../../components/bento/layout'
+import AuroreDeck from '../../../components/deck/AuroreDeck'
+import PlatineDeck from '../../../components/deck/PlatineDeck'
+import type { DeckDomain } from '../../../components/deck/types'
 import { useAuth } from '../../../context/AuthContext'
 import { useI18n } from '../../../context/I18nContext'
+import { useTheme } from '../../../context/ThemeContext'
 import { useToast } from '../../../context/ToastContext'
 import { alertDialog } from '../../../components/ui/dialogs'
 import { translate } from '../../../i18n'
@@ -35,6 +39,7 @@ import {
   type Loadable,
 } from './hooks'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { useHomeDeck } from './useHomeDeck'
 import ActionTile from './tiles/ActionTile'
 import AgendaTile from './tiles/AgendaTile'
 import ProjectsTile from './tiles/ProjectsTile'
@@ -158,6 +163,10 @@ const DOMAIN_KINDS: Partial<Record<TileId, QueueKind[]>> = {
   clients: ['request', 'ticket'],
 }
 const VIEW_PARAM = 'vue'
+/** Accueils Platine et Aurore : l'action du moment d'abord. */
+const DECK_ORDER: TileId[] = ['actions', 'agenda', 'vendre', 'produire', 'compter', 'encaisser', 'clients', 'reperes']
+/** Thème Platine : vue complète du domaine au lieu de la molette. */
+const FULL_PARAM = 'plein'
 
 interface Notice {
   text: string
@@ -172,6 +181,7 @@ function tomorrowNoon(): string {
 export default function Accueil() {
   const { user } = useAuth()
   const { t } = useI18n()
+  const { style } = useTheme()
   const { showToast, removeToast } = useToast()
   const [params, setParams] = useSearchParams()
   // La grille horaire demande la largeur d'une tuile agrandie sur ordinateur.
@@ -352,6 +362,8 @@ export default function Accueil() {
 
   const onComplete = (item: QueueItem) =>
     void runTask(item, { status: 'TERMINE' }, t('home.notice.completed', { title: item.title }))
+  const onPostpone = (item: QueueItem) =>
+    void runTask(item, { dueDate: tomorrowNoon() }, t('home.notice.postponed', { title: item.title }))
   const domainKinds = open ? DOMAIN_KINDS[open] : undefined
   const topItem = visible.find((item) => domainKinds?.includes(item.kind)) ?? visible[0] ?? null
   const summary = queue.data
@@ -390,9 +402,7 @@ export default function Accueil() {
             hidden={hidden}
             onDecide={onDecide}
             onComplete={onComplete}
-            onPostpone={(item) =>
-              runTask(item, { dueDate: tomorrowNoon() }, t('home.notice.postponed', { title: item.title }))
-            }
+            onPostpone={onPostpone}
           />
           <SinceLastVisit overview={overview.data} loading={overview.loading} />
           <Pinned overview={overview.data} />
@@ -453,25 +463,98 @@ export default function Accueil() {
     return id === 'encaisser' ? 'sky' : 'plain'
   }
 
+  const { deck, hero } = useHomeDeck({
+    queue: queue.data,
+    items: visible,
+    total,
+    summary,
+    events: calendar.events,
+    worklist: worklist.data,
+    portfolio: portfolio.data,
+    money: money.data,
+    pipeline: dashboard.data?.pipelineValue ?? null,
+    onDecide,
+    onComplete,
+    onPostpone,
+  })
+  const sources: Partial<Record<TileId, { data: unknown; error: boolean; reload: () => void }>> = {
+    actions: queue,
+    agenda: { ...calendar, data: calendar.events.length || !(calendar.loading || calendar.error) },
+    clients: queue,
+    vendre: worklist,
+    produire: portfolio,
+    compter: { ...money, data: money.data?.treasury },
+    encaisser: { ...money, data: money.data?.receivables },
+  }
+  const domains = DECK_ORDER.filter((id) => allowed[id]).map((id): DeckDomain => {
+    const source = sources[id]
+    const full = contents[id]('open')
+    if (id === 'reperes')
+      return { id, label: labels[id], word: labels[id], entries: [], empty: t('home.deck.openPulse'), full }
+    return {
+      id,
+      label: labels[id],
+      ...deck[id],
+      status: source && !source.data ? <TileStatus error={source.error} onRetry={source.reload} /> : undefined,
+      full,
+    }
+  })
+  /** Tourner la molette ne remplit pas l'historique ; ouvrir une vue complète, si. */
+  const showDeck = (id: string, full: boolean) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (id === 'actions') next.delete(VIEW_PARAM)
+        else next.set(VIEW_PARAM, id)
+        if (full) next.set(FULL_PARAM, '1')
+        else next.delete(FULL_PARAM)
+        return next
+      },
+      { replace: !full },
+    )
+
+  const bento = (
+    <div className="bt-grid" data-open={open ?? undefined}>
+      {ids.map((id) => {
+        const slot = slots[id]
+        if (!slot) return null
+        return (
+          <BentoTile
+            key={id}
+            label={labels[id]}
+            slot={slot}
+            tone={toneOf(id, slot.state)}
+            onToggle={id === 'reperes' ? undefined : () => show(open === id ? null : id)}
+          >
+            {contents[id](slot.state)}
+          </BentoTile>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div className="home">
-      <div className="bt-grid" data-open={open ?? undefined}>
-        {ids.map((id) => {
-          const slot = slots[id]
-          if (!slot) return null
-          return (
-            <BentoTile
-              key={id}
-              label={labels[id]}
-              slot={slot}
-              tone={toneOf(id, slot.state)}
-              onToggle={id === 'reperes' ? undefined : () => show(open === id ? null : id)}
-            >
-              {contents[id](slot.state)}
-            </BentoTile>
-          )
-        })}
-      </div>
+      {style === 'platine' ? (
+        <PlatineDeck
+          domains={domains}
+          current={open ?? 'actions'}
+          full={params.has(FULL_PARAM)}
+          onDomain={(id) => showDeck(id, false)}
+          onFull={(full) => showDeck(open ?? 'actions', full)}
+        />
+      ) : style === 'aurore' ? (
+        <AuroreDeck
+          hero={hero}
+          title={`${greeting}.`}
+          domains={domains.filter((domain) => domain.id !== 'compter' || !hero)}
+          next={deck.actions.entries[0] ?? null}
+          opened={open}
+          onOpen={(id) => show(id as TileId | null)}
+        />
+      ) : (
+        bento
+      )}
 
       {detail.node}
 

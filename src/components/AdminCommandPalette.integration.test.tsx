@@ -19,7 +19,7 @@ vi.mock('../context/NotificationContext', () => ({
 vi.mock('./AdminSidebar', () => ({ default: () => null, ADMIN_NAV_ICONS: new Proxy({}, { get: () => () => null }) }))
 vi.mock('./PushPermissionPrompt', () => ({ default: () => null }))
 vi.mock('./admin/NotificationBell', () => ({ default: () => null }))
-vi.mock('./ThemeToggle', () => ({ default: () => null }))
+vi.mock('./LookPicker', () => ({ default: () => null }))
 vi.mock('./LanguageSelect', () => ({ default: () => null }))
 vi.mock('../services/search', () => ({
   globalSearch: vi.fn().mockResolvedValue([

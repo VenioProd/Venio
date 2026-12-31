@@ -25,6 +25,8 @@
 /* Les noms historiques restent l'API des pages. Les alias courts servent au
    shell Système ; aucune palette parallèle n'est déclarée dans les composants.
    Mona Sans et Geist Mono sont auto-hébergées (src/fonts.css). */
+/* `.ecran-noir` : l'écran du thème Platine reprend toute la palette sombre sur une page claire. */
+html.theme-portail .ecran-noir,
 html.theme-portail,
 html.theme-portail[data-theme] {
   /* Échelle d'empilement : src/styles/theme.css (:root, --z-*). */
@@ -175,6 +177,9 @@ html.theme-portail[data-theme] {
   --bar-bg: var(--surface-bar);
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
+  /* Matière des thèmes Platine et Aurore (src/styles/habillages.css). */
+  --police-fine: 680;
+
   /* Le mesh historique reste neutralisé ; le glass porte le relief. */
   --ambient-mesh-primary: transparent !important;
   --ambient-mesh-primary-soft: transparent !important;
@@ -237,6 +242,215 @@ html.theme-portail[data-theme='light'] {
   --verre-vide-3: #e1e5ea;
   --verre-vide-4: #cbd1d9;
   --brand-gradient: linear-gradient(#3ec0ff, #3ec0ff);
+}
+
+/* Platine : aluminium brossé, touches usinées, écran noir. Toujours clair. */
+html.theme-portail[data-style='platine'] {
+  --bg-primary: #d9dde1;
+  --bg-secondary: #f3f4f6;
+  --bg-card: rgba(252, 253, 254, 0.62);
+  --bg-tertiary: rgba(16, 21, 27, 0.06);
+  --bg-card-hover: rgba(16, 21, 27, 0.1);
+  --glass-a: #f8f9fa;
+  --glass-b: #eceef1;
+  --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 16px -10px rgba(40, 48, 60, 0.4);
+  --overlay-shadow: 0 24px 48px -18px rgba(40, 48, 60, 0.5);
+  --surface-bar: rgba(217, 221, 225, 0.92);
+  --text-primary: #10151b;
+  --text-secondary: #38414c;
+  --text-muted: #48525e;
+  --text-decorative: #6f7985;
+  --border-color: #c1c7ce;
+  --line-strong: #a3abb4;
+  --field-border: rgba(16, 21, 27, 0.56);
+  --primary-rgb: 21, 80, 184;
+  --primary-light-rgb: 27, 88, 200;
+  --primary-dark-rgb: 16, 66, 158;
+  --primary-fg: #ffffff;
+  --pill-bg: #12171d;
+  --pill-tx: #ffffff;
+  --brand-gradient: linear-gradient(#262d36, #0d1115);
+  --good: #046146;
+  --warning: #9a3d00;
+  --critical: #a31c35;
+  --cat-2: #5b32c4;
+  --cat-3: #0b6b62;
+  --tuile-act: #0d1115;
+  --tuile-act-tx: #f3f6fa;
+  --tuile-ciel: #1550b8;
+  --tuile-ciel-tx: #ffffff;
+  --tuile-creux: #e3e6ea;
+  --prevu: #5b32c4;
+  --police-fine: 380;
+
+  --plaque:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.13) 0 1px,
+      rgba(0, 0, 0, 0.018) 1px 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(100deg, #eef0f2, #dcdfe3 38%, #c3c8ce 72%, #d5d9dd);
+  --touche: linear-gradient(#fdfdfe, #dfe3e7);
+  --touche-relief:
+    0 0 0 1px rgba(70, 80, 92, 0.28), 0 1px 0 1px rgba(255, 255, 255, 0.9) inset, 0 5px 9px -3px rgba(40, 48, 60, 0.4);
+  --touche-noire: linear-gradient(#262d36, #0d1115);
+  --ecran:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 31%, transparent 31.3%),
+    radial-gradient(120% 90% at 20% 0, #1a2029, #07090c 62%);
+  --ecran-cadre: 0 0 0 1px #000000, 0 0 0 6px #f5f6f7, 0 0 0 7px #99a1aa, 0 22px 34px -10px rgba(40, 48, 60, 0.5);
+  --flamme: linear-gradient(95deg, #a78bff, #e57bd2 38%, #58d3f5 66%, #ffe08a);
+  --flamme-fond: linear-gradient(#20272f, #0b0e12);
+}
+
+/* Aurore : noir plein, tout ce qui compte est éclairé. Toujours sombre. */
+html.theme-portail[data-style='aurore'] {
+  --bg-primary: #000000;
+  --bg-secondary: #070c13;
+  --bg-card: rgba(150, 185, 220, 0.07);
+  --bg-tertiary: rgba(150, 185, 220, 0.1);
+  --bg-card-hover: rgba(150, 185, 220, 0.15);
+  --glass-a: #070c13;
+  --glass-b: #04080d;
+  --surface-bar: rgba(0, 0, 0, 0.88);
+  --text-primary: #f4f8fc;
+  --text-secondary: #b7c5d6;
+  --text-muted: #a5b6c9;
+  --text-decorative: #7d8fa3;
+  --border-color: #182432;
+  --line-strong: #2e4054;
+  --field-border: rgba(170, 205, 240, 0.45);
+  --primary-rgb: 143, 208, 255;
+  --primary-light-rgb: 184, 225, 255;
+  --primary-dark-rgb: 74, 180, 255;
+  --primary-fg: #03101d;
+  --pill-bg: #c4e4ff;
+  --pill-tx: #03101d;
+  --brand-gradient: linear-gradient(#f4fbff, #a9d9ff);
+  --warning: #ffa067;
+  --critical: #ff8a98;
+  --cat-2: #c3b0ff;
+  --tuile-act: #081626;
+  --tuile-act-tx: #f4f8fc;
+  --tuile-ciel: #0a2a45;
+  --tuile-ciel-tx: #d8eeff;
+  --tuile-creux: #0d1722;
+  --prevu: #c3b0ff;
+  --police-fine: 300;
+
+  --lueur: linear-gradient(#f4fbff, #a9d9ff);
+  --lueur-halo: 0 0 34px -4px rgba(74, 170, 255, 0.75);
+  --filet: rgba(150, 185, 220, 0.18);
+  --trait: #4ab4ff;
+}
+
+/* Aperçus du choix de thème : chacun montre sa propre matière, quel que soit le thème en cours. */
+.look-picker {
+  --ap-sombre: #08090c;
+  --ap-clair: #eceef1;
+  --ap-blanc: #ffffff;
+  --ap-encre: #0c0d11;
+  --ap-ciel: #3ec0ff;
+  --ap-ecran: #07090c;
+  --ap-nuit: #000000;
+  --ap-filet: rgba(128, 140, 155, 0.4);
+  --ap-plaque: linear-gradient(100deg, #eef0f2, #dcdfe3 38%, #c3c8ce 72%, #d5d9dd);
+  --ap-rideau: linear-gradient(#c9ecff, #2a6cff 22%, transparent);
+  --ap-prevision: linear-gradient(#d9ccff, #7a4dff 22%, transparent);
+  --ap-disque:
+    radial-gradient(circle, #07090c 42%, transparent 44%),
+    conic-gradient(#e9ecef, #aab0b7, #f9fafb, #9097a0, #e8ebee, #a0a7af, #ffffff, #8f969f, #e9ecef);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+}
+.top-menu-body .look-picker > button,
+.look-picker > button {
+  display: grid;
+  gap: 7px;
+  padding: 7px 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  box-shadow: none;
+  color: var(--tx);
+  font: 500 14px/1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.look-picker > button:hover {
+  background: var(--bg-card-hover);
+}
+.look-picker > button[aria-pressed='true'] {
+  border-color: var(--primary);
+  font-weight: 650;
+}
+.look-swatch {
+  position: relative;
+  display: block;
+  height: 58px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px var(--ap-filet);
+}
+.look-swatch i {
+  position: absolute;
+}
+.look-swatch--bento-dark {
+  background: var(--ap-sombre);
+}
+.look-swatch--bento-light {
+  background: var(--ap-clair);
+}
+.look-swatch--bento-dark i,
+.look-swatch--bento-light i {
+  inset: 8px 46% 8px 8px;
+  border-radius: var(--r-sm);
+  background: var(--ap-blanc);
+}
+.look-swatch--bento-light i {
+  background: var(--ap-encre);
+}
+.look-swatch--bento-dark i + i,
+.look-swatch--bento-light i + i {
+  inset: 8px 8px 8px 58%;
+  background: var(--ap-ciel);
+}
+.look-swatch--platine {
+  background: var(--ap-plaque);
+}
+.look-swatch--platine i {
+  top: 9px;
+  left: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ap-disque);
+  box-shadow: 0 0 0 2px var(--ap-ecran);
+}
+.look-swatch--platine i + i {
+  inset: 9px 9px 9px 60px;
+  width: auto;
+  height: auto;
+  border-radius: var(--r-sm);
+  background: var(--ap-ecran);
+  box-shadow: 0 0 0 2px var(--ap-blanc);
+}
+.look-swatch--aurore {
+  background: var(--ap-nuit);
+}
+.look-swatch--aurore i {
+  inset: 12px 38% 10px 0;
+  background: var(--ap-rideau);
+  clip-path: polygon(0 55%, 30% 40%, 55% 48%, 100% 0, 100% 100%, 0 100%);
+}
+.look-swatch--aurore i + i {
+  inset: 12px 0 10px 62%;
+  background: var(--ap-prevision);
+  clip-path: polygon(0 0, 45% 0, 47% -10%, 100% -10%, 100% 100%, 0 100%);
+  opacity: 0.7;
 }
 
 /* Fond garanti partout (login sans shell inclus) */

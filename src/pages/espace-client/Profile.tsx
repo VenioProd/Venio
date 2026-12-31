@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import LanguageSelect from '../../components/LanguageSelect'
+import LookPicker from '../../components/LookPicker'
 import { ColorThemePicker } from '../../components/ColorThemePicker'
 import { apiFetch, apiUpload } from '../../lib/api'
 import NotificationSettings from '../../components/NotificationSettings'
@@ -203,7 +204,7 @@ const ClientProfile = () => {
                 display: 'inline-block',
                 padding: '8px 16px',
                 background: 'var(--primary)',
-                color: '#fff',
+                color: 'var(--primary-fg)',
                 borderRadius: '8px',
                 cursor: avatarUploading ? 'not-allowed' : 'pointer',
                 fontSize: '13px',
@@ -342,6 +343,7 @@ const ClientProfile = () => {
         <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 16px' }}>
           {t('shell.theme.displayHint')}
         </p>
+        <LookPicker />
         <ColorThemePicker />
       </div>
 

@@ -1,40 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { SlidersHorizontal } from 'lucide-react'
-import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
-import type { MessageKey } from '../../i18n'
-import { formatDate, formatMoney, formatPercent } from '../../i18n/format'
-import { SkeletonGrid } from '../../components/Skeleton'
-import LoadError from '../../components/ui/LoadError'
+import { usePortalStyle } from '../../context/ThemeContext'
+import { formatDate, formatMoney } from '../../i18n/format'
 import { listChangeRequests } from '../../services/changeRequests'
-import GlassColumn, { progressSegments } from '../../components/bento/GlassColumn'
 import { ACTIVE_CLIENT_STATUSES, CLIENT_STATUS_CONFIG } from './changeRequestStatus'
-import type { ClientProject } from '../../types/project.types'
-import type { ClientActionItem, ClientActionItemType } from '../../types/clientVault.types'
-import { listClientActionItems, listClientDocuments } from '../../services/clientVault'
 import { useClientResource } from './useClientResource'
 import ClientBlockState from './ClientBlockState'
+import DashboardDeck from './DashboardDeck'
+import DashboardProjects from './DashboardProjects'
+import { actionText, loadActions, loadDocuments, loadProjects, type Actions } from './dashboardData'
 import './ClientPortal.css'
 import '../../components/bento/bento.css'
 import './Dashboard.css'
-
-const loadProjects = async () => ({
-  ...(await apiFetch<{ projects: ClientProject[] }>('/api/projects')),
-  checkedAt: Date.now(),
-})
-
-const ACTIONS: Record<ClientActionItemType, MessageKey> = {
-  DEVIS_A_SIGNER: 'client.dashboard.reviewQuote',
-  FACTURE_A_PAYER: 'client.dashboard.reviewInvoice',
-  ETAPE_A_VALIDER: 'client.dashboard.reviewStep',
-  DEMANDE_A_CONFIRMER: 'client.dashboard.reviewDelivery',
-}
-
-const loadActions = async () => ({ ...(await listClientActionItems()), checkedAt: Date.now() })
-
-type Actions = ReturnType<typeof useClientResource<Awaited<ReturnType<typeof loadActions>>>>
 
 /** Première action en grand, sur la seule tuile claire de l'écran ; les suivantes en liste dessous. */
 function NextActions({ actions }: { actions: Actions }) {
@@ -53,13 +32,7 @@ function NextActions({ actions }: { actions: Actions }) {
         )}
       </section>
     )
-  const describe = (item: ClientActionItem) => {
-    const due = formatDate(item.dueAt, { day: 'numeric', month: 'long' })
-    const overdue = !!item.dueAt && Date.parse(item.dueAt) < (actions.data?.checkedAt ?? 0)
-    const deadline = due && t(overdue ? 'client.dashboard.overdue' : 'client.dashboard.dueBefore', { date: due })
-    return [item.project?.name, item.detail, deadline].filter(Boolean).join('. ')
-  }
-  const labelOf = (item: ClientActionItem) => t(ACTIONS[item.type] ?? 'client.dashboard.todoView')
+  const { describe, labelOf } = actionText(t, actions.data?.checkedAt ?? 0)
   const [first, ...others] = items
   return (
     <section className="bt-tile bt-tile--act client-home-action">
@@ -157,8 +130,6 @@ function OpenRequests() {
   )
 }
 
-const loadDocuments = () => listClientDocuments()
-
 function RecentDocuments() {
   const { t } = useI18n()
   const documents = useClientResource(loadDocuments)
@@ -177,182 +148,7 @@ function RecentDocuments() {
   )
 }
 
-const statuses: Record<string, MessageKey> = {
-  EN_COURS: 'client.projectStatus.inProgress',
-  EN_ATTENTE: 'client.projectStatus.pending',
-  TERMINE: 'client.projectStatus.done',
-  ANNULE: 'client.projectStatus.cancelled',
-}
-
-const DAY = 86_400_000
-
-function ProjectCard({ project, now }: { project: ClientProject; now: number }) {
-  const { t } = useI18n()
-  const url = `/espace-client/projets/${project._id}`
-  const progress = project.clientProgress
-  // Une date dépassée n'est pas annoncée au client : l'équipe la recale avec lui.
-  const daysLeft =
-    project.status === 'EN_COURS' && project.endDate ? Math.ceil((Date.parse(project.endDate) - now) / DAY) : -1
-  const text = project.summary || project.description
-  return (
-    <article className="bt-tile client-home-project">
-      <div className="client-line">
-        <h3>
-          <Link to={url}>{project.name}</Link>
-        </h3>
-        <span className="bt-dim">{statuses[project.status] ? t(statuses[project.status]) : project.status}</span>
-      </div>
-      {daysLeft >= 0 ? (
-        <>
-          <p className="bt-huge client-home-days">{t('home.bento.projects.daysLeft', { count: daysLeft })}</p>
-          <p className="bt-dim">
-            {t('client.dashboard.deliveryOn', {
-              date: formatDate(project.endDate, { day: 'numeric', month: 'long' }),
-            })}
-          </p>
-        </>
-      ) : (
-        progress != null && <p className="bt-huge client-home-days">{formatPercent(progress / 100)}</p>
-      )}
-      {progress != null && (
-        <>
-          <GlassColumn flat segments={progressSegments(progress, false)} />
-          <p className="bt-dim client-home-progress">
-            {t('client.dashboard.progressDone', { percent: formatPercent(progress / 100) })}
-          </p>
-        </>
-      )}
-      {text && <p className="bt-lead bt-clamp">{text}</p>}
-      <div className="bt-actions">
-        <Link to={url + '?tab=messages'} className="bt-btn">
-          {t('client.project.tabMessages')}
-        </Link>
-        <Link to={url + '?tab=documents'} className="bt-btn">
-          {t('client.project.tabDocuments')}
-        </Link>
-        {project.capabilities.canViewBilling && (
-          <Link to={url + '/facturation'} className="bt-btn">
-            {t('client.dashboard.billingLink')}
-          </Link>
-        )}
-      </div>
-    </article>
-  )
-}
-
-type ProjectList = ReturnType<typeof useClientResource<Awaited<ReturnType<typeof loadProjects>>>>
-
-function Projects({ resource }: { resource: ProjectList }) {
-  const { t } = useI18n()
-  const projects = resource.data?.projects ?? []
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('ALL')
-  const [sortBy, setSortBy] = useState('recent')
-  const [showFilters, setShowFilters] = useState(false)
-  const query = search.trim().toLowerCase()
-  const filtered = projects.filter(
-    (p) =>
-      (statusFilter === 'ALL' || p.status === statusFilter) &&
-      [p.name, p.summary, p.description].some((value) => value?.toLowerCase().includes(query)),
-  )
-  if (sortBy === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name))
-  if (sortBy === 'status') {
-    const order = Object.keys(statuses)
-    filtered.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
-  }
-  const reset = () => {
-    setSearch('')
-    setStatusFilter('ALL')
-    setSortBy('recent')
-  }
-  return (
-    <section className="client-home-projects">
-      <div className="client-line">
-        <h2>
-          {t('client.dashboard.projectsTitle')}{' '}
-          {resource.status === 'ready' && filtered.length > 1 && <span className="bt-dim">{filtered.length}</span>}
-        </h2>
-        {projects.length > 1 && (
-          <button
-            type="button"
-            className="client-inline-link"
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            <SlidersHorizontal size={16} aria-hidden />
-            {t('client.dashboard.filters')}
-          </button>
-        )}
-      </div>
-      {showFilters && (
-        <div className="client-filters">
-          <input
-            className="portal-input"
-            type="search"
-            placeholder={t('client.dashboard.searchPlaceholder')}
-            aria-label={t('client.filters.projectSearch')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <select
-            className="portal-input"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label={t('client.filters.status')}
-          >
-            <option value="ALL">
-              {t('client.dashboard.allStatuses')} ({projects.length})
-            </option>
-            {Object.entries(statuses).map(([key, label]) => (
-              <option key={key} value={key}>
-                {t(label)} ({projects.filter((p) => p.status === key).length})
-              </option>
-            ))}
-          </select>
-          <select
-            className="portal-input"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label={t('client.filters.sort')}
-          >
-            <option value="recent">{t('client.dashboard.sortRecent')}</option>
-            <option value="name">{t('client.dashboard.sortName')}</option>
-            <option value="status">{t('client.dashboard.sortStatus')}</option>
-          </select>
-        </div>
-      )}
-      {(query || statusFilter !== 'ALL' || sortBy !== 'recent') && (
-        <button type="button" className="client-inline-link" onClick={reset}>
-          {t('client.dashboard.reset')}
-        </button>
-      )}
-      {resource.status === 'loading' && <SkeletonGrid count={2} className="client-home-projects-grid" />}
-      {resource.status === 'error' && (
-        <LoadError message={t('client.dashboard.loadError')} onRetry={resource.reload} showContact />
-      )}
-      {resource.status === 'ready' &&
-        (filtered.length ? (
-          <div className="client-home-projects-grid">
-            {filtered.map((project) => (
-              <ProjectCard key={project._id} project={project} now={resource.data?.checkedAt ?? 0} />
-            ))}
-          </div>
-        ) : (
-          <div className="client-dashboard-empty" role="status">
-            <h3>{t(projects.length ? 'client.dashboard.noResultTitle' : 'client.dashboard.emptyTitle')}</h3>
-            <p>{t(projects.length ? 'client.dashboard.noResultBody' : 'client.dashboard.emptyBody')}</p>
-            {!projects.length && (
-              <Link to="/espace-client/guide" className="client-inline-link">
-                {t('shell.client.guide')}
-              </Link>
-            )}
-          </div>
-        ))}
-    </section>
-  )
-}
-
-export default function ClientDashboard() {
+function BentoDashboard() {
   const { t } = useI18n()
   const { user } = useAuth()
   const name = user?.name?.trim().split(/\s+/)[0]
@@ -371,7 +167,7 @@ export default function ClientDashboard() {
         </Link>
       </header>
       <NextActions actions={actions} />
-      <Projects resource={projects} />
+      <DashboardProjects resource={projects} />
       <div className="client-home-side">
         <ToPay actions={actions} canViewBilling={canViewBilling} />
         <RecentDocuments />
@@ -379,4 +175,9 @@ export default function ClientDashboard() {
       </div>
     </div>
   )
+}
+
+export default function ClientDashboard() {
+  const style = usePortalStyle()
+  return style === 'bento' ? <BentoDashboard /> : <DashboardDeck style={style} />
 }

@@ -15,7 +15,11 @@ vi.mock('../../../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../lib/api')>()),
   apiFetch: vi.fn(),
 }))
-vi.mock('../../../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }) }))
+let style: import('../../../../context/ThemeContext').PortalStyle = 'bento'
+vi.mock('../../../../context/ThemeContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../context/ThemeContext')>()),
+  useTheme: () => ({ theme: 'dark', style, toggleTheme: vi.fn() }),
+}))
 const fetchMock = vi.mocked(apiFetch)
 
 const yesterday = new Date(Date.now() - 86_400_000).toISOString()
@@ -206,6 +210,7 @@ const queueCard = () => screen.getByRole('region', { name: /File d’actions/ })
 let session = 0
 beforeEach(() => {
   vi.resetAllMocks()
+  style = 'bento'
   currentUser = {
     _id: `u${++session}`,
     name: 'Raphaël Bentvelzen',
@@ -481,5 +486,53 @@ describe('Accueil', () => {
     mount()
     await screen.findByText('Budget refonte')
     expect(screen.queryByRole('button', { name: /Personnaliser/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Accueil en Platine et Aurore', () => {
+  it('Platine : décide depuis l’écran, avec le même délai d’annulation', async () => {
+    style = 'platine'
+    mount('/')
+    const dial = await screen.findByRole('slider')
+    const row = await screen.findByRole('button', { name: /Budget refonte/ })
+    fireEvent.click(row)
+    expect(dial).toHaveAttribute('aria-valuetext', expect.stringContaining('Budget refonte'))
+    fireEvent.click(screen.getByRole('button', { name: /^Valider/ }))
+    expect(screen.getByTestId('toast')).toHaveTextContent('Décision validée')
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/admin/decisions/d1/approve', expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(await screen.findByRole('button', { name: /Budget refonte/ })).toBeInTheDocument()
+  })
+
+  it('Platine : ouvre la vue complète d’un domaine, puis revient', async () => {
+    style = 'platine'
+    mount('/?plein=1')
+    expect(await screen.findByRole('group', { name: 'Filtrer par type' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir à l’accueil' }))
+    expect(await screen.findByRole('slider')).toBeInTheDocument()
+  })
+
+  it('Aurore : montre la charge, pas la banque, à qui ne voit pas les finances', async () => {
+    style = 'aurore'
+    currentUser = { ...currentUser, role: 'VIEWER', deniedPermissions: ['view_billing', 'view_accounting', 'view_crm'] }
+    mount('/')
+    expect(await screen.findByRole('slider')).toBeInTheDocument()
+    expect(screen.queryByText('En banque')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([path]) => String(path).startsWith('/api/admin/home/money'))).toBe(false)
+  })
+
+  it('Aurore : dit que l’agenda est indisponible au lieu de l’annoncer vide', async () => {
+    style = 'aurore'
+    const serve = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((path, options) =>
+      path.startsWith('/api/admin/calendar/events') ? Promise.reject(new Error('boom')) : serve(path, options),
+    )
+    mount('/')
+    const agenda = (await screen.findByRole('heading', { name: 'Agenda' })).closest('section')!
+    expect(within(agenda).queryByText(/Rien de prévu/)).not.toBeInTheDocument()
+    expect(await within(agenda).findByRole('alert')).toBeInTheDocument()
+    routeApi()
+    fireEvent.click(within(agenda).getByRole('button', { name: 'Réessayer' }))
+    expect(await within(agenda).findByText(/Rien de prévu/)).toBeInTheDocument()
   })
 })

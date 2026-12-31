@@ -1,0 +1,109 @@
+/* Matière des thèmes Platine et Aurore sur toutes les pages privées. Jetons : portail.css.
+   Bento, clair ou sombre, est le rendu de base : aucune règle ici ne le touche. */
+
+/* ─── Platine : tout est posé sur une plaque d'aluminium ──────────────── */
+html[data-style='platine'].theme-portail body,
+html[data-style='platine'] :is(.admin-shell, .client-shell) {
+  background: var(--plaque) fixed;
+}
+html[data-style='platine'] :is(.admin-shell-topbar, .client-shell-topbar) {
+  background: var(--plaque) fixed;
+}
+html[data-style='platine'] .top-tabs {
+  gap: 9px;
+  padding: 4px 1px;
+  border: 0;
+  background: none;
+}
+html[data-style='platine'] .ecran-noir {
+  color: var(--tx);
+}
+html[data-style='platine']
+  :is(
+    .top-tabs a,
+    .admin-top-search,
+    .admin-shell-create summary,
+    .client-shell-contact,
+    .portal-button.secondary,
+    .admin-button.secondary
+  ),
+html[data-style='platine'] .bt-btn:not(.ecran-noir *, .bt-tile--act *, .bt-tile--sky *) {
+  border-color: transparent;
+  background: var(--touche);
+  box-shadow: var(--touche-relief);
+  color: var(--tx);
+}
+html[data-style='platine'] .top-tabs a[aria-current],
+html[data-style='platine'].theme-portail .portal-button:not(.secondary),
+html[data-style='platine'] .bt-btn--main:not(.ecran-noir *, .bt-tile--act *, .bt-tile--sky *) {
+  background: var(--touche-noire);
+  color: var(--pill-tx);
+}
+html[data-style='platine'] :is(.top-tabs a, .bt-btn, .portal-button, .admin-top-search):active {
+  transform: translateY(1px);
+}
+/* L'action du moment : la seule touche à liseré flammé. */
+html[data-style='platine'] .pt-touches .bt-btn--main {
+  border: 2.5px solid transparent;
+  background:
+    var(--flamme-fond) padding-box,
+    var(--flamme) border-box;
+}
+html[data-style='platine'] .bt-tile:not(.ecran-noir *) {
+  background: linear-gradient(var(--glass-a), var(--glass-b));
+  box-shadow: var(--surface-shadow);
+}
+html[data-style='platine'] .bt-tile--act:not(.ecran-noir *) {
+  border-color: transparent;
+  background: var(--ecran);
+  box-shadow: var(--ecran-cadre);
+}
+html[data-style='platine'] .bt-tile--sky:not(.ecran-noir *) {
+  background: var(--tuile-ciel);
+}
+html[data-style='platine'] .bt-tile--bare {
+  background: none;
+  box-shadow: none;
+}
+
+/* ─── Aurore : noir, filets et lumière ────────────────────────────────── */
+html[data-style='aurore'] .top-tabs {
+  gap: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-style='aurore'] .top-tabs a {
+  padding: 0 2px;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--r-hair);
+}
+html[data-style='aurore'] .top-tabs a[aria-current] {
+  border-bottom-color: var(--trait);
+  background: none;
+  box-shadow: 0 12px 14px -13px var(--trait);
+}
+html[data-style='aurore'].theme-portail :is(.bt-btn, .portal-button) {
+  border-radius: var(--r-pill) !important;
+}
+html[data-style='aurore'] :is(.admin-top-search, .admin-shell-create summary, .client-shell-contact) {
+  border-radius: var(--r-pill);
+}
+html[data-style='aurore'] .bt-btn:not(.bt-btn--main) {
+  border-color: var(--field-border);
+  background: transparent;
+}
+html[data-style='aurore'].theme-portail .portal-button:not(.secondary),
+html[data-style='aurore'] .bt-btn--main {
+  border-color: transparent;
+  background: var(--lueur);
+  box-shadow: var(--lueur-halo);
+  color: var(--pill-tx);
+}
+
+/* ─── Les deux : grands mots en graisse fine ──────────────────────────── */
+html[data-style]
+  :is(.bt-huge, .bt-tile h1.bt-date, .bt-tile .bt-act-title, .crm-ui-moment[aria-current='page'] .crm-ui-moment__label),
+html[data-style].theme-portail :is(.admin-header, .admin-page-header, .login-page, .client-page-heading) h1 {
+  font-weight: var(--police-fine);
+}

@@ -229,6 +229,11 @@ const en: Record<keyof typeof fr, string> = {
   // Theme and performance
   'shell.theme.toLight': 'Switch to light mode',
   'shell.theme.toDark': 'Switch to dark mode',
+  'shell.look.title': 'Theme',
+  'shell.look.bento-dark': 'Bento dark',
+  'shell.look.bento-light': 'Bento light',
+  'shell.look.platine': 'Platinum',
+  'shell.look.aurore': 'Aurora',
   'shell.theme.accentTitle': 'Accent color',
   'shell.theme.displayHeading': 'Display',
   'shell.theme.displayHint':

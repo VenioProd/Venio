@@ -4,7 +4,7 @@ import { LogOut, Menu, FolderKanban, FileText, UploadCloud, MessageSquarePlus } 
 import ClientSidebar, { CLIENT_NAV_ITEMS, isClientNavActive } from './ClientSidebar'
 import PushPermissionPrompt from './PushPermissionPrompt'
 import LanguageSelect from './LanguageSelect'
-import ThemeToggle from './ThemeToggle'
+import LookPicker from './LookPicker'
 import TopMenu from './TopMenu'
 import UserAvatar from './UserAvatar'
 import { useAuth } from '../context/AuthContext'
@@ -80,7 +80,7 @@ const ClientShell = () => {
                 <Link to="/espace-client/profil">{t('shell.client.profile')}</Link>
               </nav>
               <div className="top-preferences">
-                <ThemeToggle />
+                <LookPicker />
                 <LanguageSelect compact />
               </div>
               <button

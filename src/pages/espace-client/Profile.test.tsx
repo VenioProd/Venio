@@ -11,6 +11,7 @@ vi.mock('../../components/NotificationSettings', () => ({ default: () => null })
 vi.mock('../../components/NotificationPreferencesPanel', () => ({ default: () => null }))
 vi.mock('../../components/LanguageSelect', () => ({ default: () => null }))
 vi.mock('../../components/ColorThemePicker', () => ({ ColorThemePicker: () => null }))
+vi.mock('../../components/LookPicker', () => ({ default: () => null }))
 
 const logout = vi.fn()
 

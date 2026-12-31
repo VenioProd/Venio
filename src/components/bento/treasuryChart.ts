@@ -1,5 +1,5 @@
-import type { CurvePoint } from '../../../../components/bento/curve'
-import type { HomeTreasury } from '../../../../services/home'
+import type { HomeTreasury } from '../../services/home'
+import type { CurvePoint } from './curve'
 
 /** Part de la largeur occupée par le passé. */
 export const TODAY = 0.64
@@ -73,4 +73,51 @@ export function nearestStop(stops: Stop[], x: number): number {
     if (Math.abs(stop.x - x) < Math.abs(stops[best]!.x - x)) best = i
   })
   return best
+}
+
+const DAY = 86_400_000
+const BEFORE = 7
+const AFTER = 14
+
+/** Actions à faire, jour par jour autour d'aujourd'hui : le rideau de ceux qui ne voient pas la trésorerie. */
+export function buildLoadChart(dueDates: string[], now: Date): TreasuryChart {
+  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const today = midnight(now)
+  const counts = new Map<number, number>()
+  for (const date of dueDates) {
+    const offset = Math.round((midnight(new Date(date)) - today) / DAY)
+    counts.set(offset, (counts.get(offset) ?? 0) + 1)
+  }
+  const stops = Array.from({ length: BEFORE + AFTER + 1 }, (_, i) => {
+    const offset = i - BEFORE
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+    return {
+      x: offset <= 0 ? (TODAY * i) / BEFORE : TODAY + ((1 - TODAY) * offset) / AFTER,
+      date: day.toISOString(),
+      balance: counts.get(offset) ?? 0,
+      forecast: offset > 0,
+    }
+  })
+  const best = Math.max(1, ...stops.map((stop) => stop.balance))
+  const curve = stops.map((stop) => ({ x: stop.x, h: 0.05 + (HEADROOM * stop.balance) / best }))
+  return { curve, stops, today: BEFORE, bars: [] }
+}
+
+/** Avancement d'un projet, de son lancement à sa livraison ; `null` si une date manque. */
+export function buildProgressChart(
+  { start, end, progress }: { start?: string | null; end?: string | null; progress: number },
+  now: number,
+): TreasuryChart | null {
+  if (!start || !end) return null
+  const from = time(start)
+  const to = Math.max(time(end), now + DAY)
+  if (!(from < now)) return null
+  const today = Math.max(0.12, Math.min(0.88, (now - from) / (to - from)))
+  const stops = [
+    { x: 0.02, date: start, balance: 0, forecast: false },
+    { x: today, date: new Date(now).toISOString(), balance: progress, forecast: false },
+    { x: 0.97, date: end, balance: 100, forecast: true },
+  ]
+  const curve = stops.map((stop) => ({ x: stop.x, h: 0.05 + (HEADROOM * stop.balance) / 100 }))
+  return { curve: [...curve, { ...curve[2]!, x: 1 }], stops, today: 1, bars: [] }
 }

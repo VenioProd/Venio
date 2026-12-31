@@ -228,6 +228,11 @@ const fr = {
   // Thème et performance
   'shell.theme.toLight': 'Passer en mode clair',
   'shell.theme.toDark': 'Passer en mode sombre',
+  'shell.look.title': 'Thème',
+  'shell.look.bento-dark': 'Bento sombre',
+  'shell.look.bento-light': 'Bento clair',
+  'shell.look.platine': 'Platine',
+  'shell.look.aurore': 'Aurore',
   'shell.theme.accentTitle': "Couleur d'accent",
   'shell.theme.displayHeading': 'Affichage',
   'shell.theme.displayHint':

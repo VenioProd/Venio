@@ -55,7 +55,7 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 10;
-  min-width: 250px;
+  min-width: 280px;
   padding: 8px;
   border: 1px solid var(--line-2);
   border-radius: var(--r-lg);
@@ -103,9 +103,8 @@
   font-weight: 400;
 }
 .top-preferences {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  gap: 10px;
   margin: 6px 0;
   padding: 10px 12px;
   border-block: 1px solid var(--line);

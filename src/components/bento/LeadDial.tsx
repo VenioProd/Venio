@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { usePortalStyle } from '../../context/ThemeContext'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { drawDial, type DialTick } from './dial'
 
@@ -8,7 +9,7 @@ const TURN_MS = 420
 export const MAX_DIAL_ENTRIES = 24
 
 export type DialTone = 'late' | 'today' | 'later' | 'review'
-const RGB: Record<DialTone, [number, number, number]> = {
+export const DIAL_RGB: Record<DialTone, [number, number, number]> = {
   late: [255, 150, 80],
   today: [74, 190, 255],
   later: [116, 128, 143],
@@ -21,7 +22,7 @@ const ticksOf = (tones: DialTone[], step: number): DialTick[] =>
     [-1, 0, 1].map((side) => ({
       angle: i * step + side * 0.08 * Math.min(1, step / 0.35),
       length: tone === 'later' ? 0.45 : side ? 0.72 : 1,
-      rgb: RGB[tone],
+      rgb: DIAL_RGB[tone],
       glow: tone === 'later' ? 0.6 : 1,
     })),
   )
@@ -31,6 +32,7 @@ function Face({ tones, index, turns }: { tones: DialTone[]; index: number; turns
   const angle = useRef(0)
   const step = TAU / Math.max(1, tones.length)
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const steel = usePortalStyle() === 'platine'
   // Une chaîne, pour ne redessiner que si les repères changent vraiment.
   const key = tones.join()
 
@@ -43,6 +45,7 @@ function Face({ tones, index, turns }: { tones: DialTone[]; index: number; turns
         rotation: angle.current,
         step: TAU / 90,
         ticks,
+        steel,
         words: list.map((_, i) => ({ angle: i * step, text: String(i + 1), active: i === index })),
       })
     const from = angle.current
@@ -66,7 +69,7 @@ function Face({ tones, index, turns }: { tones: DialTone[]; index: number; turns
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [key, index, step, still, turns])
+  }, [key, index, step, still, turns, steel])
 
   return <canvas ref={ref} aria-hidden="true" />
 }

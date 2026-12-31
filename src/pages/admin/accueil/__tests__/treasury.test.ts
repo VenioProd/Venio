@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { HomeTreasury } from '../../../../services/home'
-import { TODAY, buildChart, nearestStop } from '../tiles/treasury'
+import {
+  TODAY,
+  buildChart,
+  buildLoadChart,
+  buildProgressChart,
+  nearestStop,
+} from '../../../../components/bento/treasuryChart'
 
 const treasury: HomeTreasury = {
   balance: 5000,
@@ -50,4 +56,31 @@ it('nearestStop choisit le relevé le plus proche', () => {
   const { stops } = buildChart(treasury)
   expect(nearestStop(stops, 0)).toBe(0)
   expect(nearestStop(stops, 1)).toBe(stops.length - 1)
+})
+
+describe('buildLoadChart', () => {
+  it('compte les échéances de chaque jour, une semaine avant et deux après', () => {
+    const now = new Date(2026, 11, 31, 18)
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
+    const { stops, today } = buildLoadChart([at(31, 1), at(31, 23), at(32, 9), at(80, 9)], now)
+    expect(stops).toHaveLength(22)
+    expect(stops[today]).toMatchObject({ x: TODAY, balance: 2, forecast: false })
+    expect(stops[today + 1]).toMatchObject({ balance: 1, forecast: true })
+    expect(stops.reduce((sum, stop) => sum + stop.balance, 0)).toBe(3)
+  })
+})
+
+describe('buildProgressChart', () => {
+  const now = Date.parse('2026-12-31T12:00:00Z')
+
+  it('place aujourd’hui entre le lancement et la livraison', () => {
+    const chart = buildProgressChart({ start: '2026-12-01', end: '2027-01-30', progress: 40 }, now)!
+    expect(chart.stops.map((stop) => stop.balance)).toEqual([0, 40, 100])
+    expect(chart.stops[chart.today]!.x).toBeCloseTo(0.51, 1)
+  })
+
+  it('ne dessine rien sans dates, ni avant le lancement', () => {
+    expect(buildProgressChart({ start: '2026-12-01', end: null, progress: 40 }, now)).toBeNull()
+    expect(buildProgressChart({ start: '2027-01-02', end: '2027-02-01', progress: 0 }, now)).toBeNull()
+  })
 })

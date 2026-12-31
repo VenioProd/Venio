@@ -20,7 +20,10 @@ vi.mock('../context/MessagingContext', () => ({ useMessaging: () => ({ conversat
 vi.mock('../context/NotificationContext', () => ({
   useNotifications: () => ({ unreadCount: 0, notifications: [], markAsRead: vi.fn(), markAllAsRead: vi.fn() }),
 }))
-vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }) }))
+vi.mock('../context/ThemeContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../context/ThemeContext')>()),
+  useTheme: () => ({ theme: 'dark', look: 'bento-dark', setLook: vi.fn() }),
+}))
 vi.mock('../lib/api', async () => {
   const actual = await vi.importActual<typeof api>('../lib/api')
   return { ...actual, apiFetch: vi.fn() }

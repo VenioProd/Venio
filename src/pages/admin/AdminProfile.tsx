@@ -12,6 +12,7 @@ import NotificationPreferencesPanel from '../../components/NotificationPreferenc
 import UserAvatar from '../../components/UserAvatar'
 import AvatarCropModal from '../../components/AvatarCropModal'
 import LanguageSelect from '../../components/LanguageSelect'
+import LookPicker from '../../components/LookPicker'
 import { ColorThemePicker } from '../../components/ColorThemePicker'
 import BridgeSettings from '../commercial/callCountries/BridgeSettings'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
@@ -280,7 +281,7 @@ const AdminProfile = () => {
                 display: 'inline-block',
                 padding: '8px 16px',
                 background: 'var(--primary)',
-                color: 'var(--text-primary)',
+                color: 'var(--primary-fg)',
                 borderRadius: 'var(--r-md)',
                 cursor: avatarUploading ? 'not-allowed' : 'pointer',
                 fontSize: '13px',
@@ -471,6 +472,7 @@ const AdminProfile = () => {
         <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 16px' }}>
           {t('shell.theme.displayHint')}
         </p>
+        <LookPicker />
         <ColorThemePicker />
       </div>
 

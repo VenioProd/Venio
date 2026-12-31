@@ -66,6 +66,7 @@ const portail = css('portail.css')
 const PUBLIC = 'html.theme-assemblage'
 const DARK = 'html.theme-portail,\nhtml.theme-portail[data-theme]'
 const LIGHT = "html.theme-portail[data-theme='light']"
+const STYLES = ["html.theme-portail[data-style='platine']", "html.theme-portail[data-style='aurore']"]
 
 describe('contrastes des tokens (WCAG 1.4.3 et 1.4.11)', () => {
   describe('site public', () => {
@@ -124,6 +125,40 @@ describe('contrastes des tokens (WCAG 1.4.3 et 1.4.11)', () => {
       const ring = rgba(token(portail, LIGHT, '--accent-ring'), vars)
       expect(contrast(over(ring, bg), bg)).toBeGreaterThanOrEqual(3)
       expect(contrast(over(ring, surface), surface)).toBeGreaterThanOrEqual(3)
+    })
+  })
+
+  describe.each(STYLES)('%s', (style) => {
+    const jeton = (name: string) => hex(token(portail, style, name))
+    const fonds = ['--bg-primary', '--bg-secondary', '--tuile-creux']
+
+    it('textes, statuts et liens atteignent 4,5:1 sur toutes les surfaces', () => {
+      const primary = triplet(token(portail, style, '--primary-rgb'))
+      for (const fond of fonds) {
+        for (const texte of [
+          '--text-primary',
+          '--text-secondary',
+          '--text-muted',
+          '--warning',
+          '--critical',
+          '--cat-2',
+        ])
+          expect(contrast(jeton(texte), jeton(fond)), `${texte} sur ${fond}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(primary, jeton(fond)), `--primary sur ${fond}`).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(contrast(primary, jeton('--primary-fg'))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('les textes posés sur un aplat restent lisibles', () => {
+      for (const aplat of ['--pill', '--tuile-act', '--tuile-ciel']) {
+        const fond = aplat === '--pill' ? '--pill-bg' : aplat
+        expect(contrast(jeton(`${aplat}-tx`), jeton(fond)), aplat).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it('la bordure de champ atteint 3:1', () => {
+      const border = rgba(token(portail, style, '--field-border'))
+      for (const fond of fonds) expect(contrast(over(border, jeton(fond)), jeton(fond)), fond).toBeGreaterThanOrEqual(3)
     })
   })
 
