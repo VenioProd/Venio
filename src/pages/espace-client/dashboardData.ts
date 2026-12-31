@@ -41,6 +41,10 @@ export function actionText(t: ReturnType<typeof useI18n>['t'], checkedAt: number
   }
 }
 
+/** Titulaire de tous ses projets : les factures d'un projet dont on est simple membre ne sont pas dans la liste à régler. */
+export const ownsAll = (projects: ClientProject[] = []) =>
+  projects.length > 0 && projects.every((project) => project.capabilities.canManageMembers)
+
 /** Montant arrondi à l'euro quand il est rond. */
 export const shortMoney = (amount: number, currency: string) =>
   formatMoney(amount, currency, { maximumFractionDigits: amount % 1 ? 2 : 0 })

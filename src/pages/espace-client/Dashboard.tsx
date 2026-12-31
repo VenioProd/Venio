@@ -10,7 +10,15 @@ import { useClientResource } from './useClientResource'
 import ClientBlockState from './ClientBlockState'
 import DashboardDeck from './DashboardDeck'
 import DashboardProjects from './DashboardProjects'
-import { actionText, loadActions, loadDocuments, loadProjects, totalToPay, type Actions } from './dashboardData'
+import {
+  actionText,
+  loadActions,
+  loadDocuments,
+  loadProjects,
+  ownsAll,
+  totalToPay,
+  type Actions,
+} from './dashboardData'
 import './ClientPortal.css'
 import '../../components/bento/bento.css'
 import './Dashboard.css'
@@ -75,7 +83,7 @@ function NextActions({ actions }: { actions: Actions }) {
   )
 }
 
-/** Reste à régler sur les factures ouvertes. « Tout est réglé » n'est dit qu'au titulaire d'un projet : un membre ne reçoit pas les factures à payer. */
+/** Reste à régler sur les factures ouvertes. « Tout est réglé » n'est dit qu'au titulaire de tous ses projets : un membre ne reçoit pas les factures à payer. */
 function ToPay({ actions, isOwner }: { actions: Actions; isOwner: boolean }) {
   const { t } = useI18n()
   const invoices = (actions.data?.items ?? []).filter((item) => item.type === 'FACTURE_A_PAYER')
@@ -153,7 +161,7 @@ function BentoDashboard() {
   const name = user?.name?.trim().split(/\s+/)[0]
   const actions = useClientResource(loadActions)
   const projects = useClientResource(loadProjects)
-  const isOwner = !!projects.data?.projects?.some((project) => project.capabilities.canManageMembers)
+  const isOwner = ownsAll(projects.data?.projects)
   return (
     <div className="portal-container client-home">
       <header className="client-home-hello">

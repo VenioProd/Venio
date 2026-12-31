@@ -42,6 +42,20 @@ describe('buildChart', () => {
     expect(curve.every((point) => point.h > 0 && point.h < 1)).toBe(true)
   })
 
+  it('sépare deux rentrées de jours différents à l’heure locale', () => {
+    const at = (day: number, hour: number) => new Date(2027, 0, day, hour, 30).toISOString()
+    const receipts = [
+      { id: 'soir', date: at(9, 23), label: 'A', amount: 1 },
+      { id: 'nuit', date: at(10, 0), label: 'B', amount: 1 },
+      { id: 'jour', date: at(10, 14), label: 'C', amount: 1 },
+    ]
+    const { stops } = buildChart({ ...treasury, expected: { until: '2027-01-30', receipts } })
+    expect(stops.flatMap((stop) => (stop.receipts ? [stop.receipts.map((r) => r.id)] : []))).toEqual([
+      ['soir'],
+      ['nuit', 'jour'],
+    ])
+  })
+
   it('ne prédit rien à qui ne voit pas les factures', () => {
     const { stops, today } = buildChart({ ...treasury, expected: null })
     expect(today).toBe(stops.length - 1)

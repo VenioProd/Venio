@@ -133,6 +133,7 @@ describe('CA facturé et impayés sur la vue business (audit DASH-06, DASH-10)',
             clientName: 'Acme',
             dueAt: '2026-06-30T00:00:00.000Z',
             remainingTtc: 1200,
+            currency: 'EUR',
             daysLate: 12,
           },
         ],
@@ -142,7 +143,7 @@ describe('CA facturé et impayés sur la vue business (audit DASH-06, DASH-10)',
     expect(screen.getByText('Impayés échus')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir la facture F-2026-001' })).toHaveAttribute(
       'href',
-      '/admin/projets/proj-1?tab=billing',
+      '/admin/projets/proj-1?tab=details',
     )
   })
 })

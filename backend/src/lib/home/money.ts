@@ -9,7 +9,8 @@ const DAY_MS = 86_400_000
 const PAST_DAYS = 273
 const STEP_DAYS = 7
 export const FORECAST_DAYS = 60
-const BANK_ACCOUNTS = /^(512|514|517)/
+/** Le solde est en euros : une ligne tenue dans une autre devise n'y entre pas. */
+const EURO_BANK_LINES = { accountCode: /^(512|514|517)/, currency: { $in: [/^EUR$/i, null] } }
 
 const TIME_ZONE = 'Europe/Paris'
 const PARIS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE })
@@ -69,7 +70,7 @@ export async function bankSeries(now: Date): Promise<BankSeries> {
   const [fiscalYears, rows] = await Promise.all([
     FiscalYear.find().sort({ startDate: 1 }).select('_id').lean(),
     AccountingLine.aggregate<BankDay & { income: number }>([
-      { $match: { accountCode: BANK_ACCOUNTS, date: { $lte: now } } },
+      { $match: { ...EURO_BANK_LINES, date: { $lte: now } } },
       { $lookup: { from: 'accountingentries', localField: 'entry', foreignField: '_id', as: 'entryDoc' } },
       { $match: { 'entryDoc.0.status': { $in: [...VALID_STATUSES] } } },
       // Par écriture d'abord : un virement Stripe vers la banque s'annule, ce n'est pas une rentrée.
@@ -146,7 +147,7 @@ export async function bankMovements(now: Date, limit = 5): Promise<BankMovement[
   }>([
     {
       $match: {
-        accountCode: BANK_ACCOUNTS,
+        ...EURO_BANK_LINES,
         journalCode: { $ne: 'AN' },
         date: { $lte: now },
         entry: { $nin: await internalTransfers() },

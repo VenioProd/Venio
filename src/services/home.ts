@@ -135,8 +135,8 @@ export interface HomeReceivables {
   /** En euros. */
   total: number
   overdue: number
-  /** Reste dû dans les autres devises. */
-  others: { currency: string; total: number; overdue: number }[]
+  /** Reste dû dans les autres devises ; absent d'un serveur pas encore à jour. */
+  others?: { currency: string; total: number; overdue: number }[]
   invoices: OpenInvoice[]
 }
 export interface ExpectedReceipt {

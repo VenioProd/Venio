@@ -26,6 +26,7 @@
 // objectifs commerciaux du mois (`SalesTarget`), sinon il n'y en a pas.
 // ─────────────────────────────────────────────────────────────
 
+import { toCents } from '../projectFinance/money.js'
 import mongoose from 'mongoose'
 import BillingDocument from '../../models/BillingDocument.js'
 import ProjectPayment from '../../models/ProjectPayment.js'
@@ -242,11 +243,12 @@ export interface OverdueInvoice {
   clientName: string | null
   dueAt: string
   remainingTtc: number
+  currency: string
   daysLate: number
 }
 
 export interface ReceivablesSummary {
-  /** Reste dû TTC sur toutes les factures émises non soldées. */
+  /** Reste dû TTC, en euros, sur les factures émises non soldées. */
   outstandingTtc: number
   outstandingCount: number
   /** Part échue (échéance passée). */
@@ -266,7 +268,8 @@ interface ReceivableRow {
   dueAt: Date | null
   total: number
   currency?: string | null
-  creditedCents: number
+  /** Totaux des avoirs émis, négatifs. */
+  credits: number[]
   receivedCents: number
   payerName?: string | null
   clientName?: string | null
@@ -312,10 +315,7 @@ export async function openInvoices(now: Date = new Date(), scope: ProjectScope =
         from: BillingDocument.collection.name,
         localField: '_id',
         foreignField: 'creditedInvoice',
-        pipeline: [
-          { $match: { status: { $nin: ['DRAFT', 'CANCELLED'] } } },
-          { $project: { cents: { $round: [{ $multiply: ['$total', 100] }, 0] } } },
-        ],
+        pipeline: [{ $match: { status: { $nin: ['DRAFT', 'CANCELLED'] } } }, { $project: { total: 1 } }],
         as: 'credits',
       },
     },
@@ -329,7 +329,7 @@ export async function openInvoices(now: Date = new Date(), scope: ProjectScope =
         dueAt: 1,
         total: 1,
         currency: 1,
-        creditedCents: { $sum: '$credits.cents' },
+        credits: '$credits.total',
         receivedCents: { $sum: '$payments.amountTtcCents' },
         payerName: { $ifNull: ['$payer.billingContact.name', { $first: '$subsidiaryDoc.name' }] },
         clientName: { $first: '$clientDoc.name' },
@@ -338,7 +338,8 @@ export async function openInvoices(now: Date = new Date(), scope: ProjectScope =
   ])
 
   return rows.flatMap((row) => {
-    const remainingCents = Math.round(row.total * 100) + row.creditedCents - row.receivedCents
+    const remainingCents =
+      [row.total, ...row.credits].reduce((sum, amount) => sum + toCents(amount), 0) - row.receivedCents
     if (remainingCents <= 0) return []
     const overdue = !!row.dueAt && row.dueAt.getTime() < now.getTime()
     return [
@@ -367,27 +368,29 @@ export async function receivablesSummary(
   scope: ProjectScope = null,
   topLimit = 5,
 ): Promise<ReceivablesSummary> {
-  // Les totaux sont en euros : une facture dans une autre devise n'y entre pas.
-  const invoices = (await openInvoices(now, scope)).filter((invoice) => invoice.currency === 'EUR')
+  const invoices = await openInvoices(now, scope)
+  // Toutes les factures sont suivies ; seules celles en euros entrent dans les totaux.
+  const inEuros = (invoice: OpenInvoice) => invoice.currency === 'EUR'
   const overdue = invoices
     .filter((invoice) => invoice.overdue)
     .sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
   const lateDaysSum = overdue.reduce((sum, invoice) => sum + invoice.daysLate, 0)
   return {
-    outstandingTtc: sumRemaining(invoices),
+    outstandingTtc: sumRemaining(invoices.filter(inEuros)),
     outstandingCount: invoices.length,
-    overdueTtc: sumRemaining(overdue),
+    overdueTtc: sumRemaining(overdue.filter(inEuros)),
     overdueCount: overdue.length,
     averageDaysLate: overdue.length ? Math.round(lateDaysSum / overdue.length) : 0,
     topOverdue: overdue
       .slice(0, topLimit)
-      .map(({ id, number, projectId, clientName, dueAt, remainingTtc, daysLate }) => ({
+      .map(({ id, number, projectId, clientName, dueAt, remainingTtc, currency, daysLate }) => ({
         id,
         number,
         projectId,
         clientName,
         dueAt: dueAt!,
         remainingTtc,
+        currency,
         daysLate,
       })),
     generatedAt: now.toISOString(),

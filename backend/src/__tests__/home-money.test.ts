@@ -78,9 +78,9 @@ describe('écritures de banque', () => {
   it('ne compte ni les virements entre comptes, ni le futur, et range les mois à l’heure de Paris', async () => {
     const fiscalYear = new mongoose.Types.ObjectId()
     await FiscalYear.collection.insertOne({ _id: fiscalYear, startDate: new Date('2026-01-01') })
-    const write = async (date: string, label: string, lines: [string, number][]) => {
+    const write = async (date: string, label: string, lines: [string, number][], currency = 'EUR') => {
       const entry = new mongoose.Types.ObjectId()
-      const common = { entry, fiscalYear, date: new Date(date), journalCode: 'BQ', label }
+      const common = { entry, fiscalYear, date: new Date(date), journalCode: 'BQ', label, currency }
       await AccountingEntry.collection.insertOne({ _id: entry, status: 'VALIDATED', label, entryNumber: date })
       await AccountingLine.collection.insertMany(
         lines.map(([accountCode, amount]) => ({
@@ -117,6 +117,15 @@ describe('écritures de banque', () => {
       ['512000', 5000],
       ['411000', -5000],
     ])
+    await write(
+      '2026-12-07T10:00:00Z',
+      'En dollars',
+      [
+        ['512000', 500],
+        ['411000', -500],
+      ],
+      'USD',
+    )
 
     const now = new Date('2026-12-30T10:00:00Z')
     const series = await bankSeries(now)

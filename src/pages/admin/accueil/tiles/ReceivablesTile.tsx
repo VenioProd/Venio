@@ -26,7 +26,7 @@ function InvoiceBar({ invoices }: { invoices: OpenInvoice[] }) {
 /** Tuile bleu ciel : l'argent à recevoir. */
 export default function ReceivablesTile({ state, data }: { state: TileState; data: HomeReceivables }) {
   const { t } = useI18n()
-  const { invoices, total, overdue, others } = data
+  const { invoices, total, overdue, others = [] } = data
   const late = invoices.filter((invoice) => invoice.overdue)
   const lateAmount = listAmounts([
     { currency: 'EUR', amount: overdue },

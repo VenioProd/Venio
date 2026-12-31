@@ -10,6 +10,8 @@ const SHOWN = 2
 interface AgendaTileProps {
   state: TileState
   events: CalEvent[]
+  /** Faux pendant le chargement ou une panne : la journée n'est pas forcément libre. */
+  known: boolean
   greeting: string
   /** Ce qui attend dans la file ; vide tant qu'elle n'est pas chargée. */
   summary: string
@@ -18,7 +20,7 @@ interface AgendaTileProps {
 }
 
 /** La date en très grand, puis ce qui vient aujourd'hui. */
-export default function AgendaTile({ state, events, greeting, summary, calendar }: AgendaTileProps) {
+export default function AgendaTile({ state, events, known, greeting, summary, calendar }: AgendaTileProps) {
   const { t } = useI18n()
   const titleOf = useEventTitle()
   const now = new Date()
@@ -54,7 +56,7 @@ export default function AgendaTile({ state, events, greeting, summary, calendar 
         <p className="bt-foot">
           {coming[0]
             ? [coming[0].start !== undefined && hm(coming[0].start), titleOf(coming[0])].filter(Boolean).join(' ')
-            : t('home.bento.agenda.free')}
+            : known && t('home.bento.agenda.free')}
         </p>
       )}
       {state === 'open' && <div className="bt-scroll">{calendar}</div>}

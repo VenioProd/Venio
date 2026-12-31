@@ -14,5 +14,5 @@ export const listAmounts = (amounts: { currency: string; amount: number }[]) =>
     .map(({ currency, amount }) => shortAmount(amount, currency))
     .join(', ')
 
-export const otherTotals = ({ others }: HomeReceivables) =>
+export const otherTotals = ({ others = [] }: HomeReceivables) =>
   listAmounts(others.map(({ currency, total }) => ({ currency, amount: total })))

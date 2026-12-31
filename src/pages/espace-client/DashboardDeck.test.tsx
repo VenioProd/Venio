@@ -104,8 +104,8 @@ it('Aurore : ouvre la liste entière quand il y a plus d’actions que la colonn
   expect(await screen.findByRole('link', { name: /Facture 6 à régler/ })).toBeInTheDocument()
 })
 
-it('ne dit pas à un simple membre que tout est réglé', async () => {
-  serve([], [{ ...boutique, capabilities: { canViewBilling: true, canManageMembers: false } }])
+it('ne dit pas que tout est réglé à qui est simple membre d’un des projets', async () => {
+  serve([], [boutique, { ...boutique, _id: 'p2', capabilities: { canViewBilling: true, canManageMembers: false } }])
   mount('aurore')
   expect(await screen.findAllByText('Boutique')).not.toHaveLength(0)
   expect(screen.queryByText('Toutes vos factures sont réglées.')).not.toBeInTheDocument()

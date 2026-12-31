@@ -501,10 +501,24 @@ describe('Accueil', () => {
       act(() => {
         vi.advanceTimersByTime(DOUBLE_CLICK_MS)
       })
+      // Double-clic lent, mais compté comme tel par le système.
+      fireEvent.click(screen.getByRole('button', { name: 'Valider' }), { detail: 2 })
+      expect(screen.getAllByTestId('toast')).toHaveLength(1)
       fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
       expect(screen.getAllByTestId('toast')).toHaveLength(2)
     },
   )
+
+  it('un double-clic n’ouvre pas non plus l’élément suivant', async () => {
+    style = 'aurore'
+    const task = queue.items.find((entry) => entry.kind === 'task')!
+    const ticket = { ...queue.items.find((entry) => entry.kind === 'ticket')!, link: '/admin/autre' }
+    routeApi({ '/api/admin/home/queue': { ...queue, items: [task, ticket], counts: { ...queue.counts, all: 2 } } })
+    mount('/')
+    fireEvent.click(await screen.findByRole('button', { name: /^Terminer/ }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Ouvrir « Export PDF tronqué »' }))
+    expect(screen.queryByText('Autre page')).not.toBeInTheDocument()
+  })
 
   it('mène à l’onglet du projet qui contient la facture', async () => {
     mount('/?vue=encaisser')

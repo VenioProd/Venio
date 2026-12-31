@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import BentoTile from '../../../components/bento/BentoTile'
 import TileStatus from '../../../components/bento/TileStatus'
@@ -244,20 +244,21 @@ export default function Accueil() {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  // Un élément traité laisse sa place au suivant : un double-clic ne doit pas agir aussi sur lui.
-  const lastAction = useRef({ id: '', at: -Infinity })
-  const isDoubleClick = (item: QueueItem) => {
-    const { id, at } = lastAction.current
-    const now = Date.now()
-    if (id !== item.id && now - at < DOUBLE_CLICK_MS) return true
-    lastAction.current = { id: item.id, at: now }
-    return false
+  // Un élément traité laisse sa place au suivant : le second clic d'un double-clic ne doit rien toucher.
+  const treatedAt = useRef(-Infinity)
+  const ignoreDoubleClick = (event: MouseEvent) => {
+    // `detail` compte les clics rapprochés selon le réglage du système, parfois plus lent que le délai.
+    if (event.detail <= 1 && Date.now() - treatedAt.current >= DOUBLE_CLICK_MS) treatedAt.current = -Infinity
+    if (treatedAt.current === -Infinity) return
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   const onDecide = (item: QueueItem, verdict: DecisionVerdict) => {
     const expectedUserId = user?._id
     const key = decisionKey(item.id)
-    if (!expectedUserId || decisions.has(key) || isDoubleClick(item)) return
+    if (!expectedUserId || decisions.has(key)) return
+    treatedAt.current = Date.now()
     const submission = { decisionId: item.sourceId, verdict, expectedUserId, title: item.title }
     const timer = window.setTimeout(() => {
       removeToast(toastId)
@@ -292,7 +293,7 @@ export default function Accueil() {
   }, [decisionStates, queue.data, user?._id])
 
   const runTask = async (item: QueueItem, patch: Parameters<typeof patchQueueTask>[1], done: string) => {
-    if (isDoubleClick(item)) return
+    treatedAt.current = Date.now()
     hide(item.id)
     try {
       await patchQueueTask(item, patch)
@@ -384,11 +385,13 @@ export default function Accueil() {
       : t('home.queue.allClear')
     : ''
 
+  const calendarKnown = calendar.events.length > 0 || !(calendar.loading || calendar.error)
   const contents: Record<TileId, (state: TileState) => ReactNode> = {
     agenda: (state) => (
       <AgendaTile
         state={state}
         events={calendar.events}
+        known={calendarKnown}
         greeting={`${greeting}.`}
         summary={summary}
         calendar={
@@ -475,7 +478,6 @@ export default function Accueil() {
     return id === 'encaisser' ? 'sky' : 'plain'
   }
 
-  const calendarKnown = calendar.events.length > 0 || !(calendar.loading || calendar.error)
   const { deck, hero } = useHomeDeck({
     queue: queue.data,
     items: visible,
@@ -548,7 +550,7 @@ export default function Accueil() {
   )
 
   return (
-    <div className="home">
+    <div className="home" onClickCapture={ignoreDoubleClick}>
       {style === 'platine' ? (
         <PlatineDeck
           domains={domains}

@@ -28,6 +28,8 @@ export interface TreasuryChart {
 }
 
 const time = (date: string) => new Date(date).getTime()
+/** Jour affiché, à l'heure locale. */
+const dayOf = (date: string) => new Date(date).toDateString()
 
 export function buildChart({ balance, points, receipts, expected }: HomeTreasury): TreasuryChart {
   const start = time(points[0]!.date)
@@ -43,7 +45,7 @@ export function buildChart({ balance, points, receipts, expected }: HomeTreasury
     running += receipt.amount
     const last = future[future.length - 1]
     // Deux rentrées le même jour forment un seul relevé, au solde du soir.
-    if (last?.date.slice(0, 10) === receipt.date.slice(0, 10)) {
+    if (last && dayOf(last.date) === dayOf(receipt.date)) {
       last.balance = running
       last.receipts!.push(receipt)
     } else

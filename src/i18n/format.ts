@@ -49,6 +49,8 @@ export function formatMoney(
   options: Intl.NumberFormatOptions = {},
 ): string {
   if (value === null || value === undefined || Number.isNaN(value)) return ''
+  // La devise d'une facture est un texte libre : « EURO » ferait échouer Intl et tout l'écran avec.
+  if (!/^[a-z]{3}$/i.test(currency)) return `${formatNumber(value, options)} ${currency}`
   return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency, ...options }).format(value)
 }
 

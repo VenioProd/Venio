@@ -15,7 +15,15 @@ import type { ClientProject } from '../../types/project.types'
 import ClientBlockState from './ClientBlockState'
 import DashboardProjects from './DashboardProjects'
 import { ACTIVE_CLIENT_STATUSES, CLIENT_STATUS_CONFIG } from './changeRequestStatus'
-import { actionText, daysToDelivery, loadActions, loadDocuments, loadProjects, shortMoney } from './dashboardData'
+import {
+  actionText,
+  daysToDelivery,
+  loadActions,
+  loadDocuments,
+  loadProjects,
+  ownsAll,
+  shortMoney,
+} from './dashboardData'
 import { useClientResource } from './useClientResource'
 
 const dayMonth = (date?: string | null) => formatDate(date, { day: 'numeric', month: 'long' })
@@ -86,7 +94,7 @@ export default function DashboardDeck({ style }: { style: Exclude<PortalStyle, '
     item.type === 'FACTURE_A_PAYER' ? [{ ...todo[i]!, amount: item.amount ?? 0, currency: item.currency }] : [],
   )
   // Un membre ne reçoit pas les factures à payer : ne pas lui dire que tout est réglé.
-  const isOwner = projectList.some((project) => project.capabilities.canManageMembers)
+  const isOwner = ownsAll(projects.data?.projects)
   const files = documents.data?.documents ?? []
 
   const status = (

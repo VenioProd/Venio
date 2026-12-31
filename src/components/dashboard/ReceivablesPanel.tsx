@@ -16,12 +16,13 @@ export interface ReceivablesSummary {
     clientName: string | null
     dueAt: string
     remainingTtc: number
+    currency: string
     daysLate: number
   }>
   generatedAt: string
 }
 
-const money = (n: number) => formatMoney(n, 'EUR', { maximumFractionDigits: 0 })
+const money = (n: number, currency = 'EUR') => formatMoney(n, currency, { maximumFractionDigits: 0 })
 
 /** Impayés et encours : totaux, retard moyen et plus gros retards, chacun menant à la facture du projet. */
 export default function ReceivablesPanel({ data }: { data: ReceivablesSummary }) {
@@ -46,14 +47,14 @@ export default function ReceivablesPanel({ data }: { data: ReceivablesSummary })
           {data.topOverdue.map((invoice) => (
             <Link
               key={invoice.id}
-              to={`/admin/projets/${invoice.projectId}?tab=billing`}
+              to={`/admin/projets/${invoice.projectId}?tab=details`}
               className="admin-command-line"
               aria-label={t('shared.receivables.open', { number: invoice.number })}
             >
               <span className="admin-command-dot" style={{ background: 'var(--critical)' }} />
               <span className="admin-command-line__main">
                 <strong>
-                  {invoice.number} · {money(invoice.remainingTtc)}
+                  {invoice.number} · {money(invoice.remainingTtc, invoice.currency)}
                 </strong>
                 <small>
                   {invoice.clientName || t('shared.receivables.clientFallback')} ·{' '}
