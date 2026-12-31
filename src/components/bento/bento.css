@@ -85,7 +85,7 @@
   white-space: nowrap;
 }
 .bt-tile[data-state='mini'] h1.bt-date {
-  font-size: 27px;
+  font-size: var(--mini-date, 27px);
 }
 .bt-tile[data-state='open'] h1.bt-date {
   font-size: 34px;
@@ -102,7 +102,7 @@
   font-size: 64px;
 }
 .bt-tile[data-state='mini'] .bt-figure {
-  font-size: 31px;
+  font-size: var(--mini-figure, 31px);
 }
 .bt-dim,
 .bt-tile .bt-dim {
@@ -349,7 +349,8 @@
   letter-spacing: -0.02em;
 }
 .bt-tile[data-state='mini'] .bt-act-title {
-  font-size: 20px;
+  font-size: var(--mini-title, 20px);
+  hyphens: auto;
   line-height: 1.2;
 }
 .bt-tile[data-state='mini'] .bt-clamp {
@@ -710,6 +711,15 @@
 @media (prefers-reduced-motion: reduce) {
   .bt-tile {
     transition: none;
+  }
+}
+
+/* Petit écran d'ordinateur : une tuile réduite fait moins de 200 px, ses textes suivent. */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .bt-grid {
+    --mini-date: clamp(17px, 1.75vw, 27px);
+    --mini-figure: clamp(22px, 2.2vw, 31px);
+    --mini-title: clamp(15px, 1.5vw, 20px);
   }
 }
 
