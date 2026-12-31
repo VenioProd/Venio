@@ -23,6 +23,7 @@ import {
   type QueueItem,
   type QueueKind,
 } from '../../../services/home'
+import { fetchWindow } from './calendar'
 import ActionQueue from './ActionQueue'
 import HomeCalendar, { useCalendarState, useEventDetail } from './HomeCalendar'
 import Pulse from './Pulse'
@@ -245,20 +246,33 @@ export default function Accueil() {
   }, [notice])
 
   // Un élément traité laisse sa place au suivant : le second clic d'un double-clic ne doit rien toucher.
-  const treatedAt = useRef(-Infinity)
+  const lastClick = useRef<{ target: EventTarget; x: number; y: number } | null>(null)
+  const treated = useRef<{ at: number; click: typeof lastClick.current } | null>(null)
+  const markTreated = () => {
+    treated.current = { at: Date.now(), click: lastClick.current }
+  }
   const ignoreDoubleClick = (event: MouseEvent) => {
+    const { target, clientX: x, clientY: y, detail } = event
+    const done = treated.current
+    // Un clic ou une touche ailleurs est voulu : seul le même endroit, juste après, est un double-clic.
+    const samePlace =
+      done?.click &&
+      (target === done.click.target || (detail > 0 && Math.hypot(x - done.click.x, y - done.click.y) < 24))
     // `detail` compte les clics rapprochés selon le réglage du système, parfois plus lent que le délai.
-    if (event.detail <= 1 && Date.now() - treatedAt.current >= DOUBLE_CLICK_MS) treatedAt.current = -Infinity
-    if (treatedAt.current === -Infinity) return
-    event.preventDefault()
-    event.stopPropagation()
+    if (done && (detail > 1 || (samePlace && Date.now() - done.at < DOUBLE_CLICK_MS))) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    treated.current = null
+    lastClick.current = { target, x, y }
   }
 
   const onDecide = (item: QueueItem, verdict: DecisionVerdict) => {
     const expectedUserId = user?._id
     const key = decisionKey(item.id)
     if (!expectedUserId || decisions.has(key)) return
-    treatedAt.current = Date.now()
+    markTreated()
     const submission = { decisionId: item.sourceId, verdict, expectedUserId, title: item.title }
     const timer = window.setTimeout(() => {
       removeToast(toastId)
@@ -293,7 +307,7 @@ export default function Accueil() {
   }, [decisionStates, queue.data, user?._id])
 
   const runTask = async (item: QueueItem, patch: Parameters<typeof patchQueueTask>[1], done: string) => {
-    treatedAt.current = Date.now()
+    markTreated()
     hide(item.id)
     try {
       await patchQueueTask(item, patch)
@@ -385,7 +399,10 @@ export default function Accueil() {
       : t('home.queue.allClear')
     : ''
 
-  const calendarKnown = calendar.events.length > 0 || !(calendar.loading || calendar.error)
+  // Un autre mois peut être chargé, ou une source manquer : ne pas en déduire que rien n'est prévu.
+  const now = new Date()
+  const loaded = fetchWindow(cal.anchor)
+  const calendarKnown = !calendar.loading && !calendar.error && loaded.start <= now && now < loaded.end
   const contents: Record<TileId, (state: TileState) => ReactNode> = {
     agenda: (state) => (
       <AgendaTile
@@ -495,7 +512,7 @@ export default function Accueil() {
   })
   const sources: Partial<Record<TileId, { data: unknown; error: boolean; reload: () => void }>> = {
     actions: queue,
-    agenda: { ...calendar, data: calendarKnown },
+    agenda: { ...calendar, data: calendar.events.length || calendarKnown },
     clients: queue,
     vendre: worklist,
     produire: portfolio,

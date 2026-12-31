@@ -516,8 +516,11 @@ describe('Accueil', () => {
     routeApi({ '/api/admin/home/queue': { ...queue, items: [task, ticket], counts: { ...queue.counts, all: 2 } } })
     mount('/')
     fireEvent.click(await screen.findByRole('button', { name: /^Terminer/ }))
-    fireEvent.click(await screen.findByRole('link', { name: 'Ouvrir « Export PDF tronqué »' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Ouvrir « Export PDF tronqué »' }), { detail: 1 })
     expect(screen.queryByText('Autre page')).not.toBeInTheDocument()
+    // Au clavier ou ailleurs sur l'écran, l'action suivante est voulue.
+    fireEvent.click(screen.getByRole('link', { name: 'Ouvrir « Export PDF tronqué »' }))
+    expect(await screen.findByText('Autre page')).toBeInTheDocument()
   })
 
   it('mène à l’onglet du projet qui contient la facture', async () => {

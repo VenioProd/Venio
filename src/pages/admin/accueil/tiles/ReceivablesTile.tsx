@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom'
 import BentoList from '../../../../components/bento/BentoList'
 import type { TileState } from '../../../../components/bento/layout'
 import { useI18n } from '../../../../context/I18nContext'
-import { formatDate, formatMoney } from '../../../../i18n/format'
+import { formatAmounts, formatDate, formatMoney } from '../../../../i18n/format'
 import type { HomeReceivables, OpenInvoice } from '../../../../services/home'
-import { invoicePath, listAmounts, otherTotals, shortAmount } from '../invoices'
+import { invoicePath, otherTotals, shortAmount } from '../invoices'
 
 const BAR_PARTS = 6
 
@@ -28,7 +28,7 @@ export default function ReceivablesTile({ state, data }: { state: TileState; dat
   const { t } = useI18n()
   const { invoices, total, overdue, others = [] } = data
   const late = invoices.filter((invoice) => invoice.overdue)
-  const lateAmount = listAmounts([
+  const lateAmount = formatAmounts([
     { currency: 'EUR', amount: overdue },
     ...others.map(({ currency, overdue: amount }) => ({ currency, amount })),
   ])

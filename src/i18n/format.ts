@@ -54,6 +54,14 @@ export function formatMoney(
   return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency, ...options }).format(value)
 }
 
+/** Montants non nuls à l'unité près, chacun dans sa devise : ils ne s'additionnent pas. */
+export function formatAmounts(amounts: { currency: string; amount: number }[]): string {
+  const shown = amounts.filter(({ amount }) => amount)
+  return (shown.length ? shown : [{ currency: 'EUR', amount: 0 }])
+    .map(({ currency, amount }) => formatMoney(amount, currency, { maximumFractionDigits: 0 }))
+    .join(' + ')
+}
+
 export function formatPercent(value: number | null | undefined, options: Intl.NumberFormatOptions = {}): string {
   if (value === null || value === undefined || Number.isNaN(value)) return ''
   return new Intl.NumberFormat(intlLocale(), { style: 'percent', ...options }).format(value)

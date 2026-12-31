@@ -21,7 +21,7 @@ import {
   type AttentionItem,
 } from '../../components/dashboard'
 import PulseStatus from '../../components/dashboard/PulseStatus'
-import ReceivablesPanel, { type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
+import ReceivablesPanel, { overdueAmounts, type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
 import FinancialChart from '../../components/dashboard/FinancialChart'
 import type { PulseCheck } from '../../components/dashboard/types'
 import { ACCENT, STATUS, PROJECT_STATUS_COLORS } from '../../lib/chartColors'
@@ -313,7 +313,7 @@ const SuperAdminDashboard = () => {
             {data.receivables && (
               <DashKpiCard
                 label={t('adminOps.superDash.kpiOverdue')}
-                value={formatEUR(data.receivables.overdueTtc)}
+                value={overdueAmounts(data.receivables)}
                 accentColor={data.receivables.overdueCount > 0 ? STATUS.warning : STATUS.good}
                 accentRgb={data.receivables.overdueCount > 0 ? WARNING_RGB : GOOD_RGB}
                 to="/admin/comptabilite"

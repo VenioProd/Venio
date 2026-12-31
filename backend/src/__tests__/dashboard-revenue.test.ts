@@ -224,7 +224,11 @@ describe('factures ouvertes', () => {
       clientName: 'Payeur tiers',
     })
     // Une facture en dollars reste suivie, sans entrer dans le total en euros.
-    expect(await receivablesSummary(NOW)).toMatchObject({ outstandingTtc: 108, outstandingCount: 2 })
+    expect(await receivablesSummary(NOW)).toMatchObject({
+      outstandingTtc: 108,
+      outstandingCount: 2,
+      others: [{ currency: 'USD', total: 240, overdue: 0 }],
+    })
   })
 })
 

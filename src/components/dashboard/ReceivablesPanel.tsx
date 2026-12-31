@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext'
-import { formatDate, formatMoney } from '../../i18n/format'
+import { formatAmounts, formatDate, formatMoney } from '../../i18n/format'
 
 /** Encours client renvoyé par /api/admin/dashboard (backend/src/lib/dashboard/revenue.ts). */
 export interface ReceivablesSummary {
   outstandingTtc: number
   outstandingCount: number
+  others?: { currency: string; total: number; overdue: number }[]
   overdueTtc: number
   overdueCount: number
   averageDaysLate: number
@@ -24,17 +25,33 @@ export interface ReceivablesSummary {
 
 const money = (n: number, currency = 'EUR') => formatMoney(n, currency, { maximumFractionDigits: 0 })
 
+const amountsOf = (euros: number, others: { currency: string; amount: number }[]) =>
+  formatAmounts([{ currency: 'EUR', amount: euros }, ...others])
+
+/** Échu, chaque devise à part. */
+export const overdueAmounts = ({ overdueTtc, others = [] }: ReceivablesSummary) =>
+  amountsOf(
+    overdueTtc,
+    others.map(({ currency, overdue }) => ({ currency, amount: overdue })),
+  )
+
+const outstandingAmounts = ({ outstandingTtc, others = [] }: ReceivablesSummary) =>
+  amountsOf(
+    outstandingTtc,
+    others.map(({ currency, total }) => ({ currency, amount: total })),
+  )
+
 /** Impayés et encours : totaux, retard moyen et plus gros retards, chacun menant à la facture du projet. */
 export default function ReceivablesPanel({ data }: { data: ReceivablesSummary }) {
   const { t } = useI18n()
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-        {t('shared.receivables.outstanding', { amount: money(data.outstandingTtc), count: data.outstandingCount })}
+        {t('shared.receivables.outstanding', { amount: outstandingAmounts(data), count: data.outstandingCount })}
         <br />
         <strong style={{ color: data.overdueCount > 0 ? 'var(--critical)' : 'var(--text-primary)' }}>
           {t('shared.receivables.overdue', {
-            amount: money(data.overdueTtc),
+            amount: overdueAmounts(data),
             count: data.overdueCount,
             days: data.averageDaysLate,
           })}

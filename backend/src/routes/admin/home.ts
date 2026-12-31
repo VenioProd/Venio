@@ -6,7 +6,7 @@ import { readableProjectIds } from '../../lib/adminProjectAccess.js'
 import { leadScopeFilter } from '../../lib/crmScope.js'
 import { buildHomeQueue, clampQueueLimit, type QueueKind } from '../../lib/home/queue.js'
 import { bankMovements, bankSeries, expectedReceipts } from '../../lib/home/money.js'
-import { openInvoices, sumRemaining, type OpenInvoice } from '../../lib/dashboard/revenue.js'
+import { openInvoices, remainingTotals } from '../../lib/dashboard/revenue.js'
 import User from '../../models/User.js'
 import type { Permission, UserRole } from '../../types/enums.js'
 
@@ -27,15 +27,6 @@ import type { Permission, UserRole } from '../../types/enums.js'
 const router = express.Router()
 router.use(auth)
 router.use(requireAdmin)
-
-/** Reste dû par devise, l'euro d'abord : des montants en devises différentes ne s'additionnent pas. */
-function remainingByCurrency(invoices: OpenInvoice[]) {
-  const currencies = [...new Set(['EUR', ...invoices.map((invoice) => invoice.currency)])]
-  return currencies.map((currency) => {
-    const own = invoices.filter((invoice) => invoice.currency === currency)
-    return { currency, total: sumRemaining(own), overdue: sumRemaining(own.filter((invoice) => invoice.overdue)) }
-  })
-}
 
 /** Droits effectifs du compte (rôle, droits accordés, droits retirés). */
 async function permissionCheck(req: Request) {
@@ -63,12 +54,9 @@ router.get('/money', async (req: Request, res: Response, next: NextFunction) => 
       canAccount ? bankSeries(now) : null,
       canAccount ? bankMovements(now) : null,
     ])
-    const [euros, ...others] = remainingByCurrency(invoices ?? [])
     res.json({
       receivables: invoices && {
-        total: euros!.total,
-        overdue: euros!.overdue,
-        others,
+        ...remainingTotals(invoices),
         invoices: invoices.sort(
           (a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'),
         ),

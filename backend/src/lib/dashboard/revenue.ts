@@ -251,6 +251,8 @@ export interface ReceivablesSummary {
   /** Reste dû TTC, en euros, sur les factures émises non soldées. */
   outstandingTtc: number
   outstandingCount: number
+  /** Reste dû dans les autres devises. */
+  others: { currency: string; total: number; overdue: number }[]
   /** Part échue (échéance passée). */
   overdueTtc: number
   overdueCount: number
@@ -363,23 +365,35 @@ export function sumRemaining(invoices: Pick<OpenInvoice, 'remainingTtc'>[]): num
   return invoices.reduce((sum, invoice) => sum + Math.round(invoice.remainingTtc * 100), 0) / 100
 }
 
+/** Reste dû en euros, puis dans chaque autre devise : ces montants ne s'additionnent pas. */
+export function remainingTotals(invoices: OpenInvoice[]) {
+  const totalsOf = (currency: string) => {
+    const own = invoices.filter((invoice) => invoice.currency === currency)
+    return { total: sumRemaining(own), overdue: sumRemaining(own.filter((invoice) => invoice.overdue)) }
+  }
+  const currencies = [...new Set(invoices.map((invoice) => invoice.currency))].filter((currency) => currency !== 'EUR')
+  return { ...totalsOf('EUR'), others: currencies.map((currency) => ({ currency, ...totalsOf(currency) })) }
+}
+
 export async function receivablesSummary(
   now: Date = new Date(),
   scope: ProjectScope = null,
   topLimit = 5,
 ): Promise<ReceivablesSummary> {
   const invoices = await openInvoices(now, scope)
-  // Toutes les factures sont suivies ; seules celles en euros entrent dans les totaux.
-  const inEuros = (invoice: OpenInvoice) => invoice.currency === 'EUR'
+  const { total, overdue: overdueTotal, others } = remainingTotals(invoices)
+  // Sans taux de change, les euros passent d'abord : 1 000 yens ne dépassent pas 950 €.
+  const euroFirst = (a: OpenInvoice, b: OpenInvoice) => Number(b.currency === 'EUR') - Number(a.currency === 'EUR')
   const overdue = invoices
     .filter((invoice) => invoice.overdue)
-    .sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
+    .sort((a, b) => euroFirst(a, b) || b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)
   const lateDaysSum = overdue.reduce((sum, invoice) => sum + invoice.daysLate, 0)
   return {
-    outstandingTtc: sumRemaining(invoices.filter(inEuros)),
+    outstandingTtc: total,
     outstandingCount: invoices.length,
-    overdueTtc: sumRemaining(overdue.filter(inEuros)),
+    overdueTtc: overdueTotal,
     overdueCount: overdue.length,
+    others,
     averageDaysLate: overdue.length ? Math.round(lateDaysSum / overdue.length) : 0,
     topOverdue: overdue
       .slice(0, topLimit)

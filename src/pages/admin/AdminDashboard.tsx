@@ -22,7 +22,7 @@ import { formatDate as formatLocaleDate, formatNumber, formatTime } from '../../
 import { useAuth } from '../../context/AuthContext'
 import { hasPermission, PERMISSIONS } from '../../lib/permissions'
 import { SkeletonRow } from '../../components/Skeleton'
-import ReceivablesPanel, { type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
+import ReceivablesPanel, { overdueAmounts, type ReceivablesSummary } from '../../components/dashboard/ReceivablesPanel'
 import Drawer from '../../components/ui/Drawer'
 import type { Project } from '../../types/project.types'
 import type { Task } from '../../types/task.types'
@@ -584,7 +584,7 @@ export default function AdminDashboard() {
             {data.receivables && (
               <Kpi
                 label={t('adminAccess.dashboard.kpiOverdue')}
-                value={formatMoney(data.receivables.overdueTtc)}
+                value={overdueAmounts(data.receivables)}
                 to="/admin/comptabilite"
                 tone={data.receivables.overdueCount > 0 ? 'orange' : 'green'}
                 source={t('adminAccess.dashboard.sourceBilling')}
