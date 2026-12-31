@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AuroreDeck, { type AuroreHero } from '../../components/deck/AuroreDeck'
 import PlatineDeck from '../../components/deck/PlatineDeck'
+import BentoList from '../../components/bento/BentoList'
 import type { DeckAction, DeckDomain, DeckEntry } from '../../components/deck/types'
 import { buildProgressChart } from '../../components/bento/treasuryChart'
 import { useAuth } from '../../context/AuthContext'
@@ -14,7 +15,7 @@ import type { ClientProject } from '../../types/project.types'
 import ClientBlockState from './ClientBlockState'
 import DashboardProjects from './DashboardProjects'
 import { ACTIVE_CLIENT_STATUSES, CLIENT_STATUS_CONFIG } from './changeRequestStatus'
-import { actionText, daysToDelivery, loadActions, loadDocuments, loadProjects } from './dashboardData'
+import { actionText, daysToDelivery, loadActions, loadDocuments, loadProjects, shortMoney } from './dashboardData'
 import { useClientResource } from './useClientResource'
 
 const dayMonth = (date?: string | null) => formatDate(date, { day: 'numeric', month: 'long' })
@@ -82,9 +83,10 @@ export default function DashboardDeck({ style }: { style: Exclude<PortalStyle, '
     ACTIVE_CLIENT_STATUSES.includes(request.status),
   )
   const invoices = items.flatMap((item, i) =>
-    item.type === 'FACTURE_A_PAYER' ? [{ ...todo[i]!, amount: item.amount ?? 0 }] : [],
+    item.type === 'FACTURE_A_PAYER' ? [{ ...todo[i]!, amount: item.amount ?? 0, currency: item.currency }] : [],
   )
-  const canViewBilling = projectList.some((project) => project.capabilities.canViewBilling)
+  // Un membre ne reçoit pas les factures à payer : ne pas lui dire que tout est réglé.
+  const isOwner = projectList.some((project) => project.capabilities.canManageMembers)
   const files = documents.data?.documents ?? []
 
   const status = (
@@ -101,6 +103,20 @@ export default function DashboardDeck({ style }: { style: Exclude<PortalStyle, '
       empty: t('client.dashboard.clear'),
       status: status(actions, 'client.dashboard.todoError'),
       links: [newRequest],
+      full: todo.length > 0 && (
+        <>
+          <h2>{t('client.dashboard.todoHeading')}</h2>
+          <BentoList
+            rows={todo.map(({ id, title, detail, value, actions: [open] }) => ({
+              id,
+              title,
+              detail,
+              value,
+              to: open!.to,
+            }))}
+          />
+        </>
+      ),
     },
     {
       id: 'projets',
@@ -134,16 +150,16 @@ export default function DashboardDeck({ style }: { style: Exclude<PortalStyle, '
       links: [newRequest, { label: t('client.dashboard.allRequests'), to: '/espace-client/demandes' }],
     },
   ]
-  if (actions.status === 'ready' && (invoices.length || canViewBilling))
+  if (actions.status === 'ready' && (invoices.length || isOwner))
     domains.push({
       id: 'factures',
       label: t('client.dashboard.toPay'),
       word: t('client.deck.invoices'),
-      entries: invoices.map(({ amount, ...invoice }) => ({
+      entries: invoices.map(({ amount, currency, ...invoice }) => ({
         ...invoice,
-        hub: formatMoney(amount, 'EUR', { maximumFractionDigits: amount % 1 ? 2 : 0 }),
+        hub: shortMoney(amount, currency),
         hubNote: t('client.deck.due'),
-        value: formatMoney(amount),
+        value: formatMoney(amount, currency),
       })),
       empty: t('client.dashboard.nothingToPay'),
     })
@@ -169,7 +185,7 @@ export default function DashboardDeck({ style }: { style: Exclude<PortalStyle, '
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (id && id !== 'actions') next.set('vue', id)
+        if (id && (full || id !== 'actions')) next.set('vue', id)
         else next.delete('vue')
         if (full) next.set('plein', '1')
         else next.delete('plein')

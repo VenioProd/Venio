@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useI18n } from '../../context/I18nContext'
 import { usePortalStyle } from '../../context/ThemeContext'
-import { formatDate, formatMoney } from '../../i18n/format'
+import { formatDate } from '../../i18n/format'
 import { listChangeRequests } from '../../services/changeRequests'
 import { ACTIVE_CLIENT_STATUSES, CLIENT_STATUS_CONFIG } from './changeRequestStatus'
 import { useClientResource } from './useClientResource'
 import ClientBlockState from './ClientBlockState'
 import DashboardDeck from './DashboardDeck'
 import DashboardProjects from './DashboardProjects'
-import { actionText, loadActions, loadDocuments, loadProjects, type Actions } from './dashboardData'
+import { actionText, loadActions, loadDocuments, loadProjects, totalToPay, type Actions } from './dashboardData'
 import './ClientPortal.css'
 import '../../components/bento/bento.css'
 import './Dashboard.css'
@@ -75,17 +75,16 @@ function NextActions({ actions }: { actions: Actions }) {
   )
 }
 
-/** Reste à régler sur les factures ouvertes ; absente pour un membre qui ne voit pas la facturation. */
-function ToPay({ actions, canViewBilling }: { actions: Actions; canViewBilling: boolean }) {
+/** Reste à régler sur les factures ouvertes. « Tout est réglé » n'est dit qu'au titulaire d'un projet : un membre ne reçoit pas les factures à payer. */
+function ToPay({ actions, isOwner }: { actions: Actions; isOwner: boolean }) {
   const { t } = useI18n()
   const invoices = (actions.data?.items ?? []).filter((item) => item.type === 'FACTURE_A_PAYER')
-  if (actions.status !== 'ready' || (!invoices.length && !canViewBilling)) return null
-  const total = invoices.reduce((sum, item) => sum + (item.amount ?? 0), 0)
+  if (actions.status !== 'ready' || (!invoices.length && !isOwner)) return null
   const next = formatDate(invoices.find((item) => item.dueAt)?.dueAt, { day: 'numeric', month: 'long' })
   return (
     <section className="bt-tile bt-tile--sky" data-state="mini">
       <h2>{t('client.dashboard.toPay')}</h2>
-      <p className="bt-huge bt-figure">{formatMoney(total, 'EUR', { maximumFractionDigits: total % 1 ? 2 : 0 })}</p>
+      <p className="bt-huge bt-figure">{totalToPay(invoices)}</p>
       <p className="bt-foot">
         {invoices.length ? next && t('client.dashboard.dueBefore', { date: next }) : t('client.dashboard.nothingToPay')}
       </p>
@@ -154,7 +153,7 @@ function BentoDashboard() {
   const name = user?.name?.trim().split(/\s+/)[0]
   const actions = useClientResource(loadActions)
   const projects = useClientResource(loadProjects)
-  const canViewBilling = !!projects.data?.projects?.some((project) => project.capabilities.canViewBilling)
+  const isOwner = !!projects.data?.projects?.some((project) => project.capabilities.canManageMembers)
   return (
     <div className="portal-container client-home">
       <header className="client-home-hello">
@@ -169,7 +168,7 @@ function BentoDashboard() {
       <NextActions actions={actions} />
       <DashboardProjects resource={projects} />
       <div className="client-home-side">
-        <ToPay actions={actions} canViewBilling={canViewBilling} />
+        <ToPay actions={actions} isOwner={isOwner} />
         <RecentDocuments />
         <OpenRequests />
       </div>

@@ -18,11 +18,11 @@ export default function TreasuryTile({ state, data }: { state: TileState; data: 
   const [picked, setPicked] = useState<number | null>(null)
   const index = picked ?? chart.today
   const stop = chart.stops[index]!
-  const { receipts } = data.expected
+  const receipts = data.expected?.receipts
   const last = chart.stops[chart.stops.length - 1]!
-  const forecast = receipts.length
+  const forecast = receipts?.length
     ? t('home.bento.bank.forecast', { amount: euros(last.balance), date: day(receipts[receipts.length - 1]!.date) })
-    : t('home.bento.bank.noForecast')
+    : t(receipts ? 'home.bento.bank.noForecast' : 'home.bento.bank.hiddenForecast')
 
   if (state === 'mini')
     return (
@@ -94,7 +94,7 @@ export default function TreasuryTile({ state, data }: { state: TileState; data: 
             </section>
             <section>
               <h3>{t('home.bento.bank.coming')}</h3>
-              {receipts.length ? (
+              {receipts?.length ? (
                 <BentoList
                   rows={receipts.map((receipt) => ({
                     id: receipt.id,
@@ -104,7 +104,7 @@ export default function TreasuryTile({ state, data }: { state: TileState; data: 
                   }))}
                 />
               ) : (
-                <p className="bt-note">{t('home.bento.bank.noForecast')}</p>
+                <p className="bt-note">{forecast}</p>
               )}
             </section>
           </div>

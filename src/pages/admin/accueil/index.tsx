@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import BentoTile from '../../../components/bento/BentoTile'
 import TileStatus from '../../../components/bento/TileStatus'
@@ -52,6 +52,7 @@ import './Accueil.css'
 
 /** Délai pendant lequel une décision reste annulable avant l'envoi. */
 export const UNDO_DELAY_MS = 5000
+export const DOUBLE_CLICK_MS = 600
 const NOTICE_MS = 4000
 
 type DecisionState = 'pending' | 'sending' | 'sent'
@@ -243,10 +244,20 @@ export default function Accueil() {
     return () => window.clearTimeout(timer)
   }, [notice])
 
+  // Un élément traité laisse sa place au suivant : un double-clic ne doit pas agir aussi sur lui.
+  const lastAction = useRef({ id: '', at: -Infinity })
+  const isDoubleClick = (item: QueueItem) => {
+    const { id, at } = lastAction.current
+    const now = Date.now()
+    if (id !== item.id && now - at < DOUBLE_CLICK_MS) return true
+    lastAction.current = { id: item.id, at: now }
+    return false
+  }
+
   const onDecide = (item: QueueItem, verdict: DecisionVerdict) => {
     const expectedUserId = user?._id
     const key = decisionKey(item.id)
-    if (!expectedUserId || decisions.has(key)) return
+    if (!expectedUserId || decisions.has(key) || isDoubleClick(item)) return
     const submission = { decisionId: item.sourceId, verdict, expectedUserId, title: item.title }
     const timer = window.setTimeout(() => {
       removeToast(toastId)
@@ -281,6 +292,7 @@ export default function Accueil() {
   }, [decisionStates, queue.data, user?._id])
 
   const runTask = async (item: QueueItem, patch: Parameters<typeof patchQueueTask>[1], done: string) => {
+    if (isDoubleClick(item)) return
     hide(item.id)
     try {
       await patchQueueTask(item, patch)
@@ -463,6 +475,7 @@ export default function Accueil() {
     return id === 'encaisser' ? 'sky' : 'plain'
   }
 
+  const calendarKnown = calendar.events.length > 0 || !(calendar.loading || calendar.error)
   const { deck, hero } = useHomeDeck({
     queue: queue.data,
     items: visible,
@@ -473,13 +486,14 @@ export default function Accueil() {
     portfolio: portfolio.data,
     money: money.data,
     pipeline: dashboard.data?.pipelineValue ?? null,
+    scheduleKnown: calendarKnown && (!canCrm || !!worklist.data),
     onDecide,
     onComplete,
     onPostpone,
   })
   const sources: Partial<Record<TileId, { data: unknown; error: boolean; reload: () => void }>> = {
     actions: queue,
-    agenda: { ...calendar, data: calendar.events.length || !(calendar.loading || calendar.error) },
+    agenda: { ...calendar, data: calendarKnown },
     clients: queue,
     vendre: worklist,
     produire: portfolio,
@@ -547,7 +561,7 @@ export default function Accueil() {
         <AuroreDeck
           hero={hero}
           title={`${greeting}.`}
-          domains={domains.filter((domain) => domain.id !== 'compter' || !hero)}
+          domains={domains.filter((domain) => domain.id !== 'compter' || !hero || open === 'compter')}
           next={deck.actions.entries[0] ?? null}
           opened={open}
           onOpen={(id) => show(id as TileId | null)}

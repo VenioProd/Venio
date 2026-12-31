@@ -331,7 +331,7 @@ describe('GET /api/client/action-items', () => {
     })
     const cookie = await cookieFor(String(owner._id))
     const actions = await request(app).get('/api/client/action-items').set('Cookie', cookie).expect(200)
-    expect(actions.body.items).toMatchObject([{ type: 'FACTURE_A_PAYER', amount: 76 }])
+    expect(actions.body.items).toMatchObject([{ type: 'FACTURE_A_PAYER', amount: 76, currency: 'USD' }])
     const billing = await request(app).get(`/api/projects/${project._id}/billing`).set('Cookie', cookie).expect(200)
     expect(billing.body.documents).toEqual(
       expect.arrayContaining([

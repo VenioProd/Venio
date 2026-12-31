@@ -58,6 +58,7 @@ describe('Dashboard — bloc À faire', () => {
           link: '/espace-client/projets/p1/propositions/1',
           dueAt: '2026-09-12T00:00:00.000Z',
           amount: 4800,
+          currency: 'EUR',
           createdAt: '2026-08-01T00:00:00.000Z',
         },
         {
@@ -68,6 +69,7 @@ describe('Dashboard — bloc À faire', () => {
           link: '/espace-client/projets/p1/facturation',
           dueAt: null,
           amount: 1200,
+          currency: 'EUR',
           createdAt: '2026-08-02T00:00:00.000Z',
         },
       ],
@@ -91,6 +93,7 @@ describe('Dashboard — bloc À faire', () => {
           link: '/espace-client/projets/p1?tab=progress#phase-a',
           dueAt: null,
           amount: null,
+          currency: 'EUR',
           createdAt: '2026-08-03T00:00:00.000Z',
         },
         {
@@ -101,6 +104,7 @@ describe('Dashboard — bloc À faire', () => {
           link: '/espace-client/demandes/d1',
           dueAt: null,
           amount: null,
+          currency: 'EUR',
           createdAt: '2026-08-03T00:00:00.000Z',
         },
         {
@@ -111,6 +115,7 @@ describe('Dashboard — bloc À faire', () => {
           link: '/espace-client',
           dueAt: null,
           amount: null,
+          currency: 'EUR',
           createdAt: '2026-08-03T00:00:00.000Z',
         },
       ],

@@ -23,6 +23,7 @@ export interface ClientActionItem {
   link: string
   dueAt: string | null
   amount: number | null
+  currency: string
   createdAt: string
 }
 

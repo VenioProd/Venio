@@ -13,6 +13,7 @@ import {
   getMonthlyRevenueObjective,
   invoicedRevenueHt,
   objectiveForWindow,
+  openInvoices,
   receivablesSummary,
   revenueSummary,
   revenueWindow,
@@ -180,7 +181,7 @@ describe('encours et impayés', () => {
     await payment(late._id, 20000, new Date('2026-11-28T10:00:00Z'))
     await invoice({ status: 'SENT', subtotal: 100, dueAt: new Date('2026-12-04T10:00:00Z') })
     await invoice({ status: 'ISSUED', subtotal: 500, dueAt: new Date('2027-01-06T10:00:00Z') })
-    // Exclus : payée, annulée, brouillon, avoir.
+    // Exclus : payée, annulée, brouillon. L'avoir (120 € TTC) vient en déduction de la facture en retard.
     await invoice({ status: 'PAID', subtotal: 700, dueAt: new Date('2026-11-01T10:00:00Z') })
     await invoice({ status: 'CANCELLED', subtotal: 700, dueAt: new Date('2026-11-01T10:00:00Z') })
     await invoice({ status: 'DRAFT', subtotal: 700, issuedAt: null })
@@ -188,12 +189,41 @@ describe('encours et impayés', () => {
 
     const r = await receivablesSummary(NOW)
     expect(r.outstandingCount).toBe(3)
-    expect(r.outstandingTtc).toBe(1000 + 120 + 600)
+    expect(r.outstandingTtc).toBe(880 + 120 + 600)
     expect(r.overdueCount).toBe(2)
-    expect(r.overdueTtc).toBe(1120)
+    expect(r.overdueTtc).toBe(1000)
     expect(r.averageDaysLate).toBe(Math.round((10 + 3) / 2))
-    expect(r.topOverdue.map((i) => i.remainingTtc)).toEqual([1000, 120])
+    expect(r.topOverdue.map((i) => i.remainingTtc)).toEqual([880, 120])
     expect(r.topOverdue[0]).toMatchObject({ number: late.number, clientName: 'Client SA', daysLate: 10 })
+  })
+})
+
+describe('factures ouvertes', () => {
+  it('déduit les avoirs émis, garde la devise et nomme le payeur', async () => {
+    const soldee = await invoice({ status: 'ISSUED', subtotal: 1000 })
+    await invoice({ status: 'ISSUED', subtotal: -1000, creditedInvoice: soldee._id })
+    const entamee = await invoice({ status: 'ISSUED', subtotal: 100 })
+    await invoice({ status: 'ISSUED', subtotal: -10, creditedInvoice: entamee._id })
+    await invoice({ status: 'DRAFT', subtotal: -50, creditedInvoice: entamee._id })
+    const dollars = await invoice({ status: 'ISSUED', subtotal: 200, currency: 'USD' })
+    await BillingDocument.updateOne(
+      { _id: dollars._id },
+      { payer: { payerId: oid(), kind: 'THIRD_PARTY', billingContact: { name: 'Payeur tiers' } } },
+    )
+
+    const open = await openInvoices(NOW)
+    expect(open).toHaveLength(2)
+    expect(open.find((row) => row.id === String(entamee._id))).toMatchObject({
+      remainingTtc: 108,
+      currency: 'EUR',
+      clientName: 'Client SA',
+    })
+    expect(open.find((row) => row.id === String(dollars._id))).toMatchObject({
+      remainingTtc: 240,
+      currency: 'USD',
+      clientName: 'Payeur tiers',
+    })
+    expect((await receivablesSummary(NOW)).outstandingTtc).toBe(108)
   })
 })
 

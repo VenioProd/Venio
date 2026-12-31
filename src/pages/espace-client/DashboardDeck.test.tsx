@@ -25,13 +25,14 @@ const boutique = {
   startDate: inDays(-30),
   endDate: inDays(10),
   createdAt: inDays(-40),
-  capabilities: { canViewBilling: true },
+  capabilities: { canViewBilling: true, canManageMembers: true },
 }
 const invoice = {
   type: 'FACTURE_A_PAYER',
   title: 'Facture 12 à régler',
   detail: '',
   amount: 390,
+  currency: 'EUR',
   dueAt: inDays(5),
   project: { id: 'p1', name: 'Boutique' },
   link: '/espace-client/projets/p1/facturation',
@@ -91,4 +92,21 @@ it('dit qu’un bloc est indisponible au lieu de le montrer vide', async () => {
   mount('platine')
   expect(await screen.findByRole('alert')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
+})
+
+it('Aurore : ouvre la liste entière quand il y a plus d’actions que la colonne n’en montre', async () => {
+  serve(
+    Array.from({ length: 6 }, (_, i) => ({ ...invoice, title: `Facture ${i + 1} à régler` })),
+    [boutique],
+  )
+  mount('aurore')
+  fireEvent.click(await screen.findByRole('button', { name: 'À faire' }))
+  expect(await screen.findByRole('link', { name: /Facture 6 à régler/ })).toBeInTheDocument()
+})
+
+it('ne dit pas à un simple membre que tout est réglé', async () => {
+  serve([], [{ ...boutique, capabilities: { canViewBilling: true, canManageMembers: false } }])
+  mount('aurore')
+  expect(await screen.findAllByText('Boutique')).not.toHaveLength(0)
+  expect(screen.queryByText('Toutes vos factures sont réglées.')).not.toBeInTheDocument()
 })

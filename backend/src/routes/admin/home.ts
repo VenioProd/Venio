@@ -6,7 +6,7 @@ import { readableProjectIds } from '../../lib/adminProjectAccess.js'
 import { leadScopeFilter } from '../../lib/crmScope.js'
 import { buildHomeQueue, clampQueueLimit, type QueueKind } from '../../lib/home/queue.js'
 import { bankMovements, bankSeries, expectedReceipts } from '../../lib/home/money.js'
-import { openInvoices, sumRemaining } from '../../lib/dashboard/revenue.js'
+import { openInvoices, sumRemaining, type OpenInvoice } from '../../lib/dashboard/revenue.js'
 import User from '../../models/User.js'
 import type { Permission, UserRole } from '../../types/enums.js'
 
@@ -28,6 +28,15 @@ const router = express.Router()
 router.use(auth)
 router.use(requireAdmin)
 
+/** Reste dû par devise, l'euro d'abord : des montants en devises différentes ne s'additionnent pas. */
+function remainingByCurrency(invoices: OpenInvoice[]) {
+  const currencies = [...new Set(['EUR', ...invoices.map((invoice) => invoice.currency)])]
+  return currencies.map((currency) => {
+    const own = invoices.filter((invoice) => invoice.currency === currency)
+    return { currency, total: sumRemaining(own), overdue: sumRemaining(own.filter((invoice) => invoice.overdue)) }
+  })
+}
+
 /** Droits effectifs du compte (rôle, droits accordés, droits retirés). */
 async function permissionCheck(req: Request) {
   const user = req.user!
@@ -40,7 +49,7 @@ async function permissionCheck(req: Request) {
  * GET /api/admin/home/money : les deux tuiles d'argent de l'accueil.
  *   - `receivables` : factures à encaisser, projets lisibles (view_billing)
  *   - `treasury`    : solde des comptes de banque, passé et attendu (view_accounting) ;
- *                     les rentrées attendues ne sont ajoutées qu'avec view_billing
+ *                     `expected` est `null` sans view_billing
  * Sans le droit correspondant, la valeur est `null`.
  */
 router.get('/money', async (req: Request, res: Response, next: NextFunction) => {
@@ -52,18 +61,19 @@ router.get('/money', async (req: Request, res: Response, next: NextFunction) => 
     const [invoices, series, movements] = await Promise.all([
       canBill ? readableProjectIds(req.user!).then((ids) => openInvoices(now, ids)) : null,
       canAccount ? bankSeries(now) : null,
-      canAccount ? bankMovements() : null,
+      canAccount ? bankMovements(now) : null,
     ])
-    const late = invoices?.filter((invoice) => invoice.overdue) ?? []
+    const [euros, ...others] = remainingByCurrency(invoices ?? [])
     res.json({
       receivables: invoices && {
-        total: sumRemaining(invoices),
-        overdue: sumRemaining(late),
+        total: euros!.total,
+        overdue: euros!.overdue,
+        others,
         invoices: invoices.sort(
           (a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'),
         ),
       },
-      treasury: series && { ...series, movements, expected: expectedReceipts(invoices ?? [], now) },
+      treasury: series && { ...series, movements, expected: invoices && expectedReceipts(invoices, now) },
     })
   } catch (err) {
     next(err)

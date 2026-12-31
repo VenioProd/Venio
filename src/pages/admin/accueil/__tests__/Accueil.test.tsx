@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '../../../../types/auth.types'
 import type { HomeQueue, QueueItem } from '../../../../services/home'
 import { apiFetch } from '../../../../lib/api'
-import Accueil, { UNDO_DELAY_MS } from '..'
+import Accueil, { DOUBLE_CLICK_MS, UNDO_DELAY_MS } from '..'
 import { ToastProvider } from '../../../../context/ToastContext'
 import ToastContainer from '../../../../components/ToastContainer'
 import { DialogHost, resetDialogs } from '../../../../components/ui/dialogs'
@@ -148,6 +148,7 @@ function routeApi(overrides: Record<string, unknown> = {}) {
         receivables: {
           total: 11700,
           overdue: 2100,
+          others: [],
           invoices: [
             {
               id: 'f1',
@@ -156,6 +157,7 @@ function routeApi(overrides: Record<string, unknown> = {}) {
               clientName: 'Studio Fenwick',
               dueAt: yesterday,
               remainingTtc: 2100,
+              currency: 'EUR',
               daysLate: 1,
               overdue: true,
             },
@@ -166,6 +168,7 @@ function routeApi(overrides: Record<string, unknown> = {}) {
               clientName: 'Cabinet Aubry',
               dueAt: null,
               remainingTtc: 9600,
+              currency: 'EUR',
               daysLate: 0,
               overdue: false,
             },
@@ -471,6 +474,45 @@ describe('Accueil', () => {
     expect(await within(owed).findByText('Cabinet Aubry')).toBeInTheDocument()
     fireEvent.click(within(owed).getByRole('button', { name: 'Réduire : À encaisser' }))
     expect(within(owed).queryByText('Cabinet Aubry')).not.toBeInTheDocument()
+  })
+
+  it.each(['bento', 'platine', 'aurore'] as const)(
+    '%s : un double-clic ne valide pas aussi la décision suivante',
+    async (look) => {
+      style = look
+      const next = { ...queue.items[0]!, id: 'decision:d2', sourceId: 'd2', title: 'Nouveau fournisseur' }
+      routeApi({
+        '/api/admin/home/queue': {
+          ...queue,
+          items: [queue.items[0], next],
+          counts: { ...queue.counts, all: 2, decision: 2 },
+        },
+      })
+      mount('/')
+      const button = await screen.findByRole('button', { name: 'Valider' })
+      vi.useFakeTimers({ now: Date.now() })
+      fireEvent.click(button)
+      fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+      expect(screen.getAllByTestId('toast')).toHaveLength(1)
+      expect(screen.getAllByText('Nouveau fournisseur')[0]).toBeInTheDocument()
+      expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Valider' }), { key: 'Enter', repeat: true })).toBe(
+        false,
+      )
+      act(() => {
+        vi.advanceTimersByTime(DOUBLE_CLICK_MS)
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Valider' }))
+      expect(screen.getAllByTestId('toast')).toHaveLength(2)
+    },
+  )
+
+  it('mène à l’onglet du projet qui contient la facture', async () => {
+    mount('/?vue=encaisser')
+    const owed = screen.getByRole('region', { name: 'À encaisser' })
+    expect(await within(owed).findByRole('link', { name: /Cabinet Aubry/ })).toHaveAttribute(
+      'href',
+      '/admin/projets/pr2?tab=details',
+    )
   })
 
   it('ne montre ni l’argent ni la prospection sans les droits', async () => {

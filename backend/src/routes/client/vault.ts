@@ -35,6 +35,7 @@ interface ClientActionItem {
   link: string
   dueAt: string | null
   amount: number | null
+  currency: string
   createdAt: string
 }
 
@@ -193,6 +194,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         link: APP_PATHS.clientQuoteProposal(pid, proposal._id),
         dueAt: proposal.expiresAt ? proposal.expiresAt.toISOString() : null,
         amount: totals.total,
+        currency: 'EUR',
         createdAt: proposal.createdAt.toISOString(),
       })
     }
@@ -210,6 +212,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         link: APP_PATHS.clientProjectBilling(pid),
         dueAt: invoice.dueAt ? invoice.dueAt.toISOString() : null,
         amount: remainingCents / 100,
+        currency: (invoice.currency || 'EUR').toUpperCase(),
         createdAt: invoice.createdAt.toISOString(),
       })
     }
@@ -224,6 +227,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         link: `${APP_PATHS.clientProject(pid)}?tab=progress#phase-${phase._id}`,
         dueAt: phase.dueAt?.toISOString() ?? null,
         amount: null,
+        currency: 'EUR',
         createdAt: phase.createdAt.toISOString(),
       })
     }
@@ -239,6 +243,7 @@ router.get('/action-items', async (req: Request, res: Response, next: NextFuncti
         link: APP_PATHS.clientChangeRequest(delivery._id),
         dueAt: null,
         amount: null,
+        currency: 'EUR',
         createdAt: (delivery.deliveredAt ?? delivery.updatedAt).toISOString(),
       })
     }

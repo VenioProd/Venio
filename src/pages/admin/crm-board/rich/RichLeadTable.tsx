@@ -850,7 +850,7 @@ export default function RichLeadTable({
           status={filters.status ?? ''}
           lateOnly={Boolean(filters.late)}
           onStatus={(status) => patchFilters({ status })}
-          onLate={() => applyBuiltin(filters.late ? 'all' : 'late')}
+          onLate={() => patchFilters({ late: !filters.late })}
         />
       )}
 

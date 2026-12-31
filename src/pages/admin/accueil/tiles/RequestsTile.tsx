@@ -32,7 +32,8 @@ function RequestThread({ item, canReply }: { item: QueueItem; canReply: boolean 
     setFailed(false)
     try {
       setUpdated((await replyAsAdmin(item.sourceId, text)).changeRequest)
-      setMessage('')
+      // Ce qui a été écrit pendant l'envoi reste dans le champ.
+      setMessage((draft) => (draft.startsWith(message) ? draft.slice(message.length).trimStart() : draft))
     } catch {
       setFailed(true)
     } finally {

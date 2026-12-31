@@ -127,20 +127,31 @@ export interface OpenInvoice {
   clientName: string | null
   dueAt: string | null
   remainingTtc: number
+  currency: string
   daysLate: number
   overdue: boolean
 }
 export interface HomeReceivables {
+  /** En euros. */
   total: number
   overdue: number
+  /** Reste dû dans les autres devises. */
+  others: { currency: string; total: number; overdue: number }[]
   invoices: OpenInvoice[]
+}
+export interface ExpectedReceipt {
+  id: string
+  date: string
+  label: string
+  amount: number
 }
 export interface HomeTreasury {
   balance: number
   points: { date: string; balance: number }[]
   receipts: { month: string; amount: number }[]
   movements: { id: string; date: string; label: string; amount: number }[]
-  expected: { until: string; receipts: { id: string; date: string; label: string; amount: number }[] }
+  /** `null` pour qui ne voit pas les factures. */
+  expected: { until: string; receipts: ExpectedReceipt[] } | null
 }
 export interface HomeMoney {
   receivables: HomeReceivables | null

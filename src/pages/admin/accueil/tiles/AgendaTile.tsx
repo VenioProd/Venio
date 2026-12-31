@@ -51,7 +51,11 @@ export default function AgendaTile({ state, events, greeting, summary, calendar 
         </ul>
       )}
       {state === 'mini' && (
-        <p className="bt-foot">{next[0] ? `${hm(next[0].start!)} ${titleOf(next[0])}` : t('home.bento.agenda.free')}</p>
+        <p className="bt-foot">
+          {coming[0]
+            ? [coming[0].start !== undefined && hm(coming[0].start), titleOf(coming[0])].filter(Boolean).join(' ')
+            : t('home.bento.agenda.free')}
+        </p>
       )}
       {state === 'open' && <div className="bt-scroll">{calendar}</div>}
     </>

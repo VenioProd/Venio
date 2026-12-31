@@ -1,4 +1,4 @@
-import type { HomeTreasury } from '../../services/home'
+import type { ExpectedReceipt, HomeTreasury } from '../../services/home'
 import type { CurvePoint } from './curve'
 
 /** Part de la largeur occupée par le passé. */
@@ -15,6 +15,8 @@ export interface Stop {
   date: string
   balance: number
   forecast: boolean
+  /** Rentrées attendues ce jour-là. */
+  receipts?: ExpectedReceipt[]
 }
 
 export interface TreasuryChart {
@@ -30,17 +32,30 @@ const time = (date: string) => new Date(date).getTime()
 export function buildChart({ balance, points, receipts, expected }: HomeTreasury): TreasuryChart {
   const start = time(points[0]!.date)
   const now = time(points[points.length - 1]!.date)
-  const end = Math.max(time(expected.until), now + 1)
+  const end = Math.max(expected ? time(expected.until) : 0, now + 1)
   const pastX = (date: string) => (TODAY * (time(date) - start)) / Math.max(1, now - start)
   const futureX = (date: string) => TODAY + ((1 - TODAY) * (time(date) - now)) / (end - now)
 
   const past = points.map((p) => ({ x: pastX(p.date), date: p.date, balance: p.balance, forecast: false }))
   let running = balance
-  const future = expected.receipts.map((receipt) => {
+  const future: Stop[] = []
+  for (const receipt of expected?.receipts ?? []) {
     running += receipt.amount
-    return { x: futureX(receipt.date), date: receipt.date, balance: running, forecast: true }
-  })
-  if (!future.length || future[future.length - 1]!.x < 0.999)
+    const last = future[future.length - 1]
+    // Deux rentrées le même jour forment un seul relevé, au solde du soir.
+    if (last?.date.slice(0, 10) === receipt.date.slice(0, 10)) {
+      last.balance = running
+      last.receipts!.push(receipt)
+    } else
+      future.push({
+        x: futureX(receipt.date),
+        date: receipt.date,
+        balance: running,
+        forecast: true,
+        receipts: [receipt],
+      })
+  }
+  if (expected && (!future.length || future[future.length - 1]!.x < 0.999))
     future.push({ x: 1, date: expected.until, balance: running, forecast: true })
   const stops = [...past, ...future]
 

@@ -265,7 +265,10 @@ interface ReceivableRow {
   project: mongoose.Types.ObjectId
   dueAt: Date | null
   total: number
+  currency?: string | null
+  creditedCents: number
   receivedCents: number
+  payerName?: string | null
   clientName?: string | null
 }
 
@@ -274,15 +277,17 @@ export interface OpenInvoice {
   id: string
   number: string
   projectId: string
+  /** Celui qui doit payer : le payeur de la facture, sinon le client du projet. */
   clientName: string | null
   dueAt: string | null
   remainingTtc: number
+  currency: string
   /** 0 tant que l'échéance n'est pas passée. */
   daysLate: number
   overdue: boolean
 }
 
-/** Factures émises non soldées (hors avoirs), reste dû après encaissements. */
+/** Factures émises non soldées, reste dû après avoirs et encaissements (comme `invoicePaymentBalance`). */
 export async function openInvoices(now: Date = new Date(), scope: ProjectScope = null): Promise<OpenInvoice[]> {
   const rows = await BillingDocument.aggregate<ReceivableRow>([
     {
@@ -302,21 +307,38 @@ export async function openInvoices(now: Date = new Date(), scope: ProjectScope =
         as: 'payments',
       },
     },
-    { $lookup: { from: 'users', localField: 'client', foreignField: '_id', as: 'clientDoc' } },
+    {
+      $lookup: {
+        from: BillingDocument.collection.name,
+        localField: '_id',
+        foreignField: 'creditedInvoice',
+        pipeline: [
+          { $match: { status: { $nin: ['DRAFT', 'CANCELLED'] } } },
+          { $project: { cents: { $round: [{ $multiply: ['$total', 100] }, 0] } } },
+        ],
+        as: 'credits',
+      },
+    },
+    { $set: { debtor: { $ifNull: ['$payer.user', '$client'] } } },
+    { $lookup: { from: 'users', localField: 'debtor', foreignField: '_id', as: 'clientDoc' } },
+    { $lookup: { from: 'subsidiaries', localField: 'payer.subsidiary', foreignField: '_id', as: 'subsidiaryDoc' } },
     {
       $project: {
         number: 1,
         project: 1,
         dueAt: 1,
         total: 1,
+        currency: 1,
+        creditedCents: { $sum: '$credits.cents' },
         receivedCents: { $sum: '$payments.amountTtcCents' },
+        payerName: { $ifNull: ['$payer.billingContact.name', { $first: '$subsidiaryDoc.name' }] },
         clientName: { $first: '$clientDoc.name' },
       },
     },
   ])
 
   return rows.flatMap((row) => {
-    const remainingCents = Math.round(row.total * 100) - (row.receivedCents ?? 0)
+    const remainingCents = Math.round(row.total * 100) + row.creditedCents - row.receivedCents
     if (remainingCents <= 0) return []
     const overdue = !!row.dueAt && row.dueAt.getTime() < now.getTime()
     return [
@@ -324,9 +346,10 @@ export async function openInvoices(now: Date = new Date(), scope: ProjectScope =
         id: String(row._id),
         number: row.number,
         projectId: String(row.project),
-        clientName: row.clientName ?? null,
+        clientName: row.payerName || row.clientName || null,
         dueAt: row.dueAt ? row.dueAt.toISOString() : null,
         remainingTtc: remainingCents / 100,
+        currency: (row.currency || 'EUR').toUpperCase(),
         daysLate: overdue ? Math.floor((now.getTime() - row.dueAt!.getTime()) / DAY_MS) : 0,
         overdue,
       },
@@ -344,7 +367,8 @@ export async function receivablesSummary(
   scope: ProjectScope = null,
   topLimit = 5,
 ): Promise<ReceivablesSummary> {
-  const invoices = await openInvoices(now, scope)
+  // Les totaux sont en euros : une facture dans une autre devise n'y entre pas.
+  const invoices = (await openInvoices(now, scope)).filter((invoice) => invoice.currency === 'EUR')
   const overdue = invoices
     .filter((invoice) => invoice.overdue)
     .sort((a, b) => b.remainingTtc - a.remainingTtc || b.daysLate - a.daysLate)

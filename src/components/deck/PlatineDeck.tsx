@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../../context/I18nContext'
 import DeckButton from './DeckButton'
 import SteelDial from './SteelDial'
+import { ignoreRepeat } from './ignoreRepeat'
 import { layoutStops } from './stops'
 import type { DeckDomain } from './types'
 import '../bento/bento.css'
@@ -85,7 +86,9 @@ export default function PlatineDeck({ domains, current, full, onDomain, onFull }
         selected={selected}
         onSelect={select}
         label={t('home.deck.dial')}
-        valueText={`${domain.label}, ${entry ? `${entry.title}, ${entry.hub}` : domain.empty}`}
+        valueText={[domain.label, ...(entry ? [entry.title, entry.hub] : [domain.status ? null : domain.empty])]
+          .filter(Boolean)
+          .join(', ')}
       >
         <b data-size={hubSize(hub)}>{hub}</b>
         <span>{entry?.hubNote ?? domain.word}</span>
@@ -93,7 +96,9 @@ export default function PlatineDeck({ domains, current, full, onDomain, onFull }
       <div className="pt-droite">
         <section className="pt-ecran ecran-noir" aria-label={domain.label}>
           <h1>{entry?.title ?? domain.label}</h1>
-          <p className="pt-sous">{(entry && entry.detail) || (entry ? domain.label : domain.empty)}</p>
+          {(entry || !domain.status) && (
+            <p className="pt-sous">{entry ? entry.detail || domain.label : domain.empty}</p>
+          )}
           {domain.status}
           {!domain.status && domain.chart?.(index)}
           <div className="pt-lignes" ref={list}>
@@ -117,7 +122,7 @@ export default function PlatineDeck({ domains, current, full, onDomain, onFull }
           </div>
           {domain.summary && <p className="pt-note">{domain.summary}</p>}
         </section>
-        <div className="pt-touches">
+        <div className="pt-touches" onKeyDown={ignoreRepeat}>
           {main && <DeckButton action={main} main />}
           {others.map((action) => (
             <DeckButton key={action.label} action={action} />

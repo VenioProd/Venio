@@ -11,7 +11,12 @@ const STEP_DAYS = 7
 export const FORECAST_DAYS = 60
 const BANK_ACCOUNTS = /^(512|514|517)/
 
-const isoDay = (date: Date) => date.toISOString().slice(0, 10)
+const TIME_ZONE = 'Europe/Paris'
+const PARIS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE })
+const isoDay = (date: Date) => PARIS_DAY.format(date)
+
+/** Virements entre comptes de banque passés en deux écritures par le compte 580. */
+const internalTransfers = () => AccountingLine.distinct('entry', { accountCode: /^58/ })
 
 export interface BankDay {
   fiscalYear: string
@@ -55,26 +60,35 @@ export function balanceAt(days: { day: string; balance: number }[], day: string)
 export interface BankSeries {
   balance: number
   points: { date: string; balance: number }[]
-  /** Entrées par mois civil, à-nouveaux exclus. */
+  /** Argent entré par mois civil : ni à-nouveaux, ni virements entre comptes de banque. */
   receipts: { month: string; amount: number }[]
 }
 
 export async function bankSeries(now: Date): Promise<BankSeries> {
+  const internal = await internalTransfers()
   const [fiscalYears, rows] = await Promise.all([
     FiscalYear.find().sort({ startDate: 1 }).select('_id').lean(),
-    AccountingLine.aggregate<BankDay & { debit: number }>([
+    AccountingLine.aggregate<BankDay & { income: number }>([
       { $match: { accountCode: BANK_ACCOUNTS, date: { $lte: now } } },
       { $lookup: { from: 'accountingentries', localField: 'entry', foreignField: '_id', as: 'entryDoc' } },
       { $match: { 'entryDoc.0.status': { $in: [...VALID_STATUSES] } } },
+      // Par écriture d'abord : un virement Stripe vers la banque s'annule, ce n'est pas une rentrée.
       {
         $group: {
           _id: {
+            entry: '$entry',
             fiscalYear: '$fiscalYear',
-            day: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+            day: { $dateToString: { format: '%Y-%m-%d', date: '$date', timezone: TIME_ZONE } },
             opening: { $eq: ['$journalCode', 'AN'] },
           },
-          debit: { $sum: '$debit' },
-          credit: { $sum: '$credit' },
+          delta: { $sum: { $subtract: ['$debit', '$credit'] } },
+        },
+      },
+      {
+        $group: {
+          _id: { fiscalYear: '$_id.fiscalYear', day: '$_id.day', opening: '$_id.opening' },
+          delta: { $sum: '$delta' },
+          income: { $sum: { $cond: [{ $in: ['$_id.entry', internal] }, 0, { $max: ['$delta', 0] }] } },
         },
       },
       {
@@ -83,8 +97,8 @@ export async function bankSeries(now: Date): Promise<BankSeries> {
           fiscalYear: { $toString: '$_id.fiscalYear' },
           day: '$_id.day',
           opening: '$_id.opening',
-          debit: 1,
-          delta: { $subtract: ['$debit', '$credit'] },
+          income: 1,
+          delta: 1,
         },
       },
     ]),
@@ -102,8 +116,8 @@ export async function bankSeries(now: Date): Promise<BankSeries> {
   const receipts = new Map<string, number>()
   for (const row of rows) {
     const month = row.day.slice(0, 7)
-    if (row.opening || month < first) continue
-    receipts.set(month, round2((receipts.get(month) ?? 0) + row.debit))
+    if (row.opening || !row.income || month < first) continue
+    receipts.set(month, round2((receipts.get(month) ?? 0) + row.income))
   }
   return {
     balance: balanceAt(days, isoDay(now)),
@@ -121,7 +135,8 @@ export interface BankMovement {
   amount: number
 }
 
-export async function bankMovements(limit = 5): Promise<BankMovement[]> {
+/** Dernières écritures qui ont changé le solde, virements internes exclus. */
+export async function bankMovements(now: Date, limit = 5): Promise<BankMovement[]> {
   const rows = await AccountingLine.aggregate<{
     _id: unknown
     date: Date
@@ -129,19 +144,29 @@ export async function bankMovements(limit = 5): Promise<BankMovement[]> {
     entryLabel?: string
     amount: number
   }>([
-    { $match: { accountCode: BANK_ACCOUNTS, journalCode: { $ne: 'AN' } } },
-    { $lookup: { from: 'accountingentries', localField: 'entry', foreignField: '_id', as: 'entryDoc' } },
+    {
+      $match: {
+        accountCode: BANK_ACCOUNTS,
+        journalCode: { $ne: 'AN' },
+        date: { $lte: now },
+        entry: { $nin: await internalTransfers() },
+      },
+    },
+    {
+      $group: {
+        _id: '$entry',
+        date: { $first: '$date' },
+        label: { $first: '$label' },
+        amount: { $sum: { $subtract: ['$debit', '$credit'] } },
+      },
+    },
+    { $set: { amount: { $round: ['$amount', 2] } } },
+    { $match: { amount: { $ne: 0 } } },
+    { $lookup: { from: 'accountingentries', localField: '_id', foreignField: '_id', as: 'entryDoc' } },
     { $match: { 'entryDoc.0.status': { $in: [...VALID_STATUSES] } } },
     { $sort: { date: -1, _id: -1 } },
     { $limit: limit },
-    {
-      $project: {
-        date: 1,
-        label: 1,
-        entryLabel: { $first: '$entryDoc.label' },
-        amount: { $subtract: ['$debit', '$credit'] },
-      },
-    },
+    { $project: { date: 1, label: 1, amount: 1, entryLabel: { $first: '$entryDoc.label' } } },
   ])
   return rows.map((row) => ({
     id: String(row._id),
@@ -153,14 +178,15 @@ export async function bankMovements(limit = 5): Promise<BankMovement[]> {
 
 /**
  * Rentrées attendues : factures à échoir sous 60 jours. Une facture déjà en
- * retard n'y figure pas, sa date de paiement est inconnue.
+ * retard n'y figure pas, sa date de paiement est inconnue ; une facture en
+ * devise non plus, le solde est en euros.
  */
 export function expectedReceipts(invoices: OpenInvoice[], now: Date) {
   const limit = new Date(now.getTime() + FORECAST_DAYS * DAY_MS).toISOString()
   return {
     until: limit,
     receipts: invoices
-      .filter((invoice) => invoice.dueAt && !invoice.overdue && invoice.dueAt <= limit)
+      .filter((invoice) => invoice.currency === 'EUR' && invoice.dueAt && !invoice.overdue && invoice.dueAt <= limit)
       .sort((a, b) => a.dueAt!.localeCompare(b.dueAt!))
       .map((invoice) => ({
         id: invoice.id,

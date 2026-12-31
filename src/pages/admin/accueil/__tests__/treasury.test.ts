@@ -30,7 +30,9 @@ describe('buildChart', () => {
   it('cumule les rentrées attendues après le solde du jour', () => {
     const { stops, today } = buildChart(treasury)
     expect(stops[today]).toMatchObject({ x: TODAY, balance: 5000, forecast: false })
-    expect(stops.slice(today + 1).map((stop) => stop.balance)).toEqual([5700, 6000, 6000])
+    expect(stops.slice(today + 1).map((stop) => stop.balance)).toEqual([6000, 6000])
+    // Deux rentrées le même jour : un seul relevé, qui porte les deux.
+    expect(stops[today + 1]!.receipts?.map((receipt) => receipt.id)).toEqual(['a', 'b'])
     expect(stops[stops.length - 1]).toMatchObject({ x: 1, date: '2027-01-30' })
   })
 
@@ -38,6 +40,11 @@ describe('buildChart', () => {
     const { curve } = buildChart(treasury)
     expect(curve.every((point, i) => i === 0 || point.x > curve[i - 1]!.x)).toBe(true)
     expect(curve.every((point) => point.h > 0 && point.h < 1)).toBe(true)
+  })
+
+  it('ne prédit rien à qui ne voit pas les factures', () => {
+    const { stops, today } = buildChart({ ...treasury, expected: null })
+    expect(today).toBe(stops.length - 1)
   })
 
   it('tient avec un seul relevé et rien à venir', () => {

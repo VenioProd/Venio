@@ -7,18 +7,20 @@ import { useI18n } from '../../../context/I18nContext'
 import type { MessageKey } from '../../../i18n'
 import { formatDate, formatMoney, formatNumber } from '../../../i18n/format'
 import { CRM_PATHS } from '../../../lib/crmNavigation'
-import type { DecisionVerdict, HomeMoney, HomeQueue, QueueItem } from '../../../services/home'
+import type { DecisionVerdict, HomeMoney, HomeQueue, OpenInvoice, QueueItem } from '../../../services/home'
 import type { Lead, WorklistResponse } from '../../../types/crm.types'
 import type { PortfolioItem, PortfolioOverview } from '../projects-portfolio/portfolio'
 import { hm, isoDay, minutesOf, parseDay, type CalEvent } from './calendar'
 import { useEventTitle } from './HomeCalendar'
+import { invoicePath, otherTotals, shortAmount } from './invoices'
 
 /** Mois passés montrés sur la molette avant aujourd'hui. */
 const MONTHS = 5
 const MAX_EVENTS = 12
 const MAX_MARKS = 4
 
-const euros = (value: number) => formatMoney(value, 'EUR', { maximumFractionDigits: 0 })
+const euros = (value: number) => shortAmount(value)
+const amountDue = ({ remainingTtc, currency }: OpenInvoice) => shortAmount(remainingTtc, currency)
 const dayMonth = (date: string | Date) => formatDate(date, { day: 'numeric', month: 'long' })
 const shortDay = (date: string) => formatDate(date, { day: 'numeric', month: 'short' })
 
@@ -33,6 +35,8 @@ interface HomeDeckInput {
   portfolio: PortfolioOverview | null
   money: HomeMoney | null
   pipeline: number | null
+  /** Agenda et relances lus : sans eux, les jours à venir sembleraient vides. */
+  scheduleKnown: boolean
   onDecide: (item: QueueItem, verdict: DecisionVerdict) => void
   onComplete: (item: QueueItem) => void
   onPostpone: (item: QueueItem) => void
@@ -174,12 +178,12 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
   const balanceEntry = (index: number): DeckEntry => {
     const stop = chart!.stops[index]!
     const income = treasury!.receipts.find((receipt) => receipt.month === stop.date.slice(0, 7))
-    const expected = treasury!.expected.receipts[index - chart!.today - 1]
+    const expected = stop.receipts ?? []
     return {
       id: String(index),
       title: balanceTitle(index),
       detail: stop.forecast
-        ? expected && `${expected.label}, ${formatMoney(expected.amount)}`
+        ? expected.map((receipt) => `${receipt.label}, ${formatMoney(receipt.amount)}`).join(' ; ')
         : income && t('home.deck.income', { amount: euros(income.amount) }),
       value: euros(stop.balance),
       tone: stop.forecast ? 'review' : 'today',
@@ -246,7 +250,9 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
     encaisser: {
       word: t('home.bento.owed.title'),
       summary: money?.receivables
-        ? `${t('home.deck.owedTotal', { amount: euros(money.receivables.total) })}.`
+        ? `${t('home.deck.owedTotal', {
+            amount: [euros(money.receivables.total), otherTotals(money.receivables)].filter(Boolean).join(', '),
+          })}.`
         : undefined,
       entries: invoices.map((invoice) => ({
         id: invoice.id,
@@ -261,11 +267,11 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
         ]
           .filter(Boolean)
           .join(', '),
-        value: euros(invoice.remainingTtc),
+        value: amountDue(invoice),
         tone: invoice.overdue ? ('late' as const) : ('today' as const),
-        hub: euros(invoice.remainingTtc),
+        hub: amountDue(invoice),
         hubNote: invoice.overdue ? t('home.bento.actions.late') : t('home.deck.toCome'),
-        actions: [{ label: t('home.deck.openInvoice'), to: `/admin/projets/${invoice.projectId}/facturation` }],
+        actions: [{ label: t('home.deck.openInvoice'), to: invoicePath(invoice) }],
       })),
       empty: t('home.bento.owed.none'),
     },
@@ -277,7 +283,15 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
     },
   }
 
-  const dueDates = items.flatMap((item) => (item.dueAt ? [item.dueAt] : []))
+  // La file s'arrête à aujourd'hui ; la suite vient de l'agenda et des relances.
+  const dueDates = [
+    ...items.flatMap((item) => (item.dueAt ? [item.dueAt] : [])),
+    ...events
+      // Les décisions sont déjà dans la file.
+      .filter((event) => event.date > today && event.kind !== 'decision')
+      .map((event) => parseDay(event.date).toISOString()),
+    ...(worklist?.groups.upcoming ?? []).flatMap((lead) => (lead.nextActionAt ? [lead.nextActionAt] : [])),
+  ]
   const loadKey = dueDates.join()
   // La journée suffit comme repère : l'heure ne doit pas redessiner le rideau.
   const load = useMemo(
@@ -285,6 +299,7 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
     [chart, loadKey, today],
   )
 
+  const receipts = treasury?.expected?.receipts
   const hero: AuroreHero | null =
     chart && treasury
       ? {
@@ -292,17 +307,20 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
           label: t('home.bento.bank.read'),
           heading: balanceTitle,
           figure: (index) => euros(chart.stops[index]!.balance),
-          note: treasury.expected.receipts.length
+          note: receipts?.length
             ? t('home.bento.bank.forecast', {
                 amount: euros(chart.stops[chart.stops.length - 1]!.balance),
-                date: dayMonth(treasury.expected.receipts[treasury.expected.receipts.length - 1]!.date),
+                date: dayMonth(receipts[receipts.length - 1]!.date),
               })
-            : t('home.bento.bank.noForecast'),
-          marks: treasury.expected.receipts.slice(0, MAX_MARKS).map((receipt, i) => ({
-            x: chart.stops[chart.today + 1 + i]!.x,
-            title: receipt.label,
-            detail: `+ ${euros(receipt.amount)}`,
-          })),
+            : t(receipts ? 'home.bento.bank.noForecast' : 'home.bento.bank.hiddenForecast'),
+          marks: chart.stops
+            .filter((stop) => stop.receipts)
+            .slice(0, MAX_MARKS)
+            .map((stop) => ({
+              x: stop.x,
+              title: stop.receipts!.map((receipt) => receipt.label).join(', '),
+              detail: `+ ${euros(stop.receipts!.reduce((sum, receipt) => sum + receipt.amount, 0))}`,
+            })),
           axis: [
             ...treasuryStops(chart, chart.stops.length)
               // Une étiquette collée au bord serait coupée.
@@ -314,7 +332,7 @@ export function useHomeDeck(input: HomeDeckInput): { deck: HomeDeck; hero: Auror
             { x: chart.stops[chart.today]!.x, text: t('home.bento.agenda.today') },
           ],
         }
-      : load && input.queue
+      : load && input.queue && input.scheduleKnown
         ? {
             chart: load,
             label: t('home.deck.readLoad'),

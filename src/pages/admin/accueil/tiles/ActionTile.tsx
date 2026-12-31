@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ignoreRepeat } from '../../../../components/deck/ignoreRepeat'
 import { useI18n } from '../../../../context/I18nContext'
 import type { MessageKey } from '../../../../i18n'
 import type { DecisionVerdict, QueueItem } from '../../../../services/home'
@@ -31,7 +32,7 @@ export default function ActionTile({ mini, item, waiting, onDecide, onComplete }
       <h2>{kind}</h2>
       <p className="bt-act-title bt-clamp">{item.title}</p>
       {!mini && context && <p className="bt-dim bt-act-context">{context}</p>}
-      <div className="bt-actions">
+      <div className="bt-actions" onKeyDown={ignoreRepeat}>
         {item.actions.includes('approve') ? (
           <>
             <button type="button" className="bt-btn bt-btn--main" onClick={() => onDecide(item, 'approve')}>

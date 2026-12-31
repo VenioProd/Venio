@@ -5,6 +5,7 @@ import { heightAt } from '../bento/curve'
 import { nearestStop, type TreasuryChart } from '../bento/treasuryChart'
 import DeckButton from './DeckButton'
 import { DeckRow } from './DeckRow'
+import { ignoreRepeat } from './ignoreRepeat'
 import type { DeckDomain, DeckEntry } from './types'
 import '../bento/bento.css'
 import './deck.css'
@@ -132,7 +133,7 @@ export default function AuroreDeck({ hero, title, domains, next, opened, onOpen 
         <section className="au-suite">
           <p className="au-suite-titre">{next.title}</p>
           <p className="au-suite-note">{[next.hubNote, next.detail].filter(Boolean).join(', ')}</p>
-          <div className="bt-actions">
+          <div className="bt-actions" onKeyDown={ignoreRepeat}>
             {next.actions.map((action, i) => (
               <DeckButton key={action.label} action={action} main={i === 0} />
             ))}
